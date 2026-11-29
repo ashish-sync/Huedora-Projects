@@ -97,7 +97,10 @@ describe('InternalChat', () => {
     );
     expect(apiMock).toHaveBeenCalledWith(
       '/chat/conversations/c-1/messages',
-      expect.objectContaining({ method: 'POST', body: { body: 'Hello Bob' } }),
+      expect.objectContaining({
+        method: 'POST',
+        body: expect.objectContaining({ body: 'Hello Bob' }),
+      }),
     );
   }, 20000);
 
@@ -119,7 +122,10 @@ describe('InternalChat', () => {
     await waitFor(() => {
       expect(apiMock).toHaveBeenCalledWith(
         '/chat/conversations/c-1/messages',
-        expect.objectContaining({ method: 'POST', body: { body: 'Hello homepage' } }),
+        expect.objectContaining({
+          method: 'POST',
+          body: expect.objectContaining({ body: 'Hello homepage' }),
+        }),
       );
     }, { timeout: 10000 });
   }, 20000);

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '../../shared/api.js';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import { useAuth } from '../../shared/auth.jsx';
-import { formatDate, formatTime } from '../../shared/dateFormat.js';
+import { formatDate } from '../../shared/dateFormat.js';
+import { chatApi } from './chatApi.js';
+import ChatBubble from './ChatBubble.jsx';
 import './internalChat.css';
 
 function firstName(name = '') {
@@ -33,6 +35,22 @@ function formatDayLabel(value) {
   }
 }
 
+function extractMentionIds(text, directory, peer) {
+  const ids = new Set();
+  const people = [...(directory || [])];
+  if (peer?.id) people.push(peer);
+  const lower = String(text || '');
+  for (const person of people) {
+    const name = firstName(person.fullName);
+    if (!name) continue;
+    const token = `@${name}`;
+    if (lower.toLowerCase().includes(token.toLowerCase())) {
+      ids.add(String(person.id));
+    }
+  }
+  return [...ids];
+}
+
 export default function InternalChat({ compact = false, onUnreadChange }) {
   const { user } = useAuth();
   const selfId = String(user?._id || user?.id || '');
@@ -40,17 +58,27 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
   const [conversations, setConversations] = useState([]);
   const [activeId, setActiveId] = useState('');
   const [messages, setMessages] = useState([]);
+  const [pinnedMessage, setPinnedMessage] = useState(null);
+  const [typingUserIds, setTypingUserIds] = useState([]);
   const [draft, setDraft] = useState('');
+  const [replyTo, setReplyTo] = useState(null);
+  const [editTarget, setEditTarget] = useState(null);
+  const [pendingFiles, setPendingFiles] = useState([]);
+  const [mentionOpen, setMentionOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [loadingList, setLoadingList] = useState(true);
   const [loadingThread, setLoadingThread] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [mobileShowThread, setMobileShowThread] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
   const threadEndRef = useRef(null);
   const composerRef = useRef(null);
   const searchInputRef = useRef(null);
+  const fileInputRef = useRef(null);
   const pollRef = useRef(null);
+  const typingTimerRef = useRef(null);
 
   const activeConversation = useMemo(
     () => conversations.find((row) => row.id === activeId) || null,
@@ -90,6 +118,17 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
     [conversations],
   );
 
+  const mentionCandidates = useMemo(() => {
+    if (!mentionOpen || !activeConversation?.peer) return [];
+    const peer = activeConversation.peer;
+    const q = draft.split('@').pop()?.toLowerCase() || '';
+    const name = firstName(peer.fullName).toLowerCase();
+    if (q && !name.startsWith(q) && !String(peer.fullName || '').toLowerCase().includes(q)) {
+      return [];
+    }
+    return [peer];
+  }, [mentionOpen, activeConversation, draft]);
+
   useEffect(() => {
     onUnreadChange?.(unreadTotal);
   }, [unreadTotal, onUnreadChange]);
@@ -98,8 +137,8 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
     setError('');
     try {
       const [dirRes, convRes] = await Promise.all([
-        api('/chat/directory'),
-        api('/chat/conversations'),
+        chatApi.directory(),
+        chatApi.conversations(),
       ]);
       setDirectory(Array.isArray(dirRes?.data) ? dirRes.data : []);
       setConversations(Array.isArray(convRes?.data) ? convRes.data : []);
@@ -114,9 +153,11 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
     if (!conversationId) return;
     if (!silent) setLoadingThread(true);
     try {
-      const res = await api(`/chat/conversations/${conversationId}/messages?page=1&limit=80`);
+      const res = await chatApi.messages(conversationId, { page: 1, limit: 80 });
       setMessages(Array.isArray(res?.data) ? res.data : []);
-      await api(`/chat/conversations/${conversationId}/read`, { method: 'POST' });
+      setPinnedMessage(res?.pinnedMessage || null);
+      setTypingUserIds(Array.isArray(res?.typingUserIds) ? res.typingUserIds : []);
+      await chatApi.read(conversationId);
       setConversations((prev) =>
         prev.map((row) => (row.id === conversationId ? { ...row, unreadCount: 0 } : row)),
       );
@@ -134,6 +175,8 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
   useEffect(() => {
     if (!activeId) {
       setMessages([]);
+      setPinnedMessage(null);
+      setTypingUserIds([]);
       return undefined;
     }
     loadThread(activeId);
@@ -162,18 +205,27 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
     el.style.overflowY = raw > 72 ? 'auto' : 'hidden';
   }, [draft, compact]);
 
+  const bumpTyping = useCallback(() => {
+    if (!activeId || import.meta.env.MODE === 'test') return;
+    if (typingTimerRef.current) return;
+    typingTimerRef.current = window.setTimeout(() => {
+      typingTimerRef.current = null;
+    }, 2000);
+    chatApi.typing(activeId).catch(() => {});
+  }, [activeId]);
+
   const openConversation = async (conversation) => {
     setActiveId(conversation.id);
     setMobileShowThread(true);
+    setReplyTo(null);
+    setEditTarget(null);
+    setPendingFiles([]);
   };
 
   const startChatWith = async (person) => {
     setError('');
     try {
-      const res = await api('/chat/conversations', {
-        method: 'POST',
-        body: { peerUserId: person.id },
-      });
+      const res = await chatApi.startDm(person.id);
       const conversation = res?.data;
       if (!conversation?.id) throw new Error('Could not start chat');
       setConversations((prev) => {
@@ -188,27 +240,54 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
     }
   };
 
+  const upsertMessage = (message) => {
+    if (!message?.id) return;
+    setMessages((prev) => {
+      const idx = prev.findIndex((row) => row.id === message.id);
+      if (idx === -1) return [...prev, message];
+      const next = prev.slice();
+      next[idx] = message;
+      return next;
+    });
+  };
+
   const handleSend = async (event) => {
-    event.preventDefault();
+    event?.preventDefault?.();
     const text = draft.trim();
-    if (!text || !activeId || sending) return;
+    if ((!text && !pendingFiles.length && !editTarget) || !activeId || sending) return;
     setSending(true);
     setError('');
     try {
-      const res = await api(`/chat/conversations/${activeId}/messages`, {
-        method: 'POST',
-        body: { body: text },
+      if (editTarget) {
+        const res = await chatApi.edit(activeId, editTarget.id, text);
+        upsertMessage(res?.data);
+        setEditTarget(null);
+        setDraft('');
+        return;
+      }
+
+      let attachments = [];
+      if (pendingFiles.length) {
+        const uploaded = await chatApi.upload(activeId, pendingFiles);
+        attachments = Array.isArray(uploaded?.data) ? uploaded.data : [];
+      }
+      const mentionUserIds = extractMentionIds(text, directory, activeConversation?.peer);
+      const res = await chatApi.send(activeId, {
+        body: text,
+        replyToMessageId: replyTo?.id || undefined,
+        mentionUserIds,
+        attachments,
       });
       const message = res?.data;
       if (message) {
-        setMessages((prev) => [...prev, message]);
+        upsertMessage(message);
         setConversations((prev) => {
           const next = prev.map((row) =>
             row.id === activeId
               ? {
                   ...row,
                   lastMessageAt: message.createdAt,
-                  lastMessagePreview: message.body,
+                  lastMessagePreview: message.body || row.lastMessagePreview,
                   lastSenderId: message.senderId,
                   unreadCount: 0,
                 }
@@ -219,6 +298,9 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
         });
       }
       setDraft('');
+      setReplyTo(null);
+      setPendingFiles([]);
+      if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err) {
       setError(err?.message || 'Unable to send message');
     } finally {
@@ -233,7 +315,63 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
     }
   };
 
+  const handleDraftChange = (value) => {
+    setDraft(value);
+    setMentionOpen(/(^|\s)@[^\s]*$/.test(value));
+    bumpTyping();
+  };
+
+  const insertMention = (person) => {
+    const name = firstName(person.fullName);
+    const next = draft.replace(/(^|\s)@[^\s]*$/, `$1@${name} `);
+    setDraft(next);
+    setMentionOpen(false);
+    composerRef.current?.focus?.();
+  };
+
+  const onReact = async (message, emoji, alreadyMine) => {
+    try {
+      const res = alreadyMine
+        ? await chatApi.unreact(activeId, message.id, emoji)
+        : await chatApi.react(activeId, message.id, emoji);
+      upsertMessage(res?.data);
+    } catch (err) {
+      setError(err?.message || 'Unable to update reaction');
+    }
+  };
+
+  const onPin = async (message, isPinned) => {
+    try {
+      const res = isPinned
+        ? await chatApi.unpin(activeId, message.id)
+        : await chatApi.pin(activeId, message.id);
+      upsertMessage(res?.data);
+      setPinnedMessage(isPinned ? null : res?.data || message);
+      await loadThread(activeId, { silent: true });
+    } catch (err) {
+      setError(err?.message || 'Unable to update pin');
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget || !activeId) return;
+    setDeleteLoading(true);
+    try {
+      const res = await chatApi.remove(activeId, deleteTarget.id);
+      upsertMessage(res?.data);
+      if (pinnedMessage?.id === deleteTarget.id) setPinnedMessage(null);
+      setDeleteTarget(null);
+    } catch (err) {
+      setError(err?.message || 'Unable to delete message');
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
   const peerFirst = firstName(activeConversation?.peer?.fullName);
+  const typingLabel = typingUserIds.length
+    ? `${firstName(activeConversation?.peer?.fullName)} is typing…`
+    : '';
 
   return (
     <div
@@ -298,7 +436,6 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
                               <small>{row.lastMessagePreview || 'No messages yet'}</small>
                             </span>
                             <span className="tylo-chat-person-meta">
-                              <time dateTime={row.lastMessageAt || undefined}>{formatTime(row.lastMessageAt)}</time>
                               {unread > 0 ? <span className="tylo-chat-badge">{unread > 99 ? '99+' : unread}</span> : null}
                             </span>
                           </button>
@@ -371,6 +508,22 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
               </div>
             </header>
 
+            {pinnedMessage ? (
+              <div className="tylo-chat-pin-banner">
+                <span className="tylo-chat-pin-banner__label">Pinned</span>
+                <span className="tylo-chat-pin-banner__body">
+                  {pinnedMessage.body || pinnedMessage.attachments?.[0]?.fileName || 'Attachment'}
+                </span>
+                <button
+                  type="button"
+                  className="tylo-chat-pin-banner__clear"
+                  onClick={() => onPin(pinnedMessage, true)}
+                >
+                  Unpin
+                </button>
+              </div>
+            ) : null}
+
             <div className="tylo-chat-thread-body" role="log" aria-live="polite">
               {loadingThread ? <div className="tylo-chat-empty">Loading messages…</div> : null}
               {!loadingThread && !messages.length ? (
@@ -383,34 +536,103 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
                 const mine = String(message.senderId) === selfId;
                 const day = formatDayLabel(message.createdAt);
                 const prevDay = index > 0 ? formatDayLabel(messages[index - 1].createdAt) : '';
-                const showDay = day && day !== prevDay;
                 return (
-                  <div key={message.id}>
-                    {showDay ? <div className="tylo-chat-day-chip">{day}</div> : null}
-                    <div className={'tylo-chat-bubble-row' + (mine ? ' is-mine' : '')}>
-                      <div className={'tylo-chat-bubble' + (mine ? ' is-mine' : '')}>
-                        <p>{message.body}</p>
-                        <time>{formatTime(message.createdAt)}</time>
-                      </div>
-                    </div>
-                  </div>
+                  <ChatBubble
+                    key={message.id}
+                    message={message}
+                    mine={mine}
+                    selfId={selfId}
+                    peerId={activeConversation.peer?.id}
+                    showDay={Boolean(day && day !== prevDay)}
+                    dayLabel={day}
+                    isPinned={pinnedMessage?.id === message.id}
+                    onReply={(row) => { setReplyTo(row); setEditTarget(null); composerRef.current?.focus?.(); }}
+                    onReact={onReact}
+                    onEdit={(row) => { setEditTarget(row); setReplyTo(null); setDraft(row.body || ''); composerRef.current?.focus?.(); }}
+                    onPin={onPin}
+                    onDelete={(row) => setDeleteTarget(row)}
+                  />
                 );
               })}
               <div ref={threadEndRef} />
             </div>
 
+            {typingLabel ? <div className="tylo-chat-typing">{typingLabel}</div> : null}
+
+            {replyTo || editTarget ? (
+              <div className="tylo-chat-composer-context">
+                <div>
+                  <strong>{editTarget ? 'Editing' : 'Replying'}</strong>
+                  <span>{(editTarget || replyTo)?.body || 'Message'}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => { setReplyTo(null); setEditTarget(null); if (editTarget) setDraft(''); }}
+                  aria-label="Cancel"
+                >
+                  ×
+                </button>
+              </div>
+            ) : null}
+
+            {pendingFiles.length ? (
+              <div className="tylo-chat-pending-files">
+                {pendingFiles.map((file) => (
+                  <span key={`${file.name}-${file.size}`}>{file.name}</span>
+                ))}
+                <button type="button" onClick={() => { setPendingFiles([]); if (fileInputRef.current) fileInputRef.current.value = ''; }}>
+                  Clear
+                </button>
+              </div>
+            ) : null}
+
+            {mentionCandidates.length ? (
+              <div className="tylo-chat-mention-menu" role="listbox">
+                {mentionCandidates.map((person) => (
+                  <button
+                    key={person.id}
+                    type="button"
+                    onClick={() => insertMention(person)}
+                  >
+                    @{firstName(person.fullName)}
+                    <small>{person.designation || person.email}</small>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
             <form
               className={'tylo-chat-composer' + (compact ? ' tylo-chat-composer--oneline' : '')}
               onSubmit={handleSend}
             >
+              <input
+                ref={fileInputRef}
+                type="file"
+                className="sr-only"
+                multiple
+                onChange={(event) => {
+                  const files = Array.from(event.target.files || []);
+                  setPendingFiles(files.slice(0, 5));
+                }}
+              />
+              <button
+                type="button"
+                className="tylo-chat-attach"
+                aria-label="Attach files"
+                title="Attach files"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={sending || Boolean(editTarget)}
+              >
+                +
+              </button>
               {compact ? (
                 <input
                   ref={composerRef}
                   type="text"
                   value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
+                  onChange={(event) => handleDraftChange(event.target.value)}
                   onKeyDown={handleComposerKeyDown}
-                  placeholder="Type a message"
+                  placeholder={editTarget ? 'Edit message' : 'Type a message'}
                   maxLength={4000}
                   aria-label="Type a message"
                   disabled={sending}
@@ -421,9 +643,9 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
                   ref={composerRef}
                   rows={1}
                   value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
+                  onChange={(event) => handleDraftChange(event.target.value)}
                   onKeyDown={handleComposerKeyDown}
-                  placeholder="Type a message"
+                  placeholder={editTarget ? 'Edit message' : 'Type a message'}
                   maxLength={4000}
                   aria-label="Type a message"
                   disabled={sending}
@@ -432,7 +654,7 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
               <button
                 type="submit"
                 className="tylo-chat-send"
-                disabled={!draft.trim() || sending}
+                disabled={(!draft.trim() && !pendingFiles.length) || sending}
                 aria-label="Send"
                 title="Send"
               >
@@ -461,6 +683,17 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
           </div>
         )}
       </section>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete message?"
+        message="The message will be removed for everyone in this chat."
+        confirmLabel="Delete"
+        confirmVariant="danger"
+        loading={deleteLoading}
+        onCancel={() => (!deleteLoading ? setDeleteTarget(null) : null)}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

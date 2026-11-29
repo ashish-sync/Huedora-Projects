@@ -663,3 +663,343 @@
     display: inline-flex;
   }
 }
+
+/* Phase 1 — advanced DM messaging */
+
+.tylo-chat-bubble-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 100%;
+  gap: 4px;
+}
+
+.tylo-chat-bubble-wrap.is-mine {
+  align-items: flex-end;
+}
+
+.tylo-chat-bubble-menu-btn {
+  position: absolute;
+  top: 0;
+  right: -28px;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--chat-secondary);
+  cursor: pointer;
+  opacity: 0;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.tylo-chat-bubble-wrap.is-mine .tylo-chat-bubble-menu-btn {
+  right: auto;
+  left: -28px;
+}
+
+.tylo-chat-bubble-wrap:hover .tylo-chat-bubble-menu-btn,
+.tylo-chat-bubble-menu-btn:focus-visible {
+  opacity: 1;
+  background: var(--chat-hover);
+}
+
+.tylo-chat-bubble.is-deleted p {
+  font-style: italic;
+  opacity: 0.75;
+}
+
+.tylo-chat-reply-quote {
+  margin: 0 0 6px;
+  padding: 4px 8px;
+  border-left: 2px solid color-mix(in srgb, var(--chat-accent) 55%, transparent);
+  background: color-mix(in srgb, var(--chat-muted) 70%, transparent);
+  border-radius: 0 6px 6px 0;
+  font-size: 11px;
+  color: var(--chat-secondary);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tylo-chat-bubble.is-mine .tylo-chat-reply-quote {
+  background: color-mix(in srgb, var(--text-on-brand) 18%, transparent);
+  color: inherit;
+  border-left-color: color-mix(in srgb, var(--text-on-brand) 55%, transparent);
+}
+
+.tylo-chat-attachments {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tylo-chat-attachment-link {
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 12px;
+  text-align: left;
+  padding: 0;
+}
+
+.tylo-chat-bubble-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.tylo-chat-bubble-meta time {
+  margin-top: 0;
+  display: inline;
+}
+
+.tylo-chat-edited,
+.tylo-chat-pinned-tag {
+  font-size: 9px;
+  opacity: 0.8;
+  font-weight: 600;
+}
+
+.tylo-chat-ticks {
+  font-size: 10px;
+  opacity: 0.7;
+  letter-spacing: -1px;
+}
+
+.tylo-chat-ticks.is-read {
+  opacity: 1;
+  color: var(--status-success-dot, var(--color-success));
+}
+
+.tylo-chat-bubble.is-mine .tylo-chat-ticks.is-read {
+  color: inherit;
+  opacity: 1;
+}
+
+.tylo-chat-reaction-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 2px;
+}
+
+.tylo-chat-reaction-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--chat-border);
+  background: var(--chat-pane);
+  color: var(--chat-text);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.tylo-chat-reaction-chip.is-mine {
+  border-color: color-mix(in srgb, var(--chat-accent) 45%, var(--chat-border));
+  background: color-mix(in srgb, var(--chat-accent) 12%, var(--chat-pane));
+}
+
+.tylo-chat-action-menu {
+  position: fixed;
+  z-index: 1300;
+  min-width: 148px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--bg-tier-3);
+  border: 1px solid var(--border-strong, var(--border-default));
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tylo-chat-action-menu button {
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--text-main);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tylo-chat-action-menu button:hover {
+  background: var(--bg-hover, var(--bg-muted));
+}
+
+.tylo-chat-action-menu button.is-danger {
+  color: var(--status-danger-text, var(--color-danger));
+}
+
+.tylo-chat-react-menu {
+  flex-direction: row;
+  min-width: 0;
+  padding: 6px;
+}
+
+.tylo-chat-react-pick {
+  width: 34px !important;
+  height: 34px;
+  padding: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px !important;
+}
+
+.tylo-chat-pin-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px var(--chat-pad-x);
+  border-bottom: 1px solid color-mix(in srgb, var(--chat-border) 70%, transparent);
+  background: color-mix(in srgb, var(--chat-accent) 8%, var(--chat-pane));
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.tylo-chat-pin-banner__label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--chat-accent);
+  flex: 0 0 auto;
+}
+
+.tylo-chat-pin-banner__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--chat-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tylo-chat-pin-banner__clear {
+  border: none;
+  background: transparent;
+  color: var(--chat-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.tylo-chat-typing {
+  flex: 0 0 auto;
+  padding: 2px var(--chat-pad-x) 4px;
+  font-size: 11px;
+  color: var(--chat-secondary);
+  font-style: italic;
+}
+
+.tylo-chat-composer-context,
+.tylo-chat-pending-files {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px var(--chat-pad-x);
+  border-top: 1px solid color-mix(in srgb, var(--chat-border) 70%, transparent);
+  background: var(--chat-pane);
+  flex: 0 0 auto;
+  font-size: 11px;
+  color: var(--chat-secondary);
+}
+
+.tylo-chat-composer-context strong {
+  display: block;
+  color: var(--chat-accent);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.tylo-chat-composer-context span,
+.tylo-chat-pending-files span {
+  display: block;
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--chat-text);
+}
+
+.tylo-chat-composer-context button,
+.tylo-chat-pending-files button {
+  border: none;
+  background: transparent;
+  color: var(--chat-secondary);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.tylo-chat-mention-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border-top: 1px solid color-mix(in srgb, var(--chat-border) 70%, transparent);
+  background: var(--chat-pane);
+  flex: 0 0 auto;
+}
+
+.tylo-chat-mention-menu button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--chat-text);
+  font-size: 12px;
+}
+
+.tylo-chat-mention-menu button:hover {
+  background: var(--chat-hover);
+}
+
+.tylo-chat-mention-menu small {
+  color: var(--chat-secondary);
+  font-size: 10px;
+}
+
+.tylo-chat-attach {
+  width: var(--chat-control-h);
+  height: var(--chat-control-h);
+  border: 1px solid var(--chat-border);
+  border-radius: 8px;
+  background: var(--bg-input, var(--chat-surface));
+  color: var(--chat-text);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.tylo-chat-attach:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

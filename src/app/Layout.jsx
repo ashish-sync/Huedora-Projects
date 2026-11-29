@@ -19,6 +19,7 @@ import {
 import AppErrorBoundary from '../components/AppErrorBoundary.jsx';
 import ConfirmDialog from '../components/ui/ConfirmDialog.jsx';
 import CalendarReminderWatcher from '../features/calendar/CalendarReminderWatcher.jsx';
+import ChatFloatingLauncher from '../features/chat/ChatFloatingLauncher.jsx';
 import { TIME_ZONE } from '../shared/dateFormat.js';
 import '../features/notifications/notifications.css';
 
@@ -527,6 +528,7 @@ export default function Layout({ children }) {
       />
 
       <CalendarReminderWatcher />
+      <ChatFloatingLauncher />
     </div>
   );
 }

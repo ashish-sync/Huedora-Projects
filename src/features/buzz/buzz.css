@@ -521,11 +521,136 @@ button.tylo-buzz-create-btn svg {
 
 .tylo-buzz-modal__foot {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
   padding: 10px 16px 14px;
   border-top: 1px solid var(--home-border);
   flex-shrink: 0;
+}
+
+.tylo-buzz-modal__foot-left,
+.tylo-buzz-modal__foot-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tylo-buzz-attach-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--home-border);
+  background: var(--home-muted);
+  color: var(--home-text);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.tylo-buzz-attach-btn:hover:not(:disabled) {
+  background: var(--bg-hover, var(--home-surface));
+  border-color: var(--border-strong, var(--home-border));
+}
+
+.tylo-buzz-attach-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tylo-buzz-attach-btn svg {
+  width: 15px;
+  height: 15px;
+  color: var(--home-secondary);
+}
+
+.tylo-buzz-attach-previews {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+}
+
+.tylo-buzz-attach-preview {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--home-border);
+  background: var(--home-muted);
+}
+
+.tylo-buzz-attach-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tylo-buzz-attach-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #fff;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tylo-buzz-images {
+  display: grid;
+  gap: 6px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.tylo-buzz-images--1 {
+  grid-template-columns: 1fr;
+}
+
+.tylo-buzz-images--2,
+.tylo-buzz-images--3,
+.tylo-buzz-images--4 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.tylo-buzz-image {
+  display: block;
+  min-height: 96px;
+  max-height: 220px;
+  background: var(--home-muted);
+  overflow: hidden;
+}
+
+.tylo-buzz-images--1 .tylo-buzz-image {
+  max-height: 260px;
+}
+
+.tylo-buzz-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tylo-buzz-sr-only,
+.tylo-buzz-modal .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .tylo-buzz-field label {

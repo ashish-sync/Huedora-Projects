@@ -143,6 +143,7 @@ describe('BuzzPanel', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Post' }));
 
     const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: /Attach images/i })).toBeTruthy();
     const textarea = within(dialog).getByLabelText(/What is happening/i);
     await user.type(textarea, 'Hello from Buzz');
     await user.click(within(dialog).getByRole('button', { name: /Publish/i }));

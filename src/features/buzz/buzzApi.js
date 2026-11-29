@@ -31,4 +31,9 @@ export const buzzApi = {
   comments: (postId) => api(`${BASE}/posts/${postId}/comments`),
   comment: (postId, body) =>
     api(`${BASE}/posts/${postId}/comments`, { method: 'POST', body: { body } }),
+  uploadImages: async (files) => {
+    const form = new FormData();
+    for (const file of files) form.append('files', file);
+    return api(`${BASE}/attachments`, { method: 'POST', body: form });
+  },
 };

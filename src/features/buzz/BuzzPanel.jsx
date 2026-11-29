@@ -126,6 +126,37 @@ function IconClose() {
   );
 }
 
+function IconAttach() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <circle cx="8.5" cy="10" r="1.5" />
+      <path d="m21 15-4.5-4.5L7 20" />
+    </svg>
+  );
+}
+
+function PostImages({ attachments }) {
+  const images = Array.isArray(attachments) ? attachments.filter((row) => row?.url) : [];
+  if (!images.length) return null;
+  return (
+    <div className={`tylo-buzz-images tylo-buzz-images--${Math.min(images.length, 4)}`}>
+      {images.slice(0, 4).map((img) => (
+        <a
+          key={img.fileId || img.url}
+          href={img.url}
+          target="_blank"
+          rel="noreferrer"
+          className="tylo-buzz-image"
+          title={img.fileName || 'Image'}
+        >
+          <img src={img.url} alt={img.fileName || 'Post image'} loading="lazy" />
+        </a>
+      ))}
+    </div>
+  );
+}
+
 function PollBlock({ post, onVote, disabled }) {
   const poll = post?.poll;
   if (!poll?.options?.length) return null;
@@ -260,6 +291,7 @@ function PostCard({ post, onLike, onOpen, onVote, busy }) {
 
       {post.title && post.type !== 'post' ? <h3 className="tylo-buzz-card__title">{post.title}</h3> : null}
       {post.body ? <p className="tylo-buzz-card__body">{post.body}</p> : null}
+      <PostImages attachments={post.attachments} />
       {post.type === 'poll' ? <PollBlock post={post} onVote={onVote} disabled={busy} /> : null}
 
       <div className="tylo-buzz-card__actions">
@@ -301,11 +333,13 @@ function PostCard({ post, onLike, onOpen, onVote, busy }) {
 
 function CreateModal({ mode, open, onClose, onCreated }) {
   const titleId = useId();
+  const fileInputRef = useRef(null);
   const [body, setBody] = useState('');
   const [options, setOptions] = useState(['', '']);
   const [pollMode, setPollMode] = useState('single');
   const [closesDate, setClosesDate] = useState('');
   const [closesTime, setClosesTime] = useState('23:59');
+  const [pendingImages, setPendingImages] = useState([]);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -316,14 +350,53 @@ function CreateModal({ mode, open, onClose, onCreated }) {
     setPollMode('single');
     setClosesDate(todayIso());
     setClosesTime('23:59');
+    setPendingImages((prev) => {
+      prev.forEach((row) => {
+        if (row?.previewUrl) URL.revokeObjectURL(row.previewUrl);
+      });
+      return [];
+    });
     setError('');
     setSaving(false);
+    if (fileInputRef.current) fileInputRef.current.value = '';
   }, [open, mode]);
+
+  useEffect(() => () => {
+    pendingImages.forEach((row) => {
+      if (row?.previewUrl) URL.revokeObjectURL(row.previewUrl);
+    });
+  }, [pendingImages]);
 
   if (!open) return null;
 
   const isPoll = mode === 'poll';
   const title = isPoll ? 'Create poll' : 'Create post';
+
+  function addImages(fileList) {
+    const incoming = Array.from(fileList || []).filter((file) => String(file.type || '').startsWith('image/'));
+    if (!incoming.length) {
+      setError('Choose image files (JPEG, PNG, GIF, or WebP).');
+      return;
+    }
+    setError('');
+    setPendingImages((prev) => {
+      const room = Math.max(0, 4 - prev.length);
+      const next = incoming.slice(0, room).map((file) => ({
+        id: `${file.name}-${file.size}-${file.lastModified}`,
+        file,
+        previewUrl: URL.createObjectURL(file),
+      }));
+      return [...prev, ...next].slice(0, 4);
+    });
+  }
+
+  function removeImage(id) {
+    setPendingImages((prev) => {
+      const target = prev.find((row) => row.id === id);
+      if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((row) => row.id !== id);
+    });
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -351,7 +424,17 @@ function CreateModal({ mode, open, onClose, onCreated }) {
           pollOptions: options.map((text) => ({ text: text.trim() })).filter((o) => o.text),
         };
       } else {
-        payload = { type: 'post', body: body.trim() };
+        if (!body.trim() && !pendingImages.length) {
+          setError('Write an update or attach an image.');
+          setSaving(false);
+          return;
+        }
+        let attachments = [];
+        if (pendingImages.length) {
+          const uploaded = await buzzApi.uploadImages(pendingImages.map((row) => row.file));
+          attachments = Array.isArray(uploaded?.data) ? uploaded.data : [];
+        }
+        payload = { type: 'post', body: body.trim(), attachments };
       }
       const { data } = await buzzApi.create(payload);
       onCreated?.(data);
@@ -385,10 +468,27 @@ function CreateModal({ mode, open, onClose, onCreated }) {
               value={body}
               onChange={(e) => setBody(e.target.value)}
               maxLength={2000}
-              required
+              required={isPoll || pendingImages.length === 0}
               placeholder={isPoll ? 'Ask your team…' : 'Share an update with the company…'}
             />
           </div>
+          {!isPoll && pendingImages.length ? (
+            <div className="tylo-buzz-attach-previews" aria-label="Selected images">
+              {pendingImages.map((row) => (
+                <div key={row.id} className="tylo-buzz-attach-preview">
+                  <img src={row.previewUrl} alt={row.file.name} />
+                  <button
+                    type="button"
+                    className="tylo-buzz-attach-remove"
+                    onClick={() => removeImage(row.id)}
+                    aria-label={`Remove ${row.file.name}`}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : null}
           {isPoll ? (
             <>
               <div className="tylo-buzz-field">
@@ -484,12 +584,42 @@ function CreateModal({ mode, open, onClose, onCreated }) {
           {error ? <p className="tylo-buzz-form-error">{error}</p> : null}
         </div>
         <div className="tylo-buzz-modal__foot">
-          <Button type="button" variant="secondary" size="compact" onClick={onClose} disabled={saving}>
-            Cancel
-          </Button>
-          <Button type="submit" size="compact" loading={saving} loadingText="Publishing…">
-            Publish
-          </Button>
+          <div className="tylo-buzz-modal__foot-left">
+            {!isPoll ? (
+              <>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  className="sr-only"
+                  accept="image/jpeg,image/png,image/gif,image/webp"
+                  multiple
+                  onChange={(event) => {
+                    addImages(event.target.files);
+                    event.target.value = '';
+                  }}
+                />
+                <button
+                  type="button"
+                  className="tylo-buzz-attach-btn"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={saving || pendingImages.length >= 4}
+                  aria-label="Attach images"
+                  title={pendingImages.length >= 4 ? 'Up to 4 images' : 'Attach images'}
+                >
+                  <IconAttach />
+                  <span>Attach</span>
+                </button>
+              </>
+            ) : null}
+          </div>
+          <div className="tylo-buzz-modal__foot-right">
+            <Button type="button" variant="secondary" size="compact" onClick={onClose} disabled={saving}>
+              Cancel
+            </Button>
+            <Button type="submit" size="compact" loading={saving} loadingText="Publishing…">
+              Publish
+            </Button>
+          </div>
         </div>
       </form>
     </ModalShell>
@@ -614,6 +744,7 @@ function DetailModal({ postId, open, onClose, onPostUpdated }) {
               </div>
               {post.title && post.type !== 'post' ? <h3 className="tylo-buzz-card__title">{post.title}</h3> : null}
               {post.body ? <p className="tylo-buzz-card__body">{post.body}</p> : null}
+              <PostImages attachments={post.attachments} />
               {post.type === 'poll' ? <PollBlock post={post} onVote={handleVote} /> : null}
               <div className="tylo-buzz-card__actions">
                 <button

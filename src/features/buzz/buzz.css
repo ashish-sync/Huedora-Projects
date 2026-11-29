@@ -10,34 +10,45 @@
   flex-shrink: 0;
 }
 
-.tylo-buzz-create-btn {
+/* Beat `.tylo-home button { color: inherit }` (class+element) so label stays on-brand. */
+.tylo-home button.tylo-buzz-create-btn,
+button.tylo-buzz-create-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   height: 32px;
   padding: 0 12px;
   border-radius: 8px;
   border: 1px solid transparent;
-  background: var(--accent-primary, var(--accent-primary));
-  color: var(--text-on-accent, #fff);
+  background: var(--accent-primary);
+  color: var(--color-text-on-primary, var(--text-on-brand));
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  box-shadow: none;
 }
 
-.tylo-buzz-create-btn:hover {
-  filter: brightness(1.05);
+.tylo-home button.tylo-buzz-create-btn:hover,
+button.tylo-buzz-create-btn:hover {
+  background: var(--accent-primary-hover);
+  color: var(--color-text-on-primary, var(--text-on-brand));
+  filter: none;
 }
 
-.tylo-buzz-create-btn:focus-visible {
-  outline: 2px solid var(--accent-primary, var(--accent-primary));
+.tylo-home button.tylo-buzz-create-btn:focus-visible,
+button.tylo-buzz-create-btn:focus-visible {
+  outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
 }
 
-.tylo-buzz-create-btn svg {
+.tylo-home button.tylo-buzz-create-btn svg,
+button.tylo-buzz-create-btn svg {
   width: 14px;
   height: 14px;
+  color: inherit;
+  stroke: currentColor;
 }
 
 .tylo-buzz-create-menu {

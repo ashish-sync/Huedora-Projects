@@ -1,8 +1,27 @@
+/** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import DashboardPage, { parseQuickAccessUrlInput, welcomeHeadingName } from './DashboardPage.jsx';
+
+const memoryStore = new Map();
+const storageMock = {
+  getItem: (key) => (memoryStore.has(String(key)) ? memoryStore.get(String(key)) : null),
+  setItem: (key, value) => { memoryStore.set(String(key), String(value)); },
+  removeItem: (key) => { memoryStore.delete(String(key)); },
+  clear: () => { memoryStore.clear(); },
+  key: (index) => [...memoryStore.keys()][index] ?? null,
+  get length() { return memoryStore.size; },
+};
+Object.defineProperty(globalThis, 'localStorage', {
+  configurable: true,
+  value: storageMock,
+});
+
+function clearStorage() {
+  storageMock.clear();
+}
 
 const { apiMock, permissions, testUser } = vi.hoisted(() => ({
   apiMock: vi.fn(),
@@ -88,7 +107,7 @@ function renderDashboardPage() {
 
 describe('DashboardPage homepage', () => {
   beforeEach(() => {
-    localStorage.clear();
+    clearStorage();
     permissions.splice(0, permissions.length, '*');
     testUser.id = 'admin-1';
     testUser.fullName = 'Local Admin';
@@ -164,7 +183,7 @@ describe('DashboardPage homepage', () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
-    localStorage.clear();
+    clearStorage();
   });
 
   it('loads overview telemetry on the Business Overview dashboard', async () => {
@@ -186,12 +205,12 @@ describe('DashboardPage homepage', () => {
     });
     expect(await screen.findByText('Pending')).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Attention required' })).toBeTruthy();
-    expect(screen.getByRole('region', { name: 'Quick access' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Quick Access' })).toBeTruthy();
     expect(screen.getByText('Department performance')).toBeTruthy();
     expect(screen.getByText('Request One awaiting approval')).toBeTruthy();
     expect(apiMock).toHaveBeenCalledWith('/dashboards/overview');
     expect(apiMock).toHaveBeenCalledWith('/dashboards/camp-schedule');
-    expect(apiMock).toHaveBeenCalledWith('/chat/unread-count');
+    expect(apiMock).not.toHaveBeenCalledWith('/chat/unread-count');
     expect(await screen.findByRole('region', { name: 'Camp schedule' })).toBeTruthy();
     expect(screen.getByText('Noon')).toBeTruthy();
     expect(screen.queryByText('Afternoon')).toBeNull();
@@ -205,7 +224,7 @@ describe('DashboardPage homepage', () => {
     await user.click(screen.getByRole('button', { name: 'My View' }));
     expect(screen.getByRole('heading', { name: 'My View' })).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Pinned KPIs' })).toBeTruthy();
-    expect(screen.getByRole('region', { name: 'Quick Access Shortcuts' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Quick Access' })).toBeTruthy();
     expect(apiMock).toHaveBeenCalledWith('/dashboards/overview');
   });
 
@@ -217,7 +236,8 @@ describe('DashboardPage homepage', () => {
 
     expect(await screen.findByRole('heading', { name: 'My View' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Tylo One Dashboard/i }).disabled).toBe(true);
-    expect(screen.getByText('Camp One')).toBeTruthy();
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Quick Access' }));
+    expect(await screen.findByText('Camp One')).toBeTruthy();
     expect(screen.queryByRole('link', { name: /Financial Documents/i })).toBeNull();
     expect(apiMock).not.toHaveBeenCalledWith('/dashboards/overview');
   });
@@ -254,6 +274,7 @@ describe('DashboardPage homepage', () => {
     const user = userEvent.setup();
     renderDashboardPage();
 
+    await user.click(await screen.findByRole('tab', { name: 'Quick Access' }, { timeout: 10000 }));
     const customize = await screen.findByRole('button', { name: /Customize pins/i });
     await user.click(customize);
 
@@ -289,6 +310,7 @@ describe('DashboardPage homepage', () => {
     const user = userEvent.setup();
     renderDashboardPage();
 
+    await user.click(await screen.findByRole('tab', { name: 'Quick Access' }, { timeout: 10000 }));
     await user.click(await screen.findByRole('button', { name: /Customize pins/i }, { timeout: 10000 }));
     const addButtons = await screen.findAllByRole('button', { name: 'Add shortcut' });
     await user.click(addButtons[0]);
@@ -320,6 +342,6 @@ describe('DashboardPage homepage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Clear search' }));
     expect(searchInput.value).toBe('');
-    expect(screen.getByRole('region', { name: 'Quick access' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Quick Access' })).toBeTruthy();
   }, 20000);
 });

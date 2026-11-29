@@ -2384,8 +2384,7 @@
   color: var(--home-blue);
 }
 .tylo-home-ops-grid > .tylo-home-workspace-panel { grid-column: 3; grid-row: 1; }
-.tylo-home-ops-grid > .tylo-home-pipeline-panel { grid-column: 1 / span 2; grid-row: 2; }
-.tylo-home-ops-grid > .tylo-home-quick-panel { grid-column: 3; grid-row: 2; }
+.tylo-home-ops-grid > .tylo-home-pipeline-panel { grid-column: 1 / -1; grid-row: 2; }
 
 @media (min-width: 1600px) {
   .tylo-home-ops-dashboard {
@@ -2455,8 +2454,7 @@
 .tylo-home-ops-grid > .tylo-home-greeting-panel,
 .tylo-home-ops-grid > .tylo-home-schedule-panel,
 .tylo-home-ops-grid > .tylo-home-workspace-panel,
-.tylo-home-ops-grid > .tylo-home-pipeline-panel,
-.tylo-home-ops-grid > .tylo-home-quick-panel {
+.tylo-home-ops-grid > .tylo-home-pipeline-panel {
   background: var(--home-surface) !important;
   border: 1px solid var(--border-board, #D4DDE8) !important;
   border-radius: var(--ops-panel-radius);
@@ -3581,8 +3579,51 @@
 .tylo-home-ops-grid .tylo-home-stage-num--success { color: var(--home-green) !important; }
 .tylo-home-ops-grid .tylo-home-stage-num--warn { color: var(--home-amber) !important; }
 
+/* Quick Access embedded in workspace (replaces Messages tab) */
+.tylo-home-sticky-notes--quick,
+.tylo-home-productivity-body--quick {
+  padding: 0 !important;
+  overflow: auto !important;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.tylo-home-quick-panel--embedded {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  height: 100%;
+  padding: 10px 12px 12px;
+  box-sizing: border-box;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.tylo-home-quick-panel--embedded .tylo-home-card-head {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.tylo-home-quick-panel--embedded .tylo-home-card-subtitle {
+  margin: 0;
+  font-size: 11px;
+}
+
+.tylo-home-quick-panel--embedded .tylo-home-quick-tiles-grid,
+.tylo-home-quick-panel--embedded .tylo-home-quick-add-search {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 /* Quick Access — content-sized ERP tiles (do not stretch sparse grids) */
-.tylo-home-ops-grid .tylo-home-quick-tiles-grid {
+.tylo-home-ops-grid .tylo-home-quick-tiles-grid,
+.tylo-home-quick-panel--embedded .tylo-home-quick-tiles-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
   grid-auto-rows: minmax(78px, auto);

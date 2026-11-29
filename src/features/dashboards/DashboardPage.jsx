@@ -3,7 +3,6 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../shared/auth.jsx';
 import { OPERATIONAL_MODULES } from '../../shared/navModules.jsx';
 import { api } from '../../shared/api.js';
-import InternalChat from '../chat/InternalChat.jsx';
 import CalendarTodo from '../calendar/CalendarTodo.jsx';
 import WelcomeMetrics from './WelcomeMetrics.jsx';
 import CampPipelinePanel from './CampPipelinePanel.jsx';
@@ -296,7 +295,7 @@ function moduleIdsFromQuickAccess(items = []) {
 function defaultConfig() {
   const quickAccessItems = DEFAULT_PINNED_MODULES.map(makeModuleQuickItem);
   return {
-    visible: { kpis: true, shortcuts: true, tasks: true, notes: true, messages: true },
+    visible: { kpis: true, shortcuts: true, tasks: true, notes: true, messages: false },
     pinnedModules: DEFAULT_PINNED_MODULES,
     quickAccessItems,
     widths: { kpis: 'full', shortcuts: 'full', tasks: 'half', productivity: 'half' },
@@ -537,7 +536,6 @@ export default function DashboardPage() {
   const [notificationError, setNotificationError] = useState('');
   const [refreshToken, setRefreshToken] = useState(0);
   const [productivityTab, setProductivityTab] = useState('notes');
-  const [chatUnread, setChatUnread] = useState(0);
   const [calendarBadge, setCalendarBadge] = useState(0);
   const [pinPickerOpen, setPinPickerOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
@@ -639,15 +637,6 @@ export default function DashboardPage() {
 
   useEffect(() => {
     let current = true;
-    const pollChatUnread = () => {
-      api('/chat/unread-count')
-        .then((response) => {
-          if (current) setChatUnread(Number(response?.data?.count) || 0);
-        })
-        .catch(() => {
-          /* chat unread is non-blocking */
-        });
-    };
     const pollCalendarBadge = () => {
       api('/calendar/summary')
         .then((response) => {
@@ -657,7 +646,6 @@ export default function DashboardPage() {
           /* calendar badge is non-blocking */
         });
     };
-    pollChatUnread();
     pollCalendarBadge();
     if (import.meta.env.MODE === 'test') {
       return () => {
@@ -665,7 +653,6 @@ export default function DashboardPage() {
       };
     }
     const timer = window.setInterval(() => {
-      pollChatUnread();
       pollCalendarBadge();
     }, 15000);
     return () => {
@@ -1051,6 +1038,179 @@ export default function DashboardPage() {
     );
   };
 
+  const renderQuickAccessPanel = ({ embedded = false } = {}) => (
+    <div
+      className={
+        'tylo-home-quick-panel'
+        + (embedded ? ' tylo-home-quick-panel--embedded' : '')
+        + (pinPickerOpen ? ' is-customizing' : '')
+        + (quickAddOpen ? ' is-adding' : '')
+      }
+      aria-label="Quick access"
+    >
+      <div className="tylo-home-card-head">
+        <div className="tylo-home-card-head-left">
+          {!embedded ? (
+            <span className="tylo-home-card-head-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              </svg>
+            </span>
+          ) : null}
+          <div>
+            {!embedded ? <h2 className="tylo-home-card-title">Quick Access</h2> : null}
+            <p className="tylo-home-card-subtitle">Jump to modules, workflows, or page links</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          className="tylo-home-customize-shortcuts-btn"
+          onClick={() => {
+            setPinPickerOpen((value) => !value);
+            closeQuickAddSearch();
+          }}
+          aria-expanded={pinPickerOpen}
+          aria-label="Customize pins / shortcuts"
+        >
+          {pinPickerOpen ? 'Done' : 'Customize'}
+        </button>
+      </div>
+
+      {pinPickerOpen && quickAddOpen ? (
+        <div className="tylo-home-quick-add-search" aria-label="Add shortcut">
+          <label className="tylo-home-quick-add-search-field">
+            <span className="sr-only">Search modules or paste a page URL</span>
+            <input
+              ref={quickAddInputRef}
+              type="search"
+              value={quickAddQuery}
+              onChange={(event) => setQuickAddQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  event.preventDefault();
+                  closeQuickAddSearch();
+                  return;
+                }
+                if (event.key !== 'Enter') return;
+                event.preventDefault();
+                if (quickAddMatches[0]) {
+                  addQuickPin(quickAddMatches[0].id);
+                  return;
+                }
+                tryAddQuickUrl();
+              }}
+              placeholder="Module name or page URL…"
+              autoComplete="off"
+            />
+            <button
+              type="button"
+              className="tylo-home-quick-add-search-clear"
+              onClick={closeQuickAddSearch}
+              aria-label="Close add shortcut"
+              title="Close"
+            >
+              ×
+            </button>
+          </label>
+          {quickAddMatches.length || quickAddUrlCandidate ? (
+            <ul className="tylo-home-quick-add-search-results" role="listbox" aria-label="Matching shortcuts">
+              {quickAddMatches.map((module) => (
+                <li key={module.id}>
+                  <button
+                    type="button"
+                    role="option"
+                    className="tylo-home-quick-add-search-option"
+                    onClick={() => addQuickPin(module.id)}
+                  >
+                    {module.title}
+                  </button>
+                </li>
+              ))}
+              {quickAddUrlCandidate ? (
+                <li key={`url-${quickAddUrlCandidate.to}`}>
+                  <button
+                    type="button"
+                    role="option"
+                    className="tylo-home-quick-add-search-option tylo-home-quick-add-search-option--url"
+                    onClick={tryAddQuickUrl}
+                  >
+                    Add page · {quickAddUrlCandidate.title}
+                    <small>{quickAddUrlCandidate.to}</small>
+                  </button>
+                </li>
+              ) : null}
+            </ul>
+          ) : (
+            <p className="tylo-home-quick-add-search-empty">
+              {quickAddQuery.trim()
+                ? 'No matching modules. Try a path like /camps or Label | /path.'
+                : availableQuickPins.length
+                  ? 'Search a module, or paste a page URL.'
+                  : 'Paste a page URL (e.g. /camps or Label | /path).'}
+            </p>
+          )}
+        </div>
+      ) : null}
+
+      {!quickAddOpen ? (
+        <div className="tylo-home-quick-tiles-grid">
+          {quickAccessTiles.map((tile) => {
+            const tileBody = (
+              <>
+                <span className="tylo-home-subtile-icon" aria-hidden="true">{tile.icon}</span>
+                <strong className="tylo-home-subtile-title">{tile.title}</strong>
+              </>
+            );
+            if (pinPickerOpen) {
+              return (
+                <div key={tile.key} className="tylo-home-quick-subtile is-editing">
+                  <button
+                    type="button"
+                    className="tylo-home-quick-tile-remove"
+                    aria-label={`Remove ${tile.title}`}
+                    title={`Remove ${tile.title}`}
+                    onClick={() => removeQuickAccessItem(tile.id)}
+                  >
+                    ×
+                  </button>
+                  {tileBody}
+                </div>
+              );
+            }
+            return (
+              <Link key={tile.key} to={tile.to} className="tylo-home-quick-subtile">
+                {tileBody}
+              </Link>
+            );
+          })}
+          {pinPickerOpen
+            ? Array.from({ length: emptyQuickSlots }, (_, index) => (
+                <button
+                  key={`empty-slot-${index}`}
+                  type="button"
+                  className="tylo-home-quick-subtile tylo-home-quick-subtile--empty"
+                  aria-label="Add shortcut"
+                  title="Add shortcut"
+                  onClick={openQuickAddSearch}
+                >
+                  <span className="tylo-home-quick-tile-add" aria-hidden="true">+</span>
+                </button>
+              ))
+            : null}
+          {!pinPickerOpen && !quickAccessTiles.length ? (
+            <div className="tylo-home-quick-empty-hint">
+              <strong>No shortcuts yet</strong>
+              <span>Use Customize to pin modules or add a page URL.</span>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+
   const renderWorkspaceWidget = (widgetId) => {
     const width = config.widths[widgetId] || 'half';
     const widthClass = 'tylo-home-widget--' + width;
@@ -1190,16 +1350,15 @@ export default function DashboardPage() {
               Sticky Notes / Todo
             </button>
           )}
-          {config.visible.messages && (
+          {config.visible.shortcuts && (
             <button
               type="button"
               role="tab"
-              aria-selected={productivityTab === 'messages'}
-              className={productivityTab === 'messages' ? 'is-active' : ''}
-              onClick={() => setProductivityTab('messages')}
+              aria-selected={productivityTab === 'quick'}
+              className={productivityTab === 'quick' ? 'is-active' : ''}
+              onClick={() => setProductivityTab('quick')}
             >
-              Messages
-              {chatUnread > 0 ? <span className="tylo-home-ws-tab-badge">{chatUnread}</span> : null}
+              Quick Access
             </button>
           )}
         </div>
@@ -1247,19 +1406,14 @@ export default function DashboardPage() {
               </div>
             )}
           </div>
-        ) : config.visible.messages ? (
-          <div className="tylo-home-productivity-body tylo-home-productivity-body--chat" role="tabpanel">
-            <InternalChat compact onUnreadChange={setChatUnread} />
-            {canReadNotifications ? (
-              <Link className="tylo-home-inline-link" to="/notifications">
-                Open notification center <span aria-hidden="true">→</span>
-              </Link>
-            ) : null}
+        ) : productivityTab === 'quick' && config.visible.shortcuts ? (
+          <div className="tylo-home-productivity-body tylo-home-productivity-body--quick" role="tabpanel">
+            {renderQuickAccessPanel({ embedded: true })}
           </div>
         ) : (
           <div className="tylo-home-empty tylo-home-empty--compact" role="tabpanel">
             <strong>Productivity sections are hidden</strong>
-            <span>Enable notes or messages in Customize View.</span>
+            <span>Enable notes or Quick Access in Customize View.</span>
           </div>
         )}
       </section>
@@ -1420,19 +1574,18 @@ export default function DashboardPage() {
                 <button
                   type="button"
                   role="tab"
-                aria-selected={productivityTab === 'messages'}
-                className={'tylo-home-ws-tab' + (productivityTab === 'messages' ? ' is-active' : '')}
-                onClick={() => setProductivityTab('messages')}
+                aria-selected={productivityTab === 'quick'}
+                className={'tylo-home-ws-tab' + (productivityTab === 'quick' ? ' is-active' : '')}
+                onClick={() => setProductivityTab('quick')}
               >
-                Messages
-                {chatUnread > 0 ? <span className="tylo-home-ws-tab-badge">{chatUnread}</span> : null}
+                Quick Access
                 </button>
               </div>
 
               <div className="tylo-home-workspace-content">
-              {productivityTab === 'messages' ? (
-                <div className="tylo-home-sticky-notes tylo-home-sticky-notes--chat" role="tabpanel">
-                  <InternalChat compact onUnreadChange={setChatUnread} />
+              {productivityTab === 'quick' ? (
+                <div className="tylo-home-sticky-notes tylo-home-sticky-notes--quick" role="tabpanel">
+                  {renderQuickAccessPanel({ embedded: true })}
                       </div>
               ) : productivityTab === 'todo' ? (
                 <div className="tylo-home-sticky-notes tylo-home-sticky-notes--todo" role="tabpanel">
@@ -1505,177 +1658,8 @@ export default function DashboardPage() {
                     </div>
           </section>
 
-          {/* Bottom-left: Camp Pipeline (stages) */}
+          {/* Bottom: Camp Pipeline spans full width (Quick Access lives in workspace tabs) */}
           <CampPipelinePanel enabled={canSeeDashboard} user={user} />
-
-          {/* Bottom-right: Quick Access */}
-          <section
-            className={
-              'tylo-home-panel tylo-home-quick-panel'
-              + (pinPickerOpen ? ' is-customizing' : '')
-              + (quickAddOpen ? ' is-adding' : '')
-            }
-            aria-label="Quick access"
-          >
-            <div className="tylo-home-card-head">
-              <div className="tylo-home-card-head-left">
-                <span className="tylo-home-card-head-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="3" y="3" width="7" height="7" rx="1.5" />
-                    <rect x="14" y="3" width="7" height="7" rx="1.5" />
-                    <rect x="14" y="14" width="7" height="7" rx="1.5" />
-                    <rect x="3" y="14" width="7" height="7" rx="1.5" />
-                  </svg>
-                            </span>
-                <div>
-                  <h2 className="tylo-home-card-title">Quick Access</h2>
-                  <p className="tylo-home-card-subtitle">Jump to modules, workflows, or page links</p>
-                      </div>
-                      </div>
-              <button
-                type="button"
-                className="tylo-home-customize-shortcuts-btn"
-                onClick={() => {
-                  setPinPickerOpen((value) => !value);
-                  closeQuickAddSearch();
-                }}
-                aria-expanded={pinPickerOpen}
-                aria-label="Customize pins / shortcuts"
-              >
-                {pinPickerOpen ? 'Done' : 'Customize'}
-              </button>
-                  </div>
-
-            {pinPickerOpen && quickAddOpen ? (
-              <div className="tylo-home-quick-add-search" aria-label="Add shortcut">
-                <label className="tylo-home-quick-add-search-field">
-                  <span className="sr-only">Search modules or paste a page URL</span>
-                  <input
-                    ref={quickAddInputRef}
-                    type="search"
-                    value={quickAddQuery}
-                    onChange={(event) => setQuickAddQuery(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Escape') {
-                        event.preventDefault();
-                        closeQuickAddSearch();
-                        return;
-                      }
-                      if (event.key !== 'Enter') return;
-                      event.preventDefault();
-                      if (quickAddMatches[0]) {
-                        addQuickPin(quickAddMatches[0].id);
-                        return;
-                      }
-                      tryAddQuickUrl();
-                    }}
-                    placeholder="Module name or page URL…"
-                    autoComplete="off"
-                  />
-                  <button
-                    type="button"
-                    className="tylo-home-quick-add-search-clear"
-                    onClick={closeQuickAddSearch}
-                    aria-label="Close add shortcut"
-                    title="Close"
-                  >
-                    ×
-                  </button>
-                </label>
-                {quickAddMatches.length || quickAddUrlCandidate ? (
-                  <ul className="tylo-home-quick-add-search-results" role="listbox" aria-label="Matching shortcuts">
-                    {quickAddMatches.map((module) => (
-                      <li key={module.id}>
-                        <button
-                          type="button"
-                          role="option"
-                          className="tylo-home-quick-add-search-option"
-                          onClick={() => addQuickPin(module.id)}
-                        >
-                          {module.title}
-                        </button>
-                      </li>
-                    ))}
-                    {quickAddUrlCandidate ? (
-                      <li key={`url-${quickAddUrlCandidate.to}`}>
-                        <button
-                          type="button"
-                          role="option"
-                          className="tylo-home-quick-add-search-option tylo-home-quick-add-search-option--url"
-                          onClick={tryAddQuickUrl}
-                        >
-                          Add page · {quickAddUrlCandidate.title}
-                          <small>{quickAddUrlCandidate.to}</small>
-                        </button>
-                      </li>
-                    ) : null}
-                  </ul>
-                ) : (
-                  <p className="tylo-home-quick-add-search-empty">
-                    {quickAddQuery.trim()
-                      ? 'No matching modules. Try a path like /camps or Label | /path.'
-                      : availableQuickPins.length
-                        ? 'Search a module, or paste a page URL.'
-                        : 'Paste a page URL (e.g. /camps or Label | /path).'}
-                  </p>
-                )}
-              </div>
-            ) : null}
-
-            {!quickAddOpen ? (
-              <div className="tylo-home-quick-tiles-grid">
-                {quickAccessTiles.map((tile) => {
-                  const tileBody = (
-                    <>
-                      <span className="tylo-home-subtile-icon" aria-hidden="true">{tile.icon}</span>
-                      <strong className="tylo-home-subtile-title">{tile.title}</strong>
-                    </>
-                  );
-                  if (pinPickerOpen) {
-                    return (
-                      <div key={tile.key} className="tylo-home-quick-subtile is-editing">
-                        <button
-                          type="button"
-                          className="tylo-home-quick-tile-remove"
-                          aria-label={`Remove ${tile.title}`}
-                          title={`Remove ${tile.title}`}
-                          onClick={() => removeQuickAccessItem(tile.id)}
-                        >
-                          ×
-                        </button>
-                        {tileBody}
-          </div>
-                    );
-                  }
-                  return (
-                    <Link key={tile.key} to={tile.to} className="tylo-home-quick-subtile">
-                      {tileBody}
-                    </Link>
-                  );
-                })}
-                {pinPickerOpen
-                  ? Array.from({ length: emptyQuickSlots }, (_, index) => (
-                      <button
-                        key={`empty-slot-${index}`}
-                        type="button"
-                        className="tylo-home-quick-subtile tylo-home-quick-subtile--empty"
-                        aria-label="Add shortcut"
-                        title="Add shortcut"
-                        onClick={openQuickAddSearch}
-                      >
-                        <span className="tylo-home-quick-tile-add" aria-hidden="true">+</span>
-                      </button>
-                    ))
-                  : null}
-                {!pinPickerOpen && !quickAccessTiles.length ? (
-                  <div className="tylo-home-quick-empty-hint">
-                    <strong>No shortcuts yet</strong>
-                    <span>Use Customize to pin modules or add a page URL.</span>
-        </div>
-                ) : null}
-              </div>
-            ) : null}
-          </section>
         </div>
 
         <section className="sr-only" aria-label="Attention required">
@@ -1736,12 +1720,12 @@ export default function DashboardPage() {
     </section>
   );
 
-  const canShowProductivity = config.visible.notes || config.visible.messages;
+  const canShowProductivity = config.visible.notes || config.visible.shortcuts;
   const orderedWidgets = config.order.filter((id) =>
     id === 'kpis'
       ? config.visible.kpis
       : id === 'shortcuts'
-        ? config.visible.shortcuts
+        ? false /* Quick Access lives in the workspace tab next to To-Do */
         : id === 'tasks'
           ? config.visible.tasks
           : id === 'productivity'
@@ -1766,10 +1750,9 @@ export default function DashboardPage() {
             <h3>Visible sections</h3>
             {[
               ['kpis', 'Pinned KPIs'],
-              ['shortcuts', 'Quick Access Shortcuts'],
+              ['shortcuts', 'Quick Access'],
               ['tasks', 'My Active Tasks'],
               ['notes', 'Sticky Notes / Todo'],
-              ['messages', 'Messages (internal chat)'],
             ].map(([id, label]) => (
               <label className="tylo-home-check-row" key={id}>
                 <input

@@ -21,17 +21,57 @@ function EyeIcon({ hidden }) {
   );
 }
 
-function PasswordField({ id, label, value, onChange, autoComplete, show, onToggle }) {
+function MailIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+      <rect x="3.5" y="5.5" width="17" height="13" rx="2.5" />
+      <path d="m5 7.5 7 5.5 7-5.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function LockIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+      <rect x="5" y="10.5" width="14" height="10" rx="2.2" />
+      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function ShieldLockIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+      <path d="M12 3.5 19 6.5v5.2c0 4.4-2.9 7.6-7 9.3-4.1-1.7-7-4.9-7-9.3V6.5L12 3.5Z" strokeLinejoin="round" />
+      <path d="M12 11.2v3.2M12 11.2a1.4 1.4 0 1 0 0-2.8 1.4 1.4 0 0 0 0 2.8Z" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function PasswordField({
+  id,
+  label,
+  value,
+  onChange,
+  autoComplete,
+  show,
+  onToggle,
+  placeholder,
+}) {
   return (
     <div className="ll-field">
       <label htmlFor={id}>{label}</label>
-      <div className="ll-input-wrap">
+      <div className="ll-input-wrap ll-input-wrap--icon">
+        <span className="ll-input-icon" aria-hidden="true">
+          <LockIcon />
+        </span>
         <input
           id={id}
           type={show ? 'text' : 'password'}
           value={value}
           onChange={onChange}
           autoComplete={autoComplete}
+          placeholder={placeholder || 'Enter your password'}
           required
         />
         <button
@@ -49,7 +89,7 @@ function PasswordField({ id, label, value, onChange, autoComplete, show, onToggl
 }
 
 /**
- * Sign-in / reset card — styles scoped under .lamp-login.
+ * Sign-in / reset card — floating glass surface under .lamp-login.
  */
 export default function LoginGlassCard({
   mode,
@@ -86,22 +126,29 @@ export default function LoginGlassCard({
         autoComplete="on"
         aria-labelledby="reset-heading"
       >
-        <h2 id="reset-heading">Reset password</h2>
-        <p className="ll-card-lead">
-          Confirm your current password, then choose a new one (at least 12 characters).
-        </p>
+        <div className="ll-card-top">
+          <div className="ll-card-heading">
+            <h2 id="reset-heading">Reset password</h2>
+            <p className="ll-card-lead">
+              Confirm your current password, then choose a new one (at least 12 characters).
+            </p>
+          </div>
+        </div>
 
         <div className="ll-fields">
           <div className="ll-field">
             <label htmlFor="reset-email">Email</label>
-            <div className="ll-input-wrap">
+            <div className="ll-input-wrap ll-input-wrap--icon">
+              <span className="ll-input-icon" aria-hidden="true">
+                <MailIcon />
+              </span>
               <input
                 id="reset-email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="username"
-                placeholder="you@company.com"
+                placeholder="Enter your email address"
                 required
               />
             </div>
@@ -114,6 +161,7 @@ export default function LoginGlassCard({
             autoComplete="current-password"
             show={showCurrent}
             onToggle={() => setShowCurrent((v) => !v)}
+            placeholder="Current password"
           />
           <PasswordField
             id="reset-new"
@@ -123,6 +171,7 @@ export default function LoginGlassCard({
             autoComplete="new-password"
             show={showNew}
             onToggle={() => setShowNew((v) => !v)}
+            placeholder="New password"
           />
           <PasswordField
             id="reset-confirm"
@@ -132,6 +181,7 @@ export default function LoginGlassCard({
             autoComplete="new-password"
             show={showConfirm}
             onToggle={() => setShowConfirm((v) => !v)}
+            placeholder="Confirm new password"
           />
         </div>
 
@@ -162,20 +212,31 @@ export default function LoginGlassCard({
       autoComplete="on"
       aria-labelledby="login-heading"
     >
-      <h2 id="login-heading">Welcome back</h2>
-      <p className="ll-card-lead">Sign in to continue to TYLO One.</p>
+      <div className="ll-card-top">
+        <div className="ll-card-heading">
+          <h2 id="login-heading">Welcome back</h2>
+          <p className="ll-card-lead">Sign in to TYLO ONE</p>
+        </div>
+        <span className="ll-secure-badge">
+          <ShieldLockIcon />
+          Secure Access
+        </span>
+      </div>
 
       <div className="ll-fields">
         <div className="ll-field">
           <label htmlFor="login-email">Email</label>
-          <div className="ll-input-wrap">
+          <div className="ll-input-wrap ll-input-wrap--icon">
+            <span className="ll-input-icon" aria-hidden="true">
+              <MailIcon />
+            </span>
             <input
               id="login-email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="username"
-              placeholder="you@company.com"
+              placeholder="Enter your email address"
               required
             />
           </div>
@@ -198,10 +259,10 @@ export default function LoginGlassCard({
             checked={rememberMe}
             onChange={(e) => setRememberMe(e.target.checked)}
           />
-          Remember Me
+          Remember me
         </label>
         <button type="button" className="ll-link" onClick={() => onModeChange('reset')}>
-          Forgot Password
+          Forgot Password?
         </button>
       </div>
 

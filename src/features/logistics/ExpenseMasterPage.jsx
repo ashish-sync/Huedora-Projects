@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
+import Button from '../../components/ui/Button.jsx';
+import FormShell from '../../components/ui/FormShell.jsx';
+import { FormGrid } from '../../components/ui/FormLayout.jsx';
 import MasterExcelToolbar from '../../components/masters/MasterExcelToolbar.jsx';
-import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
-import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
-import MasterListHeader from '../../components/masters/MasterListHeader.jsx';
+import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 import { api } from '../../shared/api.js';
 import { useAuth } from '../../shared/auth.jsx';
@@ -31,6 +32,7 @@ export default function ExpenseMasterPage() {
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const [categoryForm, setCategoryForm] = useState(emptyCategoryForm);
   const [subForm, setSubForm] = useState(emptySubForm);
@@ -87,6 +89,17 @@ export default function ExpenseMasterPage() {
     setSubForm(emptySubForm);
     setEditingCategoryId('');
     setEditingSubId('');
+    setDrawerOpen(false);
+  };
+
+  const openCreate = () => {
+    setCategoryForm(emptyCategoryForm);
+    setSubForm(emptySubForm);
+    setEditingCategoryId('');
+    setEditingSubId('');
+    setError('');
+    setMsg('');
+    setDrawerOpen(true);
   };
 
   const saveCategory = async (e) => {
@@ -126,7 +139,7 @@ export default function ExpenseMasterPage() {
     setMsg('');
     try {
       const body = {
-        categoryId: cat._id,
+        categoryId: subForm.categoryId,
         categoryName: cat.name,
         name: subForm.name.trim(),
       };
@@ -151,13 +164,16 @@ export default function ExpenseMasterPage() {
     setRemoveRowTarget({ path: pathName, id, label });
   };
 
-  const handleConfirmRemoveRow = async () => {
+  const handleConfirmRemoveRow = async (deletionReason) => {
     if (!removeRowTarget || !canWrite) return;
     const { path: pathName, id } = removeRowTarget;
-    setRemoveRowTarget(null);
     setError('');
     try {
-      await api(`${pathName}/${id}`, { method: 'DELETE' });
+      await api(`${pathName}/${id}`, {
+        method: 'DELETE',
+        body: deletionReasonBody(deletionReason),
+      });
+      setRemoveRowTarget(null);
       setMsg('Deleted.');
       if (editingCategoryId === id || editingSubId === id) resetForms();
       loadAll();
@@ -167,187 +183,208 @@ export default function ExpenseMasterPage() {
   };
 
   const startEditCategory = (row) => {
+    setEditingSubId('');
+    setSubForm(emptySubForm);
     setEditingCategoryId(row._id);
     setCategoryForm({ code: row.code || '', name: row.name || '' });
+    setDrawerOpen(true);
   };
 
   const startEditSub = (row) => {
+    setEditingCategoryId('');
+    setCategoryForm(emptyCategoryForm);
     setEditingSubId(row._id);
     setSubForm({ categoryId: row.categoryId || '', name: row.name || '' });
+    setDrawerOpen(true);
   };
 
   const searchPlaceholder =
     tab === 'categories' ? 'Search code or category…' : 'Search category or sub category…';
 
+  const drawerEditing = tab === 'categories' ? Boolean(editingCategoryId) : Boolean(editingSubId);
+  const drawerTitle =
+    tab === 'categories'
+      ? drawerEditing
+        ? 'Edit category'
+        : 'New category'
+      : drawerEditing
+        ? 'Edit sub category'
+        : 'New sub category';
+
   return (
     <div className="expense-master">
-      <MasterListHeader
-        title="Expense Master"
-        subtitle="Expense categories and sub-categories used for Finance One Requests and finance tagging."
-        actions={
-          excelConfig ? (
-            <MasterExcelToolbar
-              {...excelConfig}
-              canImport={canWrite}
-              onImportComplete={loadAll}
-              onError={(message) => setError(message)}
-              compact
-            />
-          ) : null
-        }
-      />
+      {(error || msg) && !drawerOpen ? <FeedbackAlerts error={error} message={msg} /> : null}
 
-      <div className="expense-master-kpis" role="group" aria-label="Expense master summary">
-        <div className="expense-master-kpi">
-          <strong>{categories.length}</strong>
-          <span>Categories</span>
-        </div>
-        <div className="expense-master-kpi">
-          <strong>{subCategories.length}</strong>
-          <span>Sub categories</span>
-        </div>
-      </div>
-
-      {(error || msg) && <FeedbackAlerts error={error} message={msg} />}
-
-      <div className="expense-master-tabs" role="tablist" aria-label="Expense master views">
-        {TABS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.id}
-            className={`expense-master-tab${tab === item.id ? ' is-active' : ''}`}
-            onClick={() => {
-              setTab(item.id);
-              setQ('');
-              resetForms();
-            }}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-
-      <MasterFilterShell
-        actions={
-          <button type="button" className="btn secondary btn-compact" onClick={loadAll} disabled={busy}>
-            Refresh
-          </button>
-        }
-      >
-        <MasterSearchField
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder={searchPlaceholder}
-          aria-label="Search expense master"
-        />
-        {tab === 'subcategories' ? (
-          <AdaptiveSelect
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            aria-label="Filter by expense category"
-          >
-            <option value="">All categories</option>
-            {categories.map((c) => (
-              <option key={c._id} value={c._id}>
-                {c.code ? `${c.code} · ${c.name}` : c.name}
-              </option>
-            ))}
-          </AdaptiveSelect>
-        ) : null}
-      </MasterFilterShell>
-
-      {canWrite && tab === 'categories' ? (
-        <form className="card expense-master-form" onSubmit={saveCategory}>
-          <div className="expense-master-form-grid expense-master-form-grid--category">
-            <div className="field">
-              <label htmlFor="em-code">Code</label>
-              <input
-                id="em-code"
-                value={categoryForm.code}
-                onChange={(e) => setCategoryForm({ ...categoryForm, code: e.target.value.toUpperCase() })}
-                placeholder="e.g. MED"
-                required
-                maxLength={12}
-                disabled={Boolean(editingCategoryId)}
+      <header className="expense-master-header">
+        <div className="expense-master-header__top">
+          <h3 className="expense-master-title">Expense Master</h3>
+          <div className="expense-master-header__actions" role="toolbar" aria-label="Expense master actions">
+            <Button type="button" variant="secondary" size="compact" onClick={loadAll} disabled={busy}>
+              Refresh
+            </Button>
+            {canWrite ? (
+              <Button type="button" size="compact" onClick={openCreate}>
+                {tab === 'categories' ? '+ Add category' : '+ Add sub category'}
+              </Button>
+            ) : null}
+            {excelConfig ? (
+              <MasterExcelToolbar
+                {...excelConfig}
+                canImport={canWrite}
+                onImportComplete={loadAll}
+                onError={(message) => setError(message)}
+                compact
+                className="expense-master-excel"
               />
-            </div>
-            <div className="field">
-              <label htmlFor="em-category">Expense Category</label>
-              <input
-                id="em-category"
-                value={categoryForm.name}
-                onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })}
-                placeholder="e.g. Medical Devices"
-                required
-              />
-            </div>
-            <div className="logistics-form-actions logistics-form-actions--inline">
-              <button className="btn" type="submit" disabled={busy}>
-                {busy ? 'Saving…' : editingCategoryId ? 'Save' : 'Add'}
-              </button>
-              {editingCategoryId ? (
-                <button className="btn secondary" type="button" onClick={resetForms}>
-                  Cancel
-                </button>
-              ) : null}
-            </div>
+            ) : null}
           </div>
-        </form>
-      ) : null}
+        </div>
 
-      {canWrite && tab === 'subcategories' ? (
-        <form className="card expense-master-form" onSubmit={saveSub}>
-          <div className="expense-master-form-grid expense-master-form-grid--sub">
-            <div className="field">
-              <label htmlFor="em-sub-category">Expense Category</label>
+        <div className="expense-master-header__controls">
+          <div className="expense-master-tabs" role="tablist" aria-label="Expense master views">
+            {TABS.map((item) => {
+              const count = item.id === 'categories' ? categories.length : subCategories.length;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === item.id}
+                  className={`expense-master-tab${tab === item.id ? ' is-active' : ''}`}
+                  onClick={() => {
+                    setTab(item.id);
+                    setQ('');
+                    setCategoryFilter('');
+                    resetForms();
+                  }}
+                >
+                  {item.label}
+                  <span className="expense-master-tab__count">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="expense-master-header__find">
+            <MasterSearchField
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={searchPlaceholder}
+              aria-label="Search expense master"
+            />
+            {tab === 'subcategories' ? (
               <AdaptiveSelect
-                id="em-sub-category"
-                value={subForm.categoryId}
-                onChange={(e) => setSubForm({ ...subForm, categoryId: e.target.value })}
-                required
+                className="expense-master-category-filter"
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+                aria-label="Filter by expense category"
               >
-                <option value="">Select category…</option>
+                <option value="">All categories</option>
                 {categories.map((c) => (
                   <option key={c._id} value={c._id}>
                     {c.code ? `${c.code} · ${c.name}` : c.name}
                   </option>
                 ))}
               </AdaptiveSelect>
-            </div>
-            <div className="field">
-              <label htmlFor="em-sub-name">Expense Sub-Category</label>
-              <input
-                id="em-sub-name"
-                value={subForm.name}
-                onChange={(e) => setSubForm({ ...subForm, name: e.target.value })}
-                placeholder="e.g. ECG Machine"
-                required
-              />
-            </div>
-            <div className="logistics-form-actions logistics-form-actions--inline">
-              <button className="btn" type="submit" disabled={busy}>
-                {busy ? 'Saving…' : editingSubId ? 'Save' : 'Add'}
-              </button>
-              {editingSubId ? (
-                <button className="btn secondary" type="button" onClick={resetForms}>
-                  Cancel
-                </button>
-              ) : null}
-            </div>
+            ) : null}
           </div>
-        </form>
+        </div>
+      </header>
+
+      {canWrite ? (
+        <FormShell
+          variant="compact-drawer"
+          open={drawerOpen}
+          onClose={() => !busy && resetForms()}
+          title={drawerTitle}
+          kicker={tab === 'categories' ? 'Expense Category' : 'Expense Sub-Category'}
+          editing={drawerEditing}
+          closeDisabled={busy}
+          asForm
+          formProps={{
+            onSubmit: tab === 'categories' ? saveCategory : saveSub,
+            className: 'expense-master-form',
+          }}
+          footer={(
+            <>
+              <Button type="button" variant="secondary" size="compact" disabled={busy} onClick={resetForms}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" size="compact" disabled={busy} loading={busy}>
+                {drawerEditing ? 'Save' : 'Add'}
+              </Button>
+            </>
+          )}
+        >
+          {(error || msg) && drawerOpen ? <FeedbackAlerts error={error} message={msg} /> : null}
+          {tab === 'categories' ? (
+            <FormGrid columns={1} className="expense-master-form-grid expense-master-form-grid--category">
+              <div className="field">
+                <label htmlFor="em-code">Code</label>
+                <input
+                  id="em-code"
+                  className="field-input"
+                  value={categoryForm.code}
+                  onChange={(e) => setCategoryForm({ ...categoryForm, code: e.target.value.toUpperCase() })}
+                  placeholder="e.g. MED"
+                  required
+                  maxLength={12}
+                  disabled={Boolean(editingCategoryId)}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="em-category">Expense Category</label>
+                <input
+                  id="em-category"
+                  className="field-input"
+                  value={categoryForm.name}
+                  onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })}
+                  placeholder="e.g. Medical Devices"
+                  required
+                />
+              </div>
+            </FormGrid>
+          ) : (
+            <FormGrid columns={1} className="expense-master-form-grid expense-master-form-grid--sub">
+              <div className="field">
+                <label htmlFor="em-sub-category">Expense Category</label>
+                <AdaptiveSelect
+                  id="em-sub-category"
+                  value={subForm.categoryId}
+                  onChange={(e) => setSubForm({ ...subForm, categoryId: e.target.value })}
+                  required
+                >
+                  <option value="">Select category…</option>
+                  {categories.map((c) => (
+                    <option key={c._id} value={c._id}>
+                      {c.code ? `${c.code} · ${c.name}` : c.name}
+                    </option>
+                  ))}
+                </AdaptiveSelect>
+              </div>
+              <div className="field">
+                <label htmlFor="em-sub-name">Expense Sub-Category</label>
+                <input
+                  id="em-sub-name"
+                  className="field-input"
+                  value={subForm.name}
+                  onChange={(e) => setSubForm({ ...subForm, name: e.target.value })}
+                  placeholder="e.g. ECG Machine"
+                  required
+                />
+              </div>
+            </FormGrid>
+          )}
+        </FormShell>
       ) : null}
 
-      <div className="card card--flush table-wrap">
+      <div className="card card--flush table-wrap expense-master-table-wrap">
         {tab === 'categories' ? (
           <table className="inv-table expense-master-table">
             <thead>
               <tr>
                 <th>Code</th>
                 <th>Expense Category</th>
-                <th className="num">Sub categories</th>
+                <th className="num">Subs</th>
                 <th>Status</th>
                 <th className="inv-col-actions">Actions</th>
               </tr>
@@ -446,9 +483,15 @@ export default function ExpenseMasterPage() {
         ) : null}
       </div>
 
-      <p className="muted expense-master-footnote">
-        Example transaction: Expense Category → Expense Sub-Category → Amount.
-      </p>
+      <DeleteConfirmDialog
+        open={Boolean(removeRowTarget)}
+        title="Delete record"
+        message={`Delete “${removeRowTarget?.label || 'this record'}”? This cannot be undone.`}
+        confirmLabel="Delete"
+        confirmVariant="danger"
+        onConfirm={handleConfirmRemoveRow}
+        onCancel={() => setRemoveRowTarget(null)}
+      />
     </div>
   );
 }

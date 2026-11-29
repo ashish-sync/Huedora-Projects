@@ -48,8 +48,10 @@ async function patch(path, body) {
   return asAxios(await api(path, { method: 'PATCH', body: body ?? {} }));
 }
 
-async function del(path) {
-  return asAxios(await api(path, { method: 'DELETE' }));
+async function del(path, body) {
+  const opts = { method: 'DELETE' };
+  if (body !== undefined) opts.body = body;
+  return asAxios(await api(path, opts));
 }
 
 async function postForm(path, formData) {
@@ -169,7 +171,7 @@ export const campApi = {
   confirmPayment: (id, payload = {}) => post(`${BASE}/camps/${id}/confirm-payment`, payload),
   holdPayment: (id, payload = {}) => post(`${BASE}/camps/${id}/hold`, payload),
   releaseHold: (id, payload = {}) => post(`${BASE}/camps/${id}/release-hold`, payload),
-  delete: (id) => del(`${BASE}/camps/${id}`),
+  delete: (id, payload = {}) => del(`${BASE}/camps/${id}`, payload),
   restore: (id, payload = {}) => post(`${BASE}/camps/${id}/restore`, payload),
   restoreBatch: (payload = {}) => post(`${BASE}/camps/restore-batch`, payload),
   rollbackRestoreBatch: (batchId, payload = {}) =>
@@ -250,7 +252,13 @@ export const clientApi = {
   get: (id) => get(`${BASE}/clients/${id}`),
   create: (payload) => post(`${BASE}/clients`, payload),
   update: (id, payload) => put(`${BASE}/clients/${id}`, payload),
-  remove: (id) => del(`${BASE}/clients/${id}`),
+  remove: (id, payload = {}) => del(`${BASE}/clients/${id}`, payload),
+  uploadPortalBrandImage: (id, file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return postForm(`${BASE}/clients/${id}/portal-brand-image`, formData);
+  },
+  deletePortalBrandImage: (id) => del(`${BASE}/clients/${id}/portal-brand-image`),
 };
 
 export const clientMasterApi = {
@@ -264,7 +272,7 @@ export const clientMasterApi = {
   get: (id) => get(`${BASE}/client-masters/${id}`),
   create: (payload) => post(`${BASE}/client-masters`, payload),
   update: (id, payload) => put(`${BASE}/client-masters/${id}`, payload),
-  remove: (id) => del(`${BASE}/client-masters/${id}`),
+  remove: (id, payload = {}) => del(`${BASE}/client-masters/${id}`, payload),
   uploadCampTermsFiles: (id, files) => {
     const formData = new FormData();
     (Array.isArray(files) ? files : [files]).filter(Boolean).forEach((file) => {

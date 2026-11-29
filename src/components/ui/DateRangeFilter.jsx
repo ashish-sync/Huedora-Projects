@@ -12,9 +12,12 @@ export default function DateRangeFilter({
   onToChange,
   onSubmit,
   onClear,
+  onExport,
   submitting = false,
+  exporting = false,
   submitLabel = 'Submit',
   clearLabel = 'Clear',
+  exportLabel = 'Export',
   disabled = false,
   hideDates = false,
   className = '',
@@ -30,6 +33,13 @@ export default function DateRangeFilter({
     e?.preventDefault?.();
     onClear?.(e);
   };
+
+  const handleExport = (e) => {
+    e?.preventDefault?.();
+    onExport?.(e);
+  };
+
+  const busy = Boolean(disabled || submitting || exporting);
 
   return (
     <form
@@ -47,7 +57,7 @@ export default function DateRangeFilter({
                 aria-label="From date"
                 value={from}
                 max={to || undefined}
-                disabled={disabled || submitting}
+                disabled={busy}
                 onChange={onFromChange}
               />
             </label>
@@ -58,7 +68,7 @@ export default function DateRangeFilter({
                 aria-label="To date"
                 value={to}
                 min={from || undefined}
-                disabled={disabled || submitting}
+                disabled={busy}
                 onChange={onToChange}
               />
             </label>
@@ -66,17 +76,27 @@ export default function DateRangeFilter({
         ) : null}
         {children}
         <div className="date-range-filter-actions">
-          <button className="btn" type="submit" disabled={disabled || submitting}>
+          <button className="btn" type="submit" disabled={busy}>
             {submitting ? 'Loading…' : submitLabel}
           </button>
           <button
             className="btn secondary"
             type="button"
-            disabled={disabled || submitting}
+            disabled={busy}
             onClick={handleClear}
           >
             {clearLabel}
           </button>
+          {typeof onExport === 'function' ? (
+            <button
+              className="btn secondary"
+              type="button"
+              disabled={busy}
+              onClick={handleExport}
+            >
+              {exporting ? 'Exporting…' : exportLabel}
+            </button>
+          ) : null}
         </div>
         {hint ? <p className="muted date-range-filter-hint">{hint}</p> : null}
       </div>

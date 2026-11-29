@@ -19,4 +19,5 @@
 @import './tokens/elevation.css';
 @import './tokens/motion.css';
 @import './tokens/layout.css';
+@import './tokens/forms.css';
 @import './tokens/legacy-aliases.css';

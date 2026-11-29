@@ -13,6 +13,7 @@ import { useDebouncedValue } from '../../shared/useDebouncedValue.js';
 import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
 import {
   FALLBACK_CAT_DEFAULTS,
   FALLBACK_DELIVERY,
@@ -792,9 +793,10 @@ export default function LogisticsOutwardPage() {
     setBulkPodsDeleteConfirm({ count: selected.length, rows: selected });
   };
 
-  const executeDeletePodsBulk = async () => {
+  const executeDeletePodsBulk = async (deletionReason) => {
     if (!bulkPodsDeleteConfirm) return;
     const { rows: selected } = bulkPodsDeleteConfirm;
+    const reasonBody = deletionReasonBody(deletionReason);
     setBulkPodsDeleteConfirm(false);
     setPodBulkBusy(true);
     setError('');
@@ -804,7 +806,10 @@ export default function LogisticsOutwardPage() {
     try {
       for (const row of selected) {
         try {
-          await api(`/logistics/in-out/${row._id}`, { method: 'DELETE' });
+          await api(`/logistics/in-out/${row._id}`, {
+            method: 'DELETE',
+            body: reasonBody,
+          });
           ok += 1;
         } catch {
           fail += 1;
@@ -3285,15 +3290,17 @@ export default function LogisticsOutwardPage() {
         onConfirm={executeMarkPodsBulk}
         onCancel={() => setBulkPodsOutcomeConfirm(null)}
       />
-      <ConfirmDialog
+      <DeleteConfirmDialog
         open={Boolean(bulkPodsDeleteConfirm)}
         title="Delete Selected PODs"
-        message={`Permanently delete ${bulkPodsDeleteConfirm?.count} selected POD${bulkPodsDeleteConfirm?.count === 1 ? '' : 's'}? This action cannot be undone.`}
+        message={`Permanently delete ${bulkPodsDeleteConfirm?.count} selected POD${bulkPodsDeleteConfirm?.count === 1 ? '' : 's'}? One remark applies to all selected items.`}
         confirmLabel={podBulkBusy ? 'Deleting…' : 'Delete PODs'}
         confirmVariant="danger"
-        busy={podBulkBusy}
+        loading={podBulkBusy}
         onConfirm={executeDeletePodsBulk}
-        onCancel={() => setBulkPodsDeleteConfirm(false)}
+        onCancel={() => {
+          if (!podBulkBusy) setBulkPodsDeleteConfirm(false);
+        }}
       />
       <ConfirmDialog
         open={Boolean(deliveryConfirmTarget)}

@@ -111,6 +111,15 @@ export function AuthProvider({ children }) {
     return role === 'super admin';
   }, [user]);
 
+  const isTeamLeader = useCallback(() => {
+    if (isSuperAdmin()) return false;
+    const designation = String(user?.designation || '')
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, ' ');
+    return designation === 'team leader';
+  }, [user, isSuperAdmin]);
+
   const isAdmin = useCallback(() => can('*'), [can]);
   /** Destructive delete across modules: platform System Role Super Admin only (not Admin / User). */
   const canDelete = useCallback(() => isSuperAdmin(), [isSuperAdmin]);
@@ -124,12 +133,13 @@ export function AuthProvider({ children }) {
       can,
       isAdmin,
       isSuperAdmin,
+      isTeamLeader,
       canDelete,
       refreshMe,
       bootSessionActive,
       completeLoginBoot,
     }),
-    [user, loading, login, logout, can, isAdmin, isSuperAdmin, canDelete, refreshMe, bootSessionActive, completeLoginBoot]
+    [user, loading, login, logout, can, isAdmin, isSuperAdmin, isTeamLeader, canDelete, refreshMe, bootSessionActive, completeLoginBoot]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

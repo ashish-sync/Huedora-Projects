@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useCallback } from 'react';
+import { Pencil, Trash2 } from 'lucide-react';
 import FeedbackBanner from '../../components/ui/FeedbackBanner.jsx';
 import { Link } from 'react-router-dom';
 import { api } from '../../shared/api.js';
@@ -9,8 +10,7 @@ import { useAuth } from '../../shared/auth.jsx';
 import MasterExcelToolbar from '../../components/masters/MasterExcelToolbar.jsx';
 import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
-import MasterListHeader from '../../components/masters/MasterListHeader.jsx';
-import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
 import { masterExcelFor } from '../masters/masterExcelConfig.js';
 import PageShell from '../../components/ui/PageShell.jsx';
 import PaginationBar from '../../components/ui/PaginationBar.jsx';
@@ -78,12 +78,15 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
     setDeleteTarget(contact);
   };
 
-  const handleConfirmDeleteContact = async () => {
+  const handleConfirmDeleteContact = async (deletionReason) => {
     if (!deleteTarget?._id || !canDeleteContacts) return;
     setDeleteBusy(true);
     setError('');
     try {
-      await api(`/contacts/${deleteTarget._id}/delete`, { method: 'POST', body: {} });
+      await api(`/contacts/${deleteTarget._id}/delete`, {
+        method: 'POST',
+        body: deletionReasonBody(deletionReason),
+      });
       invalidateContactsCaches();
       setDeleteTarget(null);
       if (
@@ -158,44 +161,43 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
       }
       kpis={embedded ? [] : [{ label: 'Total Contacts', value: listMeta.total || rows.length }]}
     >
-      {embedded && <MasterListHeader title="Contact Directory" />}
       {error && (
         <FeedbackBanner variant="error">{error}</FeedbackBanner>
       )}
       {importMsg && (
         <FeedbackBanner variant="info">{importMsg}</FeedbackBanner>
       )}
-      <div className="cd-workspace">
-        {/* Top Filter Shell & Actions */}
-      <MasterFilterShell
-        actions={
+      <div className={`cd-workspace${embedded ? ' cd-workspace--embedded' : ''}`}>
+        <MasterFilterShell
+          className="cd-filter-shell"
+          actions={
             <div className="cd-top-actions">
-            {excelConfig ? (
-              <MasterExcelToolbar
-                {...excelConfig}
-                canImport={canWriteContacts}
-                onImportComplete={(data) => {
-                  setImportMsg(
-                    `Imported: ${data.created} created · ${data.updated} updated · ${data.errorRows} errors`
-                  );
-                  invalidateContactsCaches();
+              {excelConfig ? (
+                <MasterExcelToolbar
+                  {...excelConfig}
+                  canImport={canWriteContacts}
+                  onImportComplete={(data) => {
+                    setImportMsg(
+                      `Imported: ${data.created} created · ${data.updated} updated · ${data.errorRows} errors`
+                    );
+                    invalidateContactsCaches();
+                    load();
+                  }}
+                  onError={(message) => setError(message)}
+                  compact
+                />
+              ) : null}
+              <button
+                className="btn secondary btn-compact"
+                type="button"
+                onClick={() => {
+                  setPage(1);
                   load();
                 }}
-                onError={(message) => setError(message)}
-                compact
-              />
-            ) : null}
-            <button
-              className="btn secondary btn-compact"
-              type="button"
-              onClick={() => {
-                setPage(1);
-                load();
-              }}
                 title="Refresh contacts"
-            >
-              Refresh
-            </button>
+              >
+                Refresh
+              </button>
               {canWriteContacts && (
                 <button
                   type="button"
@@ -213,18 +215,6 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
           }
         >
           <div className="cd-filter-row">
-        <MasterSearchField
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  setPage(1);
-                  load();
-                }
-              }}
-              placeholder="Search by name, number, email, or provider employees…"
-              aria-label="Search contacts by name, number, or email"
-            />
             <div className="cd-category-tabs" role="tablist" aria-label="Filter contacts by category">
               {CATEGORY_TABS.map((tab) => {
                 const isActive = categoryFilter === tab.id;
@@ -245,8 +235,20 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
                 );
               })}
             </div>
+            <MasterSearchField
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  setPage(1);
+                  load();
+                }
+              }}
+              placeholder="Search by name, number, email, or provider…"
+              aria-label="Search contacts by name, number, or email"
+            />
           </div>
-      </MasterFilterShell>
+        </MasterFilterShell>
 
         {/* Full-Width Master Data Table */}
         <div className={`cd-table-card card card--flush${listLoading && rows.length ? ' is-loading' : ''}`}>
@@ -254,14 +256,12 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
             <table className="inv-table cd-table">
               <thead>
                 <tr>
-                  <th style={{ minWidth: 200 }}>Contact Name</th>
-                  <th>Category</th>
-                  <th>Resource Type</th>
-                  <th>Service Provider</th>
-                  <th>Organization</th>
-                  <th>Contact Details</th>
-                  <th>Location</th>
-                  <th className="cd-th-qual">Qualification</th>
+                  <th className="cd-col-name">Contact Name</th>
+                  <th className="cd-col-category">Category</th>
+                  <th className="cd-col-type">Resource Type</th>
+                  <th className="cd-col-provider">Service Provider</th>
+                  <th className="cd-col-contact">Contact Details</th>
+                  <th className="cd-col-location">Location</th>
                   <th className="inv-col-actions">Actions</th>
                 </tr>
               </thead>
@@ -282,17 +282,19 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
                   return (
                     <tr key={c._id} className={editingId === c._id ? 'is-selected' : undefined}>
                       <td className="cd-col-name">
-                        <div className="cd-name-row">
-                          <strong className="cd-name">{c.name}</strong>
-                          <QieIndicator
-                            url={c.educationalQualificationUrl}
-                            summary={c.educationalQie}
-                            onOpen={setQieReportId}
-                          />
+                        <div className="cd-col-name-stack">
+                          <div className="cd-name-row">
+                            <strong className="cd-name">{c.name}</strong>
+                            <QieIndicator
+                              url={c.educationalQualificationUrl}
+                              summary={c.educationalQie}
+                              onOpen={setQieReportId}
+                            />
+                          </div>
+                          {c.profession ? (
+                            <span className="cd-name-meta">{c.profession}</span>
+                          ) : null}
                         </div>
-                        {c.profession ? (
-                          <span className="cd-name-meta">{c.profession}</span>
-                        ) : null}
                       </td>
                       <td className="cd-col-category">
                         <span className={`badge ${getCategoryBadgeTone(resolvedCategory)}`}>
@@ -321,7 +323,6 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
                           '-'
                         )}
                       </td>
-                      <td className="cd-col-org">{c.organization || '-'}</td>
                       <td className="cd-col-contact">
                         {c.contact || c.mobile ? (
                           <span className="cd-phone">{c.contact || c.mobile}</span>
@@ -334,37 +335,41 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
                         {!c.contact && !c.mobile && !c.email ? '-' : null}
                       </td>
                       <td className="cd-col-location">
-                        {[c.city || c.district, c.state].filter(Boolean).join(', ') || '-'}
+                        {c.city || c.district || c.state ? (
+                          <div className="cd-location-stack">
+                            {c.city || c.district ? (
+                              <span className="cd-location-city">{c.city || c.district}</span>
+                            ) : null}
+                            {c.state ? <span className="cd-location-state">{c.state}</span> : null}
+                          </div>
+                        ) : (
+                          '-'
+                        )}
                       </td>
-                      <td className="cd-col-qual">
-                        <QieIndicator
-                          url={c.educationalQualificationUrl}
-                          summary={c.educationalQie}
-                          onOpen={setQieReportId}
-                        />
-                    </td>
                     <td className="inv-col-actions">
                         <div className="cd-row-actions">
-                          {canWriteContacts && (
-                        <button
-                              className="btn secondary btn-compact"
-                          type="button"
-                          onClick={() => startEdit(c)}
-                              title={`Edit ${c.name}`}
-                        >
-                          Edit
-                        </button>
-                      )}
-                          {canDeleteContacts && (
+                          {canWriteContacts ? (
                             <button
-                              className="btn danger btn-compact"
                               type="button"
+                              className="esign-icon-btn"
+                              onClick={() => startEdit(c)}
+                              title={`Edit ${c.name}`}
+                              aria-label={`Edit ${c.name}`}
+                            >
+                              <Pencil size={16} strokeWidth={2.25} aria-hidden="true" />
+                            </button>
+                          ) : null}
+                          {canDeleteContacts ? (
+                            <button
+                              type="button"
+                              className="esign-icon-btn esign-icon-btn--danger"
                               onClick={() => requestDeleteContact(c)}
                               title={`Delete ${c.name}`}
+                              aria-label={`Delete ${c.name}`}
                             >
-                              Delete
+                              <Trash2 size={16} strokeWidth={2.25} aria-hidden="true" />
                             </button>
-                          )}
+                          ) : null}
                         </div>
                       </td>
                     </tr>
@@ -372,7 +377,7 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
                 })}
                 {listLoading && !rows.length && (
                   <tr>
-                    <td colSpan={9}>
+                    <td colSpan={7}>
                       <div className="cd-loading-state">
                         <span className="spinner" aria-hidden="true" />
                         <span className="muted">Loading contacts…</span>
@@ -382,7 +387,7 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
                 )}
                 {!rows.length && !listLoading && (
                   <tr>
-                    <td colSpan={9}>
+                    <td colSpan={7}>
                       <div className="cd-empty-state">
                         <div className="cd-empty-icon" aria-hidden="true">
                           <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" strokeWidth="1.75">
@@ -455,7 +460,7 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
           onReload={load}
                     />
                   </div>
-      <ConfirmDialog
+      <DeleteConfirmDialog
         open={Boolean(deleteTarget)}
         title="Delete contact?"
         message={

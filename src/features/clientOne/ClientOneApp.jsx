@@ -21,6 +21,7 @@ import {
 import EngineeredBy from '../../components/EngineeredBy.jsx';
 import Button from '../../components/ui/Button.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import DeleteConfirmDialog from '../../components/ui/DeleteConfirmDialog.jsx';
 import Input from '../../components/ui/Input.jsx';
 import ModalShell from '../../components/ui/ModalShell.jsx';
 import { apiUrl } from '../../shared/config.js';
@@ -1353,7 +1354,7 @@ export default function ClientOneApp({
         }}
       />
 
-      <ConfirmDialog
+      <DeleteConfirmDialog
         open={Boolean(deleteDocTarget)}
         title="Remove document?"
         message={
@@ -1363,15 +1364,19 @@ export default function ClientOneApp({
         }
         confirmLabel="Remove"
         confirmVariant="danger"
-        onCancel={() => setDeleteDocTarget(null)}
-        onConfirm={async () => {
+        loading={busy}
+        reasonPlaceholder="Why is this being removed?"
+        onCancel={() => {
+          if (!busy) setDeleteDocTarget(null);
+        }}
+        onConfirm={async (deletionReason) => {
           const target = deleteDocTarget;
-          setDeleteDocTarget(null);
           if (!target?.poId || !target?.fileId) return;
           setBusy(true);
           try {
-            const rows = await clientOneApi.deletePoFile(target.poId, target.fileId);
+            const rows = await clientOneApi.deletePoFile(target.poId, target.fileId, deletionReason);
             setPurchaseOrders(rows || []);
+            setDeleteDocTarget(null);
           } catch (err) {
             setError(err?.message || 'Could not remove document');
           } finally {

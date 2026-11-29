@@ -14,6 +14,7 @@ vi.mock('../../shared/auth.jsx', () => ({
   useAuth: () => ({
     can: (perm) => perm === 'users:read' || perm === 'users:write',
     isSuperAdmin: () => true,
+    isTeamLeader: () => false,
   }),
 }));
 

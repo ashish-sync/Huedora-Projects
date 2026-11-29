@@ -3,14 +3,11 @@ import { Link } from 'react-router-dom';
 import { api } from '../../shared/api.js';
 import { MODULE } from '../../shared/labels.js';
 import { useAuth } from '../../shared/auth.jsx';
-import MasterExcelToolbar from '../../components/masters/MasterExcelToolbar.jsx';
-import { masterExcelFor } from '../masters/masterExcelConfig.js';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import OtherAwareSelect from '../../components/ui/OtherAwareSelect.jsx';
 import FilePicker from '../../components/ui/FilePicker.jsx';
+import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
 import { usePicklistOptions } from '../../shared/usePicklistOptions.js';
-import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
-import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 
 const ROLES_FALLBACK = [
   'HR',
@@ -97,18 +94,17 @@ export default function SignatureMasterPage({ embedded = false } = {}) {
   const [roles, setRoles] = useState(ROLES_FALLBACK);
   const { options: roleOptions } = usePicklistOptions('signature.role', ROLES_FALLBACK);
   const roleChoices = roleOptions.length ? roleOptions : roles;
-  const [q, setQ] = useState('');
   const [error, setError] = useState('');
   const [form, setForm] = useState(empty);
   const [editId, setEditId] = useState(null);
   const [busy, setBusy] = useState(false);
-  const excelConfig = masterExcelFor('signatures');
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const canvasRef = useRef(null);
   const drawing = useRef(false);
 
   const load = () => {
     const params = new URLSearchParams({ all: 'true', limit: '200' });
-    if (q) params.set('q', q);
     return api(`/signatures?${params}`)
       .then((r) => setRows(r.data))
       .catch((e) => setError(e.message));
@@ -235,14 +231,27 @@ export default function SignatureMasterPage({ embedded = false } = {}) {
     }, 50);
   };
 
-  const deactivate = async (id) => {
-    if (!canDelete) return;
+  const requestRemove = (row) => {
+    if (!canDelete || !row?._id) return;
+    setDeleteTarget(row);
+  };
+
+  const confirmRemove = async (deletionReason) => {
+    if (!deleteTarget?._id || !canDelete) return;
+    setDeleteBusy(true);
+    setError('');
     try {
-      await api(`/signatures/${id}`, { method: 'DELETE' });
-      if (editId === id) resetForm();
+      await api(`/signatures/${deleteTarget._id}`, {
+        method: 'DELETE',
+        body: deletionReasonBody(deletionReason),
+      });
+      if (editId === deleteTarget._id) resetForm();
+      setDeleteTarget(null);
       load();
     } catch (err) {
       setError(err.message);
+    } finally {
+      setDeleteBusy(false);
     }
   };
 
@@ -264,52 +273,17 @@ export default function SignatureMasterPage({ embedded = false } = {}) {
           </p>
         </div>
         <div className="row" style={{ gap: 'var(--space-2)', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-          {excelConfig ? (
-            <MasterExcelToolbar
-              {...excelConfig}
-              canImport={can('agreements:write')}
-              onImportComplete={() => load()}
-              onError={(message) => setError(message)}
-            />
-          ) : null}
           <Link className="btn secondary" to="/document-one/new">
             New document
           </Link>
         </div>
       </div>
-      ) : (
-        <div className="row" style={{ gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
-          {excelConfig ? (
-            <MasterExcelToolbar
-              {...excelConfig}
-              canImport={can('agreements:write')}
-              onImportComplete={() => load()}
-              onError={(message) => setError(message)}
-            />
-          ) : null}
-        </div>
-      )}
+      ) : null}
 
       {error && <p className="error">{error}</p>}
 
       <div className="esign-detail-grid">
         <section className="card">
-          <MasterFilterShell
-            actions={
-              <button className="btn secondary btn-compact" type="button" onClick={load}>
-                Refresh
-              </button>
-            }
-          >
-            <MasterSearchField
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && load()}
-              placeholder="Search name, role, email…"
-              aria-label="Search signatures"
-            />
-          </MasterFilterShell>
-
           <div className="sig-master-grid">
             {rows.map((row) => (
               <article
@@ -318,39 +292,41 @@ export default function SignatureMasterPage({ embedded = false } = {}) {
                   editId === row._id ? 'is-selected' : ''
                 }`}
               >
-                <div className="sig-master-card-head">
-                  <div>
-                    <span className="badge tone-ok">{row.roleLabel}</span>
-                    {!row.isActive && <span className="badge">Inactive</span>}
+                <div className="sig-master-card-body">
+                  <div className="sig-master-preview sig-master-preview--thumb">
+                    {row.signatureType === 'DRAWN' ||
+                    row.signatureType === 'UPLOADED' ||
+                    row.signatureData?.startsWith('data:image') ? (
+                      <img src={row.signatureData} alt={`Signature of ${row.name}`} />
+                    ) : (
+                      <div className="esign-typed-sig">{row.signatureData || row.name}</div>
+                    )}
                   </div>
-                  <strong>{row.name}</strong>
-                  <span className="muted mono-sm">
-                    {[row.email, row.department].filter(Boolean).join(' · ') || '-'}
-                  </span>
+                  <div className="sig-master-card-head">
+                    <div className="sig-master-card-badges">
+                      <span className="badge tone-ok">{row.roleLabel}</span>
+                      {!row.isActive && <span className="badge">Inactive</span>}
+                      <span className="muted mono-sm">
+                        {row.signatureType === 'UPLOADED'
+                          ? 'Uploaded'
+                          : row.signatureType === 'DRAWN'
+                            ? 'Drawn'
+                            : 'Typed'}
+                      </span>
+                    </div>
+                    <strong>{row.name}</strong>
+                    <span className="muted mono-sm">
+                      {[row.email, row.department].filter(Boolean).join(' · ') || '-'}
+                    </span>
+                  </div>
                 </div>
-                <div className="sig-master-preview">
-                  {row.signatureType === 'DRAWN' ||
-                  row.signatureType === 'UPLOADED' ||
-                  row.signatureData?.startsWith('data:image') ? (
-                    <img src={row.signatureData} alt={`Signature of ${row.name}`} />
-                  ) : (
-                    <div className="esign-typed-sig">{row.signatureData || row.name}</div>
-                  )}
-                </div>
-                <span className="muted mono-sm">
-                  {row.signatureType === 'UPLOADED'
-                    ? 'Uploaded'
-                    : row.signatureType === 'DRAWN'
-                      ? 'Drawn'
-                      : 'Typed'}
-                </span>
                 {canWrite && (
-                  <div className="row">
+                  <div className="row sig-master-card-actions">
                     <button className="btn secondary btn-compact" type="button" onClick={() => startEdit(row)}>
                       Edit
                     </button>
                     {row.isActive && canDelete && (
-                      <button className="btn danger btn-compact" type="button" onClick={() => deactivate(row._id)}>
+                      <button className="btn danger btn-compact" type="button" onClick={() => requestRemove(row)}>
                         Remove
                       </button>
                     )}
@@ -358,105 +334,121 @@ export default function SignatureMasterPage({ embedded = false } = {}) {
                 )}
               </article>
             ))}
-            {!rows.length && <p className="muted">No stored signatures yet.</p>}
           </div>
         </section>
 
         {canWrite && (
-          <form className="card" onSubmit={save}>
-            <h3 style={{ marginTop: 0 }}>{editId ? 'Update signature' : 'Add signature'}</h3>
-            <div className="field">
-              <label>Person name *</label>
-              <input
-                required
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value, typedName: form.typedName || e.target.value })}
-                placeholder="e.g. Priya Sharma"
-              />
-            </div>
-            <div className="field">
-              <label>Role / designation *</label>
-              <OtherAwareSelect
-                required
-                picklistKey="signature.role"
-                source="signature-master"
-                options={roleChoices}
-                value={form.roleLabel}
-                onChange={(e) => setForm({ ...form, roleLabel: e.target.value })}
-              />
-            </div>
-            <div className="row">
-              <div className="field" style={{ flex: 1 }}>
-                <label>Email</label>
+          <form className="card sig-form" onSubmit={save}>
+            <h3 className="sig-form__title">{editId ? 'Update signature' : 'Add signature'}</h3>
+
+            <div className="sig-form-grid">
+              <div className="field">
+                <label htmlFor="sig-person-name">Person name *</label>
                 <input
+                  id="sig-person-name"
+                  className="field-input"
+                  required
+                  value={form.name}
+                  onChange={(e) =>
+                    setForm({ ...form, name: e.target.value, typedName: form.typedName || e.target.value })
+                  }
+                  placeholder="e.g. Priya Sharma"
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="sig-role">Role / designation *</label>
+                <OtherAwareSelect
+                  id="sig-role"
+                  required
+                  picklistKey="signature.role"
+                  source="signature-master"
+                  options={roleChoices}
+                  value={form.roleLabel}
+                  onChange={(e) => setForm({ ...form, roleLabel: e.target.value })}
+                />
+              </div>
+
+              <div className="field">
+                <label htmlFor="sig-email">Email</label>
+                <input
+                  id="sig-email"
+                  className="field-input"
                   type="email"
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                 />
               </div>
-              <div className="field" style={{ flex: 1 }}>
-                <label>Department</label>
+              <div className="field">
+                <label htmlFor="sig-department">Department</label>
                 <input
+                  id="sig-department"
+                  className="field-input"
                   value={form.department}
                   onChange={(e) => setForm({ ...form, department: e.target.value })}
                 />
               </div>
-            </div>
-            <div className="field">
-              <label>Notes</label>
-              <input
-                value={form.notes}
-                onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                placeholder="Optional"
-              />
-            </div>
 
-            <div className="esign-sign-modes">
-              <button
-                type="button"
-                className={`btn secondary ${form.signatureType === 'DRAWN' ? 'is-selected' : ''}`}
-                onClick={() => setForm({ ...form, signatureType: 'DRAWN', uploadPreview: '' })}
-              >
-                Draw
-              </button>
-              <button
-                type="button"
-                className={`btn secondary ${form.signatureType === 'UPLOADED' ? 'is-selected' : ''}`}
-                onClick={() => setForm({ ...form, signatureType: 'UPLOADED' })}
-              >
-                Upload
-              </button>
-              <button
-                type="button"
-                className={`btn secondary ${form.signatureType === 'TYPED' ? 'is-selected' : ''}`}
-                onClick={() =>
-                  setForm({
-                    ...form,
-                    signatureType: 'TYPED',
-                    uploadPreview: '',
-                    typedName: form.typedName || form.name,
-                  })
-                }
-              >
-                Type
-              </button>
+              <div className="field">
+                <label htmlFor="sig-notes">Notes</label>
+                <input
+                  id="sig-notes"
+                  className="field-input"
+                  value={form.notes}
+                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                  placeholder="Optional"
+                />
+              </div>
+              <div className="field sig-form-modes-field">
+                <span className="sig-form-modes-label">Signature method</span>
+                <div className="esign-sign-modes sig-form-modes" role="group" aria-label="Signature method">
+                  <button
+                    type="button"
+                    className={`btn secondary btn-compact ${form.signatureType === 'DRAWN' ? 'is-selected' : ''}`}
+                    onClick={() => setForm({ ...form, signatureType: 'DRAWN', uploadPreview: '' })}
+                  >
+                    Draw
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn secondary btn-compact ${form.signatureType === 'UPLOADED' ? 'is-selected' : ''}`}
+                    onClick={() => setForm({ ...form, signatureType: 'UPLOADED' })}
+                  >
+                    Upload
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn secondary btn-compact ${form.signatureType === 'TYPED' ? 'is-selected' : ''}`}
+                    onClick={() =>
+                      setForm({
+                        ...form,
+                        signatureType: 'TYPED',
+                        uploadPreview: '',
+                        typedName: form.typedName || form.name,
+                      })
+                    }
+                  >
+                    Type
+                  </button>
+                </div>
+              </div>
             </div>
 
             {form.signatureType === 'TYPED' ? (
               <div className="field">
-                <label>Typed signature *</label>
+                <label htmlFor="sig-typed">Typed signature *</label>
                 <input
-                  className="esign-typed-input"
+                  id="sig-typed"
+                  className="esign-typed-input field-input"
                   required
                   value={form.typedName}
                   onChange={(e) => setForm({ ...form, typedName: e.target.value })}
                   placeholder="Type the signature name"
                 />
-                {form.typedName && (
-                  <div className="sig-master-preview" style={{ marginTop: 'var(--space-3)' }}>
+                {form.typedName ? (
+                  <div className="sig-master-preview">
                     <div className="esign-typed-sig">{form.typedName}</div>
                   </div>
-                )}
+                ) : null}
               </div>
             ) : form.signatureType === 'UPLOADED' ? (
               <div className="field">
@@ -465,37 +457,55 @@ export default function SignatureMasterPage({ embedded = false } = {}) {
                   accept="image/png,image/jpeg,image/jpg,image/webp"
                   onChange={(e) => onUploadFile(e.target.files?.[0])}
                 />
-                <p className="muted" style={{ marginBottom: 0 }}>
-                  PNG, JPG, or WebP. Transparent PNG works best.
-                </p>
-                {form.uploadPreview?.startsWith('data:image') && (
-                  <div className="sig-master-preview" style={{ marginTop: 'var(--space-3)' }}>
+                <p className="muted sig-form-hint">PNG, JPG, or WebP. Transparent PNG works best.</p>
+                {form.uploadPreview?.startsWith('data:image') ? (
+                  <div className="sig-master-preview">
                     <img src={form.uploadPreview} alt="Upload preview" />
                   </div>
-                )}
+                ) : null}
               </div>
             ) : (
-              <div>
-                <canvas ref={canvasRef} className="esign-canvas" width={640} height={180} />
-                <button className="btn secondary btn-compact" type="button" onClick={clearCanvas}>
-                  Clear pad
-                </button>
+              <div className="sig-form-pad">
+                <canvas ref={canvasRef} className="esign-canvas sig-form-canvas" width={640} height={180} />
               </div>
             )}
 
-            <div className="row" style={{ marginTop: 'var(--space-3)' }}>
-              <button className="btn" type="submit" disabled={busy}>
-                {busy ? 'Saving…' : editId ? 'Save changes' : 'Save signature'}
-              </button>
-              {editId && (
+            <div className="sig-form-actions">
+              {form.signatureType === 'DRAWN' ? (
+                <button className="btn secondary" type="button" onClick={clearCanvas}>
+                  Clear pad
+                </button>
+              ) : null}
+              {editId ? (
                 <button className="btn secondary" type="button" onClick={resetForm}>
                   Cancel
                 </button>
-              )}
+              ) : null}
+              <button className="btn" type="submit" disabled={busy}>
+                {busy ? 'Saving…' : editId ? 'Save changes' : 'Save signature'}
+              </button>
             </div>
           </form>
         )}
       </div>
+
+      <DeleteConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Remove signature?"
+        message={
+          deleteTarget
+            ? `Remove “${deleteTarget.name || 'this signature'}” from Digital Signature Master?`
+            : ''
+        }
+        confirmLabel="Remove"
+        confirmVariant="danger"
+        loading={deleteBusy}
+        reasonPlaceholder="Why is this being removed?"
+        onConfirm={confirmRemove}
+        onCancel={() => {
+          if (!deleteBusy) setDeleteTarget(null);
+        }}
+      />
     </div>
   );
 }

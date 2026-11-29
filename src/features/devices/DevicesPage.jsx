@@ -16,7 +16,7 @@ import {
 } from '../../shared/importErrors.js';
 import { IMPORT_ACCEPT_ATTR } from '../../shared/importFilePolicy.js';
 import ImportActionButton from '../../components/ui/ImportActionButton.jsx';
-import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
 import {
   OWNERSHIP_TYPE_OPTIONS,
   ASSET_STATUS_OPTIONS,
@@ -215,14 +215,17 @@ export default function DevicesPage() {
     setDeleteTargetRow(row);
   };
 
-  const executeRemove = async () => {
+  const executeRemove = async (deletionReason) => {
     const row = deleteTargetRow;
     if (!row) return;
     setError('');
     setMsg('');
     setDeletingId(row._id);
     try {
-      await api(`/devices/${row._id}`, { method: 'DELETE' });
+      await api(`/devices/${row._id}`, {
+        method: 'DELETE',
+        body: deletionReasonBody(deletionReason),
+      });
       if (editingId === row._id) closeForm();
       setMsg(`Deleted ${row.name}`);
       setDeleteTargetRow(null);
@@ -691,15 +694,17 @@ export default function DevicesPage() {
             Showing {filtered.length} of {rows.length}
           </p>
         )}
-        <ConfirmDialog
+        <DeleteConfirmDialog
           open={Boolean(deleteTargetRow)}
           title="Delete Asset"
           message={`Delete “${deleteTargetRow?.name || 'this asset'}” (${deleteTargetRow?.serialNumber || 'no serial'})? This action cannot be undone.`}
           confirmLabel={deletingId ? 'Deleting…' : 'Delete'}
           confirmVariant="danger"
-          busy={Boolean(deletingId)}
+          loading={Boolean(deletingId)}
           onConfirm={executeRemove}
-          onCancel={() => setDeleteTargetRow(null)}
+          onCancel={() => {
+            if (!deletingId) setDeleteTargetRow(null);
+          }}
         />
       </section>
     </PageShell>

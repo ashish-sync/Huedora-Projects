@@ -229,10 +229,13 @@ export const clientOneApi = {
     triggerDownload(blob, fileName || 'purchase-order');
   },
 
-  deletePoFile(poId, fileId) {
+  deletePoFile(poId, fileId, deletionReason) {
     return authedFetch(
       `/client-one/purchase-orders/${encodeURIComponent(poId)}/files/${encodeURIComponent(fileId)}`,
-      { method: 'DELETE' },
+      {
+        method: 'DELETE',
+        body: JSON.stringify({ deletionReason: String(deletionReason || '').trim() }),
+      },
     ).then((r) => r.data || []);
   },
 

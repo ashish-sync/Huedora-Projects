@@ -9,6 +9,9 @@ import { useAuth } from '../../shared/auth.jsx';
 import MasterExcelToolbar from '../../components/masters/MasterExcelToolbar.jsx';
 import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
+import Button from '../../components/ui/Button.jsx';
+import FormShell from '../../components/ui/FormShell.jsx';
 import MasterListHeader from '../../components/masters/MasterListHeader.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 import PaginationBar from '../../components/ui/PaginationBar.jsx';
@@ -174,8 +177,8 @@ export default function ProductMasterPage() {
   }, [debouncedQ, typeFilter, categoryFilter, statusFilter]);
 
   useEffect(() => {
-    if (mode === 'list') load();
-  }, [mode, load]);
+    load();
+  }, [load]);
 
   const setField = (key, value) => setForm((f) => ({ ...f, [key]: value }));
 
@@ -319,7 +322,7 @@ export default function ProductMasterPage() {
     setBulkConfirmAction(action);
   };
 
-  const handleConfirmBulk = async () => {
+  const handleConfirmBulk = async (deletionReason) => {
     if (!canWrite || !selected.size || !bulkConfirmAction) return;
     const action = bulkConfirmAction;
     const label = action === 'delete' ? 'delete' : action;
@@ -329,7 +332,11 @@ export default function ProductMasterPage() {
     try {
       await api('/logistics/products/bulk', {
         method: 'POST',
-        body: { action, ids: [...selected] },
+        body: {
+          action,
+          ids: [...selected],
+          ...(action === 'delete' ? deletionReasonBody(deletionReason) : {}),
+        },
       });
       setMsg(`Bulk ${label} completed.`);
       load();
@@ -355,8 +362,11 @@ export default function ProductMasterPage() {
     else setSelected(new Set(rows.map((r) => r._id)));
   };
 
-  if (mode === 'list') {
-    return (
+  const formOpen = mode === 'create' || mode === 'edit';
+  const showAssoc = associatedProductTypesFor(form.productType).length > 0;
+  const assocSelected = (form.associatedProductIds || []).length;
+
+  return (
       <div className="product-master pm-enterprise">
         <MasterListHeader
           title="Products"
@@ -376,21 +386,21 @@ export default function ProductMasterPage() {
                 />
               ) : null}
               {canWrite ? (
-                <button type="button" className="btn btn-compact" onClick={startCreate}>
+                <Button type="button" size="compact" onClick={startCreate}>
                   + New product
-                </button>
+                </Button>
               ) : null}
             </>
           }
         />
 
-        {(error || msg) && <FeedbackAlerts error={error} message={msg} />}
+        {(error || msg) && !formOpen ? <FeedbackAlerts error={error} message={msg} /> : null}
 
         <MasterFilterShell
           actions={
-            <button type="button" className="btn secondary btn-compact" onClick={load} disabled={busy}>
+            <Button type="button" variant="secondary" size="compact" onClick={load} disabled={busy}>
               Refresh
-            </button>
+            </Button>
           }
         >
           <MasterSearchField
@@ -550,28 +560,35 @@ export default function ProductMasterPage() {
             setPage(1);
           }}
         />
-      </div>
-    );
-  }
 
-  const showAssoc = associatedProductTypesFor(form.productType).length > 0;
-  const assocSelected = (form.associatedProductIds || []).length;
-
-  return (
-    <div className="product-master pm-enterprise">
-      <div className="pm-form-shell">
-        <button type="button" className="btn btn-ghost btn-compact pm-back" onClick={backToList}>
-          ← Catalog
-        </button>
-
-        {(error || msg) && <FeedbackAlerts error={error} message={msg} />}
-
-        <form className="card pm-form" onSubmit={save}>
-          <header className="pm-form-head">
-            <h3 className="product-master-title">
-              {mode === 'edit' ? 'Edit product' : 'New product'}
-            </h3>
-          </header>
+      <FormShell
+        variant="wide-drawer"
+        open={formOpen}
+        onClose={() => !busy && backToList()}
+        title={mode === 'edit' ? 'Edit product' : 'New product'}
+        kicker={mode === 'edit' ? 'Edit Product Record' : 'New Product Record'}
+        editing={mode === 'edit'}
+        closeDisabled={busy}
+        asForm
+        formProps={{
+          onSubmit: save,
+          className: 'pm-form asset-drawer-form',
+        }}
+        bodyClassName="pm-form-shell"
+        footer={
+          canWrite ? (
+            <>
+              <Button type="button" variant="secondary" size="compact" disabled={busy} onClick={backToList}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" size="compact" disabled={busy} loading={busy}>
+                {mode === 'edit' ? 'Save changes' : 'Create product'}
+              </Button>
+            </>
+          ) : null
+        }
+      >
+          {(error || msg) && formOpen ? <FeedbackAlerts error={error} message={msg} /> : null}
 
           <Section title="Product">
             <Field id="pm-classification" label="Product Classification" required>
@@ -622,6 +639,7 @@ export default function ProductMasterPage() {
             <Field id="pm-brand" label="Brand - Manufacturer" required>
               <input
                 id="pm-brand"
+                className="field-input"
                 required
                 readOnly={!canWrite}
                 value={form.brand}
@@ -631,6 +649,7 @@ export default function ProductMasterPage() {
             <Field id="pm-model" label="Model - Variant" required>
               <input
                 id="pm-model"
+                className="field-input"
                 required
                 readOnly={!canWrite}
                 value={form.model}
@@ -691,6 +710,7 @@ export default function ProductMasterPage() {
               <Field id="pm-reorder" label="Reorder Level">
                 <input
                   id="pm-reorder"
+                  className="field-input"
                   type="number"
                   min="0"
                   step="1"
@@ -710,6 +730,7 @@ export default function ProductMasterPage() {
                   <div className="field pm-field">
                     <input
                       id="pm-name"
+                      className="field-input"
                       required
                       readOnly={!canWrite}
                       value={form.name}
@@ -754,7 +775,7 @@ export default function ProductMasterPage() {
                       ) : null}
                       <input
                         id="pm-assoc-search"
-                        className="pm-assoc-search"
+                        className="pm-assoc-search field-input"
                         type="search"
                         disabled={!canWrite}
                         value={assocQuery}
@@ -808,18 +829,32 @@ export default function ProductMasterPage() {
             </div>
           </section>
 
-          {canWrite && (
-            <div className="pm-form-actions">
-              <button className="btn" type="submit" disabled={busy}>
-                {busy ? 'Saving…' : mode === 'edit' ? 'Save changes' : 'Create product'}
-              </button>
-              <button className="btn btn-ghost" type="button" onClick={backToList}>
-                Cancel
-              </button>
-            </div>
-          )}
-        </form>
-      </div>
+      </FormShell>
+
+      <DeleteConfirmDialog
+        open={bulkConfirmAction === 'delete'}
+        title="Delete products"
+        message={`Delete ${selected.size} selected product(s)? One remark applies to all selected items.`}
+        confirmLabel={busy ? 'Working…' : 'Delete'}
+        confirmVariant="danger"
+        loading={busy}
+        onConfirm={handleConfirmBulk}
+        onCancel={() => {
+          if (!busy) setBulkConfirmAction(null);
+        }}
+      />
+      <ConfirmDialog
+        open={bulkConfirmAction === 'activate' || bulkConfirmAction === 'deactivate'}
+        title={bulkConfirmAction === 'activate' ? 'Activate products' : 'Deactivate products'}
+        message={`Apply bulk ${bulkConfirmAction || 'action'} to ${selected.size} selected product(s)?`}
+        confirmLabel={busy ? 'Working…' : 'Confirm'}
+        confirmVariant="primary"
+        loading={busy}
+        onConfirm={() => handleConfirmBulk()}
+        onCancel={() => {
+          if (!busy) setBulkConfirmAction(null);
+        }}
+      />
     </div>
   );
 }

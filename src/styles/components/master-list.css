@@ -12,8 +12,8 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
 }
 
 .master-list-title,
@@ -298,7 +298,7 @@
 /* ── Compact Contextual Master Navigation Bar ──────────────── */
 
 .master-nav-header {
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-2);
   width: 100%;
 }
 
@@ -307,8 +307,8 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: var(--space-3);
-  padding: 6px 10px;
+  gap: var(--space-2);
+  padding: 4px 8px;
   border: 1px solid var(--line);
   border-radius: var(--radius-card, 8px);
   background: var(--bg-elevated);

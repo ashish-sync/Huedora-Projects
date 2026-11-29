@@ -1,6 +1,7 @@
 import OtherAwareSelect from '../../components/ui/OtherAwareSelect.jsx';
 import FilePicker from '../../components/ui/FilePicker.jsx';
 import { PhoneField } from '../../components/ui/PhoneField.jsx';
+import { FormGrid } from '../../components/ui/FormLayout.jsx';
 import { ClientMasterStateSelect } from '../camps/components/ClientMasterStateSelect.jsx';
 import { gstStateNameForCode } from '../camps/utils/indiaGstStateCodes.js';
 
@@ -26,11 +27,12 @@ export default function VendorMasterFormGrid({
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
   return (
-    <div className="logistics-form-grid logistics-form-grid--vendor">
+    <FormGrid className="logistics-form-grid logistics-form-grid--vendor">
       <div className="field">
         <label htmlFor="lm-name">Legal Name</label>
         <input
           id="lm-name"
+          className="field-input"
           required
           value={form.name || ''}
           onChange={(e) => set({ name: e.target.value })}
@@ -51,7 +53,7 @@ export default function VendorMasterFormGrid({
       <div className="field">
         <label htmlFor="lm-code">Vendor Code</label>
         <input
-          id="lm-code"
+          className="field-input" id="lm-code"
           value={vendorCode}
           placeholder="Assigned on save"
           readOnly
@@ -62,7 +64,7 @@ export default function VendorMasterFormGrid({
       <div className="field">
         <label htmlFor="lm-contactName">Contact Name</label>
         <input
-          id="lm-contactName"
+          className="field-input" id="lm-contactName"
           value={form.contactName || ''}
           onChange={(e) => set({ contactName: e.target.value })}
         />
@@ -81,7 +83,7 @@ export default function VendorMasterFormGrid({
       <div className="field">
         <label htmlFor="lm-email">Email Address</label>
         <input
-          id="lm-email"
+          className="field-input" id="lm-email"
           type="email"
           value={form.email || ''}
           onChange={(e) => set({ email: e.target.value })}
@@ -91,7 +93,7 @@ export default function VendorMasterFormGrid({
       <div className="field logistics-form-field--full">
         <label htmlFor="lm-address">Billing Address</label>
         <textarea
-          id="lm-address"
+          className="field-input" id="lm-address"
           rows={3}
           value={form.address || ''}
           onChange={(e) => set({ address: e.target.value })}
@@ -101,7 +103,7 @@ export default function VendorMasterFormGrid({
       <div className="field">
         <label htmlFor="lm-pinCode">PIN Code</label>
         <input
-          id="lm-pinCode"
+          className="field-input" id="lm-pinCode"
           inputMode="numeric"
           maxLength={6}
           value={form.pinCode || ''}
@@ -121,7 +123,7 @@ export default function VendorMasterFormGrid({
       <div className="field">
         <label htmlFor="lm-gstin">GSTIN</label>
         <input
-          id="lm-gstin"
+          className="field-input" id="lm-gstin"
           maxLength={15}
           placeholder="15-character GSTIN"
           value={form.gstin || ''}
@@ -140,7 +142,7 @@ export default function VendorMasterFormGrid({
       <div className="field">
         <label htmlFor="lm-panCard">PAN Card</label>
         <input
-          id="lm-panCard"
+          className="field-input" id="lm-panCard"
           maxLength={10}
           placeholder="AAAAA0000A"
           value={form.panCard || ''}
@@ -150,7 +152,7 @@ export default function VendorMasterFormGrid({
       <div className="field">
         <label htmlFor="lm-ifscCode">IFSC Code</label>
         <input
-          id="lm-ifscCode"
+          className="field-input" id="lm-ifscCode"
           maxLength={11}
           value={form.ifscCode || ''}
           onChange={(e) => set({ ifscCode: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 11) })}
@@ -159,7 +161,7 @@ export default function VendorMasterFormGrid({
       <div className="field">
         <label htmlFor="lm-bankName">Bank Name</label>
         <input
-          id="lm-bankName"
+          className="field-input" id="lm-bankName"
           value={form.bankName || ''}
           onChange={(e) => set({ bankName: e.target.value })}
         />
@@ -168,7 +170,7 @@ export default function VendorMasterFormGrid({
       <div className="field">
         <label htmlFor="lm-accountNumber">Account Number</label>
         <input
-          id="lm-accountNumber"
+          className="field-input" id="lm-accountNumber"
           inputMode="numeric"
           value={form.accountNumber || ''}
           onChange={(e) => set({ accountNumber: digits(e.target.value, 18) })}
@@ -177,7 +179,7 @@ export default function VendorMasterFormGrid({
       <div className="field">
         <label htmlFor="lm-remarks">Remark</label>
         <input
-          id="lm-remarks"
+          className="field-input" id="lm-remarks"
           value={form.remarks || ''}
           onChange={(e) => set({ remarks: e.target.value })}
         />
@@ -207,6 +209,6 @@ export default function VendorMasterFormGrid({
           </p>
         ) : null}
       </div>
-    </div>
+    </FormGrid>
   );
 }

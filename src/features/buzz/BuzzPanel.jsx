@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Button from '../../components/ui/Button.jsx';
-import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import DeleteConfirmDialog from '../../components/ui/DeleteConfirmDialog.jsx';
 import DateInput from '../../components/ui/DateInput.jsx';
 import ModalShell from '../../components/ui/ModalShell.jsx';
 import TimeInput from '../../components/ui/TimeInput.jsx';
@@ -1137,11 +1137,11 @@ export default function BuzzPanel() {
     setEditPost(null);
   }
 
-  async function confirmDelete() {
+  async function confirmDelete(deletionReason) {
     if (!deleteTarget?.id) return;
     setDeleting(true);
     try {
-      await buzzApi.remove(deleteTarget.id);
+      await buzzApi.remove(deleteTarget.id, deletionReason);
       setPosts((prev) => prev.filter((p) => p.id !== deleteTarget.id));
       if (detailId === deleteTarget.id) setDetailId(null);
       if (editPost?.id === deleteTarget.id) setEditPost(null);
@@ -1248,7 +1248,7 @@ export default function BuzzPanel() {
         }}
         onPostUpdated={upsertPost}
       />
-      <ConfirmDialog
+      <DeleteConfirmDialog
         open={Boolean(deleteTarget)}
         title={
           isOwnerPost(deleteTarget)

@@ -7,7 +7,7 @@ import { MODULE, FIELD } from '../../shared/labels.js';
 import { useAuth } from '../../shared/auth.jsx';
 import { formatDate, formatDateTime } from '../../shared/dateFormat.js';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
-import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
 import { decomposeProductType } from '../../shared/productTypes.js';
 import WatchFollowButton from '../notifications/WatchFollowButton.jsx';
 import {
@@ -285,12 +285,15 @@ export default function AgreementDetailPage() {
     }
   };
 
-  const handleConfirmDeleteDocument = async () => {
+  const handleConfirmDeleteDocument = async (deletionReason) => {
     if (!id || !canDelete()) return;
     setDeleteBusy(true);
     setError('');
     try {
-      await api(`/agreements/${id}/delete`, { method: 'POST', body: {} });
+      await api(`/agreements/${id}/delete`, {
+        method: 'POST',
+        body: deletionReasonBody(deletionReason),
+      });
       setDeleteConfirmOpen(false);
       navigate('/document-one');
     } catch (e) {
@@ -850,7 +853,7 @@ export default function AgreementDetailPage() {
         </section>
       )}
 
-      <ConfirmDialog
+      <DeleteConfirmDialog
         open={deleteConfirmOpen}
         title="Delete document?"
         message={`Remove “${doc.title || doc.agreementNumber || 'this document'}” from Document One? Linked assets are released. This cannot be undone from the list.`}

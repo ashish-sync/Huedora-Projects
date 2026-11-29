@@ -541,6 +541,11 @@ html[data-theme='dark'] .lamp-login .ll-remember input[type='checkbox'] {
   transition: color 140ms var(--ll-ease);
 }
 
+.ll-legal-brand {
+  font-weight: 600;
+  color: inherit;
+}
+
 .ll-legal a:hover,
 .ll-legal a:focus-visible {
   color: var(--ll-blue);

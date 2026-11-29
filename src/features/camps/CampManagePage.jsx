@@ -313,7 +313,9 @@ export default function CampsPage() {
     });
     setConfirmCancelDetails(action === 'cancel' ? buildCancelDetails() : null);
     setConfirmClosureDetails(action === 'closeCamp' ? buildClosureDetails(camp, workingStage) : null);
-    setConfirmReasonDetails(['reject', 'requestInformation'].includes(action) ? buildReasonDetails() : null);
+    setConfirmReasonDetails(
+      ['reject', 'requestInformation', 'delete'].includes(action) ? buildReasonDetails() : null,
+    );
     setError('');
   }
 
@@ -349,7 +351,7 @@ export default function CampsPage() {
     setConfirmCancelDetails(null);
     setConfirmClosureDetails(null);
     setConfirmReasonDetails(
-      ['reject', 'hold', 'unhold', 'releaseHold'].includes(action) ? buildReasonDetails() : null,
+      ['reject', 'hold', 'unhold', 'releaseHold', 'delete'].includes(action) ? buildReasonDetails() : null,
     );
     setError('');
   }
@@ -404,6 +406,13 @@ export default function CampsPage() {
               return;
             }
           }
+          if (confirmRequest.action === 'delete') {
+            const deletionReason = confirmReasonDetails?.reason?.trim() || '';
+            if (!deletionReason) {
+              setError('Deletion remark is required');
+              return;
+            }
+          }
           if (['hold', 'unhold', 'releaseHold'].includes(confirmRequest.action)) {
             const paymentRemark = confirmReasonDetails?.reason?.trim() || '';
             if (!paymentRemark) {
@@ -421,6 +430,9 @@ export default function CampsPage() {
             action: confirmRequest.action,
             ...(confirmRequest.action === 'reject'
               ? { rejectionReason: confirmReasonDetails?.reason?.trim() || '' }
+              : {}),
+            ...(confirmRequest.action === 'delete'
+              ? { deletionReason: confirmReasonDetails?.reason?.trim() || '' }
               : {}),
             ...(['hold', 'unhold', 'releaseHold'].includes(confirmRequest.action)
               ? { paymentRemark: confirmReasonDetails?.reason?.trim() || '' }
@@ -448,7 +460,13 @@ export default function CampsPage() {
             ? { rejectionReason: confirmReasonDetails?.reason?.trim() || '' }
             : action === 'requestInformation'
               ? { informationRequestNote: confirmReasonDetails?.reason?.trim() || '' }
-              : {};
+              : action === 'delete'
+                ? { deletionReason: confirmReasonDetails?.reason?.trim() || '' }
+                : {};
+        if (action === 'delete' && !payload.deletionReason) {
+          setError('Deletion remark is required');
+          return;
+        }
         await runCampAction(action, camp, payload);
       }
 

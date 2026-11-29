@@ -9,7 +9,8 @@ import PageShell from '../../components/ui/PageShell.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
-import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
+import { FormGrid } from '../../components/ui/FormLayout.jsx';
 import { Camera, Trash2 } from 'lucide-react';
 import HeaderPhotoEditorModal from './HeaderPhotoEditorModal.jsx';
 import OrgHierarchyPanel from './OrgHierarchyPanel.jsx';
@@ -461,13 +462,16 @@ export default function RolePermissionMasterPage() {
     setDeleteUserConfirm(true);
   };
 
-  const executeRemoveUser = async () => {
-    setDeleteUserConfirm(false);
+  const executeRemoveUser = async (deletionReason) => {
     setBusy(true);
     setError('');
     setMsg('');
     try {
-      await api(`/users/${editingUserId}`, { method: 'DELETE' });
+      await api(`/users/${editingUserId}`, {
+        method: 'DELETE',
+        body: deletionReasonBody(deletionReason),
+      });
+      setDeleteUserConfirm(false);
       syncedUserIdRef.current = '';
       setEditingUserId('');
       setUserDraft(EMPTY_USER);
@@ -914,10 +918,11 @@ export default function RolePermissionMasterPage() {
                       </div>
                     </div>
                   ) : null}
-                  <div className="rp-form-grid">
+                  <FormGrid className="rp-form-grid">
                     <div className="field">
                       <label>Full name *</label>
                       <input
+                        className="field-input"
                         required
                         value={userDraft.fullName}
                         disabled={!canWrite}
@@ -929,6 +934,7 @@ export default function RolePermissionMasterPage() {
                     <div className="field">
                       <label>Email *</label>
                       <input
+                        className="field-input"
                         required
                         type="email"
                         value={userDraft.email}
@@ -961,6 +967,7 @@ export default function RolePermissionMasterPage() {
                     <div className="field">
                       <label>Phone</label>
                       <input
+                        className="field-input"
                         value={userDraft.phone}
                         disabled={!canWrite}
                         autoComplete="off"
@@ -1009,7 +1016,7 @@ export default function RolePermissionMasterPage() {
                         ))}
                       </AdaptiveSelect>
                     </div>
-                  </div>
+                  </FormGrid>
                 </section>
 
                 <section className="rp-section">
@@ -1021,10 +1028,11 @@ export default function RolePermissionMasterPage() {
                         ? `Password last changed on ${passwordChangedLabel}. Leave fields blank to keep the current password.`
                         : 'Leave blank to preserve current password (minimum 12 characters when resetting).'}
                   </p>
-                  <div className="rp-form-grid">
+                  <FormGrid className="rp-form-grid">
                     <div className="field">
                       <label>{creatingUser ? 'Password *' : 'New password'}</label>
                       <input
+                        className="field-input"
                         required={creatingUser}
                         type="password"
                         minLength={12}
@@ -1038,6 +1046,7 @@ export default function RolePermissionMasterPage() {
                     <div className="field">
                       <label>{creatingUser ? 'Confirm *' : 'Confirm new'}</label>
                       <input
+                        className="field-input"
                         required={creatingUser || Boolean(userDraft.password)}
                         type="password"
                         minLength={12}
@@ -1050,7 +1059,7 @@ export default function RolePermissionMasterPage() {
                         }
                       />
                     </div>
-                  </div>
+                  </FormGrid>
                 </section>
 
                 {renderUserAccessGrid()}
@@ -1127,15 +1136,17 @@ export default function RolePermissionMasterPage() {
       {tab === 'hierarchy' && canViewUsers && (
         <OrgHierarchyPanel canWrite={canWrite} onEditPerson={openPersonFromHierarchy} />
       )}
-      <ConfirmDialog
+      <DeleteConfirmDialog
         open={deleteUserConfirm}
         title="Delete User"
         message={`Delete “${editingUser?.fullName || editingUser?.email}”? This action cannot be undone.`}
         confirmLabel={busy ? 'Deleting…' : 'Delete Person'}
         confirmVariant="danger"
-        busy={busy}
+        loading={busy}
         onConfirm={executeRemoveUser}
-        onCancel={() => setDeleteUserConfirm(false)}
+        onCancel={() => {
+          if (!busy) setDeleteUserConfirm(false);
+        }}
       />
       <HeaderPhotoEditorModal
         open={cropModalOpen}

@@ -11,7 +11,7 @@ import PaginationBar from '../../components/ui/PaginationBar.jsx';
 import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 import Button from '../../components/ui/Button.jsx';
-import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import { displayAgreementDocumentName } from './documentFileName.js';
 
@@ -122,12 +122,15 @@ export default function AgreementsPage() {
     setDeleteTarget(agreement);
   };
 
-  const handleConfirmDeleteDocument = async () => {
+  const handleConfirmDeleteDocument = async (deletionReason) => {
     if (!deleteTarget?._id || !canDeleteDocuments) return;
     setDeleteBusy(true);
     setError('');
     try {
-      await api(`/agreements/${deleteTarget._id}/delete`, { method: 'POST', body: {} });
+      await api(`/agreements/${deleteTarget._id}/delete`, {
+        method: 'POST',
+        body: deletionReasonBody(deletionReason),
+      });
       setDeleteTarget(null);
       loadStats();
       load();
@@ -317,7 +320,7 @@ export default function AgreementsPage() {
         )}
       </div>
 
-      <ConfirmDialog
+      <DeleteConfirmDialog
         open={Boolean(deleteTarget)}
         title="Delete document?"
         message={

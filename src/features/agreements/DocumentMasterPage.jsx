@@ -5,15 +5,15 @@ import { Trash2 } from 'lucide-react';
 import { api, apiFetch } from '../../shared/api.js';
 import { MODULE } from '../../shared/labels.js';
 import { useAuth } from '../../shared/auth.jsx';
-import MasterExcelToolbar from '../../components/masters/MasterExcelToolbar.jsx';
-import { masterExcelFor } from '../masters/masterExcelConfig.js';
 import { formatDate } from '../../shared/dateFormat.js';
 import DocxNativePreview from '../../components/DocxNativePreview.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
+import Button from '../../components/ui/Button.jsx';
 import FilePicker from '../../components/ui/FilePicker.jsx';
+import FormShell from '../../components/ui/FormShell.jsx';
 import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
-import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
 
 const ZOOM_STEPS = [0.4, 0.55, 0.7, 0.85, 1, 1.15, 1.3];
 
@@ -495,7 +495,7 @@ function TemplatePreviewModal({ template, onClose }) {
 export default function DocumentMasterPage({ embedded = false } = {}) {
   const { can, canDelete: canDeleteFn, isSuperAdmin } = useAuth();
   const canDelete = typeof canDeleteFn === 'function' ? canDeleteFn() : Boolean(isSuperAdmin?.());
-  const [view, setView] = useState('templates');
+  const [uploadOpen, setUploadOpen] = useState(false);
   const [rows, setRows] = useState([]);
   const [q, setQ] = useState('');
   const [error, setError] = useState('');
@@ -509,7 +509,6 @@ export default function DocumentMasterPage({ embedded = false } = {}) {
   const [masterSignatures, setMasterSignatures] = useState([]);
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
-  const excelConfig = masterExcelFor('templates');
   const [analyzeBusy, setAnalyzeBusy] = useState(false);
   const [uploadPreviewText, setUploadPreviewText] = useState('');
   const [uploadPlaceholders, setUploadPlaceholders] = useState([]);
@@ -549,14 +548,17 @@ export default function DocumentMasterPage({ embedded = false } = {}) {
     setDeleteConfirmTarget({ id, name: templateName || 'this template' });
   };
 
-  const handleConfirmDeleteTemplate = async () => {
+  const handleConfirmDeleteTemplate = async (deletionReason) => {
     if (!deleteConfirmTarget || !canDelete) return;
     const { id } = deleteConfirmTarget;
     setDeleteBusy(true);
     setError('');
     try {
       // POST /delete — DELETE is blocked or missing on some deployed hosts.
-      await api(`/templates/${id}/delete`, { method: 'POST', body: {} });
+      await api(`/templates/${id}/delete`, {
+        method: 'POST',
+        body: deletionReasonBody(deletionReason),
+      });
       if (selectedId === id) {
         setSelectedId(null);
         setPreviewOpen(false);
@@ -696,8 +698,8 @@ export default function DocumentMasterPage({ embedded = false } = {}) {
       if (defaultSignatureId) fd.append('defaultSenderSignatureId', defaultSignatureId);
       const { data } = await api('/templates/upload', { method: 'POST', body: fd });
       resetUploadForm();
+      setUploadOpen(false);
       setSelectedId(data._id);
-      setView('templates');
       setPreviewOpen(true);
       await load();
     } catch (err) {
@@ -705,6 +707,19 @@ export default function DocumentMasterPage({ embedded = false } = {}) {
     } finally {
       setBusy(false);
     }
+  };
+
+  const closeUpload = () => {
+    if (busy || analyzeBusy) return;
+    resetUploadForm();
+    setUploadOpen(false);
+    setError('');
+  };
+
+  const openUpload = () => {
+    setError('');
+    resetUploadForm();
+    setUploadOpen(true);
   };
 
   return (
@@ -729,75 +744,33 @@ export default function DocumentMasterPage({ embedded = false } = {}) {
           </p>
         </div>
         <div className="row" style={{ gap: 'var(--space-2)', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-          {excelConfig ? (
-            <MasterExcelToolbar
-              {...excelConfig}
-              canImport={can('agreements:write')}
-              onImportComplete={() => load()}
-              onError={(message) => setError(message)}
-            />
-          ) : null}
           <Link className="btn secondary" to="/document-one/new">
             Send a document
           </Link>
         </div>
       </div>
-      ) : (
-        <div className="row" style={{ gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
-          {excelConfig ? (
-            <MasterExcelToolbar
-              {...excelConfig}
-              canImport={can('agreements:write')}
-              onImportComplete={() => load()}
-              onError={(message) => setError(message)}
-            />
-          ) : null}
-        </div>
-      )}
+      ) : null}
 
-      {error && (
+      {error && !uploadOpen ? (
         <p className="error" role="alert">
           {error}
         </p>
-      )}
+      ) : null}
 
-      <div className="esign-sign-modes" role="tablist" aria-label="Document Templates views">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={view === 'templates'}
-          className={`btn secondary ${view === 'templates' ? 'is-selected' : ''}`}
-          onClick={() => {
-            setError('');
-            setView('templates');
-          }}
-        >
-          Existing templates
-        </button>
-        {can('agreements:write') && (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'upload'}
-            className={`btn secondary ${view === 'upload' ? 'is-selected' : ''}`}
-            onClick={() => {
-              setError('');
-              setView('upload');
-            }}
-          >
-            Upload new template
-          </button>
-        )}
-      </div>
-
-      {view === 'templates' && (
         <div className="master-layout master-layout-list">
           <div className="card">
             <MasterFilterShell
               actions={
-                <button className="btn secondary btn-compact" type="button" onClick={load}>
-                  Refresh
-                </button>
+                <>
+                  <Button type="button" variant="secondary" size="compact" onClick={load}>
+                    Refresh
+                  </Button>
+                  {can('agreements:write') ? (
+                    <Button type="button" size="compact" onClick={openUpload}>
+                      Upload new template
+                    </Button>
+                  ) : null}
+                </>
               }
             >
               <MasterSearchField
@@ -881,194 +854,210 @@ export default function DocumentMasterPage({ embedded = false } = {}) {
             </div>
           </div>
         </div>
-      )}
 
-      {view === 'upload' && can('agreements:write') && (
-        <div className="master-layout dm-upload-layout">
-          <form className="card dm-upload-card" onSubmit={uploadWord}>
-            <h3 style={{ marginTop: 0 }}>Upload Word template</h3>
-            <p className="muted" style={{ marginTop: 0 }}>
-              Word files only (.docx). Placeholders like <code>[name]</code>, <code>[number]</code>,{' '}
-              and <code>[alphanumeric]</code> are collected into the send form.{' '}
-              <a href="/samples/Lease_Placeholder_Sample.docx" download>
-                Download sample
-              </a>
-            </p>
-
-            <div className="field">
-              <label htmlFor="dm-file">Word document (.docx) *</label>
-              <FilePicker
-                id="dm-file"
-                accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                required
-                onChange={(e) => onPickFile(e.target.files?.[0] || null)}
-              />
-              {file && analyzeBusy ? (
-                <span className="muted" style={{ fontSize: 'var(--text-body-size)' }}>
-                  Reading preview…
-                </span>
-              ) : null}
-            </div>
-
-            <div className="field">
-              <label htmlFor="dm-doc-type">Document type *</label>
-              <AdaptiveSelect
-                id="dm-doc-type"
-                value={documentType}
-                onChange={(e) => setDocumentType(e.target.value)}
-                required
-              >
-                {DOCUMENT_TYPES.map((d) => (
-                  <option key={d.value} value={d.value}>
-                    {d.label}
-                  </option>
-                ))}
-              </AdaptiveSelect>
-            </div>
-
-            <div className="field">
-              <label htmlFor="dm-signing">Signing *</label>
-              <AdaptiveSelect
-                id="dm-signing"
-                value={signingType}
-                onChange={(e) => setSigningType(e.target.value)}
-                required
-              >
-                <option value="SIGNING">Signing</option>
-                <option value="NON_SIGNING">Non-signing</option>
-              </AdaptiveSelect>
-            </div>
-
-            <div className="field">
-              <label htmlFor="dm-default-sig">Default sender signature</label>
-              <AdaptiveSelect
-                id="dm-default-sig"
-                value={defaultSignatureId}
-                onChange={(e) => setDefaultSignatureId(e.target.value)}
-              >
-                <option value="">None (choose when signing)</option>
-                {masterSignatures.map((s) => (
-                  <option key={s._id} value={s._id}>
-                    {s.roleLabel}: {s.name}
-                  </option>
-                ))}
-              </AdaptiveSelect>
-              <span className="muted" style={{ fontSize: 'var(--text-body-sm-size)' }}>
-                Used as the owner/sender mark for this template (left side).{' '}
-                <Link to="/master-one?scope=document&entity=signatures">Manage signatures</Link>
-              </span>
-            </div>
-
-            <div className="field">
-              <label htmlFor="dm-name">Name of the template *</label>
-              <input
-                id="dm-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-                placeholder="e.g. Equipment lease – custodian"
-              />
-            </div>
-
-            {uploadPlaceholders.length > 0 && (
-              <div className="field">
-                <label>Detected fields</label>
-                <div className="dm-upload-fields">
-                  {uploadPlaceholders.map((p) => (
-                    <span key={`${p.key}-${p.occurrence || 0}`} className="badge tone-ok">
-                      {p.label} ({p.type})
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {uploadRepeatableTables.length > 0 && (
-              <div className="field">
-                <label>Repeatable line table detected</label>
-                <p className="muted" style={{ margin: '0 0 var(--space-2)' }}>
-                  {uploadRepeatableTables
-                    .map(
-                      (t) =>
-                        `${(t.columns || []).length} column${(t.columns || []).length === 1 ? '' : 's'} from the prototype item row`
-                    )
-                    .join(' · ')}
-                  . Users can add rows when filling this template.
-                </p>
-                <div className="dm-upload-fields">
-                  {uploadRepeatableTables.flatMap((t) =>
-                    (t.columns || []).map((p) => (
-                      <span key={`${t.id}-${p.key}`} className="badge">
-                        {p.label}
-                      </span>
-                    ))
-                  )}
-                </div>
-              </div>
-            )}
-
-            <div className="wizard-actions">
-              <button
-                className="btn secondary"
-                type="button"
-                onClick={() => {
-                  resetUploadForm();
-                  setView('templates');
-                }}
-              >
+      {can('agreements:write') ? (
+        <FormShell
+          variant="wide-drawer"
+          open={uploadOpen}
+          onClose={closeUpload}
+          title="Upload Word template"
+          kicker="New Document Template"
+          closeDisabled={busy || analyzeBusy}
+          asForm
+          formProps={{ onSubmit: uploadWord, className: 'dm-upload-card' }}
+          bodyClassName="dm-upload-shell-body"
+          footer={(
+            <>
+              <Button type="button" variant="secondary" size="compact" disabled={busy || analyzeBusy} onClick={closeUpload}>
                 Cancel
-              </button>
-              <button className="btn" type="submit" disabled={busy || analyzeBusy || !uploadPreviewText}>
-                {busy ? 'Uploading…' : analyzeBusy ? 'Reading…' : 'Upload'}
-              </button>
-            </div>
-          </form>
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                size="compact"
+                disabled={busy || analyzeBusy || !uploadPreviewText}
+                loading={busy}
+              >
+                {analyzeBusy ? 'Reading…' : 'Upload'}
+              </Button>
+            </>
+          )}
+        >
+          {error && uploadOpen ? (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <p className="muted" style={{ marginTop: 0 }}>
+            Word files only (.docx). Placeholders like <code>[name]</code>, <code>[number]</code>,{' '}
+            and <code>[alphanumeric]</code> are collected into the send form.{' '}
+            <a href="/samples/Lease_Placeholder_Sample.docx" download>
+              Download sample
+            </a>
+          </p>
 
-          <aside className="card dm-upload-preview-card">
-            <div className="dm-preview-head">
-              <h3>Document preview</h3>
-              <p className="muted">
-                {uploadPdfUrl
-                  ? uploadPdfEngine === 'msword'
-                    ? 'Microsoft Word PDF: same layout as Save as PDF in Word.'
-                    : uploadPdfEngine === 'libreoffice'
-                      ? 'LibreOffice PDF: converted directly from your Word file.'
-                      : 'PDF converted directly from your Word file.'
-                  : uploadPdfBusy
-                    ? 'Creating Word-faithful PDF preview…'
-                    : uploadPdfError || 'Choose a Word file to preview the PDF layout.'}
-              </p>
-            </div>
-            <div className="dm-preview-body">
-              {uploadPdfUrl ? (
-                <iframe
-                  title="Upload Word PDF preview"
-                  className="dm-pdf-preview-frame"
-                  src={pdfIframeSrc(uploadPdfUrl)}
+          <div className="dm-upload-layout dm-upload-layout--drawer">
+            <div className="dm-upload-fields-col">
+              <div className="field">
+                <label htmlFor="dm-file">Word document (.docx) *</label>
+                <FilePicker
+                  id="dm-file"
+                  accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  required
+                  onChange={(e) => onPickFile(e.target.files?.[0] || null)}
                 />
-              ) : uploadPdfBusy ? (
-                <div className="dm-preview-placeholder">
-                  <p className="muted">Rendering PDF preview…</p>
+                {file && analyzeBusy ? (
+                  <span className="muted" style={{ fontSize: 'var(--text-body-size)' }}>
+                    Reading preview…
+                  </span>
+                ) : null}
+              </div>
+
+              <div className="field">
+                <label htmlFor="dm-doc-type">Document type *</label>
+                <AdaptiveSelect
+                  id="dm-doc-type"
+                  value={documentType}
+                  onChange={(e) => setDocumentType(e.target.value)}
+                  required
+                >
+                  {DOCUMENT_TYPES.map((d) => (
+                    <option key={d.value} value={d.value}>
+                      {d.label}
+                    </option>
+                  ))}
+                </AdaptiveSelect>
+              </div>
+
+              <div className="field">
+                <label htmlFor="dm-signing">Signing *</label>
+                <AdaptiveSelect
+                  id="dm-signing"
+                  value={signingType}
+                  onChange={(e) => setSigningType(e.target.value)}
+                  required
+                >
+                  <option value="SIGNING">Signing</option>
+                  <option value="NON_SIGNING">Non-signing</option>
+                </AdaptiveSelect>
+              </div>
+
+              <div className="field">
+                <label htmlFor="dm-default-sig">Default sender signature</label>
+                <AdaptiveSelect
+                  id="dm-default-sig"
+                  value={defaultSignatureId}
+                  onChange={(e) => setDefaultSignatureId(e.target.value)}
+                >
+                  <option value="">None (choose when signing)</option>
+                  {masterSignatures.map((s) => (
+                    <option key={s._id} value={s._id}>
+                      {s.roleLabel}: {s.name}
+                    </option>
+                  ))}
+                </AdaptiveSelect>
+                <span className="muted" style={{ fontSize: 'var(--text-body-sm-size)' }}>
+                  Used as the owner/sender mark for this template (left side).{' '}
+                  <Link to="/master-one?scope=document&entity=signatures">Manage signatures</Link>
+                </span>
+              </div>
+
+              <div className="field">
+                <label htmlFor="dm-name">Name of the template *</label>
+                <input
+                  id="dm-name"
+                  className="field-input"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                  placeholder="e.g. Equipment lease – custodian"
+                />
+              </div>
+
+              {uploadPlaceholders.length > 0 && (
+                <div className="field">
+                  <label>Detected fields</label>
+                  <div className="dm-upload-fields">
+                    {uploadPlaceholders.map((p) => (
+                      <span key={`${p.key}-${p.occurrence || 0}`} className="badge tone-ok">
+                        {p.label} ({p.type})
+                      </span>
+                    ))}
+                  </div>
                 </div>
-              ) : uploadPdfError ? (
-                <div className="dm-preview-fallback">
-                  <DocxNativePreview file={file} />
-                </div>
-              ) : (
-                <div className="dm-preview-placeholder">
-                  <p className="muted">Select a .docx file to preview.</p>
+              )}
+
+              {uploadRepeatableTables.length > 0 && (
+                <div className="field">
+                  <label>Repeatable line table detected</label>
+                  <p className="muted" style={{ margin: '0 0 var(--space-2)' }}>
+                    {uploadRepeatableTables
+                      .map(
+                        (t) =>
+                          `${(t.columns || []).length} column${(t.columns || []).length === 1 ? '' : 's'} from the prototype item row`
+                      )
+                      .join(' · ')}
+                    . Users can add rows when filling this template.
+                  </p>
+                  <div className="dm-upload-fields">
+                    {uploadRepeatableTables.flatMap((t) =>
+                      (t.columns || []).map((p) => (
+                        <span key={`${t.id}-${p.key}`} className="badge">
+                          {p.label}
+                        </span>
+                      ))
+                    )}
+                  </div>
                 </div>
               )}
             </div>
-          </aside>
-        </div>
-      )}
+
+            <aside className="dm-upload-preview-card">
+              <div className="dm-preview-head">
+                <h3>Document preview</h3>
+                <p className="muted">
+                  {uploadPdfUrl
+                    ? uploadPdfEngine === 'msword'
+                      ? 'Microsoft Word PDF: same layout as Save as PDF in Word.'
+                      : uploadPdfEngine === 'libreoffice'
+                        ? 'LibreOffice PDF: converted directly from your Word file.'
+                        : 'PDF converted directly from your Word file.'
+                    : uploadPdfBusy
+                      ? 'Creating Word-faithful PDF preview…'
+                      : uploadPdfError || 'Choose a Word file to preview the PDF layout.'}
+                </p>
+              </div>
+              <div className="dm-preview-body">
+                {uploadPdfUrl ? (
+                  <iframe
+                    title="Upload Word PDF preview"
+                    className="dm-pdf-preview-frame"
+                    src={pdfIframeSrc(uploadPdfUrl)}
+                  />
+                ) : uploadPdfBusy ? (
+                  <div className="dm-preview-placeholder">
+                    <p className="muted">Rendering PDF preview…</p>
+                  </div>
+                ) : uploadPdfError ? (
+                  <div className="dm-preview-fallback">
+                    <DocxNativePreview file={file} />
+                  </div>
+                ) : (
+                  <div className="dm-preview-placeholder">
+                    <p className="muted">Select a .docx file to preview.</p>
+                  </div>
+                )}
+              </div>
+            </aside>
+          </div>
+        </FormShell>
+      ) : null}
 
       {previewOpen && selected && (
         <TemplatePreviewModal template={selected} onClose={() => setPreviewOpen(false)} />
       )}
 
-      <ConfirmDialog
+      <DeleteConfirmDialog
         open={Boolean(deleteConfirmTarget)}
         title="Delete Document Template"
         message={`Delete "${deleteConfirmTarget?.name}"? It will be removed from Document Templates.`}
@@ -1076,7 +1065,9 @@ export default function DocumentMasterPage({ embedded = false } = {}) {
         confirmVariant="danger"
         loading={deleteBusy}
         onConfirm={handleConfirmDeleteTemplate}
-        onCancel={() => setDeleteConfirmTarget(null)}
+        onCancel={() => {
+          if (!deleteBusy) setDeleteConfirmTarget(null);
+        }}
       />
     </div>
   );

@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import PaginationBar from '../../components/ui/PaginationBar.jsx';
 import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
-import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import DeleteConfirmDialog from '../../components/ui/DeleteConfirmDialog.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 import { api } from '../../shared/api.js';
 import { useDebouncedValue } from '../../shared/useDebouncedValue.js';
@@ -416,13 +416,13 @@ export default function FinanceDocumentsList({ embedded = false, showCreateLink 
     setDeleteConfirmDoc(row);
   }
 
-  async function handleConfirmDeleteDoc() {
+  async function handleConfirmDeleteDoc(deletionReason) {
     if (!deleteConfirmDoc || !canDeleteDocs) return;
     const row = deleteConfirmDoc;
     setDeleteBusyId(row._id);
     setError('');
     try {
-      await deleteCommercialDocument(row._id);
+      await deleteCommercialDocument(row._id, deletionReason);
       setPayMsg('Document deleted.');
       setDeleteConfirmDoc(null);
       await load();
@@ -949,6 +949,23 @@ export default function FinanceDocumentsList({ embedded = false, showCreateLink 
         row={htmlPreviewRow}
         onClose={closeHtmlPreview}
         onError={(message) => setError(message || 'Unable to open document')}
+      />
+
+      <DeleteConfirmDialog
+        open={Boolean(deleteConfirmDoc)}
+        title="Delete document?"
+        message={
+          deleteConfirmDoc
+            ? `Delete “${displayDocumentNumber(deleteConfirmDoc) || 'this document'}”? This cannot be undone from the list.`
+            : ''
+        }
+        confirmLabel={deleteBusyId ? 'Deleting…' : 'Delete'}
+        confirmVariant="danger"
+        loading={Boolean(deleteBusyId)}
+        onConfirm={handleConfirmDeleteDoc}
+        onCancel={() => {
+          if (!deleteBusyId) setDeleteConfirmDoc(null);
+        }}
       />
     </>
   );

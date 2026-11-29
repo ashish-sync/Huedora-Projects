@@ -1,14 +1,34 @@
 import { useEffect, useState } from 'react';
 import FeedbackBanner from '../../../components/ui/FeedbackBanner.jsx';
 import AdaptiveSelect from '../../../components/ui/AdaptiveSelect.jsx';
+import DeleteConfirmDialog, { deletionReasonBody } from '../../../components/ui/DeleteConfirmDialog.jsx';
+import { apiUrl } from '../../../shared/config.js';
 import { clientApi } from '../campOpsApi.js';
 import { trimFormStrings, trimString } from '../utils/trimInput';
 import { Pagination } from './Pagination';
 import { DEFAULT_PAGE_SIZE } from '../constants/pagination';
 import { ClientsFilters } from './ClientsFilters';
 import { EmptyState } from '../../../components/ui/PageShell.jsx';
+import { ClientMasterStateSelect } from './ClientMasterStateSelect.jsx';
 
-const emptyClient = { name: '', code: '', isActive: true };
+const emptyClient = {
+  name: '',
+  code: '',
+  isActive: true,
+  address: '',
+  gstin: '',
+  pan: '',
+  stateName: '',
+  stateCode: '',
+  portalBrandImage: null,
+};
+
+function portalBrandPreviewSrc(url) {
+  const raw = String(url || '').trim();
+  if (!raw) return '';
+  if (/^https?:\/\//i.test(raw) || raw.startsWith('blob:') || raw.startsWith('data:')) return raw;
+  return apiUrl(raw);
+}
 
 export function ClientsPanel({
   initialSearch = '',
@@ -26,6 +46,9 @@ export function ClientsPanel({
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyClient);
   const [saving, setSaving] = useState(false);
+  const [brandBusy, setBrandBusy] = useState(false);
+  const [archiveTarget, setArchiveTarget] = useState(null);
+  const [archiveBusy, setArchiveBusy] = useState(false);
 
   useEffect(() => {
     loadClients(1, pageSize, initialSearch);
@@ -59,9 +82,15 @@ export function ClientsPanel({
   function startEdit(client) {
     setEditingId(client._id);
     setForm({
-      name: client.name,
-      code: client.code,
+      name: client.name || '',
+      code: client.code || '',
       isActive: client.isActive !== false,
+      address: client.address || '',
+      gstin: client.gstin || '',
+      pan: client.pan || '',
+      stateName: client.stateName || '',
+      stateCode: client.stateCode || '',
+      portalBrandImage: client.portalBrandImage || null,
     });
   }
 
@@ -70,9 +99,13 @@ export function ClientsPanel({
     setForm(emptyClient);
   }
 
+  function updateFormField(field, value) {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  }
+
   async function handleSave(e) {
     e.preventDefault();
-    const payload = trimFormStrings(form, ['name', 'code']);
+    const payload = trimFormStrings(form, ['name', 'code', 'address', 'gstin', 'pan', 'stateName', 'stateCode']);
     if (!payload.name) {
       setError('Client name is required');
       return;
@@ -81,17 +114,87 @@ export function ClientsPanel({
     setSaving(true);
     setError('');
     try {
+      const body = {
+        name: payload.name,
+        code: payload.code,
+        isActive: form.isActive,
+        billing: {
+          address: payload.address || '',
+          gstin: (payload.gstin || '').toUpperCase(),
+          pan: (payload.pan || '').toUpperCase(),
+          stateName: payload.stateName || '',
+          stateCode: payload.stateCode || '',
+        },
+        address: payload.address || '',
+        gstin: (payload.gstin || '').toUpperCase(),
+        pan: (payload.pan || '').toUpperCase(),
+        stateName: payload.stateName || '',
+        stateCode: payload.stateCode || '',
+      };
       if (editingId === 'new') {
-        await clientApi.create({ ...payload, isActive: form.isActive });
+        const { data } = await clientApi.create(body);
+        const created = data?.data || data;
+        if (created?._id) {
+          setEditingId(created._id);
+          setForm((prev) => ({
+            ...prev,
+            ...body,
+            name: created.name || body.name,
+            code: created.code || body.code,
+            portalBrandImage: created.portalBrandImage || null,
+          }));
+        } else {
+          cancelEdit();
+        }
       } else {
-        await clientApi.update(editingId, { ...payload, isActive: form.isActive });
+        const { data } = await clientApi.update(editingId, body);
+        const updated = data?.data || data;
+        setForm((prev) => ({
+          ...prev,
+          address: updated?.address ?? body.address,
+          gstin: updated?.gstin ?? body.gstin,
+          pan: updated?.pan ?? body.pan,
+          stateName: updated?.stateName ?? body.stateName,
+          stateCode: updated?.stateCode ?? body.stateCode,
+          portalBrandImage: updated?.portalBrandImage ?? prev.portalBrandImage,
+        }));
       }
-      cancelEdit();
       await loadClients(page);
     } catch (err) {
       setError(err?.message || 'Failed to save Client');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleUploadBrand(file) {
+    if (!file || !editingId || editingId === 'new') return;
+    setBrandBusy(true);
+    setError('');
+    try {
+      const { data } = await clientApi.uploadPortalBrandImage(editingId, file);
+      const row = data?.data || data;
+      setForm((prev) => ({ ...prev, portalBrandImage: row?.portalBrandImage || null }));
+      await loadClients(page);
+    } catch (err) {
+      setError(err?.message || 'Failed to upload brand image');
+    } finally {
+      setBrandBusy(false);
+    }
+  }
+
+  async function handleDeleteBrand() {
+    if (!editingId || editingId === 'new') return;
+    setBrandBusy(true);
+    setError('');
+    try {
+      await clientApi.deletePortalBrandImage(editingId);
+      setForm((prev) => ({ ...prev, portalBrandImage: null }));
+      await loadClients(page);
+    } catch (err) {
+      setError(err?.message || 'Failed to remove brand image');
+    } finally {
+      setBrandBusy(false);
     }
   }
 
@@ -104,13 +207,18 @@ export function ClientsPanel({
     }
   }
 
-  async function handleDelete(client) {
-    if (!window.confirm(`Archive client "${client.name}"?`)) return;
+  async function confirmArchive(deletionReason) {
+    if (!archiveTarget) return;
+    setArchiveBusy(true);
     try {
-      await clientApi.remove(client._id);
+      await clientApi.remove(archiveTarget._id, deletionReasonBody(deletionReason));
+      setArchiveTarget(null);
+      if (editingId === archiveTarget._id) cancelEdit();
       await loadClients(page);
     } catch (err) {
       setError(err?.message || 'Failed to archive client');
+    } finally {
+      setArchiveBusy(false);
     }
   }
 
@@ -154,13 +262,17 @@ export function ClientsPanel({
       {editingId && (
         <form className="card form-card" onSubmit={handleSave} style={{ marginBottom: 'var(--space-3)' }}>
           <h3 style={{ marginTop: 0 }}>{editingId === 'new' ? 'New Client' : 'Edit Client'}</h3>
+          <p className="meta-text" style={{ marginTop: 0 }}>
+            Brand image and billing &amp; tax are shared by every program under this Client.
+          </p>
+
           <div className="form-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--space-3)' }}>
             <div className="field">
               <label htmlFor="client-form-name">Client Name *</label>
               <input
                 id="client-form-name"
                 value={form.name}
-                onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
+                onChange={(e) => updateFormField('name', e.target.value)}
                 required
               />
             </div>
@@ -169,7 +281,7 @@ export function ClientsPanel({
               <input
                 id="client-form-code"
                 value={form.code}
-                onChange={(e) => setForm((prev) => ({ ...prev, code: e.target.value }))}
+                onChange={(e) => updateFormField('code', e.target.value)}
                 placeholder="Auto-generated if empty"
               />
             </div>
@@ -178,16 +290,109 @@ export function ClientsPanel({
               <AdaptiveSelect
                 id="client-form-status"
                 value={form.isActive ? 'active' : 'inactive'}
-                onChange={(e) => setForm((prev) => ({ ...prev, isActive: e.target.value === 'active' }))}
+                onChange={(e) => updateFormField('isActive', e.target.value === 'active')}
               >
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
               </AdaptiveSelect>
             </div>
           </div>
+
+          <h4 style={{ marginBottom: 'var(--space-2)' }}>Client One brand image</h4>
+          <div className="field" style={{ marginBottom: 'var(--space-3)' }}>
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              disabled={editingId === 'new' || brandBusy}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file) handleUploadBrand(file);
+              }}
+            />
+            <small className="meta-text">
+              {editingId === 'new'
+                ? 'Save the Client first, then upload the brand image.'
+                : 'PNG/JPG shown in the Client One portal header for all programs of this Client.'}
+            </small>
+            {form.portalBrandImage?.url ? (
+              <div className="client-master-portal-brand-preview" style={{ marginTop: 'var(--space-2)' }}>
+                <img
+                  src={portalBrandPreviewSrc(form.portalBrandImage.url)}
+                  alt={form.name || 'Portal brand'}
+                  width={48}
+                  height={48}
+                />
+                <span className="meta-text">{form.portalBrandImage.fileName || 'Uploaded'}</span>
+                <button
+                  type="button"
+                  className="btn secondary btn-compact"
+                  disabled={brandBusy}
+                  onClick={handleDeleteBrand}
+                >
+                  Remove
+                </button>
+              </div>
+            ) : null}
+          </div>
+
+          <h4 style={{ marginBottom: 'var(--space-2)' }}>Billing &amp; Tax Details</h4>
+          <div className="form-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--space-3)' }}>
+            <div className="field" style={{ gridColumn: '1 / -1' }}>
+              <label htmlFor="client-form-address">Billing Address</label>
+              <textarea
+                id="client-form-address"
+                rows={2}
+                value={form.address}
+                onChange={(e) => updateFormField('address', e.target.value)}
+                placeholder="Registered / billing address for GST invoices"
+              />
+            </div>
+            <div className="field">
+              <label>State</label>
+              <ClientMasterStateSelect
+                stateName={form.stateName}
+                stateCode={form.stateCode}
+                onChange={({ stateName, stateCode }) => {
+                  setForm((prev) => ({ ...prev, stateName, stateCode }));
+                }}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="client-form-state-code">State Code</label>
+              <input
+                id="client-form-state-code"
+                value={form.stateCode}
+                onChange={(e) => updateFormField('stateCode', e.target.value)}
+                placeholder="27"
+                maxLength={2}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="client-form-gstin">GSTIN</label>
+              <input
+                id="client-form-gstin"
+                value={form.gstin}
+                onChange={(e) => updateFormField('gstin', e.target.value.toUpperCase())}
+                placeholder="15-character GSTIN"
+                maxLength={15}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="client-form-pan">PAN</label>
+              <input
+                id="client-form-pan"
+                value={form.pan}
+                onChange={(e) => updateFormField('pan', e.target.value.toUpperCase())}
+                placeholder="AAAAA0000A"
+                maxLength={10}
+              />
+            </div>
+          </div>
+
           <div className="form-actions" style={{ display: 'flex', gap: 'var(--space-2)', justifyContent: 'flex-end', marginTop: 'var(--space-3)' }}>
             <button type="button" className="btn secondary btn-compact" onClick={cancelEdit}>Cancel</button>
-            <button type="submit" className="btn btn-compact" disabled={saving}>
+            <button type="submit" className="btn btn-compact" disabled={saving || brandBusy}>
               {saving ? 'Saving...' : 'Save Client'}
             </button>
           </div>
@@ -212,6 +417,7 @@ export function ClientsPanel({
                 <tr>
                   <th>Client Name</th>
                   <th>Code</th>
+                  <th>GSTIN</th>
                   <th>Status</th>
                   {(canUpdate || canDelete) && <th className="inv-col-actions">Actions</th>}
                 </tr>
@@ -221,6 +427,7 @@ export function ClientsPanel({
                   <tr key={client._id}>
                     <td><strong>{client.name}</strong></td>
                     <td className="mono-sm">{client.code || '—'}</td>
+                    <td className="mono-sm">{client.gstin || '—'}</td>
                     <td>
                       <span className={`badge ${client.isActive ? 'tone-ok' : 'tone-neutral'}`}>
                         {client.isActive ? 'Active' : 'Inactive'}
@@ -240,7 +447,7 @@ export function ClientsPanel({
                             </>
                           )}
                           {canDelete && (
-                            <button type="button" className="btn danger btn-compact" onClick={() => handleDelete(client)}>
+                            <button type="button" className="btn danger btn-compact" onClick={() => setArchiveTarget(client)}>
                               Archive
                             </button>
                           )}
@@ -261,6 +468,18 @@ export function ClientsPanel({
         onPageChange={(nextPage) => loadClients(nextPage, pageSize)}
         onPageSizeChange={(nextPageSize) => { setPage(1); loadClients(1, nextPageSize); }}
         itemLabel="clients"
+      />
+
+      <DeleteConfirmDialog
+        open={Boolean(archiveTarget)}
+        title="Archive client"
+        message={archiveTarget ? `Archive client “${archiveTarget.name}”?` : ''}
+        confirmLabel="Archive"
+        reasonLabel="Archive remark"
+        reasonPlaceholder="Why is this being archived?"
+        loading={archiveBusy}
+        onCancel={() => { if (!archiveBusy) setArchiveTarget(null); }}
+        onConfirm={confirmArchive}
       />
     </div>
   );

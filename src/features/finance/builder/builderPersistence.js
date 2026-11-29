@@ -835,8 +835,11 @@ export async function correctCommercialDocumentNumber(id, { documentNumber, rema
   return res.data;
 }
 
-export async function deleteCommercialDocument(id) {
-  const res = await api(`/finance/commercial-documents/${id}`, { method: 'DELETE' });
+export async function deleteCommercialDocument(id, deletionReason) {
+  const res = await api(`/finance/commercial-documents/${id}`, {
+    method: 'DELETE',
+    body: { deletionReason: String(deletionReason || '').trim() },
+  });
   return res.data;
 }
 

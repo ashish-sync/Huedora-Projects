@@ -24,6 +24,9 @@ import { SUPPLY_CATEGORIES } from '../agreements/contactPicklists.js';
 import VendorMasterFormGrid from './VendorMasterFormGrid.jsx';
 import MasterNavHeader from '../masters/MasterNavHeader.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
+import FormShell from '../../components/ui/FormShell.jsx';
+import Button from '../../components/ui/Button.jsx';
 
 const ProductMasterPage = lazy(() => import('./ProductMasterPage.jsx'));
 const ExpenseMasterPage = lazy(() => import('./ExpenseMasterPage.jsx'));
@@ -143,6 +146,7 @@ function entitySingular(label) {
     Suppliers: 'Supplier',
     Vendors: 'Vendor',
     'Suppliers & Vendors': 'Supplier / Vendor',
+    'Vendor Master': 'Vendor',
     'Expense Master': 'Expense',
     'Contact Directory': 'Contact',
     'Document Templates': 'Document Template',
@@ -300,6 +304,7 @@ export default function LogisticsMasterPage({
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState(() => emptyFor([]));
   const [editingId, setEditingId] = useState('');
+  const [vendorFormOpen, setVendorFormOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(25);
   const [listMeta, setListMeta] = useState({ page: 1, limit: 25, total: 0, pages: 0 });
@@ -356,6 +361,7 @@ export default function LogisticsMasterPage({
     if (!entity) return;
     setForm(emptyFor(formFields));
     setEditingId('');
+    setVendorFormOpen(false);
     setContactPick('');
     setPdfFile(null);
     setPdfPickerKey((n) => n + 1);
@@ -396,6 +402,17 @@ export default function LogisticsMasterPage({
 
   const activePartyType = form.partyType || entity?.partyType || 'Supplier';
 
+  const startCreateVendor = () => {
+    setEditingId('');
+    setForm(emptyFor(formFields));
+    setContactPick('');
+    setPdfFile(null);
+    setPdfPickerKey((n) => n + 1);
+    setMsg('');
+    setError('');
+    setVendorFormOpen(true);
+  };
+
   const startEdit = (row) => {
     setEditingId(row._id);
     const next = emptyFor(formFields);
@@ -409,10 +426,12 @@ export default function LogisticsMasterPage({
     setPdfPickerKey((n) => n + 1);
     setMsg('');
     setError('');
+    if (entity?.id === 'vendors') setVendorFormOpen(true);
   };
 
   const cancelEdit = () => {
     setEditingId('');
+    setVendorFormOpen(false);
     setContactPick('');
     setPdfFile(null);
     setPdfPickerKey((n) => n + 1);
@@ -562,13 +581,16 @@ export default function LogisticsMasterPage({
     setDeleteConfirmRow(row);
   };
 
-  const executeRemove = async () => {
+  const executeRemove = async (deletionReason) => {
     const row = deleteConfirmRow;
     if (!row) return;
     setError('');
     setDeleteBusy(true);
     try {
-      await api(`${entity.path}/${row._id}`, { method: 'DELETE' });
+      await api(`${entity.path}/${row._id}`, {
+        method: 'DELETE',
+        body: deletionReasonBody(deletionReason),
+      });
       setMsg('Deleted.');
       if (editingId === row._id) cancelEdit();
       setDeleteConfirmRow(null);
@@ -664,43 +686,67 @@ export default function LogisticsMasterPage({
         </div>
       )}
 
-      {canWrite && (
+      {canWrite && entity.id === 'vendors' ? (
+        <FormShell
+          variant="wide-drawer"
+          open={vendorFormOpen}
+          onClose={() => !busy && cancelEdit()}
+          title={editingId ? `Edit ${entitySingular(entity.label)}` : `New ${entitySingular(entity.label)}`}
+          kicker={editingId ? 'Edit Vendor Record' : 'New Vendor Record'}
+          editing={Boolean(editingId)}
+          closeDisabled={busy}
+          asForm
+          formProps={{ onSubmit: save, className: 'logistics-form' }}
+          footer={(
+            <>
+              <Button type="button" variant="secondary" size="compact" disabled={busy} onClick={cancelEdit}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" size="compact" disabled={busy} loading={busy}>
+                {editingId ? 'Save changes' : 'Submit'}
+              </Button>
+            </>
+          )}
+        >
+          <p className="muted logistics-form-hint">
+            Used by Finance One Purchase Orders and vendor bills.
+          </p>
+          <VendorMasterFormGrid
+            form={form}
+            setForm={setForm}
+            supplyCategoryOptions={supplyCategoryOptions}
+            vendorCode={editingRow?.code || ''}
+            pdfPickerKey={pdfPickerKey}
+            pdfFile={pdfFile}
+            existingDocument={editingRow?.document || null}
+            onPdfPick={onVendorPdfPick}
+            onOpenDocument={
+              editingRow?.document?.url
+                ? () =>
+                    openUploadView(editingRow.document.url).catch((err) => setError(err.message))
+                : undefined
+            }
+            busy={busy}
+          />
+        </FormShell>
+      ) : null}
+
+      {canWrite && entity.id !== 'vendors' ? (
         <form
           className={`card logistics-form${useCompactForm ? ' logistics-form--compact' : ''}`}
           onSubmit={save}
         >
-          {entity.id === 'vendors' ? (
-            <div className="logistics-form-heading">
-              <div className="logistics-form-heading__copy">
-                <h3>
-                  {editingId ? `Edit ${entitySingular(entity.label)}` : `New ${entitySingular(entity.label)}`}
-                </h3>
-                <p className="muted logistics-form-hint">
-                  Used by Finance One Purchase Orders and vendor bills.
-                </p>
-              </div>
-              <div className="logistics-form-actions logistics-form-actions--inline logistics-form-heading__actions">
-                <button className="btn secondary" type="button" onClick={cancelEdit} disabled={busy}>
-                  {editingId ? 'Cancel' : 'Close'}
-                </button>
-                <button className="btn" type="submit" disabled={busy}>
-                  {busy ? 'Saving…' : 'Submit'}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <>
               <h3>{editingId ? `Edit ${entitySingular(entity.label)}` : `New ${entitySingular(entity.label)}`}</h3>
               {editingId ? (
                 <div className="logistics-form-grid logistics-form-grid--meta">
                   <div className="field">
                     <label htmlFor="lm-code">Code</label>
-                    <input id="lm-code" value={editingRow?.code || ''} readOnly disabled />
+                    <input id="lm-code" className="field-input" value={editingRow?.code || ''} readOnly disabled />
                   </div>
                   {entity.fields.includes('sku') ? (
                     <div className="field">
                       <label htmlFor="lm-sku">SKU</label>
-                      <input id="lm-sku" value={editingRow?.sku || ''} readOnly disabled />
+                      <input id="lm-sku" className="field-input" value={editingRow?.sku || ''} readOnly disabled />
                     </div>
                   ) : null}
                   <p className="muted logistics-form-hint">
@@ -714,8 +760,6 @@ export default function LogisticsMasterPage({
                     : 'Code is assigned automatically on save.'}
                 </p>
               )}
-            </>
-          )}
           {entity.fromContacts && editingId ? (
             <div className="field" style={{ marginBottom: 12 }}>
               <label htmlFor="lm-contact-link">Linked contact</label>
@@ -742,26 +786,6 @@ export default function LogisticsMasterPage({
               </AdaptiveSelect>
             </div>
           ) : null}
-          {entity.id === 'vendors' ? (
-            <VendorMasterFormGrid
-              form={form}
-              setForm={setForm}
-              supplyCategoryOptions={supplyCategoryOptions}
-              vendorCode={editingRow?.code || ''}
-              pdfPickerKey={pdfPickerKey}
-              pdfFile={pdfFile}
-              existingDocument={editingRow?.document || null}
-              onPdfPick={onVendorPdfPick}
-              onOpenDocument={
-                editingRow?.document?.url
-                  ? () =>
-                      openUploadView(editingRow.document.url).catch((err) => setError(err.message))
-                  : undefined
-              }
-              busy={busy}
-            />
-          ) : null}
-          {entity.id !== 'vendors' ? (
           <div
             className={`logistics-form-grid${
               usePairFormLayout
@@ -939,8 +963,7 @@ export default function LogisticsMasterPage({
               </div>
             ) : null}
           </div>
-          ) : null}
-          {!usePairFormLayout && entity.id !== 'vendors' ? (
+          {!usePairFormLayout ? (
           <div className="logistics-form-actions">
             <button className="btn" type="submit" disabled={busy}>
               {busy ? 'Saving…' : editingId ? 'Save changes' : 'Add'}
@@ -953,14 +976,21 @@ export default function LogisticsMasterPage({
           </div>
           ) : null}
         </form>
-      )}
+      ) : null}
 
-      {entity.id === 'vendors' && !editingId && (
+      {entity.id === 'vendors' ? (
         <MasterListHeader
           title="Vendor Master"
           subtitle="Vendor profiles, billing addresses, GSTIN, and bank details."
+          actions={
+            canWrite ? (
+              <Button type="button" size="compact" onClick={startCreateVendor}>
+                + New vendor
+              </Button>
+            ) : null
+          }
         />
-      )}
+      ) : null}
 
       <MasterFilterShell
         actions={
@@ -974,9 +1004,9 @@ export default function LogisticsMasterPage({
                 compact
               />
             ) : null}
-            <button className="btn secondary btn-compact" type="button" onClick={load} disabled={listLoading}>
+            <Button type="button" variant="secondary" size="compact" onClick={load} disabled={listLoading}>
               Refresh
-            </button>
+            </Button>
           </>
         }
       >
@@ -1074,15 +1104,17 @@ export default function LogisticsMasterPage({
         </div>
       </div>
       )}
-      <ConfirmDialog
+      <DeleteConfirmDialog
         open={Boolean(deleteConfirmRow)}
         title="Delete Record"
         message={`Delete “${deleteConfirmRow?.name || deleteConfirmRow?.code || 'this record'}”? This action cannot be undone.`}
         confirmLabel={deleteBusy ? 'Deleting…' : 'Delete'}
         confirmVariant="danger"
-        busy={deleteBusy}
+        loading={deleteBusy}
         onConfirm={executeRemove}
-        onCancel={() => setDeleteConfirmRow(null)}
+        onCancel={() => {
+          if (!deleteBusy) setDeleteConfirmRow(null);
+        }}
       />
       <ConfirmDialog
         open={Boolean(partyWarningPending)}

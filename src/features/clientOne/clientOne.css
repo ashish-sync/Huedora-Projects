@@ -2,6 +2,8 @@
   --c1-radius: 6px;
   --c1-control-h: var(--control-h, 36px);
   --c1-header-radius: 6px;
+  /* Shared chrome height: sidebar brand + workspace topbar must flush-align */
+  --c1-chrome-header-h: 56px;
   --c1-sidebar-w: 232px;
   --c1-sidebar-collapsed-w: 72px;
   --c1-sidebar-bg: var(--bg-sidebar, #0F172A);
@@ -60,15 +62,17 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 16px 14px 14px;
+  box-sizing: border-box;
+  height: var(--c1-chrome-header-h);
+  min-height: var(--c1-chrome-header-h);
+  padding: 0 14px;
   border-bottom: 1px solid color-mix(in srgb, #fff 8%, transparent);
-  min-height: 72px;
 }
 
 .client-one-sidebar__logo,
 .client-one-sidebar__logo-fallback {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border-radius: 6px;
   flex-shrink: 0;
   object-fit: contain;
@@ -272,8 +276,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 52px;
-  padding: 8px 18px;
+  box-sizing: border-box;
+  height: var(--c1-chrome-header-h);
+  min-height: var(--c1-chrome-header-h);
+  padding: 0 18px;
   background: var(--bg-tier-2);
   border-bottom: 1px solid var(--border-major, var(--border-strong));
 }

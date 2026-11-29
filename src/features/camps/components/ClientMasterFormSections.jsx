@@ -135,8 +135,8 @@ export function ClientMasterFormSectionFields({
             />
             <small className="meta-text">
               {recordId
-                ? 'PNG/JPG shown in the Client One portal header next to Display Name.'
-                : 'Save the Client Master first, then upload the brand image.'}
+                ? 'Shared for this Client across all programs. Shown in the Client One portal header next to Display Name.'
+                : 'Save the program first (or edit the Client under Clients), then upload the brand image.'}
             </small>
             {form.portalBrandImage?.url ? (
               <div className="client-master-portal-brand-preview">
@@ -162,6 +162,9 @@ export function ClientMasterFormSectionFields({
     case 'billing':
       return (
         <div className="form-grid client-master-section-grid client-master-section-grid--billing">
+          <p className="meta-text client-master-section-span-full" style={{ margin: 0 }}>
+            These details belong to the Client company and apply to every program under it.
+          </p>
           <label className="client-master-section-span-full">
             Billing Address
             <textarea

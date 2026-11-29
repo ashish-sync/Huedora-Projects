@@ -13,6 +13,8 @@ import {
 } from '../shared/moduleRoutes.js';
 
 const LoginPage = lazy(() => import('../features/auth/LoginPage.jsx'));
+const PrivacyPage = lazy(() => import('../features/legal/PrivacyPage.jsx'));
+const SupportPage = lazy(() => import('../features/legal/SupportPage.jsx'));
 
 const ModulesHomePage = lazy(() => import('../features/dashboards/DashboardPage.jsx'));
 const TrackingDashboardPage = lazy(() => import('../features/dashboards/TrackingDashboardPage.jsx'));
@@ -136,6 +138,22 @@ export default function App() {
 
   return (
     <Routes>
+      <Route
+        path="/privacy"
+        element={(
+          <Suspense fallback={<PageLoader />}>
+            <PrivacyPage />
+          </Suspense>
+        )}
+      />
+      <Route
+        path="/support"
+        element={(
+          <Suspense fallback={<PageLoader />}>
+            <SupportPage />
+          </Suspense>
+        )}
+      />
       <Route
         path="/login"
         element={

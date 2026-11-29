@@ -9,6 +9,7 @@ import { Pagination } from './components/Pagination';
 import { DEFAULT_PAGE_SIZE } from './constants/pagination';
 import { EmptyState } from '../../components/ui/PageShell.jsx';
 import FeedbackBanner from '../../components/ui/FeedbackBanner.jsx';
+import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
 import { MESSAGES, formatApiError } from '../../shared/messages.js';
 import MasterExcelToolbar from '../../components/masters/MasterExcelToolbar.jsx';
 import MasterListHeader from '../../components/masters/MasterListHeader.jsx';
@@ -49,6 +50,8 @@ export default function ClientMastersPage({ embedded = false } = {}) {
   const [pagination, setPagination] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [archiveTarget, setArchiveTarget] = useState(null);
+  const [archiveBusy, setArchiveBusy] = useState(false);
   const excelConfig = masterExcelFor('client-masters');
 
   async function loadRecords(nextPage = page, nextPageSize = pageSize, searchValue = search) {
@@ -94,14 +97,22 @@ export default function ClientMastersPage({ embedded = false } = {}) {
     }
   }, [activeTab]);
 
-  async function handleDelete(id) {
-    if (!isSuperAdmin()) return;
-    if (!window.confirm('Archive this Client Master record?')) return;
+  function requestArchive(record) {
+    if (!isSuperAdmin() || !record?._id) return;
+    setArchiveTarget(record);
+  }
+
+  async function confirmArchive(deletionReason) {
+    if (!archiveTarget?._id || !isSuperAdmin()) return;
+    setArchiveBusy(true);
     try {
-      await clientMasterApi.remove(id);
+      await clientMasterApi.remove(archiveTarget._id, deletionReasonBody(deletionReason));
+      setArchiveTarget(null);
       await loadRecords(page);
     } catch (err) {
       setError(formatApiError(err, MESSAGES.actionFailed('archive this record')));
+    } finally {
+      setArchiveBusy(false);
     }
   }
 
@@ -242,7 +253,7 @@ export default function ClientMastersPage({ embedded = false } = {}) {
                               <Link to={clientMasterEditPath(record._id)} className="btn secondary btn-compact">Edit</Link>
                             )}
                             {isSuperAdmin() && (
-                              <button type="button" className="btn danger btn-compact" onClick={() => handleDelete(record._id)}>
+                              <button type="button" className="btn danger btn-compact" onClick={() => requestArchive(record)}>
                                 Archive
                               </button>
                             )}
@@ -265,6 +276,24 @@ export default function ClientMastersPage({ embedded = false } = {}) {
           />
         </>
       )}
+
+      <DeleteConfirmDialog
+        open={Boolean(archiveTarget)}
+        title="Archive Client Master"
+        message={
+          archiveTarget
+            ? `Archive “${archiveTarget.campName || archiveTarget.clientName || 'this record'}”?`
+            : ''
+        }
+        confirmLabel="Archive"
+        reasonLabel="Archive remark"
+        reasonPlaceholder="Why is this being archived?"
+        loading={archiveBusy}
+        onConfirm={confirmArchive}
+        onCancel={() => {
+          if (!archiveBusy) setArchiveTarget(null);
+        }}
+      />
     </div>
   );
 }

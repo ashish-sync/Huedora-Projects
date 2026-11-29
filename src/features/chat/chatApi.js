@@ -16,8 +16,11 @@ export const chatApi = {
       method: 'PATCH',
       body: { body },
     }),
-  remove: (conversationId, messageId) =>
-    api(`${BASE}/conversations/${conversationId}/messages/${messageId}`, { method: 'DELETE' }),
+  remove: (conversationId, messageId, deletionReason) =>
+    api(`${BASE}/conversations/${conversationId}/messages/${messageId}`, {
+      method: 'DELETE',
+      body: { deletionReason: String(deletionReason || '').trim() },
+    }),
   react: (conversationId, messageId, emoji) =>
     api(`${BASE}/conversations/${conversationId}/messages/${messageId}/reactions`, {
       method: 'POST',

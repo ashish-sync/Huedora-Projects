@@ -103,4 +103,39 @@ describe('AuditPage Activity Log', () => {
 
     expect(await screen.findByText(/No activity records found matching the selected filter criteria/i)).toBeTruthy();
   });
+
+  it('exports filtered activity rows from the Submit / Clear / Export row', async () => {
+    const user = userEvent.setup();
+    const createObjectURL = vi.fn(() => 'blob:activity-log');
+    const revokeObjectURL = vi.fn();
+    const click = vi.fn();
+    vi.stubGlobal('URL', { createObjectURL, revokeObjectURL });
+    const originalCreateElement = document.createElement.bind(document);
+    vi.spyOn(document, 'createElement').mockImplementation((tag) => {
+      const el = originalCreateElement(tag);
+      if (tag === 'a') el.click = click;
+      return el;
+    });
+
+    render(
+      <MemoryRouter>
+        <AuditPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole('button', { name: 'Export' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Submit' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Clear' })).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Export' }));
+
+    await waitFor(() => {
+      expect(click).toHaveBeenCalled();
+    });
+    expect(api.mock.calls.some(([path]) => String(path).includes('/audit-logs?'))).toBe(true);
+    expect(createObjectURL).toHaveBeenCalled();
+
+    document.createElement.mockRestore();
+    vi.unstubAllGlobals();
+  });
 });

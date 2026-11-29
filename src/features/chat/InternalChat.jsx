@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import DeleteConfirmDialog from '../../components/ui/DeleteConfirmDialog.jsx';
 import { useAuth } from '../../shared/auth.jsx';
 import { formatDate } from '../../shared/dateFormat.js';
 import { chatApi } from './chatApi.js';
@@ -353,11 +353,11 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
     }
   };
 
-  const confirmDelete = async () => {
+  const confirmDelete = async (deletionReason) => {
     if (!deleteTarget || !activeId) return;
     setDeleteLoading(true);
     try {
-      const res = await chatApi.remove(activeId, deleteTarget.id);
+      const res = await chatApi.remove(activeId, deleteTarget.id, deletionReason);
       upsertMessage(res?.data);
       if (pinnedMessage?.id === deleteTarget.id) setPinnedMessage(null);
       setDeleteTarget(null);
@@ -684,7 +684,7 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
         )}
       </section>
 
-      <ConfirmDialog
+      <DeleteConfirmDialog
         open={Boolean(deleteTarget)}
         title="Delete message?"
         message="The message will be removed for everyone in this chat."

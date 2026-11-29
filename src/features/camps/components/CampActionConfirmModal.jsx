@@ -39,9 +39,12 @@ const ACTION_COPY = {
   },
   delete: {
     title: 'Delete camp',
-    message: 'Are you sure you want to delete this camp? This action archives the camp.',
+    message: 'This archives the camp. A deletion remark is required for the audit trail.',
     confirmLabel: 'Delete',
     confirmClass: 'danger',
+    requiresReason: true,
+    reasonLabel: 'Deletion remark',
+    reasonPlaceholder: 'Why is this being deleted?',
   },
   cancel: {
     title: 'Cancel camp',
@@ -87,9 +90,12 @@ const BULK_ACTION_COPY = {
   },
   delete: {
     title: 'Delete selected camps',
-    message: (count) => `Delete ${count} selected camp${count === 1 ? '' : 's'}? This archives them.`,
+    message: (count) => `Delete ${count} selected camp${count === 1 ? '' : 's'}? This archives them. One remark applies to all.`,
     confirmLabel: 'Delete selected',
     confirmClass: 'danger',
+    requiresReason: true,
+    reasonLabel: 'Deletion remark',
+    reasonPlaceholder: 'Why are these being deleted?',
   },
   execute: {
     title: 'Mark selected executed',

@@ -1,0 +1,42 @@
+/**
+ * TYLO ONE — universal form presentation tokens
+ *
+ * Four shells (use via FormShell / FormLayout; do not hardcode widths in features):
+ *   compact-drawer · wide-drawer · modal · page
+ *
+ * Control heights remain --control-h / --control-h-sm from layout.css.
+ * Camp One is out of scope — do not force these onto campOps.css forms.
+ */
+
+:root {
+  /* Presentation widths */
+  --form-drawer-compact-w: 420px;
+  --form-drawer-wide-w: 840px;
+  --form-drawer-default-w: 580px;
+  --form-modal-w: var(--modal-width-md, 40rem);
+  --form-modal-w-sm: var(--modal-width-sm, 28rem);
+  --form-modal-w-lg: var(--modal-width-lg, 56rem);
+  --form-page-max-w: min(960px, 100%);
+
+  /* Chrome rhythm (header / scroll / footer) */
+  --form-shell-header-pad-y: var(--space-4);
+  --form-shell-header-pad-x: var(--space-6);
+  --form-shell-body-pad-y: var(--space-4);
+  --form-shell-body-pad-x: var(--space-5);
+  --form-shell-footer-pad-y: var(--space-3);
+  --form-shell-footer-pad-x: var(--space-6);
+  --form-shell-gap: var(--space-2);
+  --form-section-pad: var(--space-3) var(--space-3);
+  --form-section-radius: var(--radius-lg, 10px);
+
+  /* Labels & hints */
+  --form-label-size: 0.78rem;
+  --form-label-weight: 650;
+  --form-hint-size: 0.75rem;
+  --form-kicker-size: 0.68rem;
+
+  /* Grid */
+  --form-grid-gap-y: var(--space-3);
+  --form-grid-gap-x: var(--space-4);
+  --form-grid-min-col: 11rem;
+}

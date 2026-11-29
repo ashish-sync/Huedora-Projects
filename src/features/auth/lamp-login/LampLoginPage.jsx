@@ -2,6 +2,7 @@ import { Navigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import EngineeredBy from '../../../components/EngineeredBy.jsx';
 import { api } from '../../../shared/api.js';
+import { TYLO_WEBSITE_URL } from '../../../shared/brandAssets.js';
 import { useAuth } from '../../../shared/auth.jsx';
 import LoginGlassCard from './LoginGlassCard.jsx';
 import TyloLoginLogo from './TyloLoginLogo.jsx';
@@ -145,15 +146,27 @@ export default function LampLoginPage() {
       </div>
 
       <footer className="ll-legal">
-        <span>© 2026 Tylo Care Pvt. Ltd.</span>
+        <span>
+          © 2026{' '}
+          <a
+            className="ll-legal-brand"
+            href={TYLO_WEBSITE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Tylo
+          </a>
+          {' '}
+          Care Pvt. Ltd.
+        </span>
         <span className="ll-legal-sep" aria-hidden="true">
           |
         </span>
-        <a href="#privacy">Privacy</a>
+        <a href="/privacy">Privacy</a>
         <span className="ll-legal-sep" aria-hidden="true">
           |
         </span>
-        <a href="#support">Support</a>
+        <a href="/support">Support</a>
         <span className="ll-legal-sep" aria-hidden="true">
           |
         </span>

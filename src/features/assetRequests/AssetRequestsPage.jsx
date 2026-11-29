@@ -26,7 +26,9 @@ import { FIELD, MODULE, ACTION } from '../../shared/labels.js';
 import { useAuth } from '../../shared/auth.jsx';
 import PageShell from '../../components/ui/PageShell.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
 import ModalShell from '../../components/ui/ModalShell.jsx';
+import FormShell from '../../components/ui/FormShell.jsx';
 import ContactDirectoryDrawer from '../agreements/ContactDirectoryDrawer.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import OtherAwareSelect from '../../components/ui/OtherAwareSelect.jsx';
@@ -2096,14 +2098,17 @@ export default function AssetRequestsPage() {
     setDeleteConfirmTarget(request);
   };
 
-  const handleConfirmDeleteRequest = async () => {
+  const handleConfirmDeleteRequest = async (deletionReason) => {
     if (!deleteConfirmTarget?._id || !canDeleteRequests) return;
     const req = deleteConfirmTarget;
     setDeleteBusy(true);
     setError('');
     setMsg('');
     try {
-      await api(`/asset-requests/${req._id}/delete`, { method: 'POST', body: {} });
+      await api(`/asset-requests/${req._id}/delete`, {
+        method: 'POST',
+        body: deletionReasonBody(deletionReason),
+      });
       setMsg(`Request ${req.requestNumber || req._id} deleted.`);
       setDeleteConfirmTarget(null);
       await load();
@@ -2636,7 +2641,8 @@ export default function AssetRequestsPage() {
         onSaved={handleAssignContactSaved}
       />
 
-      <ModalShell
+      <FormShell
+        variant="modal"
         open={Boolean(processTarget)}
         onClose={closeProcess}
         title={
@@ -2646,12 +2652,33 @@ export default function AssetRequestsPage() {
               }`
             : 'Process request'
         }
-        titleId="arq-process-title"
-        panelClassName="modal-card modal-card--sm arq-process-panel"
+        kicker="Process request"
+        closeDisabled={processBusy}
         closeOnOverlayClick={!processBusy}
+        panelClassName="modal-card--sm arq-process-panel"
+        asForm
+        formProps={{
+          className: 'arq-process-form',
+          onSubmit: submitProcess,
+          noValidate: true,
+        }}
+        footer={
+          processTarget ? (
+            <>
+              <Button type="button" variant="secondary" disabled={processBusy} onClick={closeProcess}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" disabled={processBusy}>
+                {processBusy
+                  ? 'Saving…'
+                  : processActionForType(processTarget.requestType)?.label || 'Save'}
+              </Button>
+            </>
+          ) : null
+        }
       >
         {processTarget ? (
-          <form className="arq-process-form" onSubmit={submitProcess} noValidate>
+          <>
             <p className="muted mono-sm arq-process-form__lead">
               {displayType(processTarget.requestType)}
             </p>
@@ -2938,66 +2965,37 @@ export default function AssetRequestsPage() {
                 />
               </div>
             ) : null}
-
-            <div className="arq-process-form__actions">
-              <button
-                type="button"
-                className="btn secondary"
-                disabled={processBusy}
-                onClick={closeProcess}
-              >
-                Cancel
-              </button>
-              <button type="submit" className="btn" disabled={processBusy}>
-                {processBusy
-                  ? 'Saving…'
-                  : processActionForType(processTarget.requestType)?.label || 'Save'}
-              </button>
-            </div>
-          </form>
+          </>
         ) : null}
-      </ModalShell>
+      </FormShell>
 
       {canRequest && formOpen ? (
-        <>
-          <div
-            className="cd-drawer-backdrop"
-            onClick={() => !busy && closeCreate()}
-            aria-hidden="true"
-          />
-          <aside
-            className="cd-drawer cd-drawer--wide"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="arq-drawer-heading"
-            aria-label="New request"
-          >
-            <div className="cd-drawer-header">
-              <div className="cd-drawer-header-copy">
-                <span className="cd-drawer-kicker">New Request Record</span>
-                <h3 id="arq-drawer-heading" className="cd-drawer-title">
-                  New request
-                </h3>
-              </div>
-              <button
-                type="button"
-                className="cd-drawer-close-btn"
-                onClick={() => !busy && closeCreate()}
-                aria-label="Close drawer"
-                title="Close"
-                disabled={busy}
-              >
-                ×
-              </button>
-            </div>
-            <form
-              ref={formRef}
-              className="cd-drawer-form arq-form"
-              onSubmit={submit}
-              autoComplete="off"
-              data-form-type="other"
-            >
-              <div className="cd-drawer-scroll">
+        <FormShell
+          variant="wide-drawer"
+          open={formOpen}
+          onClose={() => !busy && closeCreate()}
+          title="New request"
+          kicker="New Request Record"
+          closeDisabled={busy}
+          asForm
+          formProps={{
+            ref: formRef,
+            onSubmit: submit,
+            autoComplete: 'off',
+            'data-form-type': 'other',
+            className: 'arq-form',
+          }}
+          footer={(
+            <>
+              <Button type="button" variant="secondary" size="compact" disabled={busy} onClick={closeCreate}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" size="compact" disabled={busy}>
+                {busy ? 'Submitting…' : 'Submit request'}
+              </Button>
+            </>
+          )}
+        >
           {(linkedCamp || linkedCampLoading) && form.requestType === 'HIRING' ? (
             <div className="arq-camp-link-banner">
               {linkedCampLoading ? (
@@ -4403,18 +4401,7 @@ export default function AssetRequestsPage() {
                 : 'Custodian details auto-fill when a unique asset match is found.'}
             </p>
           ) : null}
-              </div>
-              <div className="cd-drawer-footer">
-                <Button type="button" variant="secondary" size="compact" disabled={busy} onClick={closeCreate}>
-                  Cancel
-                </Button>
-                <Button type="submit" variant="primary" size="compact" disabled={busy}>
-                  {busy ? 'Submitting…' : 'Submit request'}
-                </Button>
-              </div>
-            </form>
-          </aside>
-        </>
+        </FormShell>
       ) : null}
 
       <MasterFilterShell
@@ -5319,7 +5306,7 @@ export default function AssetRequestsPage() {
           />
         </div>
       </ConfirmDialog>
-      <ConfirmDialog
+      <DeleteConfirmDialog
         open={Boolean(deleteConfirmTarget)}
         title="Delete request?"
         message={

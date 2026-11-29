@@ -14,6 +14,12 @@ import {
   ACTIVITY_TYPES,
   describeActivity,
 } from './activityLogCatalog.js';
+import {
+  ACTIVITY_LOG_EXPORT_MAX_ROWS,
+  activityLogExportFilename,
+  buildActivityLogCsv,
+  downloadActivityLogCsv,
+} from './activityLogExport.js';
 import { OpsReviewSlot } from '../dashboards/OpsReviewHeader.jsx';
 import './activityLog.css';
 import '../notifications/notifications.css';
@@ -232,6 +238,7 @@ export default function AuditPage({
   const [detailRow, setDetailRow] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [exportBusy, setExportBusy] = useState(false);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(25);
   const [listMeta, setListMeta] = useState({ page: 1, limit: 25, total: 0, pages: 0 });
@@ -268,9 +275,12 @@ export default function AuditPage({
     return () => { cancelled = true; };
   }, [selectedId, rows]);
 
-  const load = (filters = applied, pageNum = page, pageLimit = limit, viewMode = view) => {
-    setLoading(true);
-    setError('');
+  const buildListParams = (
+    filters = applied,
+    pageNum = page,
+    pageLimit = limit,
+    viewMode = view,
+  ) => {
     const params = new URLSearchParams({
       page: String(pageNum),
       limit: String(pageLimit),
@@ -284,6 +294,13 @@ export default function AuditPage({
     if (filters.severity) params.set('severity', filters.severity);
     if (filters.entityId) params.set('entityId', filters.entityId);
     if (viewMode === 'technical') params.set('includeRoutine', '1');
+    return params;
+  };
+
+  const load = (filters = applied, pageNum = page, pageLimit = limit, viewMode = view) => {
+    setLoading(true);
+    setError('');
+    const params = buildListParams(filters, pageNum, pageLimit, viewMode);
     api(`/audit-logs?${params}`)
       .then((r) => {
         setRows(r.data || []);
@@ -351,6 +368,46 @@ export default function AuditPage({
     setApplied(emptyApplied(nextFrom, nextTo));
     setPage(1);
     setSelectedId('');
+  };
+
+  const exportFiltered = async () => {
+    if (exportBusy) return;
+    if (from && to && from > to) {
+      setError('From date must be on or before To date');
+      return;
+    }
+    const filters = currentFilterPatch();
+    setApplied(filters);
+    setPage(1);
+    setExportBusy(true);
+    setError('');
+    try {
+      const pageSize = 100;
+      const collected = [];
+      let pageNum = 1;
+      let totalPages = 1;
+      let matchedTotal = 0;
+      while (pageNum <= totalPages && collected.length < ACTIVITY_LOG_EXPORT_MAX_ROWS) {
+        const params = buildListParams(filters, pageNum, pageSize, view);
+        const res = await api(`/audit-logs?${params}`);
+        const batch = Array.isArray(res?.data) ? res.data : [];
+        collected.push(...batch);
+        const meta = res?.meta || {};
+        matchedTotal = Number(meta.total) || matchedTotal;
+        totalPages = Math.max(1, Number(meta.pages) || 1);
+        if (!batch.length) break;
+        pageNum += 1;
+      }
+      const capped = collected.slice(0, ACTIVITY_LOG_EXPORT_MAX_ROWS);
+      downloadActivityLogCsv(buildActivityLogCsv(capped), activityLogExportFilename(filters));
+      if (matchedTotal > ACTIVITY_LOG_EXPORT_MAX_ROWS) {
+        setError(`Export limited to the first ${ACTIVITY_LOG_EXPORT_MAX_ROWS.toLocaleString()} matching rows.`);
+      }
+    } catch (err) {
+      setError(err.message || 'Export failed');
+    } finally {
+      setExportBusy(false);
+    }
   };
 
   const selected = detailRow || rows.find((row) => row._id === selectedId);
@@ -482,7 +539,9 @@ export default function AuditPage({
       onToChange={setTo}
       onSubmit={submitFilters}
       onClear={clearFilters}
+      onExport={exportFiltered}
       submitting={loading}
+      exporting={exportBusy}
     >
       {filterFields}
     </DateRangeFilter>

@@ -151,7 +151,13 @@ export default function EmailCentrePage() {
             <div><dt>Password</dt><dd>{overview?.settings?.smtp?.passwordConfigured ? 'Configured in env' : 'Missing'}</dd></div>
           </dl>
           <div className="email-centre-inline">
-            <input className="input" value={testEmail} onChange={(e) => setTestEmail(e.target.value)} placeholder="Send test email to" />
+            <input
+              className="field-input"
+              value={testEmail}
+              onChange={(e) => setTestEmail(e.target.value)}
+              placeholder="Send test email to"
+              aria-label="Test email address"
+            />
             <button className="btn secondary" type="button" onClick={sendTest} disabled={testing || !testEmail.trim()}>
               {testing ? 'Sending…' : 'Send Test'}
             </button>
@@ -188,10 +194,10 @@ export default function EmailCentrePage() {
             <span>Enable outbound email processing</span>
           </label>
 
-          <label>
+          <label className="field">
             <span>Daily sending quota</span>
             <input
-              className="input"
+              className="field-input"
               type="number"
               min="1"
               value={settings.dailyQuota}
@@ -217,22 +223,22 @@ export default function EmailCentrePage() {
           <div className="email-centre-grid email-centre-grid--two">
             <label>
               <span>DirectAdmin daily limit</span>
-              <input className="input" type="number" min="0" value={settings.directAdmin.dailyLimit} onChange={(e) => setSettings((prev) => ({ ...prev, directAdmin: { ...prev.directAdmin, dailyLimit: e.target.value } }))} />
+              <input className="field-input" type="number" min="0" value={settings.directAdmin.dailyLimit} onChange={(e) => setSettings((prev) => ({ ...prev, directAdmin: { ...prev.directAdmin, dailyLimit: e.target.value } }))} />
             </label>
             <label>
               <span>Checked by</span>
-              <input className="input" value={settings.directAdmin.checkedBy} onChange={(e) => setSettings((prev) => ({ ...prev, directAdmin: { ...prev.directAdmin, checkedBy: e.target.value } }))} placeholder="Administrator name" />
+              <input className="field-input" value={settings.directAdmin.checkedBy} onChange={(e) => setSettings((prev) => ({ ...prev, directAdmin: { ...prev.directAdmin, checkedBy: e.target.value } }))} placeholder="Administrator name" />
             </label>
           </div>
 
           <label>
             <span>DirectAdmin capacity notes</span>
-            <textarea className="input" rows="3" value={settings.directAdmin.notes} onChange={(e) => setSettings((prev) => ({ ...prev, directAdmin: { ...prev.directAdmin, notes: e.target.value } }))} placeholder="Record the verified sending limit and any hosting constraints here." />
+            <textarea className="field-input" rows="3" value={settings.directAdmin.notes} onChange={(e) => setSettings((prev) => ({ ...prev, directAdmin: { ...prev.directAdmin, notes: e.target.value } }))} placeholder="Record the verified sending limit and any hosting constraints here." />
           </label>
 
           <label>
             <span>Administrative notes</span>
-            <textarea className="input" rows="4" value={settings.adminNotes} onChange={(e) => setSettings((prev) => ({ ...prev, adminNotes: e.target.value }))} placeholder="Keep email volume deliberately low. Use immediate email only for critical action-required events." />
+            <textarea className="field-input" rows="4" value={settings.adminNotes} onChange={(e) => setSettings((prev) => ({ ...prev, adminNotes: e.target.value }))} placeholder="Keep email volume deliberately low. Use immediate email only for critical action-required events." />
           </label>
 
           <div className="email-centre-actions">

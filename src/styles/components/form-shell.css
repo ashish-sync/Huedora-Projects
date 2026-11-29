@@ -1,0 +1,152 @@
+/**
+ * Shared FormShell — Compact / Wide Drawer, Standard Modal, Full-page.
+ * Drawers reuse legacy .cd-drawer* classes for chrome compatibility.
+ * New modules should prefer .tylo-form-shell* class names.
+ */
+
+.tylo-form-shell--drawer.cd-drawer {
+  /* tokenized widths override legacy hard-coded drawer sizes */
+}
+
+.tylo-form-shell--compact-drawer.cd-drawer {
+  width: min(var(--form-drawer-compact-w, 420px), 96vw);
+}
+
+.tylo-form-shell--wide-drawer.cd-drawer,
+.cd-drawer.tylo-form-shell--wide-drawer {
+  width: min(var(--form-drawer-wide-w, 840px), 96vw);
+}
+
+.tylo-form-shell--modal.modal-card {
+  width: min(100%, var(--form-modal-w));
+  max-height: min(90dvh, 720px);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.tylo-form-shell--modal .tylo-form-shell__header {
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border-strong);
+  flex-shrink: 0;
+}
+
+.tylo-form-shell--modal .tylo-form-shell__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-5);
+  overscroll-behavior: contain;
+}
+
+.tylo-form-shell--modal .tylo-form-shell__footer {
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--border-strong);
+  flex-shrink: 0;
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tylo-form-shell--page {
+  width: var(--form-page-max-w);
+  max-width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.tylo-form-shell--page .tylo-form-shell__surface {
+  background: var(--bg-tier-2);
+  border: 1px solid var(--border-default, var(--border-board));
+  border-radius: var(--radius-lg, 12px);
+  padding: var(--space-5);
+}
+
+.tylo-form-shell__footer--between {
+  justify-content: space-between;
+}
+
+.tylo-form-section {
+  padding: var(--form-section-pad);
+  border: 1px solid var(--color-border-default, var(--border-default));
+  border-radius: var(--form-section-radius);
+  background: var(--color-bg-sunken, var(--bg-nested, var(--bg-muted)));
+}
+
+.tylo-form-section__title {
+  margin: 0 0 var(--space-3);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--color-text-primary, var(--text-primary));
+}
+
+.tylo-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--form-grid-gap-y) var(--form-grid-gap-x);
+  align-items: start;
+}
+
+.tylo-form-grid--1 { grid-template-columns: 1fr; }
+.tylo-form-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tylo-form-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+.tylo-form-grid .field,
+.tylo-form-grid .tylo-form-field {
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+.tylo-form-span-2 { grid-column: span 2; }
+.tylo-form-span-3 { grid-column: span 3; }
+.tylo-form-span-full { grid-column: 1 / -1; }
+
+/* Align legacy module grids to the same gap tokens */
+.form-grid,
+.form-grid-2,
+.form-grid-3,
+.form-grid-4,
+.cd-form-grid,
+.logistics-form-grid,
+.rp-form-grid,
+.doc-form-grid,
+.am-form-grid,
+.arq-grid,
+.expense-master-form-grid,
+.legal-page__grid {
+  gap: var(--form-grid-gap-y) var(--form-grid-gap-x);
+}
+
+@media (max-width: 768px) {
+  .tylo-form-shell--compact-drawer.cd-drawer,
+  .tylo-form-shell--wide-drawer.cd-drawer {
+    width: 100vw;
+  }
+
+  .tylo-form-grid,
+  .tylo-form-grid--3,
+  .tylo-form-grid--4 {
+    grid-template-columns: 1fr;
+  }
+
+  .tylo-form-span-2,
+  .tylo-form-span-3,
+  .tylo-form-span-full {
+    grid-column: 1 / -1;
+  }
+
+  .tylo-form-shell--modal .tylo-form-shell__footer,
+  .tylo-form-shell__footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .tylo-form-shell--modal .tylo-form-shell__footer .btn,
+  .tylo-form-shell__footer .btn {
+    width: 100%;
+  }
+}

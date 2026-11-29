@@ -85,15 +85,16 @@ describe('validateClientMasterForm', () => {
 });
 
 describe('recordToForm billing', () => {
-  it('keeps extra address lines from the Client Master row', () => {
+  it('prefers Client-canonical billing DTO (including extra address lines)', () => {
     const form = recordToForm({
-      billingAddress: 'Pune HQ\n3rd Floor, Extra Landmark',
-      billing: { address: 'Pune HQ' },
+      billingAddress: 'Pune HQ',
+      billing: { address: 'Pune HQ\n3rd Floor, Extra Landmark', gstin: '27AABCU9603R1ZM' },
       clientName: 'Acme',
       programName: 'Wellness',
       campName: 'BMD',
       campType: 'HCW Only',
     });
     expect(form.billingAddress).toBe('Pune HQ\n3rd Floor, Extra Landmark');
+    expect(form.billingGstin).toBe('27AABCU9603R1ZM');
   });
 });

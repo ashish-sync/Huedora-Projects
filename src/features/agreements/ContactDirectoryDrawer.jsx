@@ -4,6 +4,8 @@ import { api } from '../../shared/api.js';
 import { invalidateContactsCaches } from '../../shared/contactsApi.js';
 import { openUploadView } from '../../shared/uploadViewUrl.js';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import FormShell from '../../components/ui/FormShell.jsx';
+import Button from '../../components/ui/Button.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import OtherAwareSelect from '../../components/ui/OtherAwareSelect.jsx';
 import LocationCascade from '../../components/ui/LocationCascade.jsx';
@@ -742,49 +744,36 @@ export default function ContactDirectoryDrawer({
 
   return (
     <>
-        {/* Enterprise Slide-Over Drawer for Create / Edit */}
-        {open && (
-          <div
-            className="cd-drawer-backdrop"
-            onClick={() => closeDrawer(false)}
-            aria-hidden="true"
-          />
-        )}
-
-        {open && canWriteContacts && (
-          <aside
-            className={`cd-drawer${editId ? ' cd-drawer--editing' : ''}`}
-            aria-label={editId ? 'Edit contact' : 'Create new contact'}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="cd-drawer-heading"
-          >
-            <div className="cd-drawer-header">
-              <div className="cd-drawer-header-copy">
-                <span className="cd-drawer-kicker">
-                  {editId ? 'Edit Directory Record' : 'New Directory Record'}
-                </span>
-                <h3 id="cd-drawer-heading" className="cd-drawer-title">
-                  {editId ? form.name || 'Edit contact' : 'Add new contact'}
-                </h3>
-              </div>
-              <button
+        <FormShell
+          variant="wide-drawer"
+          open={Boolean(open && canWriteContacts)}
+          onClose={() => closeDrawer(false)}
+          title={editId ? form.name || 'Edit contact' : 'Add new contact'}
+          kicker={editId ? 'Edit Directory Record' : 'New Directory Record'}
+          editing={Boolean(editId)}
+          labelledBy="cd-drawer-heading"
+          asForm
+          formProps={{
+            onSubmit: save,
+            onInvalidCapture: (e) => expandSectionForField(e.target),
+          }}
+          footer={(
+            <>
+              <Button
+                variant="secondary"
+                size="compact"
                 type="button"
-                className="cd-drawer-close-btn"
                 onClick={() => closeDrawer(false)}
-                aria-label="Close drawer"
-                title="Close"
+                disabled={busy}
               >
-                ×
-              </button>
-            </div>
-
-            <form
-              className="cd-drawer-form"
-              onSubmit={save}
-              onInvalidCapture={(e) => expandSectionForField(e.target)}
-            >
-              <div className="cd-drawer-scroll">
+                Cancel
+              </Button>
+              <Button variant="primary" size="compact" type="submit" disabled={busy}>
+                {busy ? 'Saving…' : editId ? 'Save changes' : 'Add to directory'}
+              </Button>
+            </>
+          )}
+        >
                 {error && (
                   <div className="cd-drawer-error">
                     <FeedbackBanner variant="error">{error}</FeedbackBanner>
@@ -1222,25 +1211,7 @@ export default function ContactDirectoryDrawer({
                     </div>
                   </section>
                 ) : null}
-              </div>
-
-              {/* Sticky Drawer Footer */}
-              <div className="cd-drawer-footer">
-                <button
-                  className="btn secondary btn-compact"
-                  type="button"
-                  onClick={() => closeDrawer(false)}
-                  disabled={busy}
-                >
-                  Cancel
-                </button>
-                <button className="btn btn-compact" type="submit" disabled={busy}>
-                  {busy ? 'Saving…' : editId ? 'Save changes' : 'Add to directory'}
-                </button>
-              </div>
-            </form>
-          </aside>
-        )}
+        </FormShell>
 
       {pendingDestructiveLeave ? (
         <div className="cd-drawer-roster-banner">

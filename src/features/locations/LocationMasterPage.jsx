@@ -4,7 +4,7 @@ import { api } from '../../shared/api.js';
 import { useAuth } from '../../shared/auth.jsx';
 import { MODULE } from '../../shared/labels.js';
 import PageShell from '../../components/ui/PageShell.jsx';
-import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
 import LocationCascade from '../../components/ui/LocationCascade.jsx';
 import PaginationBar from '../../components/ui/PaginationBar.jsx';
 import MasterExcelToolbar from '../../components/masters/MasterExcelToolbar.jsx';
@@ -115,13 +115,16 @@ export default function LocationMasterPage({ embedded = false } = {}) {
     setDeleteTargetId(id);
   };
 
-  const handleConfirmDelete = async () => {
+  const handleConfirmDelete = async (deletionReason) => {
     if (!deleteTargetId || !canDelete) return;
     const id = deleteTargetId;
     setDeleteBusy(true);
     setError('');
     try {
-      await api(`/geo/pin-codes/${id}`, { method: 'DELETE' });
+      await api(`/geo/pin-codes/${id}`, {
+        method: 'DELETE',
+        body: deletionReasonBody(deletionReason),
+      });
       setDeleteTargetId(null);
       load();
     } catch (err) {
@@ -291,15 +294,18 @@ export default function LocationMasterPage({ embedded = false } = {}) {
           setPage(1);
         }}
       />
-      <ConfirmDialog
+      <DeleteConfirmDialog
         open={Boolean(deleteTargetId)}
         title="Remove PIN Mapping"
         message="Remove this PIN mapping from Location Master?"
         confirmLabel={deleteBusy ? 'Removing…' : 'Remove mapping'}
         confirmVariant="danger"
         loading={deleteBusy}
+        reasonPlaceholder="Why is this being removed?"
         onConfirm={handleConfirmDelete}
-        onCancel={() => setDeleteTargetId(null)}
+        onCancel={() => {
+          if (!deleteBusy) setDeleteTargetId(null);
+        }}
       />
     </PageShell>
   );

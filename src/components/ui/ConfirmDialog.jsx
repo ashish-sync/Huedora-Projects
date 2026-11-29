@@ -13,6 +13,7 @@ export default function ConfirmDialog({
   cancelLabel = 'Cancel',
   confirmVariant = 'danger',
   loading = false,
+  confirmDisabled = false,
   onConfirm,
   onCancel,
   children,
@@ -43,6 +44,7 @@ export default function ConfirmDialog({
         <Button
           variant={confirmVariant}
           loading={loading}
+          disabled={confirmDisabled}
           onClick={onConfirm}
         >
           {confirmLabel}

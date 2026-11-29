@@ -16,6 +16,8 @@ import PaginationBar from '../../components/ui/PaginationBar.jsx';
 import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 import Button from '../../components/ui/Button.jsx';
+import FormShell from '../../components/ui/FormShell.jsx';
+import { FormSection, FormGrid } from '../../components/ui/FormLayout.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import {
   OWNERSHIP_TYPE_OPTIONS,
@@ -735,45 +737,34 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
       {(error || msg) && <FeedbackAlerts error={error} message={msg} />}
 
       {canWrite && formOpen
-        ? createPortal(
-            <>
-              <div
-                className="cd-drawer-backdrop"
-                onClick={() => !busy && closeForm()}
-                aria-hidden="true"
-              />
-              <aside
-                className={`cd-drawer cd-drawer--wide${editingId ? ' cd-drawer--editing' : ''}`}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="asset-drawer-heading"
-                aria-label={editingId ? 'Edit asset' : 'Add asset'}
-              >
-                <div className="cd-drawer-header">
-                  <div className="cd-drawer-header-copy">
-                    <span className="cd-drawer-kicker">
-                      {editingId ? 'Edit Asset Record' : 'New Asset Record'}
-                    </span>
-                    <h3 id="asset-drawer-heading" className="cd-drawer-title">
-                      {editingId ? 'Edit asset' : 'Add asset'}
-                    </h3>
-                  </div>
-                  <button
-                    type="button"
-                    className="cd-drawer-close-btn"
-                    onClick={() => !busy && closeForm()}
-                    aria-label="Close drawer"
-                    title="Close"
-                    disabled={busy}
-                  >
-                    ×
-                  </button>
-                </div>
-                <form ref={formRef} className="cd-drawer-form asset-drawer-form" onSubmit={save}>
-                  <div className="cd-drawer-scroll">
-                    <section className="cd-form-section is-open asset-drawer-section">
-                      <h4 className="cd-section-title">Asset details</h4>
-                      <div className="cd-form-grid">
+        ? (
+            <FormShell
+              variant="wide-drawer"
+              open={formOpen}
+              onClose={() => !busy && closeForm()}
+              title={editingId ? 'Edit asset' : 'Add asset'}
+              kicker={editingId ? 'Edit Asset Record' : 'New Asset Record'}
+              editing={Boolean(editingId)}
+              closeDisabled={busy}
+              asForm
+              formProps={{
+                ref: formRef,
+                onSubmit: save,
+                className: 'asset-drawer-form',
+              }}
+              footer={(
+                <>
+                  <Button variant="secondary" type="button" size="compact" disabled={busy} onClick={closeForm}>
+                    Cancel
+                  </Button>
+                  <Button variant="primary" type="submit" size="compact" loading={busy}>
+                    {editingId ? 'Save changes' : 'Add asset'}
+                  </Button>
+                </>
+              )}
+            >
+                    <FormSection title="Asset details" className="asset-drawer-section">
+                      <FormGrid>
                     <div className="field">
                       <label htmlFor="asset-product-type">{FIELD.ASSET_TYPE} *</label>
                       <AdaptiveSelect
@@ -1000,21 +991,9 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
                         />
                       </div>
                     ) : null}
-                  </div>
-                </section>
-              </div>
-                  <div className="cd-drawer-footer">
-                    <Button variant="secondary" type="button" size="compact" disabled={busy} onClick={closeForm}>
-                      Cancel
-                    </Button>
-                    <Button variant="primary" type="submit" size="compact" loading={busy}>
-                      {editingId ? 'Save changes' : 'Add asset'}
-                    </Button>
-                  </div>
-                </form>
-              </aside>
-            </>,
-            document.body,
+                      </FormGrid>
+                    </FormSection>
+            </FormShell>
           )
         : null}
 

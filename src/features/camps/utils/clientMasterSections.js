@@ -15,13 +15,13 @@ export const CLIENT_MASTER_SECTIONS = [
   {
     id: 'clientInfo',
     title: 'Client Information',
-    description: 'Company identity, display name, portal brand image, and active status',
+    description: 'Company identity, Client One brand image (shared across programs), display name, and status',
     fields: ['clientName', 'clientCode', 'displayName', 'portalBrandImage', 'isActive'],
   },
   {
     id: 'billing',
     title: 'Billing & Tax Details',
-    description: 'Invoice recipient address and tax identifiers',
+    description: 'Shared across all programs for this Client — update once, applies everywhere',
     fields: [
       'billingAddress',
       'billingStateName',

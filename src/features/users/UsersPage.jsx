@@ -21,9 +21,10 @@ function getInitials(fullName = '', email = '') {
 }
 
 export default function UsersPage({ embedded = false } = {}) {
-  const { isSuperAdmin } = useAuth();
-  const canView = isSuperAdmin();
-  const canManage = canView;
+  const { isSuperAdmin, isTeamLeader } = useAuth();
+  const canView = isSuperAdmin() || isTeamLeader();
+  const canManageAccess = isSuperAdmin();
+  const teamOnly = isTeamLeader() && !isSuperAdmin();
   const [rows, setRows] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -76,10 +77,12 @@ export default function UsersPage({ embedded = false } = {}) {
       description={
         embedded
           ? ''
-          : 'Directory of colleagues across TYLO ONE: departments, designations, reporting lines, and access status.'
+          : teamOnly
+            ? 'People who report to you: designations, reporting lines, and access status.'
+            : 'Directory of colleagues across TYLO ONE: departments, designations, reporting lines, and access status.'
       }
       actions={
-        canManage ? (
+        canManageAccess ? (
           <Link className="btn secondary" to={MODULE_PATH.ACCESS_CONTROL}>
             Manage access
           </Link>
@@ -249,7 +252,7 @@ export default function UsersPage({ embedded = false } = {}) {
                 <dd>{selected.lastLoginAt ? formatDateTime(selected.lastLoginAt) : 'Not yet'}</dd>
               </div>
             </dl>
-            {canManage ? (
+            {canManageAccess ? (
               <Link className="btn secondary btn-compact" to={MODULE_PATH.ACCESS_CONTROL}>
                 Change access
               </Link>

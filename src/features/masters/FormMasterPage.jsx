@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import Button from '../../components/ui/Button.jsx';
-import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
 import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 import { api } from '../../shared/api.js';
@@ -560,13 +560,16 @@ export default function FormMasterPage({ embedded = false } = {}) {
     setError('');
   };
 
-  const handleConfirmRemove = async () => {
+  const handleConfirmRemove = async (deletionReason) => {
     if (!removeTarget || !canDelete) return;
     const id = removeTarget._id;
-    setRemoveTarget(null);
     setError('');
     try {
-      await api(`/forms/${id}`, { method: 'DELETE' });
+      await api(`/forms/${id}`, {
+        method: 'DELETE',
+        body: deletionReasonBody(deletionReason),
+      });
+      setRemoveTarget(null);
       setMsg('Form format deleted.');
       if (editId === id) resetForm();
       await load();
@@ -1094,12 +1097,12 @@ export default function FormMasterPage({ embedded = false } = {}) {
         )}
       </div>
 
-      <ConfirmDialog
+      <DeleteConfirmDialog
         open={Boolean(removeTarget)}
         title="Delete form format?"
         message={removeTarget ? `Delete “${removeTarget.name}”? Programs using this format should be reassigned first.` : ''}
         confirmLabel="Delete"
-        danger
+        confirmVariant="danger"
         onCancel={() => setRemoveTarget(null)}
         onConfirm={handleConfirmRemove}
       />

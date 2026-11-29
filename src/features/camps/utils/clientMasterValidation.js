@@ -173,20 +173,21 @@ export function recordToForm(record, { keepClientName = true } = {}) {
     : (clientRef || record.clientId || '');
 
   const billing = record.billing || record.client || {};
+  const clientBrand = record.client?.portalBrandImage || null;
   return {
     clientId: clientId ? String(clientId) : '',
     clientName: keepClientName ? (record.clientName || '') : '',
     clientCode: record.clientCode || record.client?.code || '',
-    billingAddress: String(record.billingAddress || '').trim()
-      ? record.billingAddress
-      : (billing.address || ''),
-    billingGstin: record.billingGstin || billing.gstin || '',
-    billingPan: record.billingPan || billing.pan || '',
-    billingStateName: record.billingStateName || billing.stateName || '',
-    billingStateCode: record.billingStateCode || billing.stateCode || '',
+    billingAddress: String(billing.address || record.billingAddress || '').trim()
+      ? (billing.address || record.billingAddress)
+      : '',
+    billingGstin: billing.gstin || record.billingGstin || '',
+    billingPan: billing.pan || record.billingPan || '',
+    billingStateName: billing.stateName || record.billingStateName || '',
+    billingStateCode: billing.stateCode || record.billingStateCode || '',
     programName: record.programName || '',
     displayName: record.displayName || '',
-    portalBrandImage: record.portalBrandImage || null,
+    portalBrandImage: clientBrand || record.portalBrandImage || null,
     campName: record.campName || 'BMD',
     campType: record.campType || '',
     healthcareWorker: normalizeHealthcareWorkers(record.healthcareWorker),

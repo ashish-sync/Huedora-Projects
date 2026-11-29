@@ -25,6 +25,8 @@ export default function CampDownloadPage() {
       const params = new URLSearchParams();
       if (dateFrom) params.set('dateFrom', dateFrom);
       if (dateTo) params.set('dateTo', dateTo);
+      // Soft-deleted camps stay in DB and appear in the download (Deleted = Yes).
+      params.set('deleted', 'all');
       if (format === 'csv') params.set('format', 'csv');
       const qs = params.toString();
       const path = qs ? `/camp-ops/camps/export?${qs}` : '/camp-ops/camps/export';

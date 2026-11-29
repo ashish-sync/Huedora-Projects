@@ -106,6 +106,7 @@ describe('campOperationsBoardQuery', () => {
     expect(url.searchParams.get('dateFrom')).toBe('2026-10-01');
     expect(url.searchParams.get('dateTo')).toBe('2026-10-29');
     expect(url.searchParams.get('search')).toBe('Acme');
+    expect(url.searchParams.get('deleted')).toBe('all');
     expect(url.searchParams.get('page')).toBeNull();
     expect(url.searchParams.get('limit')).toBeNull();
   });
@@ -174,6 +175,7 @@ describe('campOperationsBoardQuery', () => {
       requestReviewStatus: 'review_pending',
       client: 'c1',
       overdue: '1',
+      deleted: 'all',
     });
 
     expect(buildCampDownloadExportFilters({
@@ -182,10 +184,11 @@ describe('campOperationsBoardQuery', () => {
     })).toEqual({
       lifecycleStage: 'financial',
       executionFilter: 'cancelled_by_tylo',
+      deleted: 'all',
     });
 
     expect(buildCampDownloadExportFilters({
       status: 'cancelled',
-    })).toEqual({ status: 'cancelled' });
+    })).toEqual({ status: 'cancelled', deleted: 'all' });
   });
 });

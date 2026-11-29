@@ -101,6 +101,10 @@ export function operationsBoardExportPath(options = {}) {
     ...options,
     includePaging: false,
   });
+  // Include soft-deleted camps in Excel (still stored); Manage list stays live-only.
+  if (params.deleted == null || params.deleted === '') {
+    params.deleted = 'all';
+  }
   const qs = new URLSearchParams();
   Object.entries(params).forEach(([key, value]) => {
     if (value === undefined || value === null || value === '') return;
@@ -153,6 +157,10 @@ export function buildCampDownloadExportFilters(filters = {}) {
   }
 
   if (overdue) payload.overdue = '1';
+  // Soft-deleted camps remain stored and are included in Advanced Download.
+  if (payload.deleted == null || payload.deleted === '') {
+    payload.deleted = 'all';
+  }
 
   // Drop empty keys for a clean POST body.
   return Object.fromEntries(

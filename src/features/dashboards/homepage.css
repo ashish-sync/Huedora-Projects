@@ -2476,37 +2476,7 @@
   transition: border-color var(--home-motion), box-shadow var(--home-motion);
 }
 
-/* Buzz — internal social space (former Quick Access slot) */
-.tylo-home-buzz-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: auto;
-}
-
-.tylo-home-buzz-empty {
-  margin: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  text-align: center;
-  max-width: 280px;
-  padding: 12px;
-  color: var(--home-secondary, var(--text-secondary));
-}
-
-.tylo-home-buzz-empty strong {
-  color: var(--home-text, var(--text-main));
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.tylo-home-buzz-empty span {
-  font-size: 12px;
-  line-height: 1.4;
-}
+/* Buzz panel body/empty styles live in features/buzz/buzz.css */
 
 .tylo-home-ops-grid .tylo-home-bp-icon,
 .tylo-home-ops-grid .tylo-home-bp-trend-btn,

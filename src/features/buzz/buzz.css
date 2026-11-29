@@ -1,0 +1,621 @@
+/* Buzz — TYLO ONE internal social feed (Home panel) */
+
+.tylo-home-buzz-panel .tylo-home-card-head {
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.tylo-buzz-create-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.tylo-buzz-create-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: var(--accent-primary, var(--accent-primary));
+  color: var(--text-on-accent, #fff);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tylo-buzz-create-btn:hover {
+  filter: brightness(1.05);
+}
+
+.tylo-buzz-create-btn:focus-visible {
+  outline: 2px solid var(--accent-primary, var(--accent-primary));
+  outline-offset: 2px;
+}
+
+.tylo-buzz-create-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.tylo-buzz-create-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  min-width: 160px;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong, var(--home-border));
+  background: var(--bg-tier-3, var(--home-surface, #fff));
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+}
+
+.tylo-buzz-create-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--home-text, var(--text-main));
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tylo-buzz-create-menu button:hover,
+.tylo-buzz-create-menu button:focus-visible {
+  background: var(--bg-hover, var(--home-muted));
+  outline: none;
+}
+
+.tylo-buzz-create-menu button svg {
+  width: 15px;
+  height: 15px;
+  color: var(--home-secondary);
+  flex-shrink: 0;
+}
+
+.tylo-home-buzz-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  gap: 8px;
+  padding-right: 2px;
+}
+
+.tylo-home-buzz-empty {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  max-width: 280px;
+  padding: 12px;
+  color: var(--home-secondary, var(--text-secondary));
+}
+
+.tylo-home-buzz-empty strong {
+  color: var(--home-text, var(--text-main));
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.tylo-home-buzz-empty span {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.tylo-buzz-loading,
+.tylo-buzz-error {
+  margin: auto;
+  font-size: 12px;
+  color: var(--home-secondary);
+  text-align: center;
+  padding: 16px;
+}
+
+.tylo-buzz-error {
+  color: var(--status-danger-text, var(--color-danger));
+}
+
+.tylo-buzz-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tylo-buzz-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--home-border);
+  background: var(--bg-tier-2, var(--home-surface, #fff));
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.tylo-buzz-card:hover {
+  border-color: var(--border-strong, var(--home-border));
+  background: var(--bg-hover, var(--home-muted));
+}
+
+.tylo-buzz-card__meta {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tylo-buzz-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--accent-primary, var(--accent-primary));
+  background: color-mix(in srgb, var(--accent-primary, var(--accent-primary)) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-primary, var(--accent-primary)) 22%, transparent);
+}
+
+.tylo-buzz-card__who {
+  min-width: 0;
+  flex: 1;
+}
+
+.tylo-buzz-card__name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--home-text, var(--text-main));
+  line-height: 1.25;
+}
+
+.tylo-buzz-card__sub {
+  font-size: 11px;
+  color: var(--home-secondary);
+  line-height: 1.3;
+  margin-top: 1px;
+}
+
+.tylo-buzz-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  background: color-mix(in srgb, var(--accent-primary, var(--accent-primary)) 14%, transparent);
+  color: var(--accent-primary, var(--accent-primary));
+  border: 1px solid color-mix(in srgb, var(--accent-primary, var(--accent-primary)) 28%, transparent);
+}
+
+.tylo-buzz-badge--announcement {
+  background: var(--status-warning-bg);
+  color: var(--status-warning-text);
+  border-color: var(--status-warning-border);
+}
+
+.tylo-buzz-card__body {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--home-text, var(--text-main));
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.tylo-buzz-card__title {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--home-text, var(--text-main));
+}
+
+.tylo-buzz-poll {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.tylo-buzz-poll-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--home-border);
+  background: var(--bg-tier-2, transparent);
+  color: var(--home-text);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.tylo-buzz-poll-option:hover:not(:disabled) {
+  border-color: var(--accent-primary);
+}
+
+.tylo-buzz-poll-option.is-selected {
+  border-color: var(--accent-primary);
+}
+
+.tylo-buzz-poll-option:disabled {
+  cursor: default;
+}
+
+.tylo-buzz-poll-option__bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: color-mix(in srgb, var(--accent-primary) 12%, transparent);
+  pointer-events: none;
+}
+
+.tylo-buzz-poll-option__label {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.tylo-buzz-poll-option__pct {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--home-secondary);
+}
+
+.tylo-buzz-poll-meta {
+  font-size: 11px;
+  color: var(--home-secondary);
+}
+
+.tylo-buzz-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px solid var(--home-border);
+}
+
+.tylo-buzz-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--home-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tylo-buzz-action:hover,
+.tylo-buzz-action:focus-visible {
+  background: var(--bg-hover, var(--home-muted));
+  color: var(--home-text);
+  outline: none;
+}
+
+.tylo-buzz-action.is-active {
+  color: var(--accent-primary);
+}
+
+.tylo-buzz-action svg {
+  width: 14px;
+  height: 14px;
+}
+
+.tylo-buzz-action--views {
+  margin-left: auto;
+  cursor: default;
+}
+
+.tylo-buzz-action--views:hover {
+  background: transparent;
+  color: var(--home-secondary);
+}
+
+/* Create / detail modals */
+.tylo-buzz-modal.modal-card {
+  width: min(440px, calc(100vw - 32px));
+  max-height: min(80vh, 640px);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-tier-3, #fff);
+  border: 1px solid var(--border-strong, var(--home-border));
+  border-radius: 14px;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18);
+  overflow: hidden;
+}
+
+.tylo-buzz-modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--home-border);
+  flex-shrink: 0;
+}
+
+.tylo-buzz-modal__head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--home-text, var(--text-main));
+}
+
+.tylo-buzz-modal__close {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--home-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tylo-buzz-modal__close:hover {
+  background: var(--bg-hover, var(--home-muted));
+  color: var(--home-text);
+}
+
+.tylo-buzz-modal__body {
+  padding: 14px 16px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.tylo-buzz-modal__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 16px 14px;
+  border-top: 1px solid var(--home-border);
+  flex-shrink: 0;
+}
+
+.tylo-buzz-field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--home-secondary);
+  margin-bottom: 6px;
+}
+
+.tylo-buzz-field textarea,
+.tylo-buzz-field input {
+  width: 100%;
+  border: 1px solid var(--home-border);
+  border-radius: 8px;
+  background: var(--bg-tier-2, #fff);
+  color: var(--home-text);
+  font-size: 13px;
+  padding: 8px 10px;
+  resize: vertical;
+  min-height: 40px;
+}
+
+.tylo-buzz-field textarea {
+  min-height: 96px;
+  line-height: 1.45;
+}
+
+.tylo-buzz-field textarea:focus,
+.tylo-buzz-field input:focus {
+  outline: 2px solid color-mix(in srgb, var(--accent-primary) 35%, transparent);
+  outline-offset: 0;
+  border-color: var(--accent-primary);
+}
+
+.tylo-buzz-poll-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tylo-buzz-poll-editor__row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.tylo-buzz-poll-editor__row input {
+  flex: 1;
+}
+
+.tylo-buzz-poll-editor__remove {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--home-border);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--home-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.tylo-buzz-poll-editor__remove:hover:not(:disabled) {
+  color: var(--status-danger-text);
+  border-color: color-mix(in srgb, var(--status-danger-text) 40%, transparent);
+}
+
+.tylo-buzz-poll-editor__remove:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.tylo-buzz-add-option {
+  align-self: flex-start;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px dashed var(--home-border);
+  background: transparent;
+  color: var(--home-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tylo-buzz-add-option:hover:not(:disabled) {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.tylo-buzz-add-option:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tylo-buzz-form-error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--status-danger-text);
+}
+
+.tylo-buzz-detail-post {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--home-border);
+}
+
+.tylo-buzz-comments {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tylo-buzz-comments__title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--home-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.tylo-buzz-comment-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 220px;
+  overflow: auto;
+}
+
+.tylo-buzz-comment {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.tylo-buzz-comment__body {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--home-muted, var(--bg-muted));
+  border: 1px solid var(--home-border);
+}
+
+.tylo-buzz-comment__name {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--home-text);
+}
+
+.tylo-buzz-comment__text {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--home-text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.tylo-buzz-comment__time {
+  margin-top: 3px;
+  font-size: 10px;
+  color: var(--home-secondary);
+}
+
+.tylo-buzz-comment-compose {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.tylo-buzz-comment-compose textarea {
+  flex: 1;
+  min-height: 40px;
+  max-height: 96px;
+  resize: vertical;
+  border: 1px solid var(--home-border);
+  border-radius: 8px;
+  background: var(--bg-tier-2, #fff);
+  color: var(--home-text);
+  font-size: 13px;
+  padding: 8px 10px;
+}
+
+.tylo-buzz-comment-compose textarea:focus {
+  outline: 2px solid color-mix(in srgb, var(--accent-primary) 35%, transparent);
+  border-color: var(--accent-primary);
+}
+
+.tylo-buzz-comments-empty {
+  margin: 0;
+  font-size: 12px;
+  color: var(--home-secondary);
+  text-align: center;
+  padding: 8px;
+}

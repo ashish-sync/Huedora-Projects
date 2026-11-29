@@ -176,6 +176,7 @@ describe('DashboardPage homepage', () => {
       if (String(path).startsWith('/chat/')) return { data: [] };
       if (path === '/calendar/summary') return { data: { openTasks: 0, pendingRequests: 0, badge: 0 } };
       if (String(path).startsWith('/calendar/')) return { data: [] };
+      if (String(path).startsWith('/buzz/')) return { data: [], meta: { total: 0 } };
       throw new Error(`Unexpected path: ${path}`);
     });
   });

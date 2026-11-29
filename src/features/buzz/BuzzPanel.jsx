@@ -1,0 +1,673 @@
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import Button from '../../components/ui/Button.jsx';
+import ModalShell from '../../components/ui/ModalShell.jsx';
+import { buzzApi } from './buzzApi.js';
+import './buzz.css';
+
+function initials(name) {
+  const parts = String(name || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!parts.length) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0] || ''}${parts[1][0] || ''}`.toUpperCase();
+}
+
+function formatWhen(iso) {
+  if (!iso) return '';
+  const ms = Date.parse(String(iso));
+  if (!Number.isFinite(ms)) return '';
+  const diff = Date.now() - ms;
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d ago`;
+  try {
+    return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  } catch {
+    return '';
+  }
+}
+
+function IconPlus() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+function IconPost() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  );
+}
+
+function IconPoll() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 19V9" />
+      <path d="M10 19V5" />
+      <path d="M16 19v-7" />
+      <path d="M22 19H2" />
+    </svg>
+  );
+}
+
+function IconHeart({ filled }) {
+  return filled ? (
+    <svg viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 21s-7.2-4.6-9.5-8.2C.4 9.7 1.8 6 5.2 5.3c2-.4 3.8.6 4.8 2.1 1-1.5 2.8-2.5 4.8-2.1 3.4.7 4.8 4.4 2.7 7.5C19.2 16.4 12 21 12 21z" />
+    </svg>
+  ) : (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 21s-7.2-4.6-9.5-8.2C.4 9.7 1.8 6 5.2 5.3c2-.4 3.8.6 4.8 2.1 1-1.5 2.8-2.5 4.8-2.1 3.4.7 4.8 4.4 2.7 7.5C19.2 16.4 12 21 12 21z" />
+    </svg>
+  );
+}
+
+function IconComment() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z" />
+    </svg>
+  );
+}
+
+function IconEye() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+function IconClose() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="M18 6 6 18M6 6l12 12" />
+    </svg>
+  );
+}
+
+function PollBlock({ post, onVote, disabled }) {
+  const poll = post?.poll;
+  if (!poll?.options?.length) return null;
+  const hasVoted = Boolean(poll.myOptionId);
+
+  return (
+    <div className="tylo-buzz-poll" role="group" aria-label="Poll options">
+      {poll.options.map((opt) => {
+        const selected = poll.myOptionId === opt.id;
+        return (
+          <button
+            key={opt.id}
+            type="button"
+            className={`tylo-buzz-poll-option${selected ? ' is-selected' : ''}`}
+            disabled={disabled || hasVoted}
+            onClick={() => onVote?.(opt.id)}
+            aria-pressed={selected}
+          >
+            {hasVoted ? (
+              <span className="tylo-buzz-poll-option__bar" style={{ width: `${opt.percent || 0}%` }} />
+            ) : null}
+            <span className="tylo-buzz-poll-option__label">{opt.text}</span>
+            {hasVoted ? <span className="tylo-buzz-poll-option__pct">{opt.percent}%</span> : null}
+          </button>
+        );
+      })}
+      <div className="tylo-buzz-poll-meta">
+        {poll.totalVotes} vote{poll.totalVotes === 1 ? '' : 's'}
+        {hasVoted ? ' · You voted' : ''}
+      </div>
+    </div>
+  );
+}
+
+function PostCard({ post, onLike, onOpen, onVote, busy }) {
+  const authorName = post.author?.fullName || 'Colleague';
+  const isAnnouncement = post.type === 'announcement';
+
+  return (
+    <li className="tylo-buzz-card">
+      <div className="tylo-buzz-card__meta">
+        <span className="tylo-buzz-avatar" aria-hidden="true">
+          {initials(authorName)}
+        </span>
+        <div className="tylo-buzz-card__who">
+          <div className="tylo-buzz-card__name">
+            <span>{authorName}</span>
+            {isAnnouncement ? (
+              <span className="tylo-buzz-badge tylo-buzz-badge--announcement">Announcement</span>
+            ) : null}
+            {post.type === 'poll' ? <span className="tylo-buzz-badge">Poll</span> : null}
+          </div>
+          <div className="tylo-buzz-card__sub">
+            {[post.author?.designation, formatWhen(post.createdAt)].filter(Boolean).join(' · ')}
+          </div>
+        </div>
+      </div>
+
+      {post.title && post.type !== 'post' ? <h3 className="tylo-buzz-card__title">{post.title}</h3> : null}
+      {post.body ? <p className="tylo-buzz-card__body">{post.body}</p> : null}
+      {post.type === 'poll' ? <PollBlock post={post} onVote={onVote} disabled={busy} /> : null}
+
+      <div className="tylo-buzz-card__actions">
+        <button
+          type="button"
+          className={`tylo-buzz-action${post.likedByMe ? ' is-active' : ''}`}
+          onClick={() => onLike?.(post)}
+          disabled={busy}
+          aria-pressed={Boolean(post.likedByMe)}
+          aria-label={post.likedByMe ? 'Unlike' : 'Like'}
+        >
+          <IconHeart filled={post.likedByMe} />
+          <span>{post.likeCount || 0}</span>
+        </button>
+        <button
+          type="button"
+          className="tylo-buzz-action"
+          onClick={() => onOpen?.(post)}
+          aria-label={`View post and comments (${post.commentCount || 0})`}
+        >
+          <IconComment />
+          <span>{post.commentCount || 0}</span>
+        </button>
+        <button
+          type="button"
+          className="tylo-buzz-action"
+          onClick={() => onOpen?.(post)}
+        >
+          View
+        </button>
+        <span className="tylo-buzz-action tylo-buzz-action--views" aria-label={`${post.viewCount || 0} views`}>
+          <IconEye />
+          <span>{post.viewCount || 0}</span>
+        </span>
+      </div>
+    </li>
+  );
+}
+
+function CreateModal({ mode, open, onClose, onCreated }) {
+  const titleId = useId();
+  const [body, setBody] = useState('');
+  const [options, setOptions] = useState(['', '']);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setBody('');
+    setOptions(['', '']);
+    setError('');
+    setSaving(false);
+  }, [open, mode]);
+
+  if (!open) return null;
+
+  const isPoll = mode === 'poll';
+  const title = isPoll ? 'Create poll' : 'Create post';
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setError('');
+    setSaving(true);
+    try {
+      const payload = isPoll
+        ? {
+            type: 'poll',
+            body: body.trim(),
+            pollOptions: options.map((text) => ({ text: text.trim() })).filter((o) => o.text),
+          }
+        : { type: 'post', body: body.trim() };
+      const { data } = await buzzApi.create(payload);
+      onCreated?.(data);
+      onClose?.();
+    } catch (err) {
+      setError(err?.message || 'Could not publish. Try again.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <ModalShell
+      open={open}
+      onClose={onClose}
+      labelledBy={titleId}
+      panelClassName="modal-card tylo-buzz-modal"
+    >
+      <div className="tylo-buzz-modal__head">
+        <h2 id={titleId}>{title}</h2>
+        <button type="button" className="tylo-buzz-modal__close" onClick={onClose} aria-label="Close">
+          <IconClose />
+        </button>
+      </div>
+      <form onSubmit={handleSubmit}>
+        <div className="tylo-buzz-modal__body">
+          <div className="tylo-buzz-field">
+            <label htmlFor="buzz-create-body">{isPoll ? 'Question' : 'What is happening?'}</label>
+            <textarea
+              id="buzz-create-body"
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              maxLength={2000}
+              required
+              placeholder={isPoll ? 'Ask your team…' : 'Share an update with the company…'}
+            />
+          </div>
+          {isPoll ? (
+            <div className="tylo-buzz-field">
+              <label>Options</label>
+              <div className="tylo-buzz-poll-editor">
+                {options.map((opt, idx) => (
+                  <div key={idx} className="tylo-buzz-poll-editor__row">
+                    <input
+                      value={opt}
+                      onChange={(e) => {
+                        const next = [...options];
+                        next[idx] = e.target.value;
+                        setOptions(next);
+                      }}
+                      maxLength={80}
+                      placeholder={`Option ${idx + 1}`}
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="tylo-buzz-poll-editor__remove"
+                      disabled={options.length <= 2}
+                      onClick={() => setOptions(options.filter((_, i) => i !== idx))}
+                      aria-label={`Remove option ${idx + 1}`}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  className="tylo-buzz-add-option"
+                  disabled={options.length >= 6}
+                  onClick={() => setOptions([...options, ''])}
+                >
+                  + Add option
+                </button>
+              </div>
+            </div>
+          ) : null}
+          {error ? <p className="tylo-buzz-form-error">{error}</p> : null}
+        </div>
+        <div className="tylo-buzz-modal__foot">
+          <Button type="button" variant="secondary" size="compact" onClick={onClose} disabled={saving}>
+            Cancel
+          </Button>
+          <Button type="submit" size="compact" loading={saving} loadingText="Publishing…">
+            Publish
+          </Button>
+        </div>
+      </form>
+    </ModalShell>
+  );
+}
+
+function DetailModal({ postId, open, onClose, onPostUpdated }) {
+  const titleId = useId();
+  const [post, setPost] = useState(null);
+  const [comments, setComments] = useState([]);
+  const [draft, setDraft] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!open || !postId) return undefined;
+    let cancelled = false;
+    setLoading(true);
+    setError('');
+    setDraft('');
+    (async () => {
+      try {
+        const [postRes, commentsRes] = await Promise.all([
+          buzzApi.get(postId, { view: true }),
+          buzzApi.comments(postId),
+        ]);
+        if (cancelled) return;
+        setPost(postRes.data);
+        setComments(Array.isArray(commentsRes.data) ? commentsRes.data : []);
+        onPostUpdated?.(postRes.data);
+      } catch (err) {
+        if (!cancelled) setError(err?.message || 'Could not load post');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [open, postId, onPostUpdated]);
+
+  if (!open) return null;
+
+  async function handleComment(event) {
+    event.preventDefault();
+    const body = draft.trim();
+    if (!body || !postId) return;
+    setSaving(true);
+    setError('');
+    try {
+      const res = await buzzApi.comment(postId, body);
+      setComments((prev) => [...prev, res.data]);
+      setDraft('');
+      if (res.post) {
+        setPost(res.post);
+        onPostUpdated?.(res.post);
+      }
+    } catch (err) {
+      setError(err?.message || 'Could not add comment');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleLike() {
+    if (!post) return;
+    try {
+      const { data } = await buzzApi.like(post.id);
+      setPost(data);
+      onPostUpdated?.(data);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  async function handleVote(optionId) {
+    if (!post) return;
+    try {
+      const { data } = await buzzApi.vote(post.id, optionId);
+      setPost(data);
+      onPostUpdated?.(data);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  return (
+    <ModalShell
+      open={open}
+      onClose={onClose}
+      labelledBy={titleId}
+      panelClassName="modal-card tylo-buzz-modal"
+    >
+      <div className="tylo-buzz-modal__head">
+        <h2 id={titleId}>Post</h2>
+        <button type="button" className="tylo-buzz-modal__close" onClick={onClose} aria-label="Close">
+          <IconClose />
+        </button>
+      </div>
+      <div className="tylo-buzz-modal__body">
+        {loading ? <div className="tylo-buzz-loading">Loading…</div> : null}
+        {!loading && post ? (
+          <>
+            <div className="tylo-buzz-detail-post">
+              <div className="tylo-buzz-card__meta">
+                <span className="tylo-buzz-avatar" aria-hidden="true">
+                  {initials(post.author?.fullName)}
+                </span>
+                <div className="tylo-buzz-card__who">
+                  <div className="tylo-buzz-card__name">
+                    <span>{post.author?.fullName || 'Colleague'}</span>
+                    {post.type === 'announcement' ? (
+                      <span className="tylo-buzz-badge tylo-buzz-badge--announcement">Announcement</span>
+                    ) : null}
+                    {post.type === 'poll' ? <span className="tylo-buzz-badge">Poll</span> : null}
+                  </div>
+                  <div className="tylo-buzz-card__sub">
+                    {[post.author?.designation, formatWhen(post.createdAt)].filter(Boolean).join(' · ')}
+                  </div>
+                </div>
+              </div>
+              {post.title && post.type !== 'post' ? <h3 className="tylo-buzz-card__title">{post.title}</h3> : null}
+              {post.body ? <p className="tylo-buzz-card__body">{post.body}</p> : null}
+              {post.type === 'poll' ? <PollBlock post={post} onVote={handleVote} /> : null}
+              <div className="tylo-buzz-card__actions">
+                <button
+                  type="button"
+                  className={`tylo-buzz-action${post.likedByMe ? ' is-active' : ''}`}
+                  onClick={handleLike}
+                  aria-pressed={Boolean(post.likedByMe)}
+                >
+                  <IconHeart filled={post.likedByMe} />
+                  <span>{post.likeCount || 0}</span>
+                </button>
+                <span className="tylo-buzz-action tylo-buzz-action--views">
+                  <IconEye />
+                  <span>{post.viewCount || 0}</span>
+                </span>
+              </div>
+            </div>
+
+            <div className="tylo-buzz-comments">
+              <h3 className="tylo-buzz-comments__title">Comments</h3>
+              {comments.length === 0 ? (
+                <p className="tylo-buzz-comments-empty">No comments yet — start the conversation.</p>
+              ) : (
+                <ul className="tylo-buzz-comment-list">
+                  {comments.map((c) => (
+                    <li key={c.id} className="tylo-buzz-comment">
+                      <span className="tylo-buzz-avatar" aria-hidden="true">
+                        {initials(c.author?.fullName)}
+                      </span>
+                      <div className="tylo-buzz-comment__body">
+                        <div className="tylo-buzz-comment__name">{c.author?.fullName || 'Colleague'}</div>
+                        <p className="tylo-buzz-comment__text">{c.body}</p>
+                        <div className="tylo-buzz-comment__time">{formatWhen(c.createdAt)}</div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <form className="tylo-buzz-comment-compose" onSubmit={handleComment}>
+                <textarea
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  placeholder="Write a comment…"
+                  maxLength={1000}
+                  rows={2}
+                  required
+                />
+                <Button type="submit" size="compact" loading={saving} disabled={!draft.trim()}>
+                  Reply
+                </Button>
+              </form>
+            </div>
+          </>
+        ) : null}
+        {error ? <p className="tylo-buzz-form-error">{error}</p> : null}
+      </div>
+    </ModalShell>
+  );
+}
+
+export default function BuzzPanel() {
+  const [posts, setPosts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [createMode, setCreateMode] = useState(null);
+  const [detailId, setDetailId] = useState(null);
+  const [busyId, setBusyId] = useState('');
+  const menuRef = useRef(null);
+
+  const loadFeed = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await buzzApi.feed({ page: 1, limit: 30 });
+      setPosts(Array.isArray(res.data) ? res.data : []);
+    } catch (err) {
+      setError(err?.message || 'Could not load Buzz');
+      setPosts([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadFeed();
+  }, [loadFeed]);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    function onDoc(event) {
+      if (!menuRef.current?.contains(event.target)) setMenuOpen(false);
+    }
+    function onKey(event) {
+      if (event.key === 'Escape') setMenuOpen(false);
+    }
+    document.addEventListener('mousedown', onDoc);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
+
+  function upsertPost(next) {
+    if (!next?.id) return;
+    setPosts((prev) => {
+      const idx = prev.findIndex((p) => p.id === next.id);
+      if (idx < 0) return [next, ...prev];
+      const copy = [...prev];
+      copy[idx] = { ...copy[idx], ...next };
+      return copy;
+    });
+  }
+
+  async function handleLike(post) {
+    setBusyId(post.id);
+    try {
+      const { data } = await buzzApi.like(post.id);
+      upsertPost(data);
+    } catch {
+      /* ignore */
+    } finally {
+      setBusyId('');
+    }
+  }
+
+  async function handleVote(post, optionId) {
+    setBusyId(post.id);
+    try {
+      const { data } = await buzzApi.vote(post.id, optionId);
+      upsertPost(data);
+    } catch {
+      /* ignore */
+    } finally {
+      setBusyId('');
+    }
+  }
+
+  return (
+    <section className="tylo-home-panel tylo-home-buzz-panel" aria-label="Buzz">
+      <div className="tylo-home-card-head">
+        <div className="tylo-home-card-head-left">
+          <span className="tylo-home-card-head-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z" />
+            </svg>
+          </span>
+          <div>
+            <h2 className="tylo-home-card-title">Buzz</h2>
+            <p className="tylo-home-card-subtitle">Latest updates from the team</p>
+          </div>
+        </div>
+
+        <div className="tylo-buzz-create-wrap" ref={menuRef}>
+          <button
+            type="button"
+            className="tylo-buzz-create-btn"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            <IconPlus />
+            Create
+          </button>
+          {menuOpen ? (
+            <div className="tylo-buzz-create-menu" role="menu" aria-label="Create">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setCreateMode('post');
+                }}
+              >
+                <IconPost />
+                Post
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setCreateMode('poll');
+                }}
+              >
+                <IconPoll />
+                Poll
+              </button>
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="tylo-home-buzz-body">
+        {loading ? <div className="tylo-buzz-loading">Loading feed…</div> : null}
+        {!loading && error ? <div className="tylo-buzz-error">{error}</div> : null}
+        {!loading && !error && posts.length === 0 ? (
+          <div className="tylo-home-buzz-empty">
+            <strong>No posts yet</strong>
+            <span>Be the first to share an update or start a poll for the team.</span>
+          </div>
+        ) : null}
+        {!loading && !error && posts.length > 0 ? (
+          <ul className="tylo-buzz-feed">
+            {posts.map((post) => (
+              <PostCard
+                key={post.id}
+                post={post}
+                busy={busyId === post.id}
+                onLike={handleLike}
+                onOpen={(p) => setDetailId(p.id)}
+                onVote={(optionId) => handleVote(post, optionId)}
+              />
+            ))}
+          </ul>
+        ) : null}
+      </div>
+
+      <CreateModal
+        mode={createMode}
+        open={Boolean(createMode)}
+        onClose={() => setCreateMode(null)}
+        onCreated={(data) => upsertPost(data)}
+      />
+      <DetailModal
+        postId={detailId}
+        open={Boolean(detailId)}
+        onClose={() => setDetailId(null)}
+        onPostUpdated={upsertPost}
+      />
+    </section>
+  );
+}

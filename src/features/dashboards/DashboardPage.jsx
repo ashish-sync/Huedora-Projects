@@ -6,7 +6,7 @@ import { api } from '../../shared/api.js';
 import CalendarTodo from '../calendar/CalendarTodo.jsx';
 import WelcomeMetrics from './WelcomeMetrics.jsx';
 import CampPipelinePanel from './CampPipelinePanel.jsx';
-import BuzzPanel from './BuzzPanel.jsx';
+import BuzzPanel from '../buzz/BuzzPanel.jsx';
 import { formatDateTime, TIME_ZONE } from '../../shared/dateFormat.js';
 import './homepage.css';
 

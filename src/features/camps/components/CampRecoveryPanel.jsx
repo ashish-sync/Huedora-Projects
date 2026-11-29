@@ -8,6 +8,8 @@ import { apiFetch } from '../../../shared/api.js';
 
 /**
  * Admin-only Deleted / Recovery panel for Camp One Manage.
+ * Soft-deleted list and panel inventory load independently so a heavy
+ * forensic export cannot blank the deleted camps table.
  */
 export function CampRecoveryPanel({ enabled = false, onRestored }) {
   const [open, setOpen] = useState(false);
@@ -25,20 +27,41 @@ export function CampRecoveryPanel({ enabled = false, onRestored }) {
     if (!enabled || !open) return;
     setLoading(true);
     setError('');
+    let listErr = null;
+    let invErr = null;
+
     try {
-      const [deletedRes, invRes] = await Promise.all([
-        campApi.list({ deleted: '1', limit: 100, page: 1 }),
-        campApi.recoveryInventory(),
-      ]);
+      const deletedRes = await campApi.list({ deleted: '1', limit: 200, page: 1 });
       const deletedBody = deletedRes?.data;
       const rows = deletedBody?.data || deletedBody?.rows || deletedBody || [];
       setDeletedRows(Array.isArray(rows) ? rows : []);
+    } catch (err) {
+      listErr = err;
+      setDeletedRows([]);
+    }
+
+    try {
+      // mode=panel: soft-deleted summary only (no full audit forensic scan).
+      const invRes = await campApi.recoveryInventory({ mode: 'panel' });
       setInventory(invRes?.data?.data || invRes?.data || null);
     } catch (err) {
-      setError(apiErrorMessage(err, 'Failed to load recovery data'));
-    } finally {
-      setLoading(false);
+      invErr = err;
     }
+
+    if (listErr && invErr) {
+      setError(apiErrorMessage(listErr, 'Failed to load recovery data'));
+    } else if (listErr) {
+      setError(apiErrorMessage(listErr, 'Failed to load soft-deleted camps'));
+    } else if (invErr) {
+      setError(
+        apiErrorMessage(
+          invErr,
+          'Soft-deleted camps loaded; recovery summary was unavailable. Try Refresh.',
+        ),
+      );
+    }
+
+    setLoading(false);
   }, [enabled, open]);
 
   useEffect(() => {
@@ -82,6 +105,8 @@ export function CampRecoveryPanel({ enabled = false, onRestored }) {
   };
 
   const exportInventory = async () => {
+    setError('');
+    setMessage('Building full recovery inventory (may take a minute)…');
     try {
       const res = await apiFetch('/camp-ops/camps/recovery/inventory?format=csv');
       if (!res.ok) throw new Error(`Export failed (${res.status})`);
@@ -93,13 +118,16 @@ export function CampRecoveryPanel({ enabled = false, onRestored }) {
       a.download = 'camp-recovery-inventory.csv';
       a.click();
       URL.revokeObjectURL(url);
+      setMessage('Recovery inventory exported.');
     } catch (err) {
+      setMessage('');
       setError(apiErrorMessage(err, 'Export failed'));
     }
   };
 
   const missing = inventory?.missing || [];
-  const summary = inventory?.summary || {};
+  const summary = inventory?.summary || null;
+  const softDeletedCount = summary?.softDeletedCount ?? deletedRows.length;
 
   return (
     <div className="card camps-recovery-panel">
@@ -134,22 +162,20 @@ export function CampRecoveryPanel({ enabled = false, onRestored }) {
           {error ? <p className="text-danger">{error}</p> : null}
           {loading ? <p>Loading recovery data…</p> : null}
 
-          {summary ? (
-            <p className="camps-recovery-summary">
-              Soft-deleted: {summary.softDeletedCount ?? deletedRows.length}
-              {' · '}
-              Rehydrate candidates: {summary.rehydrateFreeIdCount ?? 0}
-              {' · '}
-              Evidence-only: {summary.evidenceOnlyCount ?? 0}
-              {' · '}
-              Unrecoverable: {summary.unrecoverableCount ?? 0}
-            </p>
-          ) : null}
+          <p className="camps-recovery-summary">
+            Soft-deleted: {softDeletedCount}
+            {' · '}
+            Rehydrate candidates: {summary?.rehydrateFreeIdCount ?? '—'}
+            {' · '}
+            Evidence-only: {summary?.evidenceOnlyCount ?? '—'}
+            {' · '}
+            Unrecoverable: {summary?.unrecoverableCount ?? '—'}
+          </p>
 
           <h3 className="camps-recovery-heading">Soft-deleted camps</h3>
-          {deletedRows.length === 0 ? (
+          {deletedRows.length === 0 && !loading ? (
             <p className="camps-cell-empty">No soft-deleted camps in the database.</p>
-          ) : (
+          ) : deletedRows.length === 0 && loading ? null : (
             <div className="table-wrap">
               <table className="data-table">
                 <thead>
@@ -201,7 +227,12 @@ export function CampRecoveryPanel({ enabled = false, onRestored }) {
           )}
 
           <h3 className="camps-recovery-heading">Historical / missing evidence</h3>
-          {missing.length === 0 ? (
+          {summary?.forensicViaExport ? (
+            <p className="camps-cell-empty">
+              Use Export inventory for the full historical / missing-camp scan
+              (audits, uploads, sequence holes). Soft-deleted camps above are always available here.
+            </p>
+          ) : missing.length === 0 ? (
             <p className="camps-cell-empty">No missing-camp evidence in inventory.</p>
           ) : (
             <div className="table-wrap">

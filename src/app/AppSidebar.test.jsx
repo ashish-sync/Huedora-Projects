@@ -37,6 +37,8 @@ describe('AppSidebar', () => {
     // Verify clicking toggle triggers callback
     fireEvent.click(toggleBtn);
     expect(onToggle).toHaveBeenCalledTimes(1);
+
+    expect(screen.getByLabelText(/Engineered by HueDora & Co\./i)).toBeTruthy();
   });
 
   it('renders collapsed state with expand toggle on top', () => {

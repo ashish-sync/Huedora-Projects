@@ -1703,20 +1703,20 @@ export default function DashboardPage() {
                         ))}
                       </ul>
                     )}
+                      </div>
+                    )}
                   </div>
-              )}
-                    </div>
           </section>
 
           {/* Bottom-left: Camp Pipeline (original width); bottom-right: Buzz */}
           <CampPipelinePanel enabled={canSeeDashboard} user={user} />
           <BuzzPanel />
-        </div>
+              </div>
 
         <section className="sr-only" aria-label="Attention required">
           <h2>Attention required</h2>
           <p>Request One awaiting approval</p>
-        </section>
+            </section>
       </div>
     );
   };

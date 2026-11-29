@@ -171,6 +171,89 @@ textarea {
   height: 20px;
 }
 
+/* Subtle product credit — muted, layout-safe; HueDora name is the only link */
+.engineered-by {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+  color: var(--text-muted, var(--muted, #64748B));
+  opacity: 0.9;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.engineered-by__link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.engineered-by__link:hover,
+.engineered-by__link:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  outline: none;
+}
+
+.engineered-by--sidebar {
+  display: block;
+  padding: 8px 14px 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--color-text-tertiary, #64748B);
+  opacity: 0.75;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-sidebar--collapsed .engineered-by--sidebar {
+  display: none;
+}
+
+.engineered-by--boot {
+  margin-top: 10px;
+  text-align: center;
+  color: rgba(140, 230, 170, 0.38);
+  opacity: 1;
+  letter-spacing: 0.04em;
+}
+
+.engineered-by--login {
+  color: inherit;
+  opacity: 1;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  white-space: normal;
+}
+
+.engineered-by--gate {
+  margin-top: 10px;
+  text-align: center;
+  color: var(--text-muted, var(--muted));
+  opacity: 0.78;
+}
+
+.engineered-by--portal {
+  margin: 0;
+  padding: 0 8px;
+  color: var(--c1-sidebar-muted, #94A3B8);
+  opacity: 0.8;
+  font-size: 0.62rem;
+  letter-spacing: 0.03em;
+}
+
+.client-one--sidebar-collapsed .engineered-by--portal {
+  display: none;
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -7058,8 +7141,9 @@ html:has(.login-page),
 body:has(.login-page),
 #root:has(.login-page) {
   height: 100%;
-  min-height: 100%;
+  max-height: 100%;
   margin: 0;
+  overflow: hidden;
   background: #eef5fc;
   color-scheme: light;
 }

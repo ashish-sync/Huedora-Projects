@@ -1,5 +1,6 @@
 import { Navigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
+import EngineeredBy from '../../../components/EngineeredBy.jsx';
 import { api } from '../../../shared/api.js';
 import { useAuth } from '../../../shared/auth.jsx';
 import LoginGlassCard from './LoginGlassCard.jsx';
@@ -153,6 +154,10 @@ export default function LampLoginPage() {
           |
         </span>
         <a href="#support">Support</a>
+        <span className="ll-legal-sep" aria-hidden="true">
+          |
+        </span>
+        <EngineeredBy as="span" className="engineered-by--login" />
       </footer>
     </div>
   );

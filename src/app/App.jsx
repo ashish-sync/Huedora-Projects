@@ -156,6 +156,16 @@ export default function App() {
       <Route path="/client-one" element={<Suspense fallback={<PageLoader />}><ClientOneApp /></Suspense>} />
       <Route path="/o/:accessId" element={<Suspense fallback={<PageLoader />}><ClientOneApp /></Suspense>} />
       <Route
+        path="/client-one/preview/:clientMasterId"
+        element={(
+          <PrivateRoute>
+            <RequirePermission anyOf={['camps:read', 'camps:request', 'camps:approve']}>
+              <ClientOnePreviewPage />
+            </RequirePermission>
+          </PrivateRoute>
+        )}
+      />
+      <Route
         path="*"
         element={
           <PrivateRoute>
@@ -267,15 +277,6 @@ export default function App() {
                     </RequirePermission>
                   }
                 />
-                <Route
-                  path="/client-one/preview/:clientMasterId"
-                  element={
-                    <RequirePermission anyOf={['camps:read', 'camps:request', 'camps:approve']}>
-                      <ClientOnePreviewPage />
-                    </RequirePermission>
-                  }
-                />
-
                 {/* Finance One */}
                 <Route path={MODULE_PATH.FINANCE_ONE} element={
                   <RequirePermission anyOf={['finance:read', 'finance:write', 'finance:verify', 'finance:approve', 'finance:pay']}>

@@ -14,9 +14,11 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  ShieldCheck,
   Users,
   X,
 } from 'lucide-react';
+import EngineeredBy from '../../components/EngineeredBy.jsx';
 import Button from '../../components/ui/Button.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import Input from '../../components/ui/Input.jsx';
@@ -138,21 +140,35 @@ function PinGate({ accessId, onSuccess }) {
   }
 
   return (
-    <div className="client-one">
-      <div className="client-one-shell">
-        <header className="client-one-topbar page-header">
-          <div className="client-one-identity">
-            <p className="section-label">Client portal</p>
-            <h1>Client One</h1>
-            <p className="page-desc">Sign in with your 6-digit member or programme PIN to view authorised data.</p>
+    <div className="client-one client-one--gate">
+      <div className="client-one-gate">
+        <header className="client-one-gate__brand">
+          <div className="client-one-gate__lockup">
+            <div className="client-one-gate__identity">
+              <span className="client-one-gate__mark" aria-hidden="true">
+                <span className="client-one-gate__mark-bar client-one-gate__mark-bar--dark" />
+                <span className="client-one-gate__mark-bar client-one-gate__mark-bar--light" />
+              </span>
+              <h1 className="client-one-gate__title">Client One</h1>
+            </div>
+            <span className="client-one-gate__divider" aria-hidden="true" />
+            <p className="client-one-gate__tagline">
+              <span>Program operations,</span>
+              <span>securely in one place.</span>
+            </p>
           </div>
         </header>
-        <form className="client-one-card client-one-pin-card" onSubmit={submit} aria-label="Client One sign-in">
-          <h2 className="client-one-section-title">Sign in</h2>
-          <p className="meta-text">Enter your individual member PIN, or the shared programme PIN if still in use.</p>
+
+        <form className="client-one-gate__card" onSubmit={submit} aria-label="Client One sign-in">
+          <div className="client-one-gate__card-head">
+            <h2 className="client-one-gate__card-title">Sign in</h2>
+            <p className="client-one-gate__card-desc">
+              Enter your 6-digit member or program PIN to continue.
+            </p>
+          </div>
           <Input
             label="PIN"
-            containerClassName="client-one-pin-field"
+            containerClassName="client-one-pin-field client-one-gate__pin-field"
             inputMode="numeric"
             autoComplete="one-time-code"
             value={pin}
@@ -163,16 +179,21 @@ function PinGate({ accessId, onSuccess }) {
           />
           {accessId ? (
             <p className="meta-text client-one-pin-message">
-              Access link: <code className="mono-sm">{accessId}</code>
+              Program link: <code className="mono-sm">{accessId}</code>
             </p>
           ) : null}
-          {error ? <p className="error-text client-one-pin-message">{error}</p> : null}
-          <div className="client-one-pin-actions">
+          {error ? <p className="error-text client-one-pin-message" role="alert">{error}</p> : null}
+          <div className="client-one-pin-actions client-one-gate__actions">
             <Button type="submit" disabled={busy || pin.length !== 6}>
               {busy ? 'Checking…' : 'Continue'}
             </Button>
           </div>
+          <p className="client-one-gate__assurance">
+            <ShieldCheck size={14} strokeWidth={1.75} aria-hidden="true" />
+            <span>Read-only access to your authorised program data</span>
+          </p>
         </form>
+        <EngineeredBy className="engineered-by--gate" />
       </div>
     </div>
   );
@@ -232,7 +253,7 @@ export default function ClientOneApp({
   const [draftRange, setDraftRange] = useState(defaultRange);
   const [brandImageFailed, setBrandImageFailed] = useState(false);
   const [managePortalOpen, setManagePortalOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const managePortalRef = useRef(null);
 
   const features = session?.features || session?.client?.features || DEFAULT_FEATURES;
@@ -666,6 +687,7 @@ export default function ClientOneApp({
                 Live
               </span>
             </div>
+            <EngineeredBy className="engineered-by--portal" />
             <button
               type="button"
               className="client-one-sidebar__collapse"
@@ -682,18 +704,6 @@ export default function ClientOneApp({
         </aside>
 
         <div className="client-one-workspace">
-          {isPreview ? (
-            <div className="client-one-preview-banner" role="status">
-              <div>
-                <strong>Internal preview</strong>
-                <span> Staff session — not the external client PIN portal.</span>
-              </div>
-              <Button type="button" variant="secondary" size="compact" onClick={signOut}>
-                Exit preview
-              </Button>
-            </div>
-          ) : null}
-
           <header className="client-one-workspace__topbar">
             <div className="client-one-workspace__brand">
               {showBrandImage ? (

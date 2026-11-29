@@ -107,7 +107,7 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
   }, [debouncedQ, categoryFilter]);
 
   useEffect(() => {
-    load();
+      load();
   }, [load]);
 
   const startCreate = () => {
@@ -167,35 +167,35 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
       )}
       <div className="cd-workspace">
         {/* Top Filter Shell & Actions */}
-        <MasterFilterShell
-          actions={
+      <MasterFilterShell
+        actions={
             <div className="cd-top-actions">
-              {excelConfig ? (
-                <MasterExcelToolbar
-                  {...excelConfig}
-                  canImport={canWriteContacts}
-                  onImportComplete={(data) => {
-                    setImportMsg(
-                      `Imported: ${data.created} created · ${data.updated} updated · ${data.errorRows} errors`
-                    );
-                    invalidateContactsCaches();
-                    load();
-                  }}
-                  onError={(message) => setError(message)}
-                  compact
-                />
-              ) : null}
-              <button
-                className="btn secondary btn-compact"
-                type="button"
-                onClick={() => {
-                  setPage(1);
+            {excelConfig ? (
+              <MasterExcelToolbar
+                {...excelConfig}
+                canImport={canWriteContacts}
+                onImportComplete={(data) => {
+                  setImportMsg(
+                    `Imported: ${data.created} created · ${data.updated} updated · ${data.errorRows} errors`
+                  );
+                  invalidateContactsCaches();
                   load();
                 }}
+                onError={(message) => setError(message)}
+                compact
+              />
+            ) : null}
+            <button
+              className="btn secondary btn-compact"
+              type="button"
+              onClick={() => {
+                setPage(1);
+                load();
+              }}
                 title="Refresh contacts"
-              >
-                Refresh
-              </button>
+            >
+              Refresh
+            </button>
               {canWriteContacts && (
                 <button
                   type="button"
@@ -213,9 +213,9 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
           }
         >
           <div className="cd-filter-row">
-            <MasterSearchField
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
+        <MasterSearchField
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   setPage(1);
@@ -246,7 +246,7 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
               })}
             </div>
           </div>
-        </MasterFilterShell>
+      </MasterFilterShell>
 
         {/* Full-Width Master Data Table */}
         <div className={`cd-table-card card card--flush${listLoading && rows.length ? ' is-loading' : ''}`}>
@@ -269,11 +269,11 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
                 {rows.map((c) => {
                   const resolvedCategory = c.contactCategory || (
                     ['Vendor', 'Supplier'].includes(c.resourceType)
-                      ? 'Vendor'
-                      : c.resourceType === 'Client'
-                        ? 'Client'
-                        : c.resourceType
-                          ? 'Resource'
+                          ? 'Vendor'
+                          : c.resourceType === 'Client'
+                            ? 'Client'
+                            : c.resourceType
+                              ? 'Resource'
                           : '-'
                   );
                   const isProvider = isServiceProviderContact(c);
@@ -298,17 +298,17 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
                         <span className={`badge ${getCategoryBadgeTone(resolvedCategory)}`}>
                           {resolvedCategory}
                         </span>
-                      </td>
-                      <td className="cd-col-type">
-                        {c.contactCategory === 'Resource' ||
-                        c.contactCategory === 'Healthcare Worker' ||
-                        (!c.contactCategory &&
-                          c.resourceType &&
-                          !['Vendor', 'Supplier', 'Client'].includes(c.resourceType))
+                    </td>
+                    <td className="cd-col-type">
+                      {c.contactCategory === 'Resource' ||
+                      c.contactCategory === 'Healthcare Worker' ||
+                      (!c.contactCategory &&
+                        c.resourceType &&
+                        !['Vendor', 'Supplier', 'Client'].includes(c.resourceType))
                           ? c.resourceType || '-'
                           : '-'}
-                      </td>
-                      <td className="cd-col-provider">
+                    </td>
+                    <td className="cd-col-provider">
                         {c.serviceProviderName ? (
                           <span className="cd-provider-link" title={`Agency: ${c.serviceProviderName}`}>
                             {c.serviceProviderName}
@@ -342,19 +342,19 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
                           summary={c.educationalQie}
                           onOpen={setQieReportId}
                         />
-                      </td>
-                      <td className="inv-col-actions">
+                    </td>
+                    <td className="inv-col-actions">
                         <div className="cd-row-actions">
                           {canWriteContacts && (
-                            <button
+                        <button
                               className="btn secondary btn-compact"
-                              type="button"
-                              onClick={() => startEdit(c)}
+                          type="button"
+                          onClick={() => startEdit(c)}
                               title={`Edit ${c.name}`}
-                            >
-                              Edit
-                            </button>
-                          )}
+                        >
+                          Edit
+                        </button>
+                      )}
                           {canDeleteContacts && (
                             <button
                               className="btn danger btn-compact"
@@ -453,8 +453,8 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
           defaultCategory={categoryFilter}
           canWrite={canWriteContacts}
           onReload={load}
-        />
-      </div>
+                    />
+                  </div>
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         title="Delete contact?"

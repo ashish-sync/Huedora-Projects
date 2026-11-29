@@ -135,6 +135,33 @@ html[data-theme='light'] {
   --color-danger-subtle: var(--status-danger-bg);
   --color-info: var(--status-info-dot);
   --color-info-subtle: var(--status-info-bg);
+
+  /* Dashboard / overview palette aliases */
+  --dashboard-surface: var(--bg-tier-2);
+  --dashboard-surface-subtle: var(--bg-tier-3);
+  --dashboard-surface-muted: var(--bg-muted);
+  --dashboard-border: var(--border-default);
+  --dashboard-border-strong: var(--border-strong);
+  --dashboard-text: var(--text-main);
+  --dashboard-text-secondary: var(--text-secondary);
+  --dashboard-text-muted: var(--text-muted);
+  --dashboard-action: var(--brand-primary);
+  --dashboard-action-hover: var(--brand-primary-hover);
+  --dashboard-selection-bg: var(--brand-selected-bg);
+  --dashboard-success: var(--status-success-dot);
+  --dashboard-success-bg: var(--status-success-bg);
+  --dashboard-warning: var(--status-warning-dot);
+  --dashboard-warning-bg: var(--status-warning-bg);
+  --dashboard-danger: var(--status-danger-dot);
+  --dashboard-danger-bg: var(--status-danger-bg);
+  --dashboard-info: var(--status-info-dot);
+  --dashboard-info-bg: var(--status-info-bg);
+  --module-card-accent: var(--color-text-secondary);
+  --module-card-accent-hover: var(--color-brand-primary);
+  --module-card-surface: var(--color-bg-elevated);
+  --module-card-surface-subtle: var(--color-bg-muted);
+  --module-card-border: var(--color-border-default);
+  --module-card-border-hover: color-mix(in srgb, var(--color-brand-primary) 35%, var(--color-border-default));
 }
 
 [data-theme='dark'],
@@ -266,6 +293,33 @@ html.dark {
   --color-danger-subtle: var(--status-danger-bg);
   --color-info: var(--status-info-dot);
   --color-info-subtle: var(--status-info-bg);
+
+  /* Dashboard / overview palette aliases */
+  --dashboard-surface: var(--bg-tier-2);
+  --dashboard-surface-subtle: var(--bg-tier-3);
+  --dashboard-surface-muted: var(--bg-muted);
+  --dashboard-border: var(--border-default);
+  --dashboard-border-strong: var(--border-strong);
+  --dashboard-text: var(--text-main);
+  --dashboard-text-secondary: var(--text-secondary);
+  --dashboard-text-muted: var(--text-muted);
+  --dashboard-action: var(--brand-primary);
+  --dashboard-action-hover: var(--brand-primary-hover);
+  --dashboard-selection-bg: var(--brand-selected-bg);
+  --dashboard-success: var(--status-success-dot);
+  --dashboard-success-bg: var(--status-success-bg);
+  --dashboard-warning: var(--status-warning-dot);
+  --dashboard-warning-bg: var(--status-warning-bg);
+  --dashboard-danger: var(--status-danger-dot);
+  --dashboard-danger-bg: var(--status-danger-bg);
+  --dashboard-info: var(--status-info-dot);
+  --dashboard-info-bg: var(--status-info-bg);
+  --module-card-accent: var(--color-text-secondary);
+  --module-card-accent-hover: var(--color-brand-primary);
+  --module-card-surface: var(--color-bg-elevated);
+  --module-card-surface-subtle: var(--color-bg-muted);
+  --module-card-border: var(--color-border-default);
+  --module-card-border-hover: color-mix(in srgb, var(--color-brand-primary) 35%, var(--color-border-default));
 }
 
 /* ── 4. Theme-aware auxiliary palette (Light Mode) ── */

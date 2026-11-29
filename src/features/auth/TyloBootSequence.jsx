@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import EngineeredBy from '../../components/EngineeredBy.jsx';
 import { buildBootSequence, resolveBootVariables } from './bootSequenceScript.js';
 import {
   playAccessGranted,
@@ -257,6 +258,7 @@ export default function TyloBootSequence({ user, onComplete }) {
             {canContinue ? 'Press Enter · Esc to skip' : 'Press Esc to skip'}
           </span>
         </footer>
+        <EngineeredBy className="engineered-by--boot" />
       </div>
     </div>
   );

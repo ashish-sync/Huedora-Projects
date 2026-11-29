@@ -7,8 +7,9 @@ html:has(.lamp-login),
 body:has(.lamp-login),
 #root:has(.lamp-login) {
   height: 100%;
-  min-height: 100%;
+  max-height: 100%;
   margin: 0;
+  overflow: hidden;
   background: #eef5fc;
   color-scheme: light;
 }
@@ -36,12 +37,13 @@ body:has(.lamp-login),
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 18px;
+  gap: 12px;
   width: 100%;
-  min-height: 100vh;
-  min-height: 100dvh;
-  padding: 28px 24px 20px;
-  overflow-x: hidden;
+  height: 100dvh;
+  max-height: 100dvh;
+  min-height: 0;
+  padding: 20px 24px 12px;
+  overflow: hidden;
   color: var(--ll-ink);
   color-scheme: light;
   background:
@@ -78,8 +80,10 @@ body:has(.lamp-login),
   display: grid;
   grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
   gap: 0;
+  flex: 1 1 auto;
   width: min(1120px, 100%);
-  min-height: min(640px, calc(100dvh - 96px));
+  min-height: 0;
+  max-height: 100%;
   border-radius: 24px;
   overflow: hidden;
   background: var(--bg-card, #F5F7FA);
@@ -105,23 +109,27 @@ body:has(.lamp-login),
   position: relative;
   display: flex;
   align-items: center;
-  padding: clamp(36px, 5vw, 56px) clamp(32px, 4.5vw, 52px);
+  min-height: 0;
+  padding: clamp(28px, 4vw, 48px) clamp(28px, 4vw, 52px);
   background:
     linear-gradient(160deg, #f4f9ff 0%, #eaf3fc 48%, #e3effb 100%);
   border-right: 1px solid rgba(186, 206, 228, 0.65);
+  overflow: hidden;
 }
 
 .ll-brand-inner {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: clamp(20px, 2.8vw, 28px);
+  gap: clamp(14px, 2.2vw, 24px);
   width: 100%;
   max-width: 420px;
+  min-height: 0;
 }
 
 .ll-tylo-mark {
   width: min(100%, 300px);
+  flex-shrink: 0;
 }
 
 .ll-tylo-mark__logo {
@@ -158,16 +166,21 @@ body:has(.lamp-login),
 }
 
 .ll-network {
-  margin-top: 8px;
+  margin-top: 4px;
   width: 100%;
   max-width: 400px;
+  max-height: min(220px, 28dvh);
   opacity: 0.88;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .ll-network__svg {
   display: block;
   width: 100%;
   height: auto;
+  max-height: min(220px, 28dvh);
 }
 
 /* ── Auth column ───────────────────────────────────────────── */
@@ -178,8 +191,10 @@ body:has(.lamp-login),
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(28px, 4vw, 48px) clamp(24px, 3.5vw, 44px);
+  min-height: 0;
+  padding: clamp(20px, 3.5vw, 40px) clamp(20px, 3.2vw, 44px);
   background: var(--bg-card, #F5F7FA);
+  overflow: auto;
 }
 
 .ll-card-shell {
@@ -502,9 +517,10 @@ html[data-theme='dark'] .lamp-login .ll-remember input[type='checkbox'] {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   gap: 8px 10px;
   margin: 0;
-  padding: 0 8px 4px;
+  padding: 0 8px 2px;
   color: #7b8da3;
   font-size: 0.78rem;
   font-weight: 500;
@@ -537,47 +553,49 @@ html[data-theme='dark'] .lamp-login .ll-remember input[type='checkbox'] {
 
 @media (max-width: 960px) {
   .lamp-login {
-    padding: 16px 14px 14px;
-    gap: 14px;
-    justify-content: flex-start;
+    padding: 12px 14px 10px;
+    gap: 10px;
+    justify-content: center;
   }
 
   .ll-stage {
     grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
     width: min(440px, 100%);
-    min-height: auto;
     border-radius: 20px;
   }
 
   .ll-brand-col {
-    padding: 28px 24px 12px;
+    padding: 20px 24px 10px;
     border-right: 0;
     border-bottom: 1px solid rgba(186, 206, 228, 0.45);
+    flex-shrink: 0;
   }
 
   .ll-brand-inner {
     max-width: none;
     align-items: center;
     text-align: center;
-    gap: 16px;
+    gap: 10px;
   }
 
   .ll-tylo-mark {
-    width: min(100%, 260px);
+    width: min(100%, 220px);
   }
 
   .ll-sub {
     max-width: 40ch;
     margin-inline: auto;
+    font-size: 0.88rem;
   }
 
   .ll-network {
-    max-width: 320px;
-    margin-top: 0;
+    display: none;
   }
 
   .ll-auth-col {
-    padding: 8px 24px 28px;
+    padding: 8px 24px 20px;
+    overflow: auto;
   }
 
   .ll-card-shell {
@@ -587,7 +605,8 @@ html[data-theme='dark'] .lamp-login .ll-remember input[type='checkbox'] {
 
 @media (max-width: 480px) {
   .lamp-login {
-    padding: 10px 10px 12px;
+    padding: 8px 10px 8px;
+    gap: 8px;
   }
 
   .ll-stage {
@@ -595,11 +614,11 @@ html[data-theme='dark'] .lamp-login .ll-remember input[type='checkbox'] {
   }
 
   .ll-brand-col {
-    padding: 22px 18px 8px;
+    padding: 16px 18px 8px;
   }
 
   .ll-auth-col {
-    padding: 4px 18px 22px;
+    padding: 4px 18px 16px;
   }
 
   .ll-row {
@@ -609,6 +628,57 @@ html[data-theme='dark'] .lamp-login .ll-remember input[type='checkbox'] {
   .ll-legal {
     font-size: 0.72rem;
     gap: 6px 8px;
+  }
+}
+
+/* Short viewports: keep the login as a single non-scrolling page */
+@media (max-height: 760px) {
+  .lamp-login {
+    padding: 12px 20px 8px;
+    gap: 8px;
+  }
+
+  .ll-brand-col {
+    padding: clamp(20px, 3vw, 32px) clamp(24px, 3.5vw, 40px);
+  }
+
+  .ll-brand-inner {
+    gap: 12px;
+  }
+
+  .ll-tylo-mark {
+    width: min(100%, 240px);
+  }
+
+  .ll-headline {
+    font-size: clamp(1.25rem, 2vw, 1.55rem);
+  }
+
+  .ll-sub {
+    font-size: 0.86rem;
+    line-height: 1.45;
+  }
+
+  .ll-network {
+    max-height: min(160px, 22dvh);
+  }
+
+  .ll-network__svg {
+    max-height: min(160px, 22dvh);
+  }
+
+  .ll-auth-col {
+    padding: clamp(16px, 2.5vw, 28px) clamp(18px, 3vw, 36px);
+  }
+}
+
+@media (max-height: 640px) {
+  .ll-network {
+    display: none;
+  }
+
+  .ll-tylo-mark {
+    width: min(100%, 200px);
   }
 }
 

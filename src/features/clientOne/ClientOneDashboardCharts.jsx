@@ -15,7 +15,7 @@ import { CANCELLED_BY_TYLO_REASON_LABELS } from '../camps/constants/campClosure'
 
 const CARD_CONFIGS = {
   requestTimeline: {
-    title: 'Request Lead Time',
+    title: 'Request Timeline',
     subtitle: 'Gap between request date and camp date',
     icon: Calendar,
     ensureLabels: ['≥ 5 Days', '< 5 Days'],

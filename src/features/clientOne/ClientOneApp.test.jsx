@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ClientOneApp from './ClientOneApp.jsx';
-import { clearClientOneSession } from './clientOneSession.js';
+import { clearClientOneSession, setClientOneSession } from './clientOneSession.js';
 
 const login = vi.fn();
 const dashboard = vi.fn();
@@ -108,6 +108,14 @@ describe('ClientOneApp', () => {
     );
 
     expect(screen.getByRole('heading', { name: 'Client One' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeTruthy();
+    expect(screen.queryByRole('img', { name: /TYLO One/i })).toBeNull();
+    expect(screen.queryByText('Client portal')).toBeNull();
+    expect(screen.queryByText(/^C1$/)).toBeNull();
+    expect(screen.getByText(/Program operations,/i)).toBeTruthy();
+    expect(screen.getByText(/securely in one place\./i)).toBeTruthy();
+    expect(screen.getByText(/member or program PIN/i)).toBeTruthy();
+    expect(screen.getByLabelText(/Engineered by HueDora & Co\./i)).toBeTruthy();
     await user.type(screen.getByLabelText(/PIN/i), '123456');
     await user.click(screen.getByRole('button', { name: 'Continue' }));
 
@@ -123,6 +131,7 @@ describe('ClientOneApp', () => {
       expect(screen.getByText('Unique Doctors')).toBeTruthy();
       expect(screen.getByText('3')).toBeTruthy();
       expect(screen.getAllByText(/Acme/).length).toBeGreaterThan(0);
+      expect(document.querySelector('.client-one--sidebar-collapsed')).toBeTruthy();
     });
   });
 
@@ -196,5 +205,53 @@ describe('ClientOneApp', () => {
       expect(screen.queryByText('OPERATIONS')).toBeNull();
       expect(screen.queryByText(/Health Camp Operations/i)).toBeNull();
     });
+  });
+
+  it('starts preview mode in full portal view with collapsed sidebar and one exit action', async () => {
+    const user = userEvent.setup();
+    const onExitPreview = vi.fn();
+    setClientOneSession({
+      token: 'preview-token',
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      client: { name: 'Apex Diagnostics', programName: 'Apex Dialysis', campName: 'BMD', accessId: 'PRE123' },
+      features: { dashboard: true, campTracker: true, hcw: true },
+      mode: 'preview',
+    }, 'preview');
+    dashboard.mockResolvedValue({
+      client: { name: 'Apex Diagnostics', programName: 'Apex Dialysis', campName: 'BMD' },
+      kpis: {
+        total: 0,
+        campCount: 0,
+        patientsScreened: 0,
+        uniqueDoctors: 0,
+        executed: 0,
+        planned: 0,
+        cancelled: 0,
+      },
+      charts: {},
+      leaderboards: { doctors: [], mrs: [] },
+    });
+
+    const { container } = render(
+      <MemoryRouter initialEntries={['/client-one/preview/cm-1']}>
+        <Routes>
+          <Route
+            path="/client-one/preview/:clientMasterId"
+            element={<ClientOneApp mode="preview" onExitPreview={onExitPreview} />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Operations Overview' })).toBeTruthy();
+    });
+
+    expect(container.querySelector('.client-one--sidebar-collapsed')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Exit preview' })).toHaveLength(1);
+    expect(screen.queryByText(/Internal preview/i)).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Exit preview' }));
+    expect(onExitPreview).toHaveBeenCalledTimes(1);
   });
 });

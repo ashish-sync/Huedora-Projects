@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import EngineeredBy from '../components/EngineeredBy.jsx';
 import { OPERATIONAL_MODULES, isNavActive } from '../shared/navModules.jsx';
 import { MODULE } from '../shared/labels.js';
 
@@ -185,6 +186,7 @@ export default function AppSidebar({
           )}
         </nav>
       </div>
+      <EngineeredBy className="engineered-by--sidebar" />
     </aside>
   );
 }

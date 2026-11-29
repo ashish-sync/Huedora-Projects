@@ -140,12 +140,17 @@ export function ClientOneAccessPanel({
   }
 
   const disabled = !persisted || !programActive || busy;
-  const sharedUrl = access?.url
-    || (typeof window !== 'undefined' ? `${window.location.origin}/client-one` : '/client-one');
-  const deepUrl = access?.deepUrl
-    || (access?.accessId && typeof window !== 'undefined'
-      ? `${window.location.origin}/o/${access.accessId}`
-      : '');
+  // Prefer the SPA host staff are on + durable paths. Server absolute URLs can
+  // be wrong when CLIENT_ORIGIN is a comma-separated allowlist.
+  const browserOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+  const sharedPath = access?.sharedPath || '/client-one';
+  const deepPath = access?.path || (access?.accessId ? `/o/${access.accessId}` : '');
+  const sharedUrl = browserOrigin
+    ? `${browserOrigin}${sharedPath}`
+    : (access?.url || sharedPath);
+  const deepUrl = deepPath
+    ? (browserOrigin ? `${browserOrigin}${deepPath}` : (access?.deepUrl || deepPath))
+    : '';
 
   const hint = !persisted
     ? 'Save Program Configuration to issue a Client One PIN for this programme.'

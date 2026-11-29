@@ -9,6 +9,13 @@ function firstName(name = '') {
   return parts[0] || 'Colleague';
 }
 
+function personInitials(name = '') {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
 function formatDayLabel(value) {
   if (!value) return '';
   try {
@@ -283,6 +290,9 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
                             }
                             onClick={() => openConversation(row)}
                           >
+                            <span className="tylo-chat-avatar" aria-hidden="true">
+                              {personInitials(row.peer?.fullName)}
+                            </span>
                             <span className="tylo-chat-person-copy">
                               <strong>{name}</strong>
                               <small>{row.lastMessagePreview || 'No messages yet'}</small>
@@ -317,9 +327,12 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
                             className="tylo-chat-person"
                             onClick={() => startChatWith(person)}
                           >
+                            <span className="tylo-chat-avatar" aria-hidden="true">
+                              {personInitials(person.fullName)}
+                            </span>
                             <span className="tylo-chat-person-copy">
                               <strong>{firstName(person.fullName)}</strong>
-                              <small>Start chat</small>
+                              <small>{person.designation || 'Start chat'}</small>
                             </span>
                           </button>
                         </li>
@@ -347,8 +360,14 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
               >
                 ←
               </button>
+              <span className="tylo-chat-avatar tylo-chat-avatar--thread" aria-hidden="true">
+                {personInitials(activeConversation.peer?.fullName)}
+              </span>
               <div className="tylo-chat-thread-identity">
-                <strong title={peerFirst}>{peerFirst}</strong>
+                <strong title={activeConversation.peer?.fullName || peerFirst}>{peerFirst}</strong>
+                {activeConversation.peer?.designation ? (
+                  <small>{activeConversation.peer.designation}</small>
+                ) : null}
               </div>
             </header>
 
@@ -398,31 +417,29 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
                   autoComplete="off"
                 />
               ) : (
-                <>
-                  <textarea
-                    ref={composerRef}
-                    rows={1}
-                    value={draft}
-                    onChange={(event) => setDraft(event.target.value)}
-                    onKeyDown={handleComposerKeyDown}
-                    placeholder="Type a message"
-                    maxLength={4000}
-                    aria-label="Type a message"
-                    disabled={sending}
-                  />
-                  <button
-                    type="submit"
-                    className="tylo-chat-send"
-                    disabled={!draft.trim() || sending}
-                    aria-label="Send"
-                    title="Send"
-                  >
-                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <path d="M3.4 20.4 21 12 3.4 3.6 3 10.2 15 12 3 13.8z" />
-                    </svg>
-                  </button>
-                </>
+                <textarea
+                  ref={composerRef}
+                  rows={1}
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  onKeyDown={handleComposerKeyDown}
+                  placeholder="Type a message"
+                  maxLength={4000}
+                  aria-label="Type a message"
+                  disabled={sending}
+                />
               )}
+              <button
+                type="submit"
+                className="tylo-chat-send"
+                disabled={!draft.trim() || sending}
+                aria-label="Send"
+                title="Send"
+              >
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M3.4 20.4 21 12 3.4 3.6 3 10.2 15 12 3 13.8z" />
+                </svg>
+              </button>
             </form>
           </>
         ) : (

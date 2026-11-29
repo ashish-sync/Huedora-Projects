@@ -101,7 +101,7 @@ describe('InternalChat', () => {
     );
   }, 20000);
 
-  it('homepage compact composer is a full one-liner without send arrow', async () => {
+  it('homepage compact composer stays one-line and still exposes Send', async () => {
     const user = userEvent.setup();
     render(<InternalChat compact />);
 
@@ -110,7 +110,7 @@ describe('InternalChat', () => {
 
     const input = await screen.findByLabelText('Type a message', {}, { timeout: 10000 });
     expect(input.tagName).toBe('INPUT');
-    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy();
     expect(document.querySelector('.tylo-chat-composer--oneline')).toBeTruthy();
 
     await user.clear(input);

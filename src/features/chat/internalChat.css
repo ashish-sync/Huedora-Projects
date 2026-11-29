@@ -8,15 +8,17 @@
   --chat-text: var(--text-main);
   --chat-secondary: var(--text-secondary);
   --chat-mine: var(--brand-primary);
-  --chat-mine-text: #fff;
+  --chat-mine-text: var(--text-on-brand);
   --chat-theirs: var(--bg-muted);
   --chat-accent: var(--brand-primary);
   --chat-hover: var(--bg-hover, var(--bg-muted));
-  --chat-pad-x: 10px;
+  --chat-pad-x: 12px;
   --chat-control-h: 36px;
+  --chat-header-h: 48px;
+  --chat-avatar-size: 32px;
 
   display: grid;
-  grid-template-columns: minmax(176px, 1.08fr) minmax(0, 1.22fr);
+  grid-template-columns: minmax(188px, 1fr) minmax(0, 1.35fr);
   gap: 0;
   min-height: 0;
   height: 100%;
@@ -58,11 +60,13 @@
 .tylo-chat-toolbar {
   display: flex;
   align-items: center;
-  padding: 8px var(--chat-pad-x) 8px;
+  height: var(--chat-header-h);
+  padding: 0 var(--chat-pad-x);
   flex: 0 0 auto;
   min-width: 0;
   width: 100%;
   border-bottom: 1px solid color-mix(in srgb, var(--chat-border) 70%, transparent);
+  background: var(--chat-pane);
 }
 
 .tylo-chat-search {
@@ -102,7 +106,7 @@
   padding: 0 5px;
   border-radius: 999px;
   background: var(--status-danger-dot);
-  color: #fff;
+  color: var(--text-on-brand);
   font-size: 9px;
   font-weight: 700;
   line-height: 16px;
@@ -137,7 +141,7 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  padding: 6px 6px 8px;
+  padding: 8px 6px 10px;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--chat-secondary) 35%, transparent) transparent;
@@ -189,18 +193,41 @@
   gap: 2px;
 }
 
+.tylo-chat-avatar {
+  width: var(--chat-avatar-size);
+  height: var(--chat-avatar-size);
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  background: color-mix(in srgb, var(--chat-accent) 14%, var(--chat-muted));
+  color: var(--chat-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  user-select: none;
+}
+
+.tylo-chat-avatar--thread {
+  width: 30px;
+  height: 30px;
+  font-size: 10px;
+}
+
 .tylo-chat-person {
   width: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: var(--chat-avatar-size) minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
   text-align: left;
   border: 1px solid transparent;
   background: transparent;
   color: inherit;
-  border-radius: 8px;
-  padding: 8px;
+  border-radius: 10px;
+  padding: 7px 8px;
   cursor: pointer;
   min-width: 0;
 }
@@ -272,8 +299,8 @@
   height: 16px;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--status-success-dot);
-  color: #fff;
+  background: var(--status-danger-dot);
+  color: var(--text-on-brand);
   font-size: 9px;
   font-weight: 700;
   line-height: 16px;
@@ -301,7 +328,7 @@
   flex: 0 0 auto;
   background: var(--chat-pane);
   min-width: 0;
-  height: 48px;
+  height: var(--chat-header-h);
 }
 
 .tylo-chat-back {
@@ -318,7 +345,9 @@
 .tylo-chat-thread-identity {
   min-width: 0;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
   flex: 1 1 auto;
 }
 
@@ -332,14 +361,23 @@
   line-height: 1.2;
 }
 
+.tylo-chat-thread-identity small {
+  font-size: 11px;
+  color: var(--chat-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+
 .tylo-chat-thread-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  padding: 10px var(--chat-pad-x);
+  padding: 12px var(--chat-pad-x);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   overscroll-behavior: contain;
   background: var(--chat-surface);
   scrollbar-width: thin;
@@ -387,16 +425,16 @@
 }
 
 .tylo-chat-bubble {
-  max-width: min(82%, 280px);
-  padding: 7px 10px 5px;
-  border-radius: 12px 12px 12px 4px;
+  max-width: min(78%, 300px);
+  padding: 8px 11px 6px;
+  border-radius: 14px 14px 14px 5px;
   background: var(--chat-theirs);
   color: var(--chat-text);
   border: 1px solid color-mix(in srgb, var(--chat-border) 70%, transparent);
 }
 
 .tylo-chat-bubble.is-mine {
-  border-radius: 12px 12px 4px 12px;
+  border-radius: 14px 14px 5px 14px;
   background: var(--chat-mine);
   color: var(--chat-mine-text);
   border-color: transparent;
@@ -404,7 +442,7 @@
 
 .tylo-chat-bubble p {
   margin: 0;
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.4;
   white-space: pre-wrap;
   word-break: break-word;
@@ -412,7 +450,7 @@
 
 .tylo-chat-bubble time {
   display: block;
-  margin-top: 3px;
+  margin-top: 4px;
   font-size: 9px;
   opacity: 0.78;
   text-align: right;
@@ -432,7 +470,7 @@
 
 .tylo-chat-composer--oneline {
   align-items: center;
-  gap: 0;
+  gap: 8px;
   padding: 8px var(--chat-pad-x) 10px;
 }
 
@@ -482,10 +520,6 @@
   border-color: color-mix(in srgb, var(--chat-accent) 45%, var(--chat-border));
 }
 
-.tylo-chat-composer--oneline .tylo-chat-send {
-  display: none;
-}
-
 .tylo-chat-send {
   width: var(--chat-control-h);
   height: var(--chat-control-h);
@@ -493,12 +527,17 @@
   border: none;
   border-radius: 999px;
   background: var(--chat-accent);
-  color: var(--text-on-brand, #fff);
+  color: var(--text-on-brand);
   cursor: pointer;
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.tylo-chat-send:not(:disabled):hover {
+  transform: translateY(-1px);
 }
 
 .tylo-chat-send svg {

@@ -53,7 +53,7 @@ describe('ChatFloatingLauncher', () => {
   it('closes the panel with Close', async () => {
     const { container } = render(<ChatFloatingLauncher />);
     fireEvent.click(await within(container).findByRole('button', { name: 'Messages' }));
-    fireEvent.click(within(container).getByRole('button', { name: 'Close' }));
+    fireEvent.click(within(container).getByRole('button', { name: 'Close messages' }));
     await waitFor(() => {
       expect(within(container).queryByRole('dialog', { name: 'Messages' })).toBeNull();
     });

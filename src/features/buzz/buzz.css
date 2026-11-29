@@ -309,8 +309,106 @@ button.tylo-buzz-create-btn svg {
 }
 
 .tylo-buzz-poll-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   font-size: 11px;
   color: var(--home-secondary);
+}
+
+.tylo-buzz-poll-check {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border-radius: 3px;
+  border: 1.5px solid var(--home-border);
+  vertical-align: -1px;
+  background: transparent;
+}
+
+.tylo-buzz-poll-check.is-on {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary);
+  box-shadow: inset 0 0 0 2px var(--bg-tier-2, #fff);
+}
+
+.tylo-buzz-poll-submit,
+.tylo-buzz-poll-change {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--home-border);
+  background: var(--home-muted);
+  color: var(--home-text);
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.tylo-buzz-poll-submit {
+  border-color: transparent;
+  background: var(--accent-primary);
+  color: var(--color-text-on-primary, var(--text-on-brand));
+}
+
+.tylo-buzz-poll-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tylo-buzz-poll-change:hover {
+  background: var(--bg-hover, var(--home-surface));
+}
+
+.tylo-buzz-field-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--home-secondary);
+  margin-bottom: 6px;
+}
+
+.tylo-buzz-poll-mode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.tylo-buzz-poll-mode-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--home-border);
+  background: var(--bg-tier-2, transparent);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--home-text);
+  cursor: pointer;
+}
+
+.tylo-buzz-poll-mode-option.is-active {
+  border-color: var(--accent-primary);
+  background: color-mix(in srgb, var(--accent-primary) 10%, transparent);
+  color: var(--accent-primary);
+}
+
+.tylo-buzz-poll-mode-option input {
+  margin: 0;
+}
+
+.tylo-buzz-poll-closes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.tylo-buzz-poll-closes .field {
+  margin: 0;
 }
 
 .tylo-buzz-card__actions {

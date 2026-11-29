@@ -62,6 +62,9 @@ describe('BuzzPanel', () => {
             poll:
               options.body?.type === 'poll'
                 ? {
+                    allowMultiple: options.body.pollMode === 'multiple',
+                    closesAt: options.body.pollClosesAt || null,
+                    isClosed: false,
                     options: (options.body.pollOptions || []).map((o, i) => ({
                       id: `o-${i}`,
                       text: o.text,
@@ -69,6 +72,8 @@ describe('BuzzPanel', () => {
                       percent: 0,
                     })),
                     totalVotes: 0,
+                    voterCount: 0,
+                    myOptionIds: [],
                     myOptionId: null,
                   }
                 : undefined,
@@ -147,6 +152,38 @@ describe('BuzzPanel', () => {
     });
     expect(await screen.findByText('Hello from Buzz')).toBeTruthy();
   });
+
+  it('creates a multiple-select poll with close date and time', async () => {
+    const user = userEvent.setup();
+    render(<BuzzPanel />);
+    await screen.findByText('Ship day update — Camp One is live.');
+
+    await user.click(screen.getByRole('button', { name: /Create/i }));
+    await user.click(screen.getByRole('menuitem', { name: 'Poll' }));
+
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/Question/i), 'Which tools should we keep?');
+    await user.click(within(dialog).getByRole('radio', { name: /Multiple select/i }));
+
+    const optionInputs = within(dialog).getAllByPlaceholderText(/Option/i);
+    await user.type(optionInputs[0], 'Slack');
+    await user.type(optionInputs[1], 'Teams');
+    await user.click(within(dialog).getByRole('button', { name: /Publish/i }));
+
+    await waitFor(() => {
+      const createCall = apiMock.mock.calls.find(
+        ([path, opts]) => path === '/buzz/posts' && opts?.method === 'POST' && opts?.body?.type === 'poll',
+      );
+      expect(createCall).toBeTruthy();
+      expect(createCall[1].body.pollMode).toBe('multiple');
+      expect(createCall[1].body.pollClosesAt).toMatch(/T\d{2}:\d{2}:00\+05:30$/);
+      expect(createCall[1].body.pollOptions).toEqual([
+        { text: 'Slack' },
+        { text: 'Teams' },
+      ]);
+    });
+    expect(await screen.findByText('Which tools should we keep?')).toBeTruthy();
+  }, 20000);
 
   it('likes a post and opens comments view', async () => {
     const user = userEvent.setup();

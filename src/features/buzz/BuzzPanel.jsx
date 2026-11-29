@@ -1,8 +1,36 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Button from '../../components/ui/Button.jsx';
+import DateInput from '../../components/ui/DateInput.jsx';
 import ModalShell from '../../components/ui/ModalShell.jsx';
+import TimeInput from '../../components/ui/TimeInput.jsx';
+import { normalizeTimeOfDay, toApiDateValue, todayIso } from '../../shared/dateFormat.js';
 import { buzzApi } from './buzzApi.js';
 import './buzz.css';
+
+/** Combine YYYY-MM-DD + HH:mm into an Asia/Kolkata ISO timestamp. */
+function combinePollClosesAt(dateValue, timeValue) {
+  const date = toApiDateValue(dateValue);
+  const time = normalizeTimeOfDay(timeValue);
+  if (!date || !time) return null;
+  return `${date}T${time}:00+05:30`;
+}
+
+function formatPollClosesAt(iso) {
+  if (!iso) return '';
+  const ms = Date.parse(String(iso));
+  if (!Number.isFinite(ms)) return '';
+  try {
+    return new Date(ms).toLocaleString(undefined, {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+  } catch {
+    return '';
+  }
+}
 
 function initials(name) {
   const parts = String(name || '')
@@ -101,32 +129,106 @@ function IconClose() {
 function PollBlock({ post, onVote, disabled }) {
   const poll = post?.poll;
   if (!poll?.options?.length) return null;
-  const hasVoted = Boolean(poll.myOptionId);
+
+  const allowMultiple = Boolean(poll.allowMultiple);
+  const isClosed = Boolean(poll.isClosed);
+  const myOptionIds = Array.isArray(poll.myOptionIds)
+    ? poll.myOptionIds
+    : poll.myOptionId
+      ? [poll.myOptionId]
+      : [];
+  const hasVoted = myOptionIds.length > 0;
+  const myOptionsKey = myOptionIds.slice().sort().join('|');
+  const [pendingIds, setPendingIds] = useState(myOptionIds);
+  const [editing, setEditing] = useState(!hasVoted && !isClosed);
+
+  useEffect(() => {
+    setPendingIds(myOptionIds);
+    setEditing(!hasVoted && !isClosed);
+    // Reset local edit state when the server poll payload changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- myOptionsKey captures selection identity
+  }, [post?.id, poll?.isClosed, myOptionsKey]);
+
+  const showResults = isClosed || (hasVoted && !editing);
+  const voterLabel = `${poll.voterCount || 0} vote${(poll.voterCount || 0) === 1 ? '' : 's'}`;
+  const closesLabel = formatPollClosesAt(poll.closesAt);
+
+  function togglePending(optionId) {
+    if (!allowMultiple) {
+      setPendingIds([optionId]);
+      return;
+    }
+    setPendingIds((prev) =>
+      prev.includes(optionId) ? prev.filter((id) => id !== optionId) : [...prev, optionId],
+    );
+  }
+
+  async function submitVote() {
+    if (!pendingIds.length) return;
+    if (allowMultiple) await onVote?.({ optionIds: pendingIds });
+    else await onVote?.({ optionId: pendingIds[0] });
+    setEditing(false);
+  }
 
   return (
     <div className="tylo-buzz-poll" role="group" aria-label="Poll options">
       {poll.options.map((opt) => {
-        const selected = poll.myOptionId === opt.id;
+        const selected = showResults
+          ? myOptionIds.includes(opt.id)
+          : pendingIds.includes(opt.id);
         return (
           <button
             key={opt.id}
             type="button"
             className={`tylo-buzz-poll-option${selected ? ' is-selected' : ''}`}
-            disabled={disabled || hasVoted}
-            onClick={() => onVote?.(opt.id)}
+            disabled={disabled || isClosed || showResults}
+            onClick={() => togglePending(opt.id)}
             aria-pressed={selected}
           >
-            {hasVoted ? (
+            {showResults ? (
               <span className="tylo-buzz-poll-option__bar" style={{ width: `${opt.percent || 0}%` }} />
             ) : null}
-            <span className="tylo-buzz-poll-option__label">{opt.text}</span>
-            {hasVoted ? <span className="tylo-buzz-poll-option__pct">{opt.percent}%</span> : null}
+            <span className="tylo-buzz-poll-option__label">
+              {allowMultiple && !showResults ? (
+                <span className={`tylo-buzz-poll-check${selected ? ' is-on' : ''}`} aria-hidden="true" />
+              ) : null}
+              {opt.text}
+            </span>
+            {showResults ? <span className="tylo-buzz-poll-option__pct">{opt.percent}%</span> : null}
           </button>
         );
       })}
       <div className="tylo-buzz-poll-meta">
-        {poll.totalVotes} vote{poll.totalVotes === 1 ? '' : 's'}
-        {hasVoted ? ' · You voted' : ''}
+        <span>
+          {allowMultiple ? 'Multiple select' : 'Single select'}
+          {' · '}
+          {voterLabel}
+          {hasVoted ? ' · You voted' : ''}
+          {isClosed ? ' · Closed' : closesLabel ? ` · Open until ${closesLabel}` : ''}
+        </span>
+        {!isClosed && showResults ? (
+          <button
+            type="button"
+            className="tylo-buzz-poll-change"
+            disabled={disabled}
+            onClick={() => {
+              setPendingIds(myOptionIds);
+              setEditing(true);
+            }}
+          >
+            Change vote
+          </button>
+        ) : null}
+        {!isClosed && editing ? (
+          <button
+            type="button"
+            className="tylo-buzz-poll-submit"
+            disabled={disabled || pendingIds.length === 0}
+            onClick={submitVote}
+          >
+            {hasVoted ? 'Update vote' : 'Submit vote'}
+          </button>
+        ) : null}
       </div>
     </div>
   );
@@ -201,6 +303,9 @@ function CreateModal({ mode, open, onClose, onCreated }) {
   const titleId = useId();
   const [body, setBody] = useState('');
   const [options, setOptions] = useState(['', '']);
+  const [pollMode, setPollMode] = useState('single');
+  const [closesDate, setClosesDate] = useState('');
+  const [closesTime, setClosesTime] = useState('23:59');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -208,6 +313,9 @@ function CreateModal({ mode, open, onClose, onCreated }) {
     if (!open) return;
     setBody('');
     setOptions(['', '']);
+    setPollMode('single');
+    setClosesDate(todayIso());
+    setClosesTime('23:59');
     setError('');
     setSaving(false);
   }, [open, mode]);
@@ -222,13 +330,29 @@ function CreateModal({ mode, open, onClose, onCreated }) {
     setError('');
     setSaving(true);
     try {
-      const payload = isPoll
-        ? {
-            type: 'poll',
-            body: body.trim(),
-            pollOptions: options.map((text) => ({ text: text.trim() })).filter((o) => o.text),
-          }
-        : { type: 'post', body: body.trim() };
+      let payload;
+      if (isPoll) {
+        const pollClosesAt = combinePollClosesAt(closesDate, closesTime);
+        if (!pollClosesAt) {
+          setError('Choose when the poll closes (date and time).');
+          setSaving(false);
+          return;
+        }
+        if (Date.parse(pollClosesAt) <= Date.now()) {
+          setError('Poll close time must be in the future.');
+          setSaving(false);
+          return;
+        }
+        payload = {
+          type: 'poll',
+          body: body.trim(),
+          pollMode,
+          pollClosesAt,
+          pollOptions: options.map((text) => ({ text: text.trim() })).filter((o) => o.text),
+        };
+      } else {
+        payload = { type: 'post', body: body.trim() };
+      }
       const { data } = await buzzApi.create(payload);
       onCreated?.(data);
       onClose?.();
@@ -266,43 +390,96 @@ function CreateModal({ mode, open, onClose, onCreated }) {
             />
           </div>
           {isPoll ? (
-            <div className="tylo-buzz-field">
-              <label>Options</label>
-              <div className="tylo-buzz-poll-editor">
-                {options.map((opt, idx) => (
-                  <div key={idx} className="tylo-buzz-poll-editor__row">
-                    <input
-                      value={opt}
-                      onChange={(e) => {
-                        const next = [...options];
-                        next[idx] = e.target.value;
-                        setOptions(next);
-                      }}
-                      maxLength={80}
-                      placeholder={`Option ${idx + 1}`}
-                      required
-                    />
-                    <button
-                      type="button"
-                      className="tylo-buzz-poll-editor__remove"
-                      disabled={options.length <= 2}
-                      onClick={() => setOptions(options.filter((_, i) => i !== idx))}
-                      aria-label={`Remove option ${idx + 1}`}
-                    >
-                      ×
-                    </button>
-                  </div>
-                ))}
-                <button
-                  type="button"
-                  className="tylo-buzz-add-option"
-                  disabled={options.length >= 6}
-                  onClick={() => setOptions([...options, ''])}
+            <>
+              <div className="tylo-buzz-field">
+                <span className="tylo-buzz-field-label" id="buzz-poll-mode-label">
+                  Voting type
+                </span>
+                <div
+                  className="tylo-buzz-poll-mode"
+                  role="radiogroup"
+                  aria-labelledby="buzz-poll-mode-label"
                 >
-                  + Add option
-                </button>
+                  <label className={`tylo-buzz-poll-mode-option${pollMode === 'single' ? ' is-active' : ''}`}>
+                    <input
+                      type="radio"
+                      name="buzz-poll-mode"
+                      value="single"
+                      checked={pollMode === 'single'}
+                      onChange={() => setPollMode('single')}
+                    />
+                    <span>Single select</span>
+                  </label>
+                  <label className={`tylo-buzz-poll-mode-option${pollMode === 'multiple' ? ' is-active' : ''}`}>
+                    <input
+                      type="radio"
+                      name="buzz-poll-mode"
+                      value="multiple"
+                      checked={pollMode === 'multiple'}
+                      onChange={() => setPollMode('multiple')}
+                    />
+                    <span>Multiple select</span>
+                  </label>
+                </div>
               </div>
-            </div>
+
+              <div className="tylo-buzz-field">
+                <label>Options</label>
+                <div className="tylo-buzz-poll-editor">
+                  {options.map((opt, idx) => (
+                    <div key={idx} className="tylo-buzz-poll-editor__row">
+                      <input
+                        value={opt}
+                        onChange={(e) => {
+                          const next = [...options];
+                          next[idx] = e.target.value;
+                          setOptions(next);
+                        }}
+                        maxLength={80}
+                        placeholder={`Option ${idx + 1}`}
+                        required
+                      />
+                      <button
+                        type="button"
+                        className="tylo-buzz-poll-editor__remove"
+                        disabled={options.length <= 2}
+                        onClick={() => setOptions(options.filter((_, i) => i !== idx))}
+                        aria-label={`Remove option ${idx + 1}`}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    className="tylo-buzz-add-option"
+                    disabled={options.length >= 6}
+                    onClick={() => setOptions([...options, ''])}
+                  >
+                    + Add option
+                  </button>
+                </div>
+              </div>
+
+              <div className="tylo-buzz-field">
+                <span className="tylo-buzz-field-label">Open until</span>
+                <div className="tylo-buzz-poll-closes">
+                  <DateInput
+                    label="Close date"
+                    value={closesDate}
+                    onChange={setClosesDate}
+                    min={todayIso()}
+                    required
+                  />
+                  <TimeInput
+                    label="Close time"
+                    value={closesTime}
+                    onChange={setClosesTime}
+                    required
+                  />
+                </div>
+              </div>
+            </>
           ) : null}
           {error ? <p className="tylo-buzz-form-error">{error}</p> : null}
         </div>
@@ -389,10 +566,10 @@ function DetailModal({ postId, open, onClose, onPostUpdated }) {
     }
   }
 
-  async function handleVote(optionId) {
+  async function handleVote(choice) {
     if (!post) return;
     try {
-      const { data } = await buzzApi.vote(post.id, optionId);
+      const { data } = await buzzApi.vote(post.id, choice);
       setPost(data);
       onPostUpdated?.(data);
     } catch {
@@ -564,13 +741,13 @@ export default function BuzzPanel() {
     }
   }
 
-  async function handleVote(post, optionId) {
+  async function handleVote(post, choice) {
     setBusyId(post.id);
     try {
-      const { data } = await buzzApi.vote(post.id, optionId);
+      const { data } = await buzzApi.vote(post.id, choice);
       upsertPost(data);
     } catch {
-      /* ignore */
+      /* ignore — PollBlock stays in edit mode if vote failed */
     } finally {
       setBusyId('');
     }
@@ -649,7 +826,7 @@ export default function BuzzPanel() {
                 busy={busyId === post.id}
                 onLike={handleLike}
                 onOpen={(p) => setDetailId(p.id)}
-                onVote={(optionId) => handleVote(post, optionId)}
+                onVote={(choice) => handleVote(post, choice)}
               />
             ))}
           </ul>

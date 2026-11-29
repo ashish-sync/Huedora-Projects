@@ -18,8 +18,16 @@ export const buzzApi = {
   get: (postId, { view = false } = {}) =>
     api(`${BASE}/posts/${postId}${view ? '?view=1' : ''}`),
   like: (postId) => api(`${BASE}/posts/${postId}/like`, { method: 'POST' }),
-  vote: (postId, optionId) =>
-    api(`${BASE}/posts/${postId}/vote`, { method: 'POST', body: { optionId } }),
+  vote: (postId, choice) => {
+    const body =
+      choice && typeof choice === 'object' && !Array.isArray(choice)
+        ? {
+            optionId: choice.optionId,
+            optionIds: choice.optionIds,
+          }
+        : { optionId: choice };
+    return api(`${BASE}/posts/${postId}/vote`, { method: 'POST', body });
+  },
   comments: (postId) => api(`${BASE}/posts/${postId}/comments`),
   comment: (postId, body) =>
     api(`${BASE}/posts/${postId}/comments`, { method: 'POST', body: { body } }),

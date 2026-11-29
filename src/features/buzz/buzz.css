@@ -370,35 +370,65 @@ button.tylo-buzz-create-btn svg {
   margin-bottom: 6px;
 }
 
+.tylo-buzz-field-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.tylo-buzz-field-row label {
+  margin-bottom: 0;
+}
+
+.tylo-buzz-field-meta {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--home-secondary);
+}
+
+.tylo-buzz-field-hint {
+  margin: 6px 0 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--home-secondary);
+}
+
 .tylo-buzz-poll-mode {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 0;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--home-border);
+  background: var(--home-muted);
 }
 
 .tylo-buzz-poll-mode-option {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 36px;
+  justify-content: center;
+  min-height: 34px;
   padding: 0 10px;
-  border-radius: 8px;
-  border: 1px solid var(--home-border);
-  background: var(--bg-tier-2, transparent);
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
   font-size: 12px;
-  font-weight: 600;
-  color: var(--home-text);
+  font-weight: 650;
+  color: var(--home-secondary);
   cursor: pointer;
 }
 
 .tylo-buzz-poll-mode-option.is-active {
-  border-color: var(--accent-primary);
-  background: color-mix(in srgb, var(--accent-primary) 10%, transparent);
-  color: var(--accent-primary);
+  background: var(--bg-tier-2, #fff);
+  color: var(--home-text);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
-.tylo-buzz-poll-mode-option input {
-  margin: 0;
+.tylo-buzz-poll-mode-option:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
 }
 
 .tylo-buzz-poll-closes {
@@ -409,6 +439,11 @@ button.tylo-buzz-create-btn svg {
 
 .tylo-buzz-poll-closes .field {
   margin: 0;
+}
+
+.tylo-buzz-poll-closes .field > label {
+  font-size: 11px;
+  margin-bottom: 4px;
 }
 
 .tylo-buzz-card__actions {
@@ -464,7 +499,7 @@ button.tylo-buzz-create-btn svg {
 /* Create / detail modals */
 .tylo-buzz-modal.modal-card {
   width: min(440px, calc(100vw - 32px));
-  max-height: min(80vh, 640px);
+  max-height: min(84vh, 680px);
   display: flex;
   flex-direction: column;
   background: var(--bg-tier-3, #fff);
@@ -472,6 +507,17 @@ button.tylo-buzz-create-btn svg {
   border-radius: 14px;
   box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18);
   overflow: hidden;
+}
+
+.tylo-buzz-modal--poll.modal-card {
+  width: min(480px, calc(100vw - 32px));
+}
+
+.tylo-buzz-modal__form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .tylo-buzz-modal__head {
@@ -534,6 +580,13 @@ button.tylo-buzz-create-btn svg {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+}
+
+.tylo-buzz-modal__foot-note {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--home-secondary);
 }
 
 .tylo-buzz-attach-btn {
@@ -679,6 +732,11 @@ button.tylo-buzz-create-btn svg {
   line-height: 1.45;
 }
 
+.tylo-buzz-field--compact textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+
 .tylo-buzz-field textarea:focus,
 .tylo-buzz-field input:focus {
   outline: 2px solid color-mix(in srgb, var(--accent-primary) 35%, transparent);
@@ -694,12 +752,29 @@ button.tylo-buzz-create-btn svg {
 
 .tylo-buzz-poll-editor__row {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   align-items: center;
+}
+
+.tylo-buzz-poll-editor__index {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--home-secondary);
+  background: var(--home-muted);
+  border: 1px solid var(--home-border);
 }
 
 .tylo-buzz-poll-editor__row input {
   flex: 1;
+  min-height: 36px;
+  height: 36px;
 }
 
 .tylo-buzz-poll-editor__remove {
@@ -726,6 +801,7 @@ button.tylo-buzz-create-btn svg {
 .tylo-buzz-add-option {
   align-self: flex-start;
   height: 32px;
+  margin-top: 2px;
   padding: 0 10px;
   border-radius: 7px;
   border: 1px dashed var(--home-border);

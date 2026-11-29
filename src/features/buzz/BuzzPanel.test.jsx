@@ -164,7 +164,11 @@ describe('BuzzPanel', () => {
 
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText(/Question/i), 'Which tools should we keep?');
-    await user.click(within(dialog).getByRole('radio', { name: /Multiple select/i }));
+    await user.click(within(dialog).getByRole('radio', { name: /^Multiple select$/i }));
+    expect(within(dialog).getByText(/Open until/i)).toBeTruthy();
+    expect(within(dialog).getByLabelText(/^Date$/i)).toBeTruthy();
+    expect(within(dialog).getByLabelText(/^Time$/i)).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: /Publish/i })).toBeTruthy();
 
     const optionInputs = within(dialog).getAllByPlaceholderText(/Option/i);
     await user.type(optionInputs[0], 'Slack');

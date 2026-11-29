@@ -451,7 +451,7 @@ function CreateModal({ mode, open, onClose, onCreated }) {
       open={open}
       onClose={onClose}
       labelledBy={titleId}
-      panelClassName="modal-card tylo-buzz-modal"
+      panelClassName={`modal-card tylo-buzz-modal${isPoll ? ' tylo-buzz-modal--poll' : ''}`}
     >
       <div className="tylo-buzz-modal__head">
         <h2 id={titleId}>{title}</h2>
@@ -459,15 +459,16 @@ function CreateModal({ mode, open, onClose, onCreated }) {
           <IconClose />
         </button>
       </div>
-      <form onSubmit={handleSubmit}>
+      <form className="tylo-buzz-modal__form" onSubmit={handleSubmit}>
         <div className="tylo-buzz-modal__body">
-          <div className="tylo-buzz-field">
+          <div className={`tylo-buzz-field${isPoll ? ' tylo-buzz-field--compact' : ''}`}>
             <label htmlFor="buzz-create-body">{isPoll ? 'Question' : 'What is happening?'}</label>
             <textarea
               id="buzz-create-body"
               value={body}
               onChange={(e) => setBody(e.target.value)}
               maxLength={2000}
+              rows={isPoll ? 3 : 5}
               required={isPoll || pendingImages.length === 0}
               placeholder={isPoll ? 'Ask your team…' : 'Share an update with the company…'}
             />
@@ -500,35 +501,60 @@ function CreateModal({ mode, open, onClose, onCreated }) {
                   role="radiogroup"
                   aria-labelledby="buzz-poll-mode-label"
                 >
-                  <label className={`tylo-buzz-poll-mode-option${pollMode === 'single' ? ' is-active' : ''}`}>
-                    <input
-                      type="radio"
-                      name="buzz-poll-mode"
-                      value="single"
-                      checked={pollMode === 'single'}
-                      onChange={() => setPollMode('single')}
-                    />
-                    <span>Single select</span>
-                  </label>
-                  <label className={`tylo-buzz-poll-mode-option${pollMode === 'multiple' ? ' is-active' : ''}`}>
-                    <input
-                      type="radio"
-                      name="buzz-poll-mode"
-                      value="multiple"
-                      checked={pollMode === 'multiple'}
-                      onChange={() => setPollMode('multiple')}
-                    />
-                    <span>Multiple select</span>
-                  </label>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={pollMode === 'single'}
+                    className={`tylo-buzz-poll-mode-option${pollMode === 'single' ? ' is-active' : ''}`}
+                    onClick={() => setPollMode('single')}
+                  >
+                    Single select
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={pollMode === 'multiple'}
+                    className={`tylo-buzz-poll-mode-option${pollMode === 'multiple' ? ' is-active' : ''}`}
+                    onClick={() => setPollMode('multiple')}
+                  >
+                    Multiple select
+                  </button>
                 </div>
               </div>
 
               <div className="tylo-buzz-field">
-                <label>Options</label>
+                <span className="tylo-buzz-field-label">Open until</span>
+                <div className="tylo-buzz-poll-closes">
+                  <DateInput
+                    label="Date"
+                    value={closesDate}
+                    onChange={setClosesDate}
+                    min={todayIso()}
+                    required
+                  />
+                  <TimeInput
+                    label="Time"
+                    value={closesTime}
+                    onChange={setClosesTime}
+                    required
+                  />
+                </div>
+                <p className="tylo-buzz-field-hint">Voting closes at this date and time (IST).</p>
+              </div>
+
+              <div className="tylo-buzz-field">
+                <div className="tylo-buzz-field-row">
+                  <label htmlFor="buzz-poll-option-0">Options</label>
+                  <span className="tylo-buzz-field-meta">{options.length}/6</span>
+                </div>
                 <div className="tylo-buzz-poll-editor">
                   {options.map((opt, idx) => (
                     <div key={idx} className="tylo-buzz-poll-editor__row">
+                      <span className="tylo-buzz-poll-editor__index" aria-hidden="true">
+                        {idx + 1}
+                      </span>
                       <input
+                        id={idx === 0 ? 'buzz-poll-option-0' : undefined}
                         value={opt}
                         onChange={(e) => {
                           const next = [...options];
@@ -558,25 +584,6 @@ function CreateModal({ mode, open, onClose, onCreated }) {
                   >
                     + Add option
                   </button>
-                </div>
-              </div>
-
-              <div className="tylo-buzz-field">
-                <span className="tylo-buzz-field-label">Open until</span>
-                <div className="tylo-buzz-poll-closes">
-                  <DateInput
-                    label="Close date"
-                    value={closesDate}
-                    onChange={setClosesDate}
-                    min={todayIso()}
-                    required
-                  />
-                  <TimeInput
-                    label="Close time"
-                    value={closesTime}
-                    onChange={setClosesTime}
-                    required
-                  />
                 </div>
               </div>
             </>
@@ -610,7 +617,11 @@ function CreateModal({ mode, open, onClose, onCreated }) {
                   <span>Attach</span>
                 </button>
               </>
-            ) : null}
+            ) : (
+              <span className="tylo-buzz-modal__foot-note">
+                {pollMode === 'multiple' ? 'Multiple answers allowed' : 'One answer per person'}
+              </span>
+            )}
           </div>
           <div className="tylo-buzz-modal__foot-right">
             <Button type="button" variant="secondary" size="compact" onClick={onClose} disabled={saving}>

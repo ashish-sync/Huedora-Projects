@@ -206,6 +206,7 @@ describe('DashboardPage homepage', () => {
     expect(await screen.findByText('Pending')).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Attention required' })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Quick Access' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Buzz' })).toBeTruthy();
     expect(screen.getByText('Department performance')).toBeTruthy();
     expect(screen.getByText('Request One awaiting approval')).toBeTruthy();
     expect(apiMock).toHaveBeenCalledWith('/dashboards/overview');

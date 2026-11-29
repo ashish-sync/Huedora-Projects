@@ -6,6 +6,7 @@ import { api } from '../../shared/api.js';
 import CalendarTodo from '../calendar/CalendarTodo.jsx';
 import WelcomeMetrics from './WelcomeMetrics.jsx';
 import CampPipelinePanel from './CampPipelinePanel.jsx';
+import BuzzPanel from './BuzzPanel.jsx';
 import { formatDateTime, TIME_ZONE } from '../../shared/dateFormat.js';
 import './homepage.css';
 
@@ -1658,8 +1659,9 @@ export default function DashboardPage() {
                     </div>
           </section>
 
-          {/* Bottom: Camp Pipeline spans full width (Quick Access lives in workspace tabs) */}
+          {/* Bottom-left: Camp Pipeline (original width); bottom-right: Buzz */}
           <CampPipelinePanel enabled={canSeeDashboard} user={user} />
+          <BuzzPanel />
         </div>
 
         <section className="sr-only" aria-label="Attention required">

@@ -2384,7 +2384,8 @@
   color: var(--home-blue);
 }
 .tylo-home-ops-grid > .tylo-home-workspace-panel { grid-column: 3; grid-row: 1; }
-.tylo-home-ops-grid > .tylo-home-pipeline-panel { grid-column: 1 / -1; grid-row: 2; }
+.tylo-home-ops-grid > .tylo-home-pipeline-panel { grid-column: 1 / span 2; grid-row: 2; }
+.tylo-home-ops-grid > .tylo-home-buzz-panel { grid-column: 3; grid-row: 2; }
 
 @media (min-width: 1600px) {
   .tylo-home-ops-dashboard {
@@ -2431,7 +2432,8 @@
   .tylo-home-ops-grid > .tylo-home-schedule-panel,
   .tylo-home-ops-grid > .tylo-home-workspace-panel,
   .tylo-home-ops-grid > .tylo-home-pipeline-panel,
-  .tylo-home-ops-grid > .tylo-home-quick-panel {
+  .tylo-home-ops-grid > .tylo-home-quick-panel,
+  .tylo-home-ops-grid > .tylo-home-buzz-panel {
     grid-column: auto;
     grid-row: auto;
     height: auto;
@@ -2454,7 +2456,8 @@
 .tylo-home-ops-grid > .tylo-home-greeting-panel,
 .tylo-home-ops-grid > .tylo-home-schedule-panel,
 .tylo-home-ops-grid > .tylo-home-workspace-panel,
-.tylo-home-ops-grid > .tylo-home-pipeline-panel {
+.tylo-home-ops-grid > .tylo-home-pipeline-panel,
+.tylo-home-ops-grid > .tylo-home-buzz-panel {
   background: var(--home-surface) !important;
   border: 1px solid var(--border-board, #D4DDE8) !important;
   border-radius: var(--ops-panel-radius);
@@ -2471,6 +2474,38 @@
   padding: var(--ops-panel-pad-y) var(--ops-panel-pad-x) !important;
   box-sizing: border-box;
   transition: border-color var(--home-motion), box-shadow var(--home-motion);
+}
+
+/* Buzz — internal social space (former Quick Access slot) */
+.tylo-home-buzz-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+
+.tylo-home-buzz-empty {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  max-width: 280px;
+  padding: 12px;
+  color: var(--home-secondary, var(--text-secondary));
+}
+
+.tylo-home-buzz-empty strong {
+  color: var(--home-text, var(--text-main));
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.tylo-home-buzz-empty span {
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .tylo-home-ops-grid .tylo-home-bp-icon,
@@ -4164,6 +4199,7 @@ html.dark .tylo-home-welcome-range-apply {
 [data-theme='dark'] .tylo-home-ops-grid > .tylo-home-workspace-panel,
 [data-theme='dark'] .tylo-home-ops-grid > .tylo-home-pipeline-panel,
 [data-theme='dark'] .tylo-home-ops-grid > .tylo-home-quick-panel,
+[data-theme='dark'] .tylo-home-ops-grid > .tylo-home-buzz-panel,
 html[data-theme='dark'] .tylo-home-ops-grid > .tylo-home-panel,
 html[data-theme='dark'] .tylo-home-ops-grid > .tylo-home-bp-panel,
 html[data-theme='dark'] .tylo-home-ops-grid > .tylo-home-greeting-panel,
@@ -4171,12 +4207,14 @@ html[data-theme='dark'] .tylo-home-ops-grid > .tylo-home-schedule-panel,
 html[data-theme='dark'] .tylo-home-ops-grid > .tylo-home-workspace-panel,
 html[data-theme='dark'] .tylo-home-ops-grid > .tylo-home-pipeline-panel,
 html[data-theme='dark'] .tylo-home-ops-grid > .tylo-home-quick-panel,
+html[data-theme='dark'] .tylo-home-ops-grid > .tylo-home-buzz-panel,
 .dark .tylo-home-ops-grid > .tylo-home-panel,
 .dark .tylo-home-ops-grid > .tylo-home-greeting-panel,
 .dark .tylo-home-ops-grid > .tylo-home-schedule-panel,
 .dark .tylo-home-ops-grid > .tylo-home-workspace-panel,
 .dark .tylo-home-ops-grid > .tylo-home-pipeline-panel,
-.dark .tylo-home-ops-grid > .tylo-home-quick-panel {
+.dark .tylo-home-ops-grid > .tylo-home-quick-panel,
+.dark .tylo-home-ops-grid > .tylo-home-buzz-panel {
   border-color: var(--home-border-strong) !important;
 }
 
@@ -4204,7 +4242,8 @@ html[data-theme='dark'] .tylo-home-ops-grid > .tylo-home-quick-panel,
 @media (max-width: 768px) {
   /* Phone home: Welcome + Schedule + Pipeline only */
   .tylo-home-ops-grid > .tylo-home-workspace-panel,
-  .tylo-home-ops-grid > .tylo-home-quick-panel {
+  .tylo-home-ops-grid > .tylo-home-quick-panel,
+  .tylo-home-ops-grid > .tylo-home-buzz-panel {
     display: none !important;
   }
 

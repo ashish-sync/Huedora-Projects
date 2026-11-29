@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Button from '../../components/ui/Button.jsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import DateInput from '../../components/ui/DateInput.jsx';
 import ModalShell from '../../components/ui/ModalShell.jsx';
 import TimeInput from '../../components/ui/TimeInput.jsx';
+import { useAuth } from '../../shared/auth.jsx';
 import { normalizeTimeOfDay, toApiDateValue, todayIso } from '../../shared/dateFormat.js';
 import { buzzApi } from './buzzApi.js';
 import './buzz.css';
@@ -30,6 +32,33 @@ function formatPollClosesAt(iso) {
   } catch {
     return '';
   }
+}
+
+function splitClosesAt(iso) {
+  const ms = Date.parse(String(iso || ''));
+  if (!Number.isFinite(ms)) return { date: todayIso(), time: '23:59' };
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).formatToParts(new Date(ms));
+    const get = (type) => parts.find((p) => p.type === type)?.value || '';
+    return {
+      date: `${get('year')}-${get('month')}-${get('day')}`,
+      time: `${get('hour')}:${get('minute')}`,
+    };
+  } catch {
+    return { date: todayIso(), time: '23:59' };
+  }
+}
+
+function currentUserId(user) {
+  return String(user?.id || user?._id || '').trim();
 }
 
 function initials(name) {
@@ -136,6 +165,16 @@ function IconAttach() {
   );
 }
 
+function IconMore() {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="12" cy="5" r="1.6" />
+      <circle cx="12" cy="12" r="1.6" />
+      <circle cx="12" cy="19" r="1.6" />
+    </svg>
+  );
+}
+
 function PostImages({ attachments }) {
   const images = Array.isArray(attachments) ? attachments.filter((row) => row?.url) : [];
   if (!images.length) return null;
@@ -159,13 +198,11 @@ function PostImages({ attachments }) {
 
 function PollBlock({ post, onVote, disabled }) {
   const poll = post?.poll;
-  if (!poll?.options?.length) return null;
-
-  const allowMultiple = Boolean(poll.allowMultiple);
-  const isClosed = Boolean(poll.isClosed);
-  const myOptionIds = Array.isArray(poll.myOptionIds)
+  const allowMultiple = Boolean(poll?.allowMultiple);
+  const isClosed = Boolean(poll?.isClosed);
+  const myOptionIds = Array.isArray(poll?.myOptionIds)
     ? poll.myOptionIds
-    : poll.myOptionId
+    : poll?.myOptionId
       ? [poll.myOptionId]
       : [];
   const hasVoted = myOptionIds.length > 0;
@@ -179,6 +216,8 @@ function PollBlock({ post, onVote, disabled }) {
     // Reset local edit state when the server poll payload changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- myOptionsKey captures selection identity
   }, [post?.id, poll?.isClosed, myOptionsKey]);
+
+  if (!poll?.options?.length) return null;
 
   const showResults = isClosed || (hasVoted && !editing);
   const voterLabel = `${poll.voterCount || 0} vote${(poll.voterCount || 0) === 1 ? '' : 's'}`;
@@ -265,9 +304,38 @@ function PollBlock({ post, onVote, disabled }) {
   );
 }
 
-function PostCard({ post, onLike, onOpen, onVote, busy }) {
+function PostCard({
+  post,
+  onLike,
+  onOpen,
+  onVote,
+  onEdit,
+  onDelete,
+  canEdit,
+  canDelete,
+  busy,
+}) {
   const authorName = post.author?.fullName || 'Colleague';
   const isAnnouncement = post.type === 'announcement';
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+  const showManage = Boolean(canEdit || canDelete);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    function onDoc(event) {
+      if (!menuRef.current?.contains(event.target)) setMenuOpen(false);
+    }
+    function onKey(event) {
+      if (event.key === 'Escape') setMenuOpen(false);
+    }
+    document.addEventListener('mousedown', onDoc);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
 
   return (
     <li className="tylo-buzz-card">
@@ -287,12 +355,57 @@ function PostCard({ post, onLike, onOpen, onVote, busy }) {
             {[post.author?.designation, formatWhen(post.createdAt)].filter(Boolean).join(' · ')}
           </div>
         </div>
+        {showManage ? (
+          <div className="tylo-buzz-card__menu" ref={menuRef}>
+            <button
+              type="button"
+              className="tylo-buzz-card__menu-btn"
+              aria-label="Post actions"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              <IconMore />
+            </button>
+            {menuOpen ? (
+              <div className="tylo-buzz-card__menu-pop" role="menu">
+                {canEdit ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onEdit?.(post);
+                    }}
+                  >
+                    Edit
+                  </button>
+                ) : null}
+                {canDelete ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="is-danger"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onDelete?.(post);
+                    }}
+                  >
+                    {canEdit ? 'Delete' : 'Take down'}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
-      {post.title && post.type !== 'post' ? <h3 className="tylo-buzz-card__title">{post.title}</h3> : null}
-      {post.body ? <p className="tylo-buzz-card__body">{post.body}</p> : null}
-      <PostImages attachments={post.attachments} />
-      {post.type === 'poll' ? <PollBlock post={post} onVote={onVote} disabled={busy} /> : null}
+      <div className="tylo-buzz-card__content">
+        {post.title && post.type !== 'post' ? <h3 className="tylo-buzz-card__title">{post.title}</h3> : null}
+        {post.body ? <p className="tylo-buzz-card__body tylo-buzz-card__body--preview">{post.body}</p> : null}
+        <PostImages attachments={post.attachments} />
+        {post.type === 'poll' ? <PollBlock post={post} onVote={onVote} disabled={busy} /> : null}
+      </div>
 
       <div className="tylo-buzz-card__actions">
         <button
@@ -331,7 +444,7 @@ function PostCard({ post, onLike, onOpen, onVote, busy }) {
   );
 }
 
-function CreateModal({ mode, open, onClose, onCreated }) {
+function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = null }) {
   const titleId = useId();
   const fileInputRef = useRef(null);
   const [body, setBody] = useState('');
@@ -339,27 +452,42 @@ function CreateModal({ mode, open, onClose, onCreated }) {
   const [pollMode, setPollMode] = useState('single');
   const [closesDate, setClosesDate] = useState('');
   const [closesTime, setClosesTime] = useState('23:59');
+  const [existingAttachments, setExistingAttachments] = useState([]);
   const [pendingImages, setPendingImages] = useState([]);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const isEditing = Boolean(editPost?.id);
+  const pollHasVotes = Number(editPost?.poll?.voterCount || 0) > 0;
 
   useEffect(() => {
     if (!open) return;
-    setBody('');
-    setOptions(['', '']);
-    setPollMode('single');
-    setClosesDate(todayIso());
-    setClosesTime('23:59');
     setPendingImages((prev) => {
       prev.forEach((row) => {
         if (row?.previewUrl) URL.revokeObjectURL(row.previewUrl);
       });
       return [];
     });
+    if (editPost?.id) {
+      setBody(String(editPost.body || ''));
+      const pollOpts = Array.isArray(editPost.poll?.options) ? editPost.poll.options : [];
+      setOptions(pollOpts.length ? pollOpts.map((o) => o.text || '') : ['', '']);
+      setPollMode(editPost.poll?.allowMultiple ? 'multiple' : 'single');
+      const split = splitClosesAt(editPost.poll?.closesAt);
+      setClosesDate(split.date);
+      setClosesTime(split.time);
+      setExistingAttachments(Array.isArray(editPost.attachments) ? editPost.attachments : []);
+    } else {
+      setBody('');
+      setOptions(['', '']);
+      setPollMode('single');
+      setClosesDate(todayIso());
+      setClosesTime('23:59');
+      setExistingAttachments([]);
+    }
     setError('');
     setSaving(false);
     if (fileInputRef.current) fileInputRef.current.value = '';
-  }, [open, mode]);
+  }, [open, mode, editPost]);
 
   useEffect(() => () => {
     pendingImages.forEach((row) => {
@@ -369,8 +497,11 @@ function CreateModal({ mode, open, onClose, onCreated }) {
 
   if (!open) return null;
 
-  const isPoll = mode === 'poll';
-  const title = isPoll ? 'Create poll' : 'Create post';
+  const isPoll = mode === 'poll' || editPost?.type === 'poll';
+  const title = isEditing
+    ? (isPoll ? 'Edit poll' : 'Edit post')
+    : (isPoll ? 'Create poll' : 'Create post');
+  const imageSlotsUsed = existingAttachments.length + pendingImages.length;
 
   function addImages(fileList) {
     const incoming = Array.from(fileList || []).filter((file) => String(file.type || '').startsWith('image/'));
@@ -380,22 +511,26 @@ function CreateModal({ mode, open, onClose, onCreated }) {
     }
     setError('');
     setPendingImages((prev) => {
-      const room = Math.max(0, 4 - prev.length);
+      const room = Math.max(0, 4 - existingAttachments.length - prev.length);
       const next = incoming.slice(0, room).map((file) => ({
         id: `${file.name}-${file.size}-${file.lastModified}`,
         file,
         previewUrl: URL.createObjectURL(file),
       }));
-      return [...prev, ...next].slice(0, 4);
+      return [...prev, ...next].slice(0, Math.max(0, 4 - existingAttachments.length));
     });
   }
 
-  function removeImage(id) {
+  function removePendingImage(id) {
     setPendingImages((prev) => {
       const target = prev.find((row) => row.id === id);
       if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
       return prev.filter((row) => row.id !== id);
     });
+  }
+
+  function removeExistingAttachment(fileId) {
+    setExistingAttachments((prev) => prev.filter((row) => (row.fileId || row.url) !== fileId));
   }
 
   async function handleSubmit(event) {
@@ -419,28 +554,39 @@ function CreateModal({ mode, open, onClose, onCreated }) {
         payload = {
           type: 'poll',
           body: body.trim(),
-          pollMode,
           pollClosesAt,
-          pollOptions: options.map((text) => ({ text: text.trim() })).filter((o) => o.text),
         };
+        if (!pollHasVotes) {
+          payload.pollMode = pollMode;
+          payload.pollOptions = options.map((text) => ({ text: text.trim() })).filter((o) => o.text);
+        }
       } else {
-        if (!body.trim() && !pendingImages.length) {
+        if (!body.trim() && !existingAttachments.length && !pendingImages.length) {
           setError('Write an update or attach an image.');
           setSaving(false);
           return;
         }
-        let attachments = [];
+        let uploaded = [];
         if (pendingImages.length) {
-          const uploaded = await buzzApi.uploadImages(pendingImages.map((row) => row.file));
-          attachments = Array.isArray(uploaded?.data) ? uploaded.data : [];
+          const res = await buzzApi.uploadImages(pendingImages.map((row) => row.file));
+          uploaded = Array.isArray(res?.data) ? res.data : [];
         }
-        payload = { type: 'post', body: body.trim(), attachments };
+        payload = {
+          type: 'post',
+          body: body.trim(),
+          attachments: [...existingAttachments, ...uploaded],
+        };
       }
-      const { data } = await buzzApi.create(payload);
-      onCreated?.(data);
+      if (isEditing) {
+        const { data } = await buzzApi.update(editPost.id, payload);
+        onUpdated?.(data);
+      } else {
+        const { data } = await buzzApi.create(payload);
+        onCreated?.(data);
+      }
       onClose?.();
     } catch (err) {
-      setError(err?.message || 'Could not publish. Try again.');
+      setError(err?.message || (isEditing ? 'Could not save changes.' : 'Could not publish. Try again.'));
     } finally {
       setSaving(false);
     }
@@ -469,19 +615,32 @@ function CreateModal({ mode, open, onClose, onCreated }) {
               onChange={(e) => setBody(e.target.value)}
               maxLength={2000}
               rows={isPoll ? 3 : 5}
-              required={isPoll || pendingImages.length === 0}
+              required={isPoll || (imageSlotsUsed === 0)}
               placeholder={isPoll ? 'Ask your team…' : 'Share an update with the company…'}
             />
           </div>
-          {!isPoll && pendingImages.length ? (
+          {!isPoll && (existingAttachments.length || pendingImages.length) ? (
             <div className="tylo-buzz-attach-previews" aria-label="Selected images">
+              {existingAttachments.map((row) => (
+                <div key={row.fileId || row.url} className="tylo-buzz-attach-preview">
+                  <img src={row.url} alt={row.fileName || 'Image'} />
+                  <button
+                    type="button"
+                    className="tylo-buzz-attach-remove"
+                    onClick={() => removeExistingAttachment(row.fileId || row.url)}
+                    aria-label={`Remove ${row.fileName || 'image'}`}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
               {pendingImages.map((row) => (
                 <div key={row.id} className="tylo-buzz-attach-preview">
                   <img src={row.previewUrl} alt={row.file.name} />
                   <button
                     type="button"
                     className="tylo-buzz-attach-remove"
-                    onClick={() => removeImage(row.id)}
+                    onClick={() => removePendingImage(row.id)}
                     aria-label={`Remove ${row.file.name}`}
                   >
                     ×
@@ -507,6 +666,7 @@ function CreateModal({ mode, open, onClose, onCreated }) {
                     aria-checked={pollMode === 'single'}
                     className={`tylo-buzz-poll-mode-option${pollMode === 'single' ? ' is-active' : ''}`}
                     onClick={() => setPollMode('single')}
+                    disabled={pollHasVotes}
                   >
                     Single select
                   </button>
@@ -516,10 +676,14 @@ function CreateModal({ mode, open, onClose, onCreated }) {
                     aria-checked={pollMode === 'multiple'}
                     className={`tylo-buzz-poll-mode-option${pollMode === 'multiple' ? ' is-active' : ''}`}
                     onClick={() => setPollMode('multiple')}
+                    disabled={pollHasVotes}
                   >
                     Multiple select
                   </button>
                 </div>
+                {pollHasVotes ? (
+                  <p className="tylo-buzz-field-hint">Voting type and options lock after the first vote.</p>
+                ) : null}
               </div>
 
               <div className="tylo-buzz-field">
@@ -564,11 +728,12 @@ function CreateModal({ mode, open, onClose, onCreated }) {
                         maxLength={80}
                         placeholder={`Option ${idx + 1}`}
                         required
+                        disabled={pollHasVotes}
                       />
                       <button
                         type="button"
                         className="tylo-buzz-poll-editor__remove"
-                        disabled={options.length <= 2}
+                        disabled={pollHasVotes || options.length <= 2}
                         onClick={() => setOptions(options.filter((_, i) => i !== idx))}
                         aria-label={`Remove option ${idx + 1}`}
                       >
@@ -579,7 +744,7 @@ function CreateModal({ mode, open, onClose, onCreated }) {
                   <button
                     type="button"
                     className="tylo-buzz-add-option"
-                    disabled={options.length >= 6}
+                    disabled={pollHasVotes || options.length >= 6}
                     onClick={() => setOptions([...options, ''])}
                   >
                     + Add option
@@ -609,9 +774,9 @@ function CreateModal({ mode, open, onClose, onCreated }) {
                   type="button"
                   className="tylo-buzz-attach-btn"
                   onClick={() => fileInputRef.current?.click()}
-                  disabled={saving || pendingImages.length >= 4}
+                  disabled={saving || imageSlotsUsed >= 4}
                   aria-label="Attach images"
-                  title={pendingImages.length >= 4 ? 'Up to 4 images' : 'Attach images'}
+                  title={imageSlotsUsed >= 4 ? 'Up to 4 images' : 'Attach images'}
                 >
                   <IconAttach />
                   <span>Attach</span>
@@ -627,8 +792,13 @@ function CreateModal({ mode, open, onClose, onCreated }) {
             <Button type="button" variant="secondary" size="compact" onClick={onClose} disabled={saving}>
               Cancel
             </Button>
-            <Button type="submit" size="compact" loading={saving} loadingText="Publishing…">
-              Publish
+            <Button
+              type="submit"
+              size="compact"
+              loading={saving}
+              loadingText={isEditing ? 'Saving…' : 'Publishing…'}
+            >
+              {isEditing ? 'Save' : 'Publish'}
             </Button>
           </div>
         </div>
@@ -817,11 +987,17 @@ function DetailModal({ postId, open, onClose, onPostUpdated }) {
 }
 
 export default function BuzzPanel() {
+  const { user, isSuperAdmin } = useAuth();
+  const selfId = currentUserId(user);
+  const superAdmin = Boolean(isSuperAdmin?.());
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [createMode, setCreateMode] = useState(null);
+  const [editPost, setEditPost] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [detailId, setDetailId] = useState(null);
   const [busyId, setBusyId] = useState('');
   const menuRef = useRef(null);
@@ -892,6 +1068,41 @@ export default function BuzzPanel() {
       /* ignore — PollBlock stays in edit mode if vote failed */
     } finally {
       setBusyId('');
+    }
+  }
+
+  function canEditPost(post) {
+    const authorId = String(post?.author?.id || post?.authorId || '').trim();
+    return Boolean(selfId && authorId && authorId === selfId);
+  }
+
+  function canDeletePost(post) {
+    return canEditPost(post) || superAdmin;
+  }
+
+  function openEdit(post) {
+    setCreateMode(null);
+    setEditPost(post);
+  }
+
+  function closeEditor() {
+    setCreateMode(null);
+    setEditPost(null);
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget?.id) return;
+    setDeleting(true);
+    try {
+      await buzzApi.remove(deleteTarget.id);
+      setPosts((prev) => prev.filter((p) => p.id !== deleteTarget.id));
+      if (detailId === deleteTarget.id) setDetailId(null);
+      if (editPost?.id === deleteTarget.id) setEditPost(null);
+      setDeleteTarget(null);
+    } catch (err) {
+      setError(err?.message || 'Could not remove post');
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -966,9 +1177,13 @@ export default function BuzzPanel() {
                 key={post.id}
                 post={post}
                 busy={busyId === post.id}
+                canEdit={canEditPost(post)}
+                canDelete={canDeletePost(post)}
                 onLike={handleLike}
                 onOpen={(p) => setDetailId(p.id)}
                 onVote={(choice) => handleVote(post, choice)}
+                onEdit={openEdit}
+                onDelete={setDeleteTarget}
               />
             ))}
           </ul>
@@ -976,16 +1191,35 @@ export default function BuzzPanel() {
       </div>
 
       <CreateModal
-        mode={createMode}
-        open={Boolean(createMode)}
-        onClose={() => setCreateMode(null)}
+        mode={createMode || editPost?.type || 'post'}
+        open={Boolean(createMode) || Boolean(editPost)}
+        editPost={editPost}
+        onClose={closeEditor}
         onCreated={(data) => upsertPost(data)}
+        onUpdated={(data) => upsertPost(data)}
       />
       <DetailModal
         postId={detailId}
         open={Boolean(detailId)}
         onClose={() => setDetailId(null)}
         onPostUpdated={upsertPost}
+      />
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={canEditPost(deleteTarget) ? 'Delete this post?' : 'Take down this post?'}
+        message={
+          canEditPost(deleteTarget)
+            ? 'This removes the post or poll from Buzz for everyone. This cannot be undone.'
+            : 'As Super Admin you can take this post or poll down for everyone. This cannot be undone.'
+        }
+        confirmLabel={canEditPost(deleteTarget) ? 'Delete' : 'Take down'}
+        cancelLabel="Cancel"
+        confirmVariant="danger"
+        loading={deleting}
+        onCancel={() => {
+          if (!deleting) setDeleteTarget(null);
+        }}
+        onConfirm={confirmDelete}
       />
     </section>
   );

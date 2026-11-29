@@ -4,12 +4,22 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import BuzzPanel from './BuzzPanel.jsx';
 
-const { apiMock } = vi.hoisted(() => ({
+const { apiMock, authState } = vi.hoisted(() => ({
   apiMock: vi.fn(),
+  authState: {
+    user: { id: 'u-me', fullName: 'Local Admin', systemRole: 'Local Admin' },
+    isSuperAdmin: () => false,
+    can: () => true,
+    loading: false,
+  },
 }));
 
 vi.mock('../../shared/api.js', () => ({
   api: (...args) => apiMock(...args),
+}));
+
+vi.mock('../../shared/auth.jsx', () => ({
+  useAuth: () => authState,
 }));
 
 const SAMPLE_POST = {
@@ -23,6 +33,20 @@ const SAMPLE_POST = {
   commentCount: 1,
   viewCount: 4,
   createdAt: '2026-11-28T10:00:00.000Z',
+};
+
+const SAMPLE_OWN_POST = {
+  id: 'p-own',
+  type: 'post',
+  title: '',
+  body: 'My own Buzz update with room to edit.',
+  author: { id: 'u-me', fullName: 'Local Admin', designation: 'Business Head' },
+  likeCount: 0,
+  likedByMe: false,
+  commentCount: 0,
+  viewCount: 1,
+  createdAt: '2026-11-28T12:00:00.000Z',
+  attachments: [],
 };
 
 const SAMPLE_ANNOUNCEMENT = {
@@ -41,10 +65,27 @@ const SAMPLE_ANNOUNCEMENT = {
 describe('BuzzPanel', () => {
   beforeEach(() => {
     apiMock.mockReset();
+    authState.user = { id: 'u-me', fullName: 'Local Admin', systemRole: 'Local Admin' };
+    authState.isSuperAdmin = () => false;
     apiMock.mockImplementation(async (path, options = {}) => {
       const method = String(options.method || 'GET').toUpperCase();
       if (String(path).startsWith('/buzz/feed')) {
-        return { data: [SAMPLE_ANNOUNCEMENT, SAMPLE_POST], meta: { total: 2 } };
+        return { data: [SAMPLE_ANNOUNCEMENT, SAMPLE_OWN_POST, SAMPLE_POST], meta: { total: 3 } };
+      }
+      if (String(path).startsWith('/buzz/posts/p-own') && method === 'PATCH') {
+        return {
+          data: {
+            ...SAMPLE_OWN_POST,
+            body: options.body?.body || SAMPLE_OWN_POST.body,
+            attachments: options.body?.attachments || [],
+          },
+        };
+      }
+      if (String(path).startsWith('/buzz/posts/p-own') && method === 'DELETE') {
+        return { data: { id: 'p-own', deleted: true } };
+      }
+      if (String(path).startsWith('/buzz/posts/p-1') && method === 'DELETE') {
+        return { data: { id: 'p-1', deleted: true } };
       }
       if (path === '/buzz/posts' && method === 'POST') {
         return {
@@ -206,5 +247,75 @@ describe('BuzzPanel', () => {
 
     expect(await screen.findByText('Great news')).toBeTruthy();
     expect(screen.getByText('Comments')).toBeTruthy();
+  });
+
+  it('lets the author edit and delete their own post', async () => {
+    const user = userEvent.setup();
+    render(<BuzzPanel />);
+    await screen.findByText('My own Buzz update with room to edit.');
+
+    const menus = screen.getAllByRole('button', { name: 'Post actions' });
+    expect(menus.length).toBe(1);
+    await user.click(menus[0]);
+    await user.click(screen.getByRole('menuitem', { name: 'Edit' }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('heading', { name: 'Edit post' })).toBeTruthy();
+    const textarea = within(dialog).getByLabelText(/What is happening/i);
+    await user.clear(textarea);
+    await user.type(textarea, 'Edited Buzz update');
+    await user.click(within(dialog).getByRole('button', { name: /^Save$/i }));
+
+    await waitFor(() => {
+      expect(
+        apiMock.mock.calls.some(
+          ([path, opts]) => path === '/buzz/posts/p-own' && opts?.method === 'PATCH',
+        ),
+      ).toBe(true);
+    });
+    expect(await screen.findByText('Edited Buzz update')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Post actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    const confirm = await screen.findByRole('dialog');
+    expect(within(confirm).getByText(/Delete this post/i)).toBeTruthy();
+    await user.click(within(confirm).getByRole('button', { name: /^Delete$/i }));
+
+    await waitFor(() => {
+      expect(
+        apiMock.mock.calls.some(
+          ([path, opts]) => path === '/buzz/posts/p-own' && opts?.method === 'DELETE',
+        ),
+      ).toBe(true);
+    });
+    await waitFor(() => {
+      expect(screen.queryByText('Edited Buzz update')).toBeNull();
+    });
+  });
+
+  it('lets Super Admin take down someone else’s post', async () => {
+    authState.user = { id: 'u-super', fullName: 'Platform SA', systemRole: 'Super Admin' };
+    authState.isSuperAdmin = () => true;
+    const user = userEvent.setup();
+    render(<BuzzPanel />);
+    await screen.findByText('Ship day update — Camp One is live.');
+
+    const menus = screen.getAllByRole('button', { name: 'Post actions' });
+    expect(menus.length).toBeGreaterThanOrEqual(1);
+    await user.click(menus[menus.length - 1]);
+    expect(screen.queryByRole('menuitem', { name: 'Edit' })).toBeNull();
+    await user.click(screen.getByRole('menuitem', { name: 'Take down' }));
+
+    const confirm = await screen.findByRole('dialog');
+    expect(within(confirm).getByText(/Take down this post/i)).toBeTruthy();
+    await user.click(within(confirm).getByRole('button', { name: /^Take down$/i }));
+
+    await waitFor(() => {
+      expect(
+        apiMock.mock.calls.some(
+          ([path, opts]) => path === '/buzz/posts/p-1' && opts?.method === 'DELETE',
+        ),
+      ).toBe(true);
+    });
   });
 });

@@ -15,6 +15,8 @@ function toQuery(params = {}) {
 export const buzzApi = {
   feed: (params = {}) => api(`${BASE}/feed${toQuery(params)}`),
   create: (body) => api(`${BASE}/posts`, { method: 'POST', body }),
+  update: (postId, body) => api(`${BASE}/posts/${postId}`, { method: 'PATCH', body }),
+  remove: (postId) => api(`${BASE}/posts/${postId}`, { method: 'DELETE' }),
   get: (postId, { view = false } = {}) =>
     api(`${BASE}/posts/${postId}${view ? '?view=1' : ''}`),
   like: (postId) => api(`${BASE}/posts/${postId}/like`, { method: 'POST' }),

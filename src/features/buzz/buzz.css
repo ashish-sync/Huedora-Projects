@@ -142,17 +142,17 @@ button.tylo-buzz-create-btn svg {
 .tylo-buzz-feed {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0 0 4px;
 }
 
 .tylo-buzz-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: 10px;
+  padding: 12px 12px 10px;
   border-radius: 10px;
   border: 1px solid var(--home-border);
   background: var(--bg-tier-2, var(--home-surface, #fff));
@@ -167,6 +167,85 @@ button.tylo-buzz-create-btn svg {
 .tylo-buzz-card__meta {
   display: flex;
   align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tylo-buzz-card__menu {
+  position: relative;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.tylo-home button.tylo-buzz-card__menu-btn,
+button.tylo-buzz-card__menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--home-secondary);
+  cursor: pointer;
+}
+
+.tylo-home button.tylo-buzz-card__menu-btn:hover,
+button.tylo-buzz-card__menu-btn:hover,
+.tylo-home button.tylo-buzz-card__menu-btn:focus-visible,
+button.tylo-buzz-card__menu-btn:focus-visible {
+  background: var(--bg-hover, var(--home-muted));
+  color: var(--home-text);
+  outline: none;
+}
+
+.tylo-buzz-card__menu-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.tylo-buzz-card__menu-pop {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 30;
+  min-width: 132px;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong, var(--home-border));
+  background: var(--bg-tier-3, var(--home-surface, #fff));
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+}
+
+.tylo-buzz-card__menu-pop button {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--home-text, var(--text-main));
+  font-size: 12px;
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tylo-buzz-card__menu-pop button:hover,
+.tylo-buzz-card__menu-pop button:focus-visible {
+  background: var(--bg-hover, var(--home-muted));
+  outline: none;
+}
+
+.tylo-buzz-card__menu-pop button.is-danger {
+  color: var(--status-danger-text, var(--color-danger, #b91c1c));
+}
+
+.tylo-buzz-card__content {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
   min-width: 0;
 }
@@ -238,6 +317,14 @@ button.tylo-buzz-create-btn svg {
   color: var(--home-text, var(--text-main));
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.tylo-buzz-card__body--preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
 }
 
 .tylo-buzz-card__title {
@@ -449,10 +536,11 @@ button.tylo-buzz-create-btn svg {
 .tylo-buzz-card__actions {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-top: 2px;
-  padding-top: 6px;
+  gap: 2px;
+  margin-top: 0;
+  padding-top: 8px;
   border-top: 1px solid var(--home-border);
+  flex-shrink: 0;
 }
 
 .tylo-buzz-action {
@@ -662,6 +750,7 @@ button.tylo-buzz-create-btn svg {
   gap: 6px;
   border-radius: 10px;
   overflow: hidden;
+  width: 100%;
 }
 
 .tylo-buzz-images--1 {
@@ -676,20 +765,32 @@ button.tylo-buzz-create-btn svg {
 
 .tylo-buzz-image {
   display: block;
-  min-height: 96px;
-  max-height: 220px;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  max-height: 168px;
   background: var(--home-muted);
   overflow: hidden;
+  border-radius: 8px;
 }
 
 .tylo-buzz-images--1 .tylo-buzz-image {
-  max-height: 260px;
+  aspect-ratio: 16 / 9;
+  max-height: 180px;
+}
+
+.tylo-buzz-images--2 .tylo-buzz-image,
+.tylo-buzz-images--3 .tylo-buzz-image,
+.tylo-buzz-images--4 .tylo-buzz-image {
+  aspect-ratio: 1 / 1;
+  max-height: 120px;
 }
 
 .tylo-buzz-image img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
   display: block;
 }
 

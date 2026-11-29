@@ -34,6 +34,7 @@ const ClientOnePreviewPage = lazy(() => import('../features/clientOne/ClientOneP
 const ImportsPage = lazy(() => import('../features/imports/ImportsPage.jsx'));
 const AuditPage = lazy(() => import('../features/audit/AuditPage.jsx'));
 const NotificationsPage = lazy(() => import('../features/notifications/NotificationsPage.jsx'));
+const EmailCentrePage = lazy(() => import('../features/notifications/EmailCentrePage.jsx'));
 const CampOpsLayout = lazy(() => import('../features/camps/CampOpsLayout.jsx'));
 const CampManagePage = lazy(() => import('../features/camps/CampManagePage.jsx'));
 const CampFormPage = lazy(() => import('../features/camps/CampFormPage.jsx'));
@@ -348,6 +349,11 @@ export default function App() {
                 <Route path={MODULE_PATH.IMPORTS} element={<ImportsPage />} />
                 <Route path={MODULE_PATH.AUDIT} element={<AuditPage />} />
                 <Route path={MODULE_PATH.NOTIFICATIONS} element={<NotificationsPage />} />
+                <Route path={MODULE_PATH.EMAIL_CENTRE} element={
+                  <RequirePermission anyOf={['*']}>
+                    <EmailCentrePage />
+                  </RequirePermission>
+                } />
 
                 {/* ─── Legacy redirects (bookmarks / old links) ─── */}
                 <Route path="/role-permission-master" element={<Navigate to={MODULE_PATH.ACCESS_CONTROL} replace />} />

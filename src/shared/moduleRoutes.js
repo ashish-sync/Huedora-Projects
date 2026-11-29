@@ -19,6 +19,7 @@ export const MODULE_PATH = {
   IMPORTS: '/imports',
   AUDIT: '/audit',
   NOTIFICATIONS: '/notifications',
+  EMAIL_CENTRE: '/email-centre',
 };
 
 /** Finance One sub-routes */

@@ -37,7 +37,7 @@ const SAMPLE_POST = {
     {
       fileId: 'img-1',
       fileName: 'buzz-preview.gif',
-      url: 'https://example.com/buzz-preview.gif',
+      url: '/api/v1/files/signed?token=gif-token',
     },
   ],
 };
@@ -203,6 +203,7 @@ describe('BuzzPanel', () => {
     expect(await screen.findByRole('region', { name: 'Buzz Box' })).toBeTruthy();
     expect(await screen.findByText('Ship day update — Camp One is live.')).toBeTruthy();
     expect(screen.getByTitle('buzz-preview.gif').className).toContain('tylo-buzz-image--compact');
+    expect(screen.getByAltText('buzz-preview.gif').getAttribute('src')).toContain('/api/v1/files/signed?token=gif-token');
     const byline = (prefix) => (_, node) =>
       node?.classList?.contains('tylo-buzz-card__byline')
       && String(node.textContent || '').startsWith(prefix);

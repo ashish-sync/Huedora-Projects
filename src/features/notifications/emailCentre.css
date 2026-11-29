@@ -1,0 +1,146 @@
+.email-centre-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.email-centre-grid--two {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.email-centre-grid--three {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.email-centre-card {
+  display: grid;
+  gap: 16px;
+}
+
+.email-centre-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.email-centre-card__header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.email-centre-kv {
+  display: grid;
+  gap: 10px;
+}
+
+.email-centre-kv div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.email-centre-kv dt,
+.email-centre-kv dd {
+  margin: 0;
+}
+
+.email-centre-kv dt {
+  color: var(--text-muted);
+}
+
+.email-centre-kv dd {
+  text-align: right;
+  font-weight: 600;
+}
+
+.email-centre-inline,
+.email-centre-actions,
+.email-centre-row__actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.email-centre-form {
+  display: grid;
+  gap: 14px;
+}
+
+.email-centre-form label {
+  display: grid;
+  gap: 6px;
+}
+
+.email-centre-check {
+  display: flex !important;
+  align-items: center;
+  gap: 10px !important;
+}
+
+.email-centre-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 12px;
+}
+
+.email-centre-stats div {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--bg-muted);
+  border: 1px solid var(--border-subtle);
+}
+
+.email-centre-stats strong {
+  display: block;
+  font-size: 22px;
+}
+
+.email-centre-stats span {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.email-centre-list {
+  display: grid;
+  gap: 12px;
+}
+
+.email-centre-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.email-centre-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.email-centre-row p {
+  margin: 4px 0 0;
+}
+
+.email-centre-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--bg-muted);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.email-centre-pill.is-active {
+  color: var(--accent-strong);
+  border-color: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent-soft) 18%, var(--bg-tier-2));
+}

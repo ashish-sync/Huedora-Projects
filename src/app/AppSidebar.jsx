@@ -13,6 +13,7 @@ export default function AppSidebar({
   const canSeeDashboard = can('dashboards:read') || can('*');
   const canSeeAccess = Boolean(isSuperAdmin);
   const canSeeAudit = can('audit:read') || can('*');
+  const canSeeEmailCentre = can('*');
 
   const visibleModules = OPERATIONAL_MODULES.filter((m) => m.canShow(can));
   const operationModules = visibleModules.filter((m) => m.section !== 'system');
@@ -162,6 +163,22 @@ export default function AppSidebar({
                     </svg>
                   </span>
                   <span className="sidebar-nav-label">Audit Trail</span>
+                </Link>
+              )}
+              {canSeeEmailCentre && (
+                <Link
+                  to="/email-centre"
+                  className={`sidebar-nav-item${isNavActive(pathname, '/email-centre') ? ' is-active' : ''}`}
+                  title="Email Centre"
+                  onClick={onNavigate}
+                >
+                  <span className="sidebar-nav-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M4 6h16v12H4z" />
+                      <path d="m4 8 8 6 8-6" />
+                    </svg>
+                  </span>
+                  <span className="sidebar-nav-label">Email Centre</span>
                 </Link>
               )}
             </div>

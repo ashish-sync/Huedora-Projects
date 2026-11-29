@@ -272,13 +272,15 @@ describe('DashboardPage homepage', () => {
     expect(screen.queryByLabelText('Asset One')).toBeNull();
   });
 
-  it('removes Quick Access pins from Customize tile controls and stores them per user', async () => {
+  it('removes Quick Access pins via Ctrl+Q customize mode and stores them per user', async () => {
     const user = userEvent.setup();
     renderDashboardPage();
 
-    await user.click(await screen.findByRole('tab', { name: 'Quick Access' }, { timeout: 10000 }));
-    const customize = await screen.findByRole('button', { name: /Customize pins/i });
-    await user.click(customize);
+    await screen.findByRole('tab', { name: 'Quick Access' }, { timeout: 10000 });
+    expect(screen.queryByRole('button', { name: /Customize pins/i })).toBeNull();
+
+    await user.keyboard('{Control>}q{/Control}');
+    expect(await screen.findByRole('button', { name: /Done editing Quick Access/i })).toBeTruthy();
 
     const removeAsset = screen.getByRole('button', { name: /Remove Asset One/i });
     await user.click(removeAsset);
@@ -308,12 +310,12 @@ describe('DashboardPage homepage', () => {
     expect(welcomeHeadingName({})).toBe('');
   });
 
-  it('adds a page URL widget under Quick Access Customize', async () => {
+  it('adds a page URL widget under Quick Access via Ctrl+Q', async () => {
     const user = userEvent.setup();
     renderDashboardPage();
 
-    await user.click(await screen.findByRole('tab', { name: 'Quick Access' }, { timeout: 10000 }));
-    await user.click(await screen.findByRole('button', { name: /Customize pins/i }, { timeout: 10000 }));
+    await screen.findByRole('tab', { name: 'Quick Access' }, { timeout: 10000 });
+    await user.keyboard('{Control>}q{/Control}');
     const addButtons = await screen.findAllByRole('button', { name: 'Add shortcut' });
     await user.click(addButtons[0]);
 
@@ -326,7 +328,7 @@ describe('DashboardPage homepage', () => {
     const items = saved.users?.['admin-1']?.quickAccessItems || [];
     expect(items.some((item) => item.type === 'url' && item.to === '/camps/ops-board' && item.title === 'Camp Ops')).toBe(true);
 
-    await user.click(screen.getByRole('button', { name: /Customize pins/i }));
+    await user.click(screen.getByRole('button', { name: /Done editing Quick Access/i }));
     expect(screen.getByRole('link', { name: /Camp Ops/i })).toBeTruthy();
   }, 20000);
 

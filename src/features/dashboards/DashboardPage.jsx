@@ -821,6 +821,53 @@ export default function DashboardPage() {
     setQuickAddQuery('');
   };
 
+  const exitQuickAccessCustomize = useCallback(() => {
+    setPinPickerOpen(false);
+    setQuickAddOpen(false);
+    setQuickAddQuery('');
+  }, []);
+
+  const toggleQuickAccessCustomize = useCallback(() => {
+    setProductivityTab('quick');
+    setPinPickerOpen((open) => {
+      if (open) {
+        setQuickAddOpen(false);
+        setQuickAddQuery('');
+        return false;
+      }
+      return true;
+    });
+  }, []);
+
+  useEffect(() => {
+    function onKeyDown(event) {
+      // Ctrl+Q only (not Cmd+Q — that quits apps on macOS).
+      if (!event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      if (String(event.key || '').toLowerCase() !== 'q') return;
+      // Homepage only — DashboardPage is mounted exclusively on Home.
+      event.preventDefault();
+      toggleQuickAccessCustomize();
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [toggleQuickAccessCustomize]);
+
+  useEffect(() => {
+    if (!pinPickerOpen) return undefined;
+    function onEscape(event) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      if (quickAddOpen) {
+        setQuickAddOpen(false);
+        setQuickAddQuery('');
+        return;
+      }
+      exitQuickAccessCustomize();
+    }
+    window.addEventListener('keydown', onEscape);
+    return () => window.removeEventListener('keydown', onEscape);
+  }, [pinPickerOpen, quickAddOpen, exitQuickAccessCustomize]);
+
   const addQuickPin = (moduleId) => {
     setPinned(moduleId, true);
     closeQuickAddSearch();
@@ -1049,9 +1096,9 @@ export default function DashboardPage() {
       }
       aria-label="Quick access"
     >
-      <div className="tylo-home-card-head tylo-home-quick-head">
-        <div className="tylo-home-card-head-left">
-          {!embedded ? (
+      {!embedded ? (
+        <div className="tylo-home-card-head">
+          <div className="tylo-home-card-head-left">
             <span className="tylo-home-card-head-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="3" width="7" height="7" rx="1.5" />
@@ -1060,27 +1107,27 @@ export default function DashboardPage() {
                 <rect x="3" y="14" width="7" height="7" rx="1.5" />
               </svg>
             </span>
-          ) : null}
-          <div>
-            <h2 className="tylo-home-card-title">Quick Access</h2>
-            {!embedded ? (
+            <div>
+              <h2 className="tylo-home-card-title">Quick Access</h2>
               <p className="tylo-home-card-subtitle">Jump to modules, workflows, or page links</p>
-            ) : null}
+            </div>
           </div>
         </div>
-        <button
-          type="button"
-          className="tylo-home-customize-shortcuts-btn"
-          onClick={() => {
-            setPinPickerOpen((value) => !value);
-            closeQuickAddSearch();
-          }}
-          aria-expanded={pinPickerOpen}
-          aria-label="Customize pins / shortcuts"
-        >
-          {pinPickerOpen ? 'Done' : 'Customize'}
-        </button>
-      </div>
+      ) : null}
+
+      {pinPickerOpen ? (
+        <div className="tylo-home-quick-edit-bar" role="status">
+          <span>Editing shortcuts · press Ctrl+Q when done</span>
+          <button
+            type="button"
+            className="tylo-home-quick-edit-done"
+            onClick={exitQuickAccessCustomize}
+            aria-label="Done editing Quick Access"
+          >
+            Done
+          </button>
+        </div>
+      ) : null}
 
       {pinPickerOpen && quickAddOpen ? (
         <div className="tylo-home-quick-add-search" aria-label="Add shortcut">
@@ -1206,7 +1253,7 @@ export default function DashboardPage() {
           {!pinPickerOpen && !quickAccessTiles.length ? (
             <div className="tylo-home-quick-empty-hint">
               <strong>No shortcuts yet</strong>
-              <span>Use Customize to pin modules or add a page URL.</span>
+              <span>Press Ctrl+Q on Home to pin modules or add a page URL.</span>
             </div>
           ) : null}
         </div>

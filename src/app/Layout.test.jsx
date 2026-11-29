@@ -26,6 +26,7 @@ vi.mock('../shared/theme.jsx', () => ({
 }));
 
 vi.mock('../shared/api.js', () => ({
+  api: vi.fn().mockResolvedValue({ data: { count: 0 } }),
   apiFetch: vi.fn().mockResolvedValue({
     ok: true,
     status: 200,

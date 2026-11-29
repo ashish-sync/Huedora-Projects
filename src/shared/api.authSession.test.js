@@ -1,3 +1,4 @@
+/** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   clearLocalAuthSession,
@@ -8,10 +9,30 @@ import {
   setAccessToken,
 } from './api.js';
 
+function installStorageMock(name) {
+  const store = new Map();
+  const mock = {
+    getItem: (key) => (store.has(String(key)) ? store.get(String(key)) : null),
+    setItem: (key, value) => {
+      store.set(String(key), String(value));
+    },
+    removeItem: (key) => {
+      store.delete(String(key));
+    },
+    clear: () => store.clear(),
+  };
+  Object.defineProperty(globalThis, name, {
+    configurable: true,
+    writable: true,
+    value: mock,
+  });
+  return mock;
+}
+
 describe('auth session clear on logout', () => {
   beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
+    installStorageMock('localStorage');
+    installStorageMock('sessionStorage');
     setAccessToken(null);
     sessionStorage.removeItem('tylo_one_logged_out');
     vi.restoreAllMocks();

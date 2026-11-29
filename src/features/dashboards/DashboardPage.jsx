@@ -1049,7 +1049,7 @@ export default function DashboardPage() {
       }
       aria-label="Quick access"
     >
-      <div className="tylo-home-card-head">
+      <div className="tylo-home-card-head tylo-home-quick-head">
         <div className="tylo-home-card-head-left">
           {!embedded ? (
             <span className="tylo-home-card-head-icon" aria-hidden="true">
@@ -1062,8 +1062,10 @@ export default function DashboardPage() {
             </span>
           ) : null}
           <div>
-            {!embedded ? <h2 className="tylo-home-card-title">Quick Access</h2> : null}
-            <p className="tylo-home-card-subtitle">Jump to modules, workflows, or page links</p>
+            <h2 className="tylo-home-card-title">Quick Access</h2>
+            {!embedded ? (
+              <p className="tylo-home-card-subtitle">Jump to modules, workflows, or page links</p>
+            ) : null}
           </div>
         </div>
         <button

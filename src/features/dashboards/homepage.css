@@ -2550,15 +2550,20 @@
 .tylo-home-ops-grid .tylo-home-customize-shortcuts-btn {
   flex: 0 0 auto;
   white-space: nowrap;
+  height: 32px;
   border-radius: 8px;
   border: 1px solid var(--home-border) !important;
   background: var(--home-muted) !important;
   color: var(--home-text) !important;
-  padding: 7px 12px;
+  padding: 0 12px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   line-height: 1.2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
   transition: background var(--home-motion), color var(--home-motion), border-color var(--home-motion);
 }
 
@@ -2958,13 +2963,14 @@
 }
 
 .tylo-home-ops-grid .tylo-home-workspace-tabs {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
   flex-wrap: nowrap;
   flex: 0 0 auto;
   width: 100%;
-  padding: 3px;
+  box-sizing: border-box;
+  padding: 4px;
   border-radius: 10px;
   border: 1px solid var(--home-border);
   background: var(--home-muted);
@@ -2976,7 +2982,9 @@
   background: transparent;
   color: var(--home-secondary);
   border-radius: 8px;
-  padding: 6px 10px;
+  padding: 0 8px;
+  min-height: 32px;
+  height: 32px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -2987,7 +2995,9 @@
   line-height: 1.2;
   flex: 1 1 0;
   min-width: 0;
+  max-width: none;
   white-space: nowrap;
+  box-sizing: border-box;
   transition: background var(--home-motion), color var(--home-motion), border-color var(--home-motion), box-shadow var(--home-motion);
 }
 
@@ -3588,7 +3598,7 @@
 .tylo-home-sticky-notes--quick,
 .tylo-home-productivity-body--quick {
   padding: 0 !important;
-  overflow: auto !important;
+  overflow: hidden !important;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -3598,45 +3608,79 @@
 .tylo-home-quick-panel--embedded {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   min-height: 0;
   height: 100%;
-  padding: 10px 12px 12px;
+  padding: 8px 10px 10px;
   box-sizing: border-box;
   background: transparent;
   border: none;
   box-shadow: none;
 }
 
+.tylo-home-quick-panel--embedded .tylo-home-quick-head,
 .tylo-home-quick-panel--embedded .tylo-home-card-head {
   flex: 0 0 auto;
   margin: 0;
   padding: 0;
   border: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.tylo-home-quick-panel--embedded .tylo-home-card-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .tylo-home-quick-panel--embedded .tylo-home-card-subtitle {
-  margin: 0;
-  font-size: 11px;
+  display: none;
 }
 
-.tylo-home-quick-panel--embedded .tylo-home-quick-tiles-grid,
 .tylo-home-quick-panel--embedded .tylo-home-quick-add-search {
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
+.tylo-home-quick-panel--embedded .tylo-home-quick-tiles-grid {
   flex: 1 1 auto;
   min-height: 0;
 }
 
-/* Quick Access — content-sized ERP tiles (do not stretch sparse grids) */
+/* Quick Access — uniform 3-column shortcut grid; header stays fixed */
 .tylo-home-ops-grid .tylo-home-quick-tiles-grid,
 .tylo-home-quick-panel--embedded .tylo-home-quick-tiles-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-  grid-auto-rows: minmax(78px, auto);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(76px, auto);
   align-content: start;
-  gap: 10px;
+  gap: 8px;
   flex: 1 1 auto;
   min-height: 0;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--home-border-strong) 70%, transparent) transparent;
+}
+
+.tylo-home-ops-grid .tylo-home-quick-tiles-grid::-webkit-scrollbar,
+.tylo-home-quick-panel--embedded .tylo-home-quick-tiles-grid::-webkit-scrollbar {
+  width: 6px;
+}
+
+.tylo-home-ops-grid .tylo-home-quick-tiles-grid::-webkit-scrollbar-track,
+.tylo-home-quick-panel--embedded .tylo-home-quick-tiles-grid::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.tylo-home-ops-grid .tylo-home-quick-tiles-grid::-webkit-scrollbar-thumb,
+.tylo-home-quick-panel--embedded .tylo-home-quick-tiles-grid::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--home-border-strong) 75%, transparent);
+  border-radius: 999px;
 }
 
 .tylo-home-ops-grid .tylo-home-quick-panel.is-customizing .tylo-home-quick-tiles-grid {
@@ -3649,10 +3693,14 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 78px !important;
-  height: auto;
-  padding: 12px 8px;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 0 !important;
+  height: 76px;
+  max-height: 76px;
+  padding: 10px 8px;
+  box-sizing: border-box;
   border-radius: 10px;
   border: 1px solid var(--home-border) !important;
   background: var(--home-surface-subtle) !important;
@@ -3680,12 +3728,13 @@
 }
 
 .tylo-home-ops-grid .tylo-home-subtile-icon {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   margin: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   color: var(--home-blue) !important;
 }
 
@@ -3709,7 +3758,7 @@
 .tylo-home-ops-grid .tylo-home-subtile-title {
   font-size: 12px;
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.2;
   color: var(--home-text) !important;
   margin: 0;
   max-width: 100%;
@@ -3805,8 +3854,10 @@
   color: var(--home-secondary);
   font-size: 12px;
   line-height: 1.45;
-  padding: 28px 16px;
-  min-height: 120px;
+  padding: 16px 12px;
+  min-height: 76px;
+  height: auto;
+  max-height: none;
   border: 1px dashed var(--home-border);
   border-radius: 10px;
   background: color-mix(in srgb, var(--home-muted) 65%, transparent);
@@ -4036,7 +4087,7 @@
 
 .tylo-home-ops-grid .tylo-home-quick-panel.is-customizing .tylo-home-quick-tiles-grid,
 .tylo-home-ops-grid .tylo-home-quick-panel:has(.tylo-home-pin-list) .tylo-home-quick-tiles-grid {
-  gap: 5px;
+  gap: 8px;
 }
 
 .tylo-home-ops-grid .tylo-home-quick-subtile-icon,
@@ -4114,10 +4165,17 @@
     font-size: 13px;
   }
 
-  .tylo-home-ops-grid .tylo-home-quick-subtile {
-    min-height: 64px !important;
-    padding: 8px 6px;
+  .tylo-home-ops-grid .tylo-home-quick-tiles-grid,
+  .tylo-home-quick-panel--embedded .tylo-home-quick-tiles-grid {
+    grid-auto-rows: minmax(68px, auto);
     gap: 6px;
+  }
+
+  .tylo-home-ops-grid .tylo-home-quick-subtile {
+    height: 68px;
+    max-height: 68px;
+    padding: 8px 6px;
+    gap: 5px;
   }
 
   .tylo-home-ops-grid .tylo-home-welcome-bucket {

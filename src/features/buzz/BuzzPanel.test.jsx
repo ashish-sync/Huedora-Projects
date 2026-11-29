@@ -33,6 +33,13 @@ const SAMPLE_POST = {
   commentCount: 1,
   viewCount: 4,
   createdAt: '2026-11-28T10:00:00.000Z',
+  attachments: [
+    {
+      fileId: 'img-1',
+      fileName: 'buzz-preview.gif',
+      url: 'https://example.com/buzz-preview.gif',
+    },
+  ],
 };
 
 const SAMPLE_OWN_POST = {
@@ -62,6 +69,34 @@ const SAMPLE_ANNOUNCEMENT = {
   createdAt: '2026-11-28T09:00:00.000Z',
 };
 
+const SAMPLE_POLL = {
+  id: 'p-poll',
+  type: 'poll',
+  title: 'Builder preference',
+  body: 'Who is better builder? When it comes to day to day usage house in the heart of Mumbai.',
+  author: { id: 'u-me', fullName: 'Local Admin', designation: 'Business Head' },
+  likeCount: 0,
+  likedByMe: false,
+  commentCount: 0,
+  viewCount: 0,
+  createdAt: '2026-11-28T12:30:00.000Z',
+  poll: {
+    allowMultiple: false,
+    closesAt: '2026-11-29T17:45:00+05:30',
+    isClosed: false,
+    options: [
+      { id: 'o-1', text: 'DLF', votes: 0, percent: 0 },
+      { id: 'o-2', text: 'LODHA', votes: 0, percent: 0 },
+      { id: 'o-3', text: 'Rustomjee', votes: 0, percent: 0 },
+      { id: 'o-4', text: 'Godrej', votes: 0, percent: 0 },
+    ],
+    totalVotes: 0,
+    voterCount: 0,
+    myOptionIds: [],
+    myOptionId: null,
+  },
+};
+
 describe('BuzzPanel', () => {
   beforeEach(() => {
     apiMock.mockReset();
@@ -70,7 +105,7 @@ describe('BuzzPanel', () => {
     apiMock.mockImplementation(async (path, options = {}) => {
       const method = String(options.method || 'GET').toUpperCase();
       if (String(path).startsWith('/buzz/feed')) {
-        return { data: [SAMPLE_ANNOUNCEMENT, SAMPLE_OWN_POST, SAMPLE_POST], meta: { total: 3 } };
+        return { data: [SAMPLE_ANNOUNCEMENT, SAMPLE_POLL, SAMPLE_OWN_POST, SAMPLE_POST], meta: { total: 4 } };
       }
       if (String(path).startsWith('/buzz/posts/p-own') && method === 'PATCH') {
         return {
@@ -165,12 +200,20 @@ describe('BuzzPanel', () => {
     const user = userEvent.setup();
     render(<BuzzPanel />);
 
-    expect(await screen.findByRole('region', { name: 'Buzz' })).toBeTruthy();
+    expect(await screen.findByRole('region', { name: 'Buzz Box' })).toBeTruthy();
     expect(await screen.findByText('Ship day update — Camp One is live.')).toBeTruthy();
-    expect(screen.getByText('Announcement')).toBeTruthy();
+    expect(screen.getByTitle('buzz-preview.gif').className).toContain('tylo-buzz-image--compact');
+    const byline = (prefix) => (_, node) =>
+      node?.classList?.contains('tylo-buzz-card__byline')
+      && String(node.textContent || '').startsWith(prefix);
+    expect(screen.getByText(byline('TYLO Admin created an announcement'))).toBeTruthy();
+    expect(screen.getByText(byline('Local Admin created a poll'))).toBeTruthy();
+    expect(screen.getByText(byline('Asha Rao created a post'))).toBeTruthy();
     expect(screen.getByText('Offices closed Friday.')).toBeTruthy();
+    expect(screen.getByText('Rustomjee')).toBeTruthy();
+    expect(screen.getByText('Godrej')).toBeTruthy();
 
-    await user.click(screen.getByRole('button', { name: /Create/i }));
+    await user.click(screen.getByRole('button', { name: 'Create' }));
     expect(screen.getByRole('menuitem', { name: 'Post' })).toBeTruthy();
     expect(screen.getByRole('menuitem', { name: 'Poll' })).toBeTruthy();
   });
@@ -180,7 +223,7 @@ describe('BuzzPanel', () => {
     render(<BuzzPanel />);
     await screen.findByText('Ship day update — Camp One is live.');
 
-    await user.click(screen.getByRole('button', { name: /Create/i }));
+    await user.click(screen.getByRole('button', { name: 'Create' }));
     await user.click(screen.getByRole('menuitem', { name: 'Post' }));
 
     const dialog = await screen.findByRole('dialog');
@@ -200,7 +243,7 @@ describe('BuzzPanel', () => {
     render(<BuzzPanel />);
     await screen.findByText('Ship day update — Camp One is live.');
 
-    await user.click(screen.getByRole('button', { name: /Create/i }));
+    await user.click(screen.getByRole('button', { name: 'Create' }));
     await user.click(screen.getByRole('menuitem', { name: 'Poll' }));
 
     const dialog = await screen.findByRole('dialog');
@@ -236,17 +279,23 @@ describe('BuzzPanel', () => {
     render(<BuzzPanel />);
     await screen.findByText('Ship day update — Camp One is live.');
 
-    const likeButtons = screen.getAllByRole('button', { name: 'Like' });
+    const likeButtons = screen.getAllByRole('button', { name: /Like/i });
     await user.click(likeButtons[likeButtons.length - 1]);
     await waitFor(() => {
       expect(apiMock.mock.calls.some(([path]) => String(path).includes('/like'))).toBe(true);
     });
 
+    const commentButtons = screen.getAllByRole('button', { name: /Comment/i });
+    await user.click(commentButtons[commentButtons.length - 1]);
+    expect(await screen.findByText('Likes & Comments')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Write a comment…')).toBeTruthy();
+
     const viewButtons = screen.getAllByRole('button', { name: /^View$/i });
     await user.click(viewButtons[viewButtons.length - 1]);
 
     expect(await screen.findByText('Great news')).toBeTruthy();
-    expect(screen.getByText('Comments')).toBeTruthy();
+    expect(screen.getByText('Likes & Comments')).toBeTruthy();
+    expect(screen.getByText('2 likes')).toBeTruthy();
   });
 
   it('lets the author edit and delete their own post', async () => {
@@ -254,9 +303,9 @@ describe('BuzzPanel', () => {
     render(<BuzzPanel />);
     await screen.findByText('My own Buzz update with room to edit.');
 
-    const menus = screen.getAllByRole('button', { name: 'Post actions' });
-    expect(menus.length).toBe(1);
-    await user.click(menus[0]);
+    const ownCard = screen.getByText('My own Buzz update with room to edit.').closest('.tylo-buzz-card');
+    expect(ownCard).toBeTruthy();
+    await user.click(within(ownCard).getByRole('button', { name: 'Post actions' }));
     await user.click(screen.getByRole('menuitem', { name: 'Edit' }));
 
     const dialog = await screen.findByRole('dialog');
@@ -275,7 +324,8 @@ describe('BuzzPanel', () => {
     });
     expect(await screen.findByText('Edited Buzz update')).toBeTruthy();
 
-    await user.click(screen.getByRole('button', { name: 'Post actions' }));
+    const editedCard = screen.getByText('Edited Buzz update').closest('.tylo-buzz-card');
+    await user.click(within(editedCard).getByRole('button', { name: 'Post actions' }));
     await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
     const confirm = await screen.findByRole('dialog');
     expect(within(confirm).getByText(/Delete this post/i)).toBeTruthy();
@@ -291,6 +341,18 @@ describe('BuzzPanel', () => {
     await waitFor(() => {
       expect(screen.queryByText('Edited Buzz update')).toBeNull();
     });
+  });
+
+  it('lets the author delete a poll but not edit it', async () => {
+    const user = userEvent.setup();
+    render(<BuzzPanel />);
+    await screen.findByText(/Who is better builder/i);
+
+    const pollCard = screen.getByText(/Who is better builder/i).closest('.tylo-buzz-card');
+    expect(pollCard).toBeTruthy();
+    await user.click(within(pollCard).getByRole('button', { name: 'Post actions' }));
+    expect(screen.queryByRole('menuitem', { name: 'Edit' })).toBeNull();
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeTruthy();
   });
 
   it('lets Super Admin take down someone else’s post', async () => {

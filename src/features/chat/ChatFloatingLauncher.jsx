@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { api } from '../../shared/api.js';
-import Button from '../../components/ui/Button.jsx';
 import InternalChat from './InternalChat.jsx';
 import { CHAT_FAB_BLUE, CHAT_FAB_RED } from './chatFabAssets.js';
 import './chatFloating.css';
@@ -48,17 +47,9 @@ export default function ChatFloatingLauncher() {
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
-  const closePanel = () => {
-    setOpen(false);
-    btnRef.current?.focus();
-  };
-
   const hasUnread = unread > 0;
   const iconSrc = hasUnread ? CHAT_FAB_RED : CHAT_FAB_BLUE;
   const badgeLabel = unread > 99 ? '99+' : String(unread);
-  const subtitle = hasUnread
-    ? `${unread} unread`
-    : 'Internal chat';
 
   return (
     <div className="chat-fab-root" data-open={open ? '1' : '0'}>
@@ -71,23 +62,6 @@ export default function ChatFloatingLauncher() {
           aria-modal="false"
           aria-label="Messages"
         >
-          <header className="chat-fab-panel__head">
-            <div className="chat-fab-panel__identity">
-              <h2 className="chat-fab-panel__title">Messages</h2>
-              <p className="chat-fab-panel__subtitle">{subtitle}</p>
-            </div>
-            <Button
-              variant="ghost"
-              size="compact"
-              type="button"
-              className="chat-fab-panel__close"
-              aria-label="Close messages"
-              title="Close"
-              onClick={closePanel}
-            >
-              ×
-            </Button>
-          </header>
           <div className="chat-fab-panel__body">
             <InternalChat
               compact

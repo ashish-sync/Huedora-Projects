@@ -77,7 +77,7 @@ function formatWhen(iso) {
   if (!Number.isFinite(ms)) return '';
   const diff = Date.now() - ms;
   const mins = Math.floor(diff / 60000);
-  if (mins < 1) return 'Just now';
+  if (mins < 1) return 'just now';
   if (mins < 60) return `${mins}m ago`;
   const hours = Math.floor(mins / 60);
   if (hours < 24) return `${hours}h ago`;
@@ -90,10 +90,29 @@ function formatWhen(iso) {
   }
 }
 
-function IconPlus() {
+function CreatedByLine({ post }) {
+  const action = post?.type === 'poll'
+    ? 'created a poll'
+    : post?.type === 'announcement'
+      ? 'created an announcement'
+      : 'created a post';
+  const name = String(post?.author?.fullName || 'Colleague').trim() || 'Colleague';
+  const when = formatWhen(post?.createdAt) || 'recently';
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <path d="M12 5v14M5 12h14" />
+    <p className="tylo-buzz-card__byline">
+      <strong className="tylo-buzz-card__byline-name">{name}</strong>
+      {` ${action} · `}
+      <span className="tylo-buzz-card__byline-time">{when}</span>
+    </p>
+  );
+}
+
+function IconBox() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 8.5 12 3 3 8.5v7L12 21l9-5.5v-7Z" />
+      <path d="M3 8.5 12 14l9-5.5" />
+      <path d="M12 14v7" />
     </svg>
   );
 }
@@ -175,9 +194,24 @@ function IconMore() {
   );
 }
 
-function PostImages({ attachments }) {
+function PostImages({ attachments, compact = false }) {
   const images = Array.isArray(attachments) ? attachments.filter((row) => row?.url) : [];
   if (!images.length) return null;
+  if (compact) {
+    const [first] = images;
+    return (
+      <a
+        href={first.url}
+        target="_blank"
+        rel="noreferrer"
+        className="tylo-buzz-image tylo-buzz-image--compact"
+        title={first.fileName || 'Image'}
+      >
+        <img src={first.url} alt={first.fileName || 'Post image'} loading="lazy" />
+        {images.length > 1 ? <span className="tylo-buzz-image-count">+{images.length - 1}</span> : null}
+      </a>
+    );
+  }
   return (
     <div className={`tylo-buzz-images tylo-buzz-images--${Math.min(images.length, 4)}`}>
       {images.slice(0, 4).map((img) => (
@@ -196,7 +230,7 @@ function PostImages({ attachments }) {
   );
 }
 
-function PollBlock({ post, onVote, disabled }) {
+function PollBlock({ post, onVote, disabled, compact = false }) {
   const poll = post?.poll;
   const allowMultiple = Boolean(poll?.allowMultiple);
   const isClosed = Boolean(poll?.isClosed);
@@ -222,6 +256,7 @@ function PollBlock({ post, onVote, disabled }) {
   const showResults = isClosed || (hasVoted && !editing);
   const voterLabel = `${poll.voterCount || 0} vote${(poll.voterCount || 0) === 1 ? '' : 's'}`;
   const closesLabel = formatPollClosesAt(poll.closesAt);
+  const compactGrid = compact && (poll.options?.length || 0) >= 4;
 
   function togglePending(optionId) {
     if (!allowMultiple) {
@@ -241,7 +276,11 @@ function PollBlock({ post, onVote, disabled }) {
   }
 
   return (
-    <div className="tylo-buzz-poll" role="group" aria-label="Poll options">
+    <div
+      className={`tylo-buzz-poll${compact ? ' tylo-buzz-poll--compact' : ''}${compactGrid ? ' tylo-buzz-poll--compact-grid' : ''}`}
+      role="group"
+      aria-label="Poll options"
+    >
       {poll.options.map((opt) => {
         const selected = showResults
           ? myOptionIds.includes(opt.id)
@@ -308,18 +347,22 @@ function PostCard({
   post,
   onLike,
   onOpen,
+  onComment,
   onVote,
   onEdit,
   onDelete,
   canEdit,
   canDelete,
+  isOwner,
   busy,
 }) {
-  const authorName = post.author?.fullName || 'Colleague';
   const isAnnouncement = post.type === 'announcement';
+  const isPoll = post.type === 'poll';
+  const hasPreviewMedia = post.type === 'post' && Array.isArray(post.attachments) && post.attachments.some((row) => row?.url);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
   const showManage = Boolean(canEdit || canDelete);
+  const deleteLabel = isOwner ? 'Delete' : 'Take down';
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -340,21 +383,7 @@ function PostCard({
   return (
     <li className="tylo-buzz-card">
       <div className="tylo-buzz-card__meta">
-        <span className="tylo-buzz-avatar" aria-hidden="true">
-          {initials(authorName)}
-        </span>
-        <div className="tylo-buzz-card__who">
-          <div className="tylo-buzz-card__name">
-            <span>{authorName}</span>
-            {isAnnouncement ? (
-              <span className="tylo-buzz-badge tylo-buzz-badge--announcement">Announcement</span>
-            ) : null}
-            {post.type === 'poll' ? <span className="tylo-buzz-badge">Poll</span> : null}
-          </div>
-          <div className="tylo-buzz-card__sub">
-            {[post.author?.designation, formatWhen(post.createdAt)].filter(Boolean).join(' · ')}
-          </div>
-        </div>
+        <CreatedByLine post={post} />
         {showManage ? (
           <div className="tylo-buzz-card__menu" ref={menuRef}>
             <button
@@ -391,7 +420,7 @@ function PostCard({
                       onDelete?.(post);
                     }}
                   >
-                    {canEdit ? 'Delete' : 'Take down'}
+                    {deleteLabel}
                   </button>
                 ) : null}
               </div>
@@ -400,11 +429,21 @@ function PostCard({
         ) : null}
       </div>
 
-      <div className="tylo-buzz-card__content">
-        {post.title && post.type !== 'post' ? <h3 className="tylo-buzz-card__title">{post.title}</h3> : null}
-        {post.body ? <p className="tylo-buzz-card__body tylo-buzz-card__body--preview">{post.body}</p> : null}
-        <PostImages attachments={post.attachments} />
-        {post.type === 'poll' ? <PollBlock post={post} onVote={onVote} disabled={busy} /> : null}
+      <div className={`tylo-buzz-card__content${hasPreviewMedia ? ' tylo-buzz-card__content--media' : ''}`}>
+        {hasPreviewMedia ? <PostImages attachments={post.attachments} compact /> : null}
+        <div className="tylo-buzz-card__content-main">
+          {post.title && isAnnouncement ? <h3 className="tylo-buzz-card__title">{post.title}</h3> : null}
+          {post.body ? (
+            <p className={`tylo-buzz-card__body tylo-buzz-card__body--preview${isPoll ? ' tylo-buzz-card__body--poll' : ''}`}>
+              {post.body}
+            </p>
+          ) : null}
+          {!post.body && post.title && isPoll ? (
+            <p className="tylo-buzz-card__body tylo-buzz-card__body--preview tylo-buzz-card__body--poll">{post.title}</p>
+          ) : null}
+        </div>
+        {!hasPreviewMedia ? <PostImages attachments={post.attachments} /> : null}
+        {isPoll ? <PollBlock post={post} onVote={onVote} disabled={busy} compact /> : null}
       </div>
 
       <div className="tylo-buzz-card__actions">
@@ -422,8 +461,8 @@ function PostCard({
         <button
           type="button"
           className="tylo-buzz-action"
-          onClick={() => onOpen?.(post)}
-          aria-label={`View post and comments (${post.commentCount || 0})`}
+          onClick={() => onComment?.(post)}
+          aria-label={`Comment on post (${post.commentCount || 0})`}
         >
           <IconComment />
           <span>{post.commentCount || 0}</span>
@@ -907,24 +946,11 @@ function DetailModal({ postId, open, onClose, onPostUpdated }) {
           <>
             <div className="tylo-buzz-detail-post">
               <div className="tylo-buzz-card__meta">
-                <span className="tylo-buzz-avatar" aria-hidden="true">
-                  {initials(post.author?.fullName)}
-                </span>
-                <div className="tylo-buzz-card__who">
-                  <div className="tylo-buzz-card__name">
-                    <span>{post.author?.fullName || 'Colleague'}</span>
-                    {post.type === 'announcement' ? (
-                      <span className="tylo-buzz-badge tylo-buzz-badge--announcement">Announcement</span>
-                    ) : null}
-                    {post.type === 'poll' ? <span className="tylo-buzz-badge">Poll</span> : null}
-                  </div>
-                  <div className="tylo-buzz-card__sub">
-                    {[post.author?.designation, formatWhen(post.createdAt)].filter(Boolean).join(' · ')}
-                  </div>
-                </div>
+                <CreatedByLine post={post} />
               </div>
-              {post.title && post.type !== 'post' ? <h3 className="tylo-buzz-card__title">{post.title}</h3> : null}
+              {post.title && post.type === 'announcement' ? <h3 className="tylo-buzz-card__title">{post.title}</h3> : null}
               {post.body ? <p className="tylo-buzz-card__body">{post.body}</p> : null}
+              {!post.body && post.title && post.type === 'poll' ? <p className="tylo-buzz-card__body">{post.title}</p> : null}
               <PostImages attachments={post.attachments} />
               {post.type === 'poll' ? <PollBlock post={post} onVote={handleVote} /> : null}
               <div className="tylo-buzz-card__actions">
@@ -942,10 +968,14 @@ function DetailModal({ postId, open, onClose, onPostUpdated }) {
                   <span>{post.viewCount || 0}</span>
                 </span>
               </div>
+              <div className="tylo-buzz-detail-stats" aria-label="Post engagement">
+                <span>{post.likeCount || 0} like{(post.likeCount || 0) === 1 ? '' : 's'}</span>
+                <span>{comments.length} comment{comments.length === 1 ? '' : 's'}</span>
+              </div>
             </div>
 
             <div className="tylo-buzz-comments">
-              <h3 className="tylo-buzz-comments__title">Comments</h3>
+              <h3 className="tylo-buzz-comments__title">Likes & Comments</h3>
               {comments.length === 0 ? (
                 <p className="tylo-buzz-comments-empty">No comments yet — start the conversation.</p>
               ) : (
@@ -1071,18 +1101,27 @@ export default function BuzzPanel() {
     }
   }
 
-  function canEditPost(post) {
+  function isOwnerPost(post) {
     const authorId = String(post?.author?.id || post?.authorId || '').trim();
     return Boolean(selfId && authorId && authorId === selfId);
   }
 
+  function canEditPost(post) {
+    if (!post || post.type === 'poll') return false;
+    return isOwnerPost(post);
+  }
+
   function canDeletePost(post) {
-    return canEditPost(post) || superAdmin;
+    return isOwnerPost(post) || superAdmin;
   }
 
   function openEdit(post) {
     setCreateMode(null);
     setEditPost(post);
+  }
+
+  function openDetail(post) {
+    setDetailId(post.id);
   }
 
   function closeEditor() {
@@ -1107,30 +1146,23 @@ export default function BuzzPanel() {
   }
 
   return (
-    <section className="tylo-home-panel tylo-home-buzz-panel" aria-label="Buzz">
+    <section className="tylo-home-panel tylo-home-buzz-panel" aria-label="Buzz Box">
       <div className="tylo-home-card-head">
         <div className="tylo-home-card-head-left">
-          <span className="tylo-home-card-head-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z" />
-            </svg>
-          </span>
-          <div>
-            <h2 className="tylo-home-card-title">Buzz</h2>
-            <p className="tylo-home-card-subtitle">Latest updates from the team</p>
-          </div>
+          <h2 className="tylo-home-card-title">Buzz Box</h2>
         </div>
 
         <div className="tylo-buzz-create-wrap" ref={menuRef}>
           <button
             type="button"
             className="tylo-buzz-create-btn"
+            aria-label="Create"
+            title="Create"
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((v) => !v)}
           >
-            <IconPlus />
-            Create
+            <IconBox />
           </button>
           {menuOpen ? (
             <div className="tylo-buzz-create-menu" role="menu" aria-label="Create">
@@ -1179,8 +1211,10 @@ export default function BuzzPanel() {
                 busy={busyId === post.id}
                 canEdit={canEditPost(post)}
                 canDelete={canDeletePost(post)}
+                isOwner={isOwnerPost(post)}
                 onLike={handleLike}
-                onOpen={(p) => setDetailId(p.id)}
+                onOpen={openDetail}
+                onComment={openDetail}
                 onVote={(choice) => handleVote(post, choice)}
                 onEdit={openEdit}
                 onDelete={setDeleteTarget}
@@ -1201,18 +1235,24 @@ export default function BuzzPanel() {
       <DetailModal
         postId={detailId}
         open={Boolean(detailId)}
-        onClose={() => setDetailId(null)}
+        onClose={() => {
+          setDetailId(null);
+        }}
         onPostUpdated={upsertPost}
       />
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title={canEditPost(deleteTarget) ? 'Delete this post?' : 'Take down this post?'}
-        message={
-          canEditPost(deleteTarget)
-            ? 'This removes the post or poll from Buzz for everyone. This cannot be undone.'
-            : 'As Super Admin you can take this post or poll down for everyone. This cannot be undone.'
+        title={
+          isOwnerPost(deleteTarget)
+            ? (deleteTarget?.type === 'poll' ? 'Delete this poll?' : 'Delete this post?')
+            : (deleteTarget?.type === 'poll' ? 'Take down this poll?' : 'Take down this post?')
         }
-        confirmLabel={canEditPost(deleteTarget) ? 'Delete' : 'Take down'}
+        message={
+          isOwnerPost(deleteTarget)
+            ? 'This removes it from Buzz Box for everyone. This cannot be undone.'
+            : 'As Super Admin you can take this down for everyone. This cannot be undone.'
+        }
+        confirmLabel={isOwnerPost(deleteTarget) ? 'Delete' : 'Take down'}
         cancelLabel="Cancel"
         confirmVariant="danger"
         loading={deleting}

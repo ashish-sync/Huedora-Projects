@@ -50,10 +50,12 @@ describe('ChatFloatingLauncher', () => {
     expect(within(container).getByTestId('internal-chat')).toBeTruthy();
   });
 
-  it('closes the panel with Close', async () => {
+  it('closes the panel when the launcher is clicked again', async () => {
     const { container } = render(<ChatFloatingLauncher />);
-    fireEvent.click(await within(container).findByRole('button', { name: 'Messages' }));
-    fireEvent.click(within(container).getByRole('button', { name: 'Close messages' }));
+    const btn = await within(container).findByRole('button', { name: 'Messages' });
+    fireEvent.click(btn);
+    expect(within(container).getByRole('dialog', { name: 'Messages' })).toBeTruthy();
+    fireEvent.click(btn);
     await waitFor(() => {
       expect(within(container).queryByRole('dialog', { name: 'Messages' })).toBeNull();
     });

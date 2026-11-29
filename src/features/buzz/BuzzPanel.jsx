@@ -5,6 +5,7 @@ import DateInput from '../../components/ui/DateInput.jsx';
 import ModalShell from '../../components/ui/ModalShell.jsx';
 import TimeInput from '../../components/ui/TimeInput.jsx';
 import { useAuth } from '../../shared/auth.jsx';
+import { apiUrl } from '../../shared/config.js';
 import { normalizeTimeOfDay, toApiDateValue, todayIso } from '../../shared/dateFormat.js';
 import { buzzApi } from './buzzApi.js';
 import './buzz.css';
@@ -199,33 +200,37 @@ function PostImages({ attachments, compact = false }) {
   if (!images.length) return null;
   if (compact) {
     const [first] = images;
+    const firstUrl = apiUrl(first.url);
     return (
       <a
-        href={first.url}
+        href={firstUrl}
         target="_blank"
         rel="noreferrer"
         className="tylo-buzz-image tylo-buzz-image--compact"
         title={first.fileName || 'Image'}
       >
-        <img src={first.url} alt={first.fileName || 'Post image'} loading="lazy" />
+        <img src={firstUrl} alt={first.fileName || 'Post image'} loading="lazy" />
         {images.length > 1 ? <span className="tylo-buzz-image-count">+{images.length - 1}</span> : null}
       </a>
     );
   }
   return (
     <div className={`tylo-buzz-images tylo-buzz-images--${Math.min(images.length, 4)}`}>
-      {images.slice(0, 4).map((img) => (
-        <a
-          key={img.fileId || img.url}
-          href={img.url}
-          target="_blank"
-          rel="noreferrer"
-          className="tylo-buzz-image"
-          title={img.fileName || 'Image'}
-        >
-          <img src={img.url} alt={img.fileName || 'Post image'} loading="lazy" />
-        </a>
-      ))}
+      {images.slice(0, 4).map((img) => {
+        const imageUrl = apiUrl(img.url);
+        return (
+          <a
+            key={img.fileId || img.url}
+            href={imageUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="tylo-buzz-image"
+            title={img.fileName || 'Image'}
+          >
+            <img src={imageUrl} alt={img.fileName || 'Post image'} loading="lazy" />
+          </a>
+        );
+      })}
     </div>
   );
 }
@@ -660,19 +665,22 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
           </div>
           {!isPoll && (existingAttachments.length || pendingImages.length) ? (
             <div className="tylo-buzz-attach-previews" aria-label="Selected images">
-              {existingAttachments.map((row) => (
-                <div key={row.fileId || row.url} className="tylo-buzz-attach-preview">
-                  <img src={row.url} alt={row.fileName || 'Image'} />
-                  <button
-                    type="button"
-                    className="tylo-buzz-attach-remove"
-                    onClick={() => removeExistingAttachment(row.fileId || row.url)}
-                    aria-label={`Remove ${row.fileName || 'image'}`}
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
+              {existingAttachments.map((row) => {
+                const imageUrl = apiUrl(row.url);
+                return (
+                  <div key={row.fileId || row.url} className="tylo-buzz-attach-preview">
+                    <img src={imageUrl} alt={row.fileName || 'Image'} />
+                    <button
+                      type="button"
+                      className="tylo-buzz-attach-remove"
+                      onClick={() => removeExistingAttachment(row.fileId || row.url)}
+                      aria-label={`Remove ${row.fileName || 'image'}`}
+                    >
+                      ×
+                    </button>
+                  </div>
+                );
+              })}
               {pendingImages.map((row) => (
                 <div key={row.id} className="tylo-buzz-attach-preview">
                   <img src={row.previewUrl} alt={row.file.name} />

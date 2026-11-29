@@ -330,12 +330,15 @@ describe('BuzzPanel', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
     const confirm = await screen.findByRole('dialog');
     expect(within(confirm).getByText(/Delete this post/i)).toBeTruthy();
+    await user.type(within(confirm).getByLabelText(/Deletion remark/i), 'Removing outdated update');
     await user.click(within(confirm).getByRole('button', { name: /^Delete$/i }));
 
     await waitFor(() => {
       expect(
         apiMock.mock.calls.some(
-          ([path, opts]) => path === '/buzz/posts/p-own' && opts?.method === 'DELETE',
+          ([path, opts]) => path === '/buzz/posts/p-own'
+            && opts?.method === 'DELETE'
+            && opts?.body?.deletionReason === 'Removing outdated update',
         ),
       ).toBe(true);
     });
@@ -371,12 +374,15 @@ describe('BuzzPanel', () => {
 
     const confirm = await screen.findByRole('dialog');
     expect(within(confirm).getByText(/Take down this post/i)).toBeTruthy();
+    await user.type(within(confirm).getByLabelText(/Deletion remark/i), 'Policy violation take-down');
     await user.click(within(confirm).getByRole('button', { name: /^Take down$/i }));
 
     await waitFor(() => {
       expect(
         apiMock.mock.calls.some(
-          ([path, opts]) => path === '/buzz/posts/p-1' && opts?.method === 'DELETE',
+          ([path, opts]) => path === '/buzz/posts/p-1'
+            && opts?.method === 'DELETE'
+            && opts?.body?.deletionReason === 'Policy violation take-down',
         ),
       ).toBe(true);
     });

@@ -119,7 +119,9 @@ describe('CalendarTodo', () => {
     render(<CalendarTodo compact />);
 
     expect(await screen.findByRole('grid')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: /15 Nov/i }));
+    // Use day 15 of the currently rendered month (label is e.g. "Tue, 15 Dec").
+    const dayCell = screen.getByRole('button', { name: /,\s*15\s/i });
+    await user.click(dayCell);
     expect(screen.queryByRole('dialog', { name: 'Create calendar item' })).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Add' }));

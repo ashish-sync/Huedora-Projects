@@ -44,6 +44,7 @@ export const CAMP_PATH = {
   ROOT: MODULE_PATH.CAMP_ONE,
   MANAGE: `${MODULE_PATH.CAMP_ONE}/manage`,
   MANAGE_NEW: `${MODULE_PATH.CAMP_ONE}/manage/new`,
+  RECOVERY: `${MODULE_PATH.CAMP_ONE}/recovery`,
   COMMUNICATIONS: `${MODULE_PATH.CAMP_ONE}/communications`,
   PASTE: `${MODULE_PATH.CAMP_ONE}/communications/paste`,
   EMAIL: `${MODULE_PATH.CAMP_ONE}/communications/email`,

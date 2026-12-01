@@ -18,7 +18,8 @@ export function isOrgMasterEditorDesignation(designation) {
 }
 
 /**
- * Option A: Reporting Manager of submitter, or Director / Business Head / Manager / Admin.
+ * Option A: Reporting Manager of submitter, or Director / Business Head / Admin.
+ * Manager titles are not exempt (must match Server approvalAuthority).
  * @param {object} user
  * @param {object|string|null} subject - approvalSubject or submitter id
  */

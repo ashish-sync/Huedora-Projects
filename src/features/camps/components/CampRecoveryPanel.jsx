@@ -2,78 +2,118 @@ import { useCallback, useEffect, useState } from 'react';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog.jsx';
 import Button from '../../../components/ui/Button.jsx';
 import Input from '../../../components/ui/Input.jsx';
+import { PageAlerts } from '../../../components/ui/FeedbackBanner.jsx';
+import { EmptyState } from '../../../components/ui/PageShell.jsx';
 import { campApi } from '../campOpsApi.js';
 import { apiErrorMessage } from '../useCampOpsAuth.js';
 import { apiFetch } from '../../../shared/api.js';
+import { CampsFilters } from './CampsFilters.jsx';
+import { Pagination } from './Pagination.jsx';
+import { DEFAULT_PAGE_SIZE } from '../constants/pagination.js';
+import { formatDateDDMMYYYY, formatDateTimeDDMMYYYY } from '../utils/dateFormat.js';
+import { StatusBadge } from './DashboardWidgets.jsx';
+import { NAV } from '../../../shared/labels.js';
+
+function cellText(value) {
+  const text = String(value || '').trim();
+  return text || '—';
+}
+
+function campRowId(camp) {
+  return String(camp?._id || camp?.id || '');
+}
+
+function downloadTextFile(filename, text, mime = 'text/csv;charset=utf-8') {
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function toCsvValue(value) {
+  const raw = value == null ? '' : String(value);
+  if (/[",\n\r]/.test(raw)) return `"${raw.replace(/"/g, '""')}"`;
+  return raw;
+}
 
 /**
- * Admin-only Deleted / Recovery panel for Camp One Manage.
- * Soft-deleted list and panel inventory load independently so a heavy
- * forensic export cannot blank the deleted camps table.
+ * Admin-only Deleted Camps screen for Camp One.
+ * Manage-style table with search, date range, export, and restore actions.
  */
-export function CampRecoveryPanel({ enabled = false, onRestored }) {
-  const [open, setOpen] = useState(false);
+export function CampRecoveryPanel({ enabled = false, standalone = true, onRestored }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
   const [deletedRows, setDeletedRows] = useState([]);
-  const [inventory, setInventory] = useState(null);
+  const [pagination, setPagination] = useState(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [search, setSearch] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [selected, setSelected] = useState([]);
   const [restoreTarget, setRestoreTarget] = useState(null);
   const [restoreReason, setRestoreReason] = useState('');
   const [confirmLoading, setConfirmLoading] = useState(false);
-  const [message, setMessage] = useState('');
+  const [exporting, setExporting] = useState(false);
 
-  const load = useCallback(async () => {
-    if (!enabled || !open) return;
+  const load = useCallback(async (nextPage = page, nextLimit = pageSize, overrides = {}) => {
+    if (!enabled) return;
+    const nextSearch = overrides.search ?? search;
+    const nextFrom = overrides.dateFrom ?? dateFrom;
+    const nextTo = overrides.dateTo ?? dateTo;
     setLoading(true);
     setError('');
-    let listErr = null;
-    let invErr = null;
-
     try {
-      const deletedRes = await campApi.list({ deleted: '1', limit: 200, page: 1 });
+      const deletedRes = await campApi.list({
+        deleted: '1',
+        limit: nextLimit,
+        page: nextPage,
+        search: String(nextSearch || '').trim() || undefined,
+        dateFrom: nextFrom || undefined,
+        dateTo: nextTo || undefined,
+      });
       const deletedBody = deletedRes?.data;
       const rows = deletedBody?.data || deletedBody?.rows || deletedBody || [];
       setDeletedRows(Array.isArray(rows) ? rows : []);
+      setPagination(deletedBody?.pagination || null);
+      setPage(nextPage);
+      setPageSize(nextLimit);
+      setSelected([]);
     } catch (err) {
-      listErr = err;
       setDeletedRows([]);
+      setPagination(null);
+      setError(apiErrorMessage(err, 'Failed to load deleted camps'));
+    } finally {
+      setLoading(false);
     }
-
-    try {
-      // mode=panel: soft-deleted summary only (no full audit forensic scan).
-      const invRes = await campApi.recoveryInventory({ mode: 'panel' });
-      setInventory(invRes?.data?.data || invRes?.data || null);
-    } catch (err) {
-      invErr = err;
-    }
-
-    if (listErr && invErr) {
-      setError(apiErrorMessage(listErr, 'Failed to load recovery data'));
-    } else if (listErr) {
-      setError(apiErrorMessage(listErr, 'Failed to load soft-deleted camps'));
-    } else if (invErr) {
-      setError(
-        apiErrorMessage(
-          invErr,
-          'Soft-deleted camps loaded; recovery summary was unavailable. Try Refresh.',
-        ),
-      );
-    }
-
-    setLoading(false);
-  }, [enabled, open]);
+  }, [enabled, page, pageSize, search, dateFrom, dateTo]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    if (!enabled) return undefined;
+    load(1, pageSize);
+    // Initial / filter identity load only — intentional.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled]);
 
   if (!enabled) return null;
 
   const toggleSelect = (id) => {
+    const key = String(id);
     setSelected((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+      prev.includes(key) ? prev.filter((x) => x !== key) : [...prev, key],
     );
+  };
+
+  const toggleSelectAll = () => {
+    if (selected.length === deletedRows.length && deletedRows.length > 0) {
+      setSelected([]);
+      return;
+    }
+    setSelected(deletedRows.map((camp) => campRowId(camp)).filter(Boolean));
   };
 
   const openRestore = (ids) => {
@@ -86,6 +126,7 @@ export function CampRecoveryPanel({ enabled = false, onRestored }) {
     if (!reason || !restoreTarget?.ids?.length) return;
     setConfirmLoading(true);
     setError('');
+    setMessage('');
     try {
       if (restoreTarget.ids.length === 1) {
         await campApi.restore(restoreTarget.ids[0], { reason });
@@ -95,12 +136,79 @@ export function CampRecoveryPanel({ enabled = false, onRestored }) {
       setMessage(`Restored ${restoreTarget.ids.length} camp(s).`);
       setRestoreTarget(null);
       setSelected([]);
-      await load();
+      await load(1, pageSize);
       onRestored?.();
     } catch (err) {
       setError(apiErrorMessage(err, 'Restore failed'));
     } finally {
       setConfirmLoading(false);
+    }
+  };
+
+  const applyDateRange = (range = {}) => {
+    const nextFrom = range.dateFrom ?? '';
+    const nextTo = range.dateTo ?? '';
+    setDateFrom(nextFrom);
+    setDateTo(nextTo);
+    load(1, pageSize, { dateFrom: nextFrom, dateTo: nextTo });
+  };
+
+  const handleSearch = () => {
+    load(1, pageSize, { search });
+  };
+
+  const clearFilters = () => {
+    setSearch('');
+    setDateFrom('');
+    setDateTo('');
+    load(1, pageSize, { search: '', dateFrom: '', dateTo: '' });
+  };
+
+  const exportDeletedCsv = async () => {
+    setExporting(true);
+    setError('');
+    setMessage('');
+    try {
+      const res = await campApi.list({
+        deleted: '1',
+        limit: 5000,
+        page: 1,
+        search: String(search || '').trim() || undefined,
+        dateFrom: dateFrom || undefined,
+        dateTo: dateTo || undefined,
+      });
+      const body = res?.data;
+      const rows = body?.data || body?.rows || body || [];
+      const list = Array.isArray(rows) ? rows : [];
+      const header = [
+        'Camp ID',
+        'Client',
+        'Division / Therapy',
+        'Method',
+        'Camp Date',
+        'Status',
+        'Deleted At',
+        'Deletion Reason',
+      ];
+      const lines = [
+        header.join(','),
+        ...list.map((camp) => [
+          camp.campId,
+          camp.clientName,
+          camp.campaignType,
+          camp.campaignName,
+          camp.campDate,
+          camp.status,
+          camp.deletedAt,
+          camp.deletionReason,
+        ].map(toCsvValue).join(',')),
+      ];
+      downloadTextFile('deleted-camps.csv', `${lines.join('\n')}\n`);
+      setMessage(`Exported ${list.length} deleted camp(s).`);
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Export failed'));
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -111,159 +219,178 @@ export function CampRecoveryPanel({ enabled = false, onRestored }) {
       const res = await apiFetch('/camp-ops/camps/recovery/inventory?format=csv');
       if (!res.ok) throw new Error(`Export failed (${res.status})`);
       const text = await res.text();
-      const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'camp-recovery-inventory.csv';
-      a.click();
-      URL.revokeObjectURL(url);
+      downloadTextFile('camp-recovery-inventory.csv', text);
       setMessage('Recovery inventory exported.');
     } catch (err) {
       setMessage('');
-      setError(apiErrorMessage(err, 'Export failed'));
+      setError(apiErrorMessage(err, 'Inventory export failed'));
     }
   };
 
-  const missing = inventory?.missing || [];
-  const summary = inventory?.summary || null;
-  const softDeletedCount = summary?.softDeletedCount ?? deletedRows.length;
+  const activeChips = [];
+  if (String(search || '').trim()) {
+    activeChips.push({
+      key: 'search',
+      label: `Search: ${String(search).trim()}`,
+      onRemove: () => {
+        setSearch('');
+        load(1, pageSize, { search: '' });
+      },
+    });
+  }
+  if (dateFrom || dateTo) {
+    activeChips.push({
+      key: 'dates',
+      label: `Dates: ${dateFrom || '…'} → ${dateTo || '…'}`,
+      onRemove: () => applyDateRange({ dateFrom: '', dateTo: '' }),
+    });
+  }
 
   return (
-    <div className="card camps-recovery-panel">
-      <div className="camps-recovery-panel__header bulk-bar camps-manage-bulk-bar">
-        <Button variant="secondary" type="button" onClick={() => setOpen((v) => !v)}>
-          {open ? 'Hide Deleted / Recovery' : 'Deleted / Recovery'}
-        </Button>
-        {open ? (
-          <>
-            <Button variant="secondary" type="button" onClick={load} disabled={loading}>
-              Refresh
+    <>
+      {(message || error) ? (
+        <PageAlerts
+          className="page-alerts--compact"
+          items={[
+            message && { variant: 'success', message },
+            error && { variant: 'error', message: error },
+          ].filter(Boolean)}
+        />
+      ) : null}
+
+      <div className={`card card--flush table-wrap camps-manage-card camps-recovery-panel${standalone ? ' camps-recovery-panel--standalone' : ''}`}>
+        <CampsFilters
+          search={search}
+          onSearchChange={setSearch}
+          onSearchSubmit={handleSearch}
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          onDateFromChange={(value) => {
+            setDateFrom(value);
+            load(1, pageSize, { dateFrom: value, dateTo });
+          }}
+          onDateToChange={(value) => {
+            setDateTo(value);
+            load(1, pageSize, { dateFrom, dateTo: value });
+          }}
+          onQuickSelect={applyDateRange}
+          onClearDates={() => applyDateRange({ dateFrom: '', dateTo: '' })}
+          filterValue=""
+          onFilterChange={() => {}}
+          showStatusFilter={false}
+          activeChips={activeChips}
+          onClearAll={clearFilters}
+        />
+
+        <div className="bulk-bar camps-manage-bulk-bar">
+          <span>{pagination?.total ?? deletedRows.length} deleted camp{(pagination?.total ?? deletedRows.length) === 1 ? '' : 's'}</span>
+          <Button variant="secondary" type="button" size="compact" onClick={() => load(page, pageSize)} disabled={loading}>
+            Refresh
+          </Button>
+          <Button variant="secondary" type="button" size="compact" onClick={exportDeletedCsv} disabled={exporting || loading}>
+            Export
+          </Button>
+          <Button variant="secondary" type="button" size="compact" onClick={exportInventory} disabled={loading}>
+            Export inventory
+          </Button>
+          {selected.length > 0 ? (
+            <Button
+              variant="primary"
+              type="button"
+              size="compact"
+              onClick={() => openRestore(selected)}
+            >
+              Restore selected ({selected.length})
             </Button>
-            <Button variant="secondary" type="button" onClick={exportInventory}>
-              Export inventory
-            </Button>
-            {selected.length > 0 ? (
-              <Button
-                variant="primary"
-                type="button"
-                onClick={() => openRestore(selected)}
-              >
-                Restore selected ({selected.length})
-              </Button>
-            ) : null}
-          </>
-        ) : null}
+          ) : null}
+        </div>
+
+        {loading ? (
+          <EmptyState title="Loading…" description={`Fetching ${NAV.CAMP_RECOVERY.toLowerCase()}.`} />
+        ) : deletedRows.length === 0 ? (
+          <EmptyState
+            title={`No ${NAV.CAMP_RECOVERY.toLowerCase()}`}
+            description="Soft-deleted camps appear here. Adjust search or date range, or restore from export inventory if needed."
+          />
+        ) : (
+          <div className="table-scroll">
+            <table className="camps-table">
+              <thead>
+                <tr>
+                  <th className="checkbox-col">
+                    <input
+                      type="checkbox"
+                      checked={selected.length === deletedRows.length && deletedRows.length > 0}
+                      onChange={toggleSelectAll}
+                      aria-label="Select all deleted camps"
+                    />
+                  </th>
+                  <th className="col-client">Client Name</th>
+                  <th>Camp ID</th>
+                  <th className="col-division">Division / Therapy</th>
+                  <th className="col-method">Method</th>
+                  <th className="col-date">Camp Date</th>
+                  <th className="col-status">Status</th>
+                  <th className="col-date">Deleted</th>
+                  <th>Reason</th>
+                  <th className="col-actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {deletedRows.map((camp) => {
+                  const id = campRowId(camp);
+                  return (
+                    <tr key={id}>
+                      <td className="checkbox-col">
+                        <input
+                          type="checkbox"
+                          checked={selected.includes(id)}
+                          onChange={() => toggleSelect(id)}
+                          aria-label={`Select ${camp.campId || id}`}
+                        />
+                      </td>
+                      <td className="col-client">
+                        <span className="camps-cell-client" title={camp.clientName || undefined}>
+                          {cellText(camp.clientName)}
+                        </span>
+                      </td>
+                      <td>{cellText(camp.campId)}</td>
+                      <td className="col-division">{cellText(camp.campaignType)}</td>
+                      <td className="col-method">{cellText(camp.campaignName)}</td>
+                      <td className="col-date date-cell">{formatDateDDMMYYYY(camp.campDate) || '—'}</td>
+                      <td className="col-status">
+                        <StatusBadge status={camp.status} />
+                      </td>
+                      <td className="col-date date-cell">
+                        {camp.deletedAt ? formatDateTimeDDMMYYYY(camp.deletedAt) || String(camp.deletedAt).slice(0, 19) : '—'}
+                      </td>
+                      <td title={camp.deletionReason || undefined}>{cellText(camp.deletionReason)}</td>
+                      <td className="col-actions">
+                        <Button
+                          variant="primary"
+                          type="button"
+                          size="compact"
+                          onClick={() => openRestore([id])}
+                        >
+                          Restore
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
-      {open ? (
-        <div className="camps-recovery-panel__body">
-          {message ? <p className="text-success">{message}</p> : null}
-          {error ? <p className="text-danger">{error}</p> : null}
-          {loading ? <p>Loading recovery data…</p> : null}
-
-          <p className="camps-recovery-summary">
-            Soft-deleted: {softDeletedCount}
-            {' · '}
-            Rehydrate candidates: {summary?.rehydrateFreeIdCount ?? '—'}
-            {' · '}
-            Evidence-only: {summary?.evidenceOnlyCount ?? '—'}
-            {' · '}
-            Unrecoverable: {summary?.unrecoverableCount ?? '—'}
-          </p>
-
-          <h3 className="camps-recovery-heading">Soft-deleted camps</h3>
-          {deletedRows.length === 0 && !loading ? (
-            <p className="camps-cell-empty">No soft-deleted camps in the database.</p>
-          ) : deletedRows.length === 0 && loading ? null : (
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th />
-                    <th>Camp ID</th>
-                    <th>Client</th>
-                    <th>Date</th>
-                    <th>Status</th>
-                    <th>Deleted</th>
-                    <th>Reason</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {deletedRows.map((camp) => {
-                    const id = String(camp._id || camp.id);
-                    return (
-                      <tr key={id}>
-                        <td>
-                          <input
-                            type="checkbox"
-                            checked={selected.includes(id)}
-                            onChange={() => toggleSelect(id)}
-                            aria-label={`Select ${camp.campId}`}
-                          />
-                        </td>
-                        <td>{camp.campId}</td>
-                        <td>{camp.clientName || '—'}</td>
-                        <td>{camp.campDate || '—'}</td>
-                        <td>{camp.status || '—'}</td>
-                        <td>{camp.deletedAt ? String(camp.deletedAt).slice(0, 19) : '—'}</td>
-                        <td>{camp.deletionReason || '—'}</td>
-                        <td>
-                          <Button
-                            variant="primary"
-                            type="button"
-                            onClick={() => openRestore([id])}
-                          >
-                            Restore
-                          </Button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          <h3 className="camps-recovery-heading">Historical / missing evidence</h3>
-          {summary?.forensicViaExport ? (
-            <p className="camps-cell-empty">
-              Use Export inventory for the full historical / missing-camp scan
-              (audits, uploads, sequence holes). Soft-deleted camps above are always available here.
-            </p>
-          ) : missing.length === 0 ? (
-            <p className="camps-cell-empty">No missing-camp evidence in inventory.</p>
-          ) : (
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Camp ID</th>
-                    <th>Feasibility</th>
-                    <th>Client</th>
-                    <th>Date</th>
-                    <th>Blockers</th>
-                    <th>Uploads</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {missing.slice(0, 50).map((row) => (
-                    <tr key={`${row.campId}-${row._id}`}>
-                      <td>{row.campId || '—'}</td>
-                      <td>{row.feasibility}</td>
-                      <td>{row.clientName || '—'}</td>
-                      <td>{row.campDate || '—'}</td>
-                      <td>{(row.blockers || []).join('; ') || '—'}</td>
-                      <td>{(row.uploads || []).length}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      ) : null}
+      <Pagination
+        pagination={pagination}
+        pageSize={pageSize}
+        onPageChange={(nextPage) => load(nextPage, pageSize)}
+        onPageSizeChange={(nextSize) => load(1, nextSize)}
+        itemLabel="camps"
+      />
 
       <ConfirmDialog
         open={Boolean(restoreTarget)}
@@ -285,6 +412,6 @@ export function CampRecoveryPanel({ enabled = false, onRestored }) {
           />
         </label>
       </ConfirmDialog>
-    </div>
+    </>
   );
 }

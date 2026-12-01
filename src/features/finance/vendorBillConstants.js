@@ -41,6 +41,19 @@ export function vendorBillStatusLabel(status) {
 export const VENDOR_BILL_EDITABLE_STATUSES = new Set(['draft', 'rejected']);
 export const VENDOR_BILL_PAYABLE_STATUSES = new Set(['approved', 'partially_paid']);
 
+/** Mirror of Server VENDOR_BILL_ALLOWED_TRANSITIONS (FIN-04). Server assert remains authoritative. */
+export const VENDOR_BILL_ALLOWED_TRANSITIONS = Object.freeze({
+  draft: ['submitted', 'cancelled'],
+  submitted: ['under_verification', 'cancelled'],
+  under_verification: ['verified', 'draft', 'cancelled'],
+  verified: ['approved', 'rejected', 'cancelled'],
+  approved: ['partially_paid', 'paid', 'cancelled'],
+  rejected: ['draft', 'submitted', 'cancelled'],
+  partially_paid: ['paid', 'cancelled'],
+  paid: [],
+  cancelled: [],
+});
+
 export function formatVendorBillMoney(n) {
   const num = Number(n);
   if (!Number.isFinite(num)) return '—';

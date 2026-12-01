@@ -15,6 +15,7 @@ import './campOps.theme.css';
 
 const pageTitles = {
   '/camp-one/manage': { title: NAV.CAMP_MANAGE, subtitle: 'Review, approve, execute, and manage camps' },
+  '/camp-one/recovery': { title: NAV.CAMP_RECOVERY, subtitle: 'Search, export, and restore soft-deleted camps' },
   '/camp-one/communications/paste': { title: NAV.CAMP_CREATE, subtitle: 'Paste camp details, extract fields, and create camps' },
   '/camp-one/communications/email': { title: NAV.CAMP_CREATE, subtitle: 'Review inbox, extract camps, and manage email rules' },
   '/camp-one/communications/upload': { title: NAV.CAMP_CREATE, subtitle: 'Upload CSV, map columns, and import camps' },
@@ -37,6 +38,10 @@ function isCampsListRoute(pathname) {
 
 function isCreateCampsRoute(pathname) {
   return pathname.startsWith('/camp-one/communications');
+}
+
+function isRecoveryRoute(pathname) {
+  return pathname === '/camp-one/recovery';
 }
 
 function CampOpsLayoutBody({
@@ -104,7 +109,7 @@ function CampOpsLayoutBody({
 }
 
 export default function CampOpsLayout() {
-  const { hasPermission } = useCampOpsAuth();
+  const { hasPermission, isPaymentConfirmedAdmin, isStrictAdmin } = useCampOpsAuth();
   const location = useLocation();
   const { pathname } = location;
   const [searchParams] = useSearchParams();
@@ -112,8 +117,10 @@ export default function CampOpsLayout() {
   const initialStage = searchParams.get('stage') || '';
   const meta = getPageMeta(pathname);
   const isCampsList = isCampsListRoute(pathname);
+  const isRecovery = isRecoveryRoute(pathname);
   const showCampToolbar = isCampsList;
-  const showStageSelect = !isCreateCampsRoute(pathname);
+  const showStageSelect = !isCreateCampsRoute(pathname) && !isRecovery;
+  const canManageRecovery = Boolean(isPaymentConfirmedAdmin?.() || isStrictAdmin?.());
   const manageListTo = returnTo
     ? `/camp-one/manage?returnTo=${encodeURIComponent(returnTo)}`
     : '/camp-one/manage';
@@ -151,9 +158,15 @@ export default function CampOpsLayout() {
         show: hasPermission('communications:read'),
       },
       { to: '/camp-one/manage', end: false, label: NAV.CAMP_MANAGE, show: hasPermission('camps:read') },
+      {
+        to: '/camp-one/recovery',
+        end: true,
+        label: NAV.CAMP_RECOVERY,
+        show: canManageRecovery,
+      },
     ];
     return items.filter((item) => item.show);
-  }, [hasPermission]);
+  }, [hasPermission, canManageRecovery]);
 
   if (!allowed) {
     return (
@@ -179,7 +192,7 @@ export default function CampOpsLayout() {
         showCampToolbar={showCampToolbar}
         showStageSelect={showStageSelect}
         navItems={navItems}
-        showSubtitle={!isCampsList && Boolean(meta.subtitle)}
+        showSubtitle={!isCampsList && !isRecovery && Boolean(meta.subtitle)}
       />
     </CampWorkingStageProvider>
   );

@@ -30,6 +30,10 @@ const SAMPLE_POST = {
   author: { id: 'u-1', fullName: 'Asha Rao', designation: 'Ops' },
   likeCount: 2,
   likedByMe: false,
+  likedBy: [
+    { id: 'u-2', fullName: 'Bob Ops', designation: 'Ops' },
+    { id: 'u-3', fullName: 'Cara Lead', designation: 'Lead' },
+  ],
   commentCount: 1,
   viewCount: 4,
   createdAt: '2026-11-28T10:00:00.000Z',
@@ -123,13 +127,18 @@ describe('BuzzPanel', () => {
         return { data: { id: 'p-1', deleted: true } };
       }
       if (path === '/buzz/posts' && method === 'POST') {
+        const anonymous = Boolean(options.body?.isAnonymous);
         return {
           data: {
             id: 'p-new',
             type: options.body?.type || 'post',
             body: options.body?.body || '',
             title: options.body?.title || '',
-            author: { id: 'u-me', fullName: 'Local Admin', designation: '' },
+            author: anonymous
+              ? { id: 'u-me', fullName: 'Chhupa Rustam', designation: '', isAnonymous: true }
+              : { id: 'u-me', fullName: 'Local Admin', designation: '' },
+            isAnonymous: anonymous,
+            isMine: true,
             likeCount: 0,
             likedByMe: false,
             commentCount: 0,
@@ -229,6 +238,7 @@ describe('BuzzPanel', () => {
 
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('button', { name: /Attach images/i })).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: /Chhupa Rustam/i })).toBeTruthy();
     const textarea = within(dialog).getByLabelText(/What is happening/i);
     await user.type(textarea, 'Hello from Buzz');
     await user.click(within(dialog).getByRole('button', { name: /Publish/i }));
@@ -237,6 +247,32 @@ describe('BuzzPanel', () => {
       expect(apiMock.mock.calls.some(([path, opts]) => path === '/buzz/posts' && opts?.method === 'POST')).toBe(true);
     });
     expect(await screen.findByText('Hello from Buzz')).toBeTruthy();
+  });
+
+  it('publishes a Chhupa Rustam anonymous post', async () => {
+    const user = userEvent.setup();
+    render(<BuzzPanel />);
+    await screen.findByText('Ship day update — Camp One is live.');
+
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Post' }));
+
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/What is happening/i), 'Anonymous tip');
+    await user.click(within(dialog).getByRole('button', { name: /Chhupa Rustam/i }));
+    await user.click(within(dialog).getByRole('button', { name: /Publish/i }));
+
+    await waitFor(() => {
+      const createCall = apiMock.mock.calls.find(
+        ([path, opts]) => path === '/buzz/posts' && opts?.method === 'POST',
+      );
+      expect(createCall?.[1]?.body?.isAnonymous).toBe(true);
+    });
+    expect(await screen.findByText('Anonymous tip')).toBeTruthy();
+    expect(screen.getByText((_, node) =>
+      node?.classList?.contains('tylo-buzz-card__byline')
+      && String(node.textContent || '').startsWith('Chhupa Rustam created a post'),
+    )).toBeTruthy();
   });
 
   it('creates a multiple-select poll with close date and time', async () => {
@@ -288,15 +324,42 @@ describe('BuzzPanel', () => {
 
     const commentButtons = screen.getAllByRole('button', { name: /Comment/i });
     await user.click(commentButtons[commentButtons.length - 1]);
-    expect(await screen.findByText('Likes & Comments')).toBeTruthy();
+    expect(await screen.findByText('Comments')).toBeTruthy();
     expect(screen.getByPlaceholderText('Write a comment…')).toBeTruthy();
 
     const viewButtons = screen.getAllByRole('button', { name: /^View$/i });
     await user.click(viewButtons[viewButtons.length - 1]);
 
     expect(await screen.findByText('Great news')).toBeTruthy();
-    expect(screen.getByText('Likes & Comments')).toBeTruthy();
-    expect(screen.getByText('2 likes')).toBeTruthy();
+    expect(screen.getByText('Comments')).toBeTruthy();
+    expect(screen.getByLabelText('1 comments')).toBeTruthy();
+    expect(screen.getAllByLabelText('5 views').length).toBeGreaterThan(0);
+    expect(screen.getByText('Liked by')).toBeTruthy();
+    expect(screen.getByText('Cara Lead')).toBeTruthy();
+    expect(screen.getAllByText('Bob Ops').length).toBeGreaterThan(0);
+  });
+
+  it('opens View once without refetch loop (no flicker)', async () => {
+    const user = userEvent.setup();
+    render(<BuzzPanel />);
+    const card = (await screen.findByText('Ship day update — Camp One is live.')).closest(
+      '.tylo-buzz-card',
+    );
+    await user.click(within(card).getByRole('button', { name: /^View$/i }));
+    expect(await screen.findByRole('heading', { name: 'Post' })).toBeTruthy();
+    expect(await screen.findByText('Great news')).toBeTruthy();
+
+    await new Promise((r) => setTimeout(r, 150));
+    const detailGets = apiMock.mock.calls.filter(([path, opts]) => {
+      const method = String(opts?.method || 'GET').toUpperCase();
+      return (
+        method === 'GET'
+        && String(path).startsWith('/buzz/posts/p-1')
+        && !String(path).includes('comments')
+      );
+    });
+    // One open → one detail GET (not a parent upsert → effect loop).
+    expect(detailGets.length).toBe(1);
   });
 
   it('lets the author edit and delete their own post', async () => {

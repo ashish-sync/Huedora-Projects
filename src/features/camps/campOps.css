@@ -1869,13 +1869,14 @@
 .camp-ops-root .communications-paste-shell .email-detail-layout,
 .camp-ops-root .paste-workflow-grid.email-detail-layout {
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: 14rem; /* floor — Paste/Review must not collapse under flex fill */
   align-items: stretch;
-  grid-template-rows: minmax(0, 1fr);
+  /* minmax(0) was wiping earlier 14rem floors and shrinking both columns */
+  grid-template-rows: minmax(14rem, 1fr);
 }
 
 .camp-ops-root .paste-workflow-column.email-detail-panel {
-  min-height: 0;
+  min-height: 14rem;
   max-height: none;
   height: 100%;
   overflow: hidden;
@@ -1884,11 +1885,11 @@
 .camp-ops-root .paste-workflow-column--review .email-detail-empty,
 .camp-ops-root .paste-workflow-column--review .email-extraction-panel {
   flex: 1 1 0;
-  min-height: 0;
+  min-height: 14rem; /* keep ~8-line review floor (do not reset to 0) */
 }
 
 .camp-ops-root .communications-paste-shell .email-detail-panel {
-  min-height: 0;
+  min-height: 14rem;
   max-height: none;
   height: 100%;
 }
@@ -1896,12 +1897,12 @@
 .camp-ops-root .communications-paste-shell .email-detail-panel-extraction .email-detail-empty,
 .camp-ops-root .communications-paste-shell .email-detail-panel-extraction .email-extraction-panel {
   flex: 1 1 0;
-  min-height: 0;
+  min-height: 14rem;
 }
 
 .camp-ops-root .communications-paste-editor {
   flex: 1 1 0;
-  min-height: 0;
+  min-height: 14rem;
   display: flex;
   overflow: hidden;
   border: 1px solid var(--border);

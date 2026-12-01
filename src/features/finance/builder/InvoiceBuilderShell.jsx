@@ -380,7 +380,7 @@ export default function InvoiceBuilderShell({
           {isSubmitted && !canApprove ? (
             <span
               className="ib-save ib-save--idle"
-              title="Awaiting Reporting Manager, or Director / Business Head / Manager"
+              title="Awaiting Reporting Manager, or Director / Business Head / Admin"
             >
               Awaiting approval
             </span>

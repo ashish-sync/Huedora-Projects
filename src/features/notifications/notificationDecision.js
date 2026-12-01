@@ -61,6 +61,7 @@ function isApprovalRequestNotificationLike(n = {}) {
     'ASSET_CREATE_APPROVAL',
     'COMMERCIAL_SUBMIT',
     'VENDOR_BILL_VERIFIED',
+    'CALENDAR_AVAILABILITY_REQUEST',
     'ASSET_REQUEST_APPROVAL',
     'MOVEMENT_APPROVAL',
   ].includes(type);

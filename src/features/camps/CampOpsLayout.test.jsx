@@ -6,6 +6,8 @@ import CampOpsLayout from './CampOpsLayout.jsx';
 vi.mock('./useCampOpsAuth.js', () => ({
   useCampOpsAuth: () => ({
     hasPermission: () => true,
+    isPaymentConfirmedAdmin: () => true,
+    isStrictAdmin: () => true,
   }),
 }));
 
@@ -23,6 +25,8 @@ function renderLayout(entry) {
       <Routes>
         <Route path="/camp-one" element={<CampOpsLayout />}>
           <Route path="manage" element={<div>Manage body</div>} />
+          <Route path="recovery" element={<div>Recovery body</div>} />
+          <Route path="communications" element={<div>Create body</div>} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -47,5 +51,21 @@ describe('CampOpsLayout return context', () => {
     expect(await screen.findByText('Manage body')).toBeTruthy();
     expect(screen.queryByRole('link', { name: '← Back' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Operations Dashboard' }).getAttribute('href')).toBe(returnTo);
+  });
+
+  it('exposes Deleted Camps as a third section switcher tab', async () => {
+    renderLayout('/camp-one/manage');
+    expect(await screen.findByText('Manage body')).toBeTruthy();
+    const recovery = screen.getByRole('link', { name: 'Deleted Camps' });
+    expect(recovery.getAttribute('href')).toBe('/camp-one/recovery');
+    expect(screen.getByRole('link', { name: 'Create Camps' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Manage Camps' })).toBeTruthy();
+  });
+
+  it('activates Deleted Camps tab on the recovery route', async () => {
+    renderLayout('/camp-one/recovery');
+    expect(await screen.findByText('Recovery body')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Deleted Camps' }).className).toMatch(/is-active/);
+    expect(screen.getByRole('link', { name: 'Manage Camps' }).className).not.toMatch(/is-active/);
   });
 });

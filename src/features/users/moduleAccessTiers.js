@@ -7,6 +7,7 @@ export const MODULE_ACCESS_TIERS = [
   { id: 'approver', label: 'Approve', actionIds: ['approve'], group: 'access' },
   { id: 'verifier', label: 'Verify', actionIds: ['verify'], group: 'access' },
   { id: 'payer', label: 'Pay', actionIds: ['pay'], group: 'access' },
+  { id: 'payoutReturn', label: 'Payout Return', actionIds: ['payoutReturn'], group: 'access' },
   /**
    * Request One team inbox — label = request type, team = responsible org.
    * These are independent of View / Request / Approve.

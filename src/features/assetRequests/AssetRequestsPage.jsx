@@ -47,7 +47,6 @@ import { isApprovalOverdue } from '../../shared/approvalTiming.js';
 import { formatDateTime } from '../../shared/dateFormat.js';
 import '../notifications/notifications.css';
 import '../assets/assetInventory.css';
-import { approvalRuleLabel } from './requestApproval.js';
 import {
   canCancelRequest,
   cancelRequiresRemark,
@@ -4703,7 +4702,7 @@ export default function AssetRequestsPage() {
                         <>
                           {r.status === 'REQUESTED' && !isMine && !mayApprove ? (
                             <span className="muted mono-sm">
-                              Awaiting {approvalRuleLabel(r.requestType)}
+                              Awaiting {APPROVAL_AUTHORITY_LABEL}
                             </span>
                           ) : null}
                           {r.status === 'REQUESTED' && isMine && !authorityExempt && !mayApprove ? (

@@ -251,7 +251,8 @@ export default function AgreementCreatePage() {
 
     if (switched) {
       setTitle(selectedTemplate.name);
-      setType(selectedTemplate.agreementType || 'LEASE');
+      // Prefer documentType — historical DOCX uploads may have coerced agreementType to LEASE (DOC-01)
+      setType(selectedTemplate.documentType || selectedTemplate.agreementType || 'LEASE');
       const next = {};
       (selectedTemplate.placeholders || []).forEach((p) => {
         next[p.key] = defaultsToTodayPlaceholder(p) ? todayISODate() : '';

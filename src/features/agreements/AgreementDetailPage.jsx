@@ -15,16 +15,7 @@ import {
   displayAgreementDocumentName,
   downloadBlobWithName,
 } from './documentFileName.js';
-
-const STATUS_META = {
-  DRAFT: { label: 'Draft', tone: 'neutral' },
-  SENT: { label: 'Out for action', tone: 'info' },
-  PARTIALLY_SIGNED: { label: 'Partially complete', tone: 'warn' },
-  COMPLETED: { label: 'Completed', tone: 'ok' },
-  ACTIVE: { label: 'Active', tone: 'ok' },
-  DECLINED: { label: 'Declined', tone: 'danger' },
-  TERMINATED: { label: 'Terminated', tone: 'neutral' },
-};
+import { AGREEMENT_STATUS_META as STATUS_META } from './agreementsMeta.js';
 
 function SignatureMark({ signer, label, showDate }) {
   const data = signer?.signatureData || '';

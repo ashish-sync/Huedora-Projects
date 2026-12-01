@@ -5,11 +5,14 @@ import {
   isApprovalExemptDesignation,
 } from './approvalAuthority.js';
 
-describe('approvalAuthority (client Option A)', () => {
-  it('exempts Director, Business Head, and Manager titles', () => {
+describe('approvalAuthority (client Option A — mirrors Server)', () => {
+  it('exempts Director / Business Head only; Manager titles are not exempt', () => {
     expect(isApprovalExemptDesignation('Director')).toBe(true);
     expect(isApprovalExemptDesignation('Business Head')).toBe(true);
-    expect(isApprovalExemptDesignation('Senior Manager')).toBe(true);
+    expect(isApprovalExemptDesignation('Regional Director')).toBe(true);
+    expect(isApprovalExemptDesignation('Manager')).toBe(false);
+    expect(isApprovalExemptDesignation('Senior Manager')).toBe(false);
+    expect(isApprovalExemptDesignation('Operations Manager')).toBe(false);
     expect(isApprovalExemptDesignation('Operations Leader')).toBe(false);
     expect(isApprovalExemptDesignation('Operations Head')).toBe(false);
   });
@@ -27,9 +30,12 @@ describe('approvalAuthority (client Option A)', () => {
       canActorApproveSubject({ id: 'u1', designation: 'Director' }, subject, canNone)
     ).toBe(true);
     expect(
+      canActorApproveSubject({ id: 'u1', designation: 'Senior Manager' }, subject, canNone)
+    ).toBe(false);
+    expect(
       canActorApproveSubject({ id: 'other', designation: 'Operations Leader' }, subject, canNone)
     ).toBe(false);
-    expect(isApprovalAuthorityExempt({ designation: 'Manager' }, canNone)).toBe(true);
+    expect(isApprovalAuthorityExempt({ designation: 'Manager' }, canNone)).toBe(false);
     expect(isApprovalAuthorityExempt({ designation: 'IC' }, (p) => p === '*')).toBe(true);
   });
 });

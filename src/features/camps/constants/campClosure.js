@@ -84,17 +84,17 @@ export function resolveClosureStage(camp = {}, explicitStage = '') {
   return String(explicitStage || camp.lifecycleStage || 'request').trim();
 }
 
+/** Stage → allowed closure types — keep identical to Server CLOSURE_TYPES_BY_STAGE (CAMP-005). */
+export const CLOSURE_TYPES_BY_STAGE = Object.freeze({
+  request: ['Refused'],
+  assignment: ['Refused'],
+  execution: ['Cancelled by Tylo', 'Cancelled by Client'],
+  financial: [],
+});
+
 export function getAvailableClosureTypes(camp = {}, stage = '') {
   const resolvedStage = resolveClosureStage(camp, stage);
-
-  if (resolvedStage === 'financial') return [];
-
-  if (resolvedStage === 'execution') {
-    return ['Cancelled by Tylo', 'Cancelled by Client'];
-  }
-
-  // Assignment and Request: Refuse only.
-  return ['Refused'];
+  return [...(CLOSURE_TYPES_BY_STAGE[resolvedStage] || CLOSURE_TYPES_BY_STAGE.request)];
 }
 
 export function getClosureReasonCategories(closureType, camp = {}, stage = '') {

@@ -1,7 +1,7 @@
 import { ENGINEERED_BY_LABEL, HUEDORA_WEBSITE_URL } from '../shared/brandAssets.js';
 
 /**
- * Subtle HueDora credit. "HueDora" is semi-bold and links to the official site.
+ * Subtle HueDora credit. "HueDora & Co." is semi-bold and links to the official site.
  * Layout footprint stays inline with surrounding chrome.
  */
 export default function EngineeredBy({
@@ -22,9 +22,8 @@ export default function EngineeredBy({
         target="_blank"
         rel="noopener noreferrer"
       >
-        HueDora
+        HueDora &amp; Co.
       </a>
-      {' & Co.'}
     </Tag>
   );
 }

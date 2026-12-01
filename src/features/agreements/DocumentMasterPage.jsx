@@ -14,15 +14,9 @@ import FormShell from '../../components/ui/FormShell.jsx';
 import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
+import { DOCUMENT_TYPES, documentTypeLabel as typeLabel } from './documentTypes.js';
 
 const ZOOM_STEPS = [0.4, 0.55, 0.7, 0.85, 1, 1.15, 1.3];
-
-const DOCUMENT_TYPES = [
-  { value: 'LEASE', label: 'Lease' },
-  { value: 'TEMPORARY_OWNERSHIP', label: 'Temporary ownership' },
-  { value: 'LETTER', label: 'Letter' },
-  { value: 'OTHER', label: 'Other' },
-];
 
 /** Soft A4 body capacity; leaves room for header and signature footer on every page. */
 const PAGE_MAX_LINES = 24;
@@ -33,10 +27,6 @@ function pdfIframeSrc(blobUrl) {
   if (!blobUrl) return '';
   if (blobUrl.includes('#')) return blobUrl;
   return `${blobUrl}#view=FitH&navpanes=0`;
-}
-
-function typeLabel(t) {
-  return DOCUMENT_TYPES.find((d) => d.value === t)?.label || t || '-';
 }
 
 function signingLabel(s) {

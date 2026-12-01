@@ -57,29 +57,28 @@ const FEATURES = [
   },
 ];
 
-function Chevron() {
-  return (
-    <svg className="ll-feature__chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 /**
- * Brand-panel capability tiles — visual only (no navigation).
+ * Brand-panel capability labels — display only (not interactive).
  */
 export default function LoginFeatureTiles() {
   return (
-    <ul className="ll-features" aria-label="TYLO One capabilities">
-      {FEATURES.map((item) => (
-        <li key={item.id} className={`ll-feature ll-feature--${item.tone}`}>
-          <span className="ll-feature__icon" aria-hidden="true">
-            {item.icon}
-          </span>
-          <span className="ll-feature__title">{item.title}</span>
-          <Chevron />
-        </li>
-      ))}
-    </ul>
+    <div className="ll-capabilities">
+      <p className="ll-capabilities__label" id="ll-capabilities-label">
+        Included in TYLO One
+      </p>
+      <ul className="ll-features" aria-labelledby="ll-capabilities-label">
+        {FEATURES.map((item) => (
+          <li
+            key={item.id}
+            className={`ll-feature ll-feature--${item.tone}`}
+          >
+            <span className="ll-feature__icon" aria-hidden="true">
+              {item.icon}
+            </span>
+            <span className="ll-feature__title">{item.title}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

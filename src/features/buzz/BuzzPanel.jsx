@@ -97,7 +97,10 @@ function CreatedByLine({ post }) {
     : post?.type === 'announcement'
       ? 'created an announcement'
       : 'created a post';
-  const name = String(post?.author?.fullName || 'Colleague').trim() || 'Colleague';
+  const anonymous = post?.isAnonymous === true || post?.author?.isAnonymous === true;
+  const name = anonymous
+    ? 'Chhupa Rustam'
+    : (String(post?.author?.fullName || 'Colleague').trim() || 'Colleague');
   const when = formatWhen(post?.createdAt) || 'recently';
   return (
     <p className="tylo-buzz-card__byline">
@@ -181,6 +184,19 @@ function IconAttach() {
       <rect x="3" y="5" width="18" height="14" rx="2" />
       <circle cx="8.5" cy="10" r="1.5" />
       <path d="m21 15-4.5-4.5L7 20" />
+    </svg>
+  );
+}
+
+/** Anonymous / Chhupa Rustam mark — hat + shades silhouette. */
+function IconAnonymous() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 10c2.5-4 5-6 8-6s5.5 2 8 6" />
+      <path d="M3 12h18" />
+      <path d="M7 12c.4 1.4 1.8 2.4 3.5 2.4h3c1.7 0 3.1-1 3.5-2.4" />
+      <path d="M8.2 16.2 7 20" />
+      <path d="M15.8 16.2 17 20" />
     </svg>
   );
 }
@@ -498,6 +514,7 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
   const [closesTime, setClosesTime] = useState('23:59');
   const [existingAttachments, setExistingAttachments] = useState([]);
   const [pendingImages, setPendingImages] = useState([]);
+  const [chhupaRustam, setChhupaRustam] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const isEditing = Boolean(editPost?.id);
@@ -520,6 +537,7 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
       setClosesDate(split.date);
       setClosesTime(split.time);
       setExistingAttachments(Array.isArray(editPost.attachments) ? editPost.attachments : []);
+      setChhupaRustam(Boolean(editPost.isAnonymous));
     } else {
       setBody('');
       setOptions(['', '']);
@@ -527,6 +545,7 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
       setClosesDate(todayIso());
       setClosesTime('23:59');
       setExistingAttachments([]);
+      setChhupaRustam(false);
     }
     setError('');
     setSaving(false);
@@ -620,6 +639,9 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
           body: body.trim(),
           attachments: [...existingAttachments, ...uploaded],
         };
+      }
+      if (!isEditing) {
+        payload.isAnonymous = Boolean(chhupaRustam);
       }
       if (isEditing) {
         const { data } = await buzzApi.update(editPost.id, payload);
@@ -800,6 +822,9 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
               </div>
             </>
           ) : null}
+          {isEditing && editPost?.isAnonymous ? (
+            <p className="tylo-buzz-anonymous-note">Published as Chhupa Rustam</p>
+          ) : null}
           {error ? <p className="tylo-buzz-form-error">{error}</p> : null}
         </div>
         <div className="tylo-buzz-modal__foot">
@@ -834,6 +859,20 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
                 {pollMode === 'multiple' ? 'Multiple answers allowed' : 'One answer per person'}
               </span>
             )}
+            {!isEditing ? (
+              <button
+                type="button"
+                className={`tylo-buzz-anon-toggle${chhupaRustam ? ' is-on' : ''}`}
+                aria-pressed={chhupaRustam}
+                aria-label="Chhupa Rustam"
+                title={chhupaRustam ? 'Posting as Chhupa Rustam (anonymous)' : 'Post as Chhupa Rustam (anonymous)'}
+                onClick={() => setChhupaRustam((v) => !v)}
+                disabled={saving}
+              >
+                <IconAnonymous />
+                <span>Chhupa Rustam</span>
+              </button>
+            ) : null}
           </div>
           <div className="tylo-buzz-modal__foot-right">
             <Button type="button" variant="secondary" size="compact" onClick={onClose} disabled={saving}>
@@ -862,9 +901,20 @@ function DetailModal({ postId, open, onClose, onPostUpdated }) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  // Keep latest callback without re-fetching when parent re-creates upsertPost
+  // (that loop was causing the view modal to flicker and re-count views).
+  const onPostUpdatedRef = useRef(onPostUpdated);
+  onPostUpdatedRef.current = onPostUpdated;
 
   useEffect(() => {
-    if (!open || !postId) return undefined;
+    if (!open || !postId) {
+      setPost(null);
+      setComments([]);
+      setDraft('');
+      setError('');
+      setLoading(false);
+      return undefined;
+    }
     let cancelled = false;
     setLoading(true);
     setError('');
@@ -878,7 +928,7 @@ function DetailModal({ postId, open, onClose, onPostUpdated }) {
         if (cancelled) return;
         setPost(postRes.data);
         setComments(Array.isArray(commentsRes.data) ? commentsRes.data : []);
-        onPostUpdated?.(postRes.data);
+        onPostUpdatedRef.current?.(postRes.data);
       } catch (err) {
         if (!cancelled) setError(err?.message || 'Could not load post');
       } finally {
@@ -888,7 +938,7 @@ function DetailModal({ postId, open, onClose, onPostUpdated }) {
     return () => {
       cancelled = true;
     };
-  }, [open, postId, onPostUpdated]);
+  }, [open, postId]);
 
   if (!open) return null;
 
@@ -935,20 +985,26 @@ function DetailModal({ postId, open, onClose, onPostUpdated }) {
     }
   }
 
+  const detailTitle = post?.type === 'poll'
+    ? 'Poll'
+    : post?.type === 'announcement'
+      ? 'Announcement'
+      : 'Post';
+
   return (
     <ModalShell
       open={open}
       onClose={onClose}
       labelledBy={titleId}
-      panelClassName="modal-card tylo-buzz-modal"
+      panelClassName={`modal-card tylo-buzz-modal tylo-buzz-modal--detail${post?.type === 'poll' ? ' tylo-buzz-modal--poll' : ''}`}
     >
       <div className="tylo-buzz-modal__head">
-        <h2 id={titleId}>Post</h2>
+        <h2 id={titleId}>{detailTitle}</h2>
         <button type="button" className="tylo-buzz-modal__close" onClick={onClose} aria-label="Close">
           <IconClose />
         </button>
       </div>
-      <div className="tylo-buzz-modal__body">
+      <div className="tylo-buzz-modal__body tylo-buzz-modal__body--detail">
         {loading ? <div className="tylo-buzz-loading">Loading…</div> : null}
         {!loading && post ? (
           <>
@@ -961,42 +1017,62 @@ function DetailModal({ postId, open, onClose, onPostUpdated }) {
               {!post.body && post.title && post.type === 'poll' ? <p className="tylo-buzz-card__body">{post.title}</p> : null}
               <PostImages attachments={post.attachments} />
               {post.type === 'poll' ? <PollBlock post={post} onVote={handleVote} /> : null}
-              <div className="tylo-buzz-card__actions">
+              <div className="tylo-buzz-detail-toolbar" aria-label="Post engagement">
                 <button
                   type="button"
                   className={`tylo-buzz-action${post.likedByMe ? ' is-active' : ''}`}
                   onClick={handleLike}
                   aria-pressed={Boolean(post.likedByMe)}
+                  aria-label={post.likedByMe ? 'Unlike' : 'Like'}
                 >
                   <IconHeart filled={post.likedByMe} />
                   <span>{post.likeCount || 0}</span>
                 </button>
-                <span className="tylo-buzz-action tylo-buzz-action--views">
+                <span className="tylo-buzz-action" aria-label={`${comments.length} comments`}>
+                  <IconComment />
+                  <span>{comments.length}</span>
+                </span>
+                <span className="tylo-buzz-action tylo-buzz-action--views" aria-label={`${post.viewCount || 0} views`}>
                   <IconEye />
                   <span>{post.viewCount || 0}</span>
                 </span>
               </div>
-              <div className="tylo-buzz-detail-stats" aria-label="Post engagement">
-                <span>{post.likeCount || 0} like{(post.likeCount || 0) === 1 ? '' : 's'}</span>
-                <span>{comments.length} comment{comments.length === 1 ? '' : 's'}</span>
-              </div>
+              {Array.isArray(post.likedBy) && post.likedBy.length > 0 ? (
+                <div className="tylo-buzz-likers" aria-label="Liked by">
+                  <span className="tylo-buzz-likers__label">Liked by</span>
+                  <ul className="tylo-buzz-likers__list">
+                    {post.likedBy.map((person) => (
+                      <li key={person.id || person.fullName} className="tylo-buzz-likers__item" title={person.fullName}>
+                        <span className="tylo-buzz-avatar tylo-buzz-avatar--sm" aria-hidden="true">
+                          {initials(person.fullName)}
+                        </span>
+                        <span className="tylo-buzz-likers__name">{person.fullName || 'Colleague'}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <p className="tylo-buzz-likers-empty">No likes yet</p>
+              )}
             </div>
 
             <div className="tylo-buzz-comments">
-              <h3 className="tylo-buzz-comments__title">Likes & Comments</h3>
+              <h3 className="tylo-buzz-comments__title">Comments</h3>
               {comments.length === 0 ? (
                 <p className="tylo-buzz-comments-empty">No comments yet — start the conversation.</p>
               ) : (
                 <ul className="tylo-buzz-comment-list">
                   {comments.map((c) => (
                     <li key={c.id} className="tylo-buzz-comment">
-                      <span className="tylo-buzz-avatar" aria-hidden="true">
-                        {initials(c.author?.fullName)}
-                      </span>
                       <div className="tylo-buzz-comment__body">
-                        <div className="tylo-buzz-comment__name">{c.author?.fullName || 'Colleague'}</div>
+                        <div className="tylo-buzz-comment__head">
+                          <span className="tylo-buzz-avatar tylo-buzz-avatar--sm" aria-hidden="true">
+                            {initials(c.author?.fullName)}
+                          </span>
+                          <span className="tylo-buzz-comment__name">{c.author?.fullName || 'Colleague'}</span>
+                          <span className="tylo-buzz-comment__time">{formatWhen(c.createdAt)}</span>
+                        </div>
                         <p className="tylo-buzz-comment__text">{c.body}</p>
-                        <div className="tylo-buzz-comment__time">{formatWhen(c.createdAt)}</div>
                       </div>
                     </li>
                   ))}
@@ -1008,7 +1084,7 @@ function DetailModal({ postId, open, onClose, onPostUpdated }) {
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder="Write a comment…"
                   maxLength={1000}
-                  rows={2}
+                  rows={1}
                   required
                 />
                 <Button type="submit" size="compact" loading={saving} disabled={!draft.trim()}>
@@ -1074,7 +1150,7 @@ export default function BuzzPanel() {
     };
   }, [menuOpen]);
 
-  function upsertPost(next) {
+  const upsertPost = useCallback((next) => {
     if (!next?.id) return;
     setPosts((prev) => {
       const idx = prev.findIndex((p) => p.id === next.id);
@@ -1083,7 +1159,7 @@ export default function BuzzPanel() {
       copy[idx] = { ...copy[idx], ...next };
       return copy;
     });
-  }
+  }, []);
 
   async function handleLike(post) {
     setBusyId(post.id);
@@ -1110,6 +1186,7 @@ export default function BuzzPanel() {
   }
 
   function isOwnerPost(post) {
+    if (post?.isMine === true) return true;
     const authorId = String(post?.author?.id || post?.authorId || '').trim();
     return Boolean(selfId && authorId && authorId === selfId);
   }

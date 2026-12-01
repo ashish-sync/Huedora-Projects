@@ -65,6 +65,7 @@ export function priorityClass(priority) {
  * Types that always mean “action required from a reporting manager” (Approvals).
  * Request One uses ASSET_REQUEST_APPROVAL / MOVEMENT_APPROVAL + “needs approval” title / kind.
  */
+/** Keep identical to Server APPROVAL_REQUEST_TYPES (W5 NOTIF-03). */
 export const APPROVAL_REQUEST_TYPES = Object.freeze([
   'PICKLIST_SUGGESTION',
   'CAMP_HCW_GAP_APPROVAL',
@@ -72,6 +73,7 @@ export const APPROVAL_REQUEST_TYPES = Object.freeze([
   'ASSET_CREATE_APPROVAL',
   'COMMERCIAL_SUBMIT',
   'VENDOR_BILL_VERIFIED',
+  'CALENDAR_AVAILABILITY_REQUEST',
 ]);
 
 const CAMP_FYI_NOTIFICATION_TYPES = new Set([

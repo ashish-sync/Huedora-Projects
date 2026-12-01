@@ -66,6 +66,7 @@ export const NAV = {
   CAMP_CREATE_UPLOAD: 'Camp Upload',
   CAMP_CREATE_DOWNLOAD: 'Camp Download',
   CAMP_MANAGE: 'Manage Camps',
+  CAMP_RECOVERY: 'Deleted Camps',
   CAMP_REQUESTS: 'Requests',
   CAMP_SCHEDULE: 'Schedule',
   CAMP_REPORTS: 'Reports',

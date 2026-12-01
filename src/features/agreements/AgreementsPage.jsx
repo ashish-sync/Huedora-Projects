@@ -14,16 +14,7 @@ import Button from '../../components/ui/Button.jsx';
 import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import { displayAgreementDocumentName } from './documentFileName.js';
-
-const STATUS_META = {
-  DRAFT: { label: 'Draft', tone: 'neutral' },
-  SENT: { label: 'Pending signature', tone: 'info' },
-  PARTIALLY_SIGNED: { label: 'Partially signed', tone: 'warn' },
-  COMPLETED: { label: 'Completed', tone: 'ok' },
-  ACTIVE: { label: 'Active', tone: 'ok' },
-  DECLINED: { label: 'Declined', tone: 'danger' },
-  TERMINATED: { label: 'Terminated', tone: 'neutral' },
-};
+import { AGREEMENT_STATUS_META as STATUS_META } from './agreementsMeta.js';
 
 export default function AgreementsPage() {
   const { can, canDelete } = useAuth();

@@ -1,8 +1,16 @@
 /** Shared helpers for Inward / Outward transaction forms */
 
-import { PRODUCT_TYPES, resolveProductType } from '../../shared/productTypes.js';
+import { resolveProductType } from '../../shared/productTypes.js';
+import {
+  buildLocalLogisticsInOutFallback,
+  resolveProductTypesFromMeta,
+  LOCAL_OUTWARD_TERMINAL,
+} from '../../shared/logisticsMeta.js';
 
-export const FALLBACK_PRODUCT = [...PRODUCT_TYPES];
+/** Prefer Server /logistics/meta productTypes when hydrated; local PRODUCT_TYPES as fallback (LOG-01/02). */
+export const FALLBACK_PRODUCT = resolveProductTypesFromMeta(buildLocalLogisticsInOutFallback());
+
+export const FALLBACK_OUTWARD_TERMINAL = [...LOCAL_OUTWARD_TERMINAL];
 
 export const FALLBACK_DELIVERY = [
   'Courier',

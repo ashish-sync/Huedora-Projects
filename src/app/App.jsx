@@ -39,6 +39,7 @@ const NotificationsPage = lazy(() => import('../features/notifications/Notificat
 const EmailCentrePage = lazy(() => import('../features/notifications/EmailCentrePage.jsx'));
 const CampOpsLayout = lazy(() => import('../features/camps/CampOpsLayout.jsx'));
 const CampManagePage = lazy(() => import('../features/camps/CampManagePage.jsx'));
+const CampRecoveryPage = lazy(() => import('../features/camps/CampRecoveryPage.jsx'));
 const CampFormPage = lazy(() => import('../features/camps/CampFormPage.jsx'));
 const ClientMasterFormRoute = lazy(() => import('../features/camps/ClientMasterFormRoute.jsx'));
 const CampImportPage = lazy(() => import('../features/camps/CampImportPage.jsx'));
@@ -258,6 +259,7 @@ export default function App() {
                   <Route path="manage" element={<CampManagePage />} />
                   <Route path="manage/new" element={<CampFormPage />} />
                   <Route path="manage/:id/edit" element={<CampFormPage />} />
+                  <Route path="recovery" element={<CampRecoveryPage />} />
                   <Route
                     path="operations"
                     element={<Navigate to={`${MODULE_PATH.DASHBOARD}?tab=drilldown&module=camps`} replace />}

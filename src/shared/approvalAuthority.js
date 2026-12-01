@@ -1,7 +1,9 @@
 /**
  * Client mirror of Option A approval authority (Request One + Finance One).
+ * Must stay identical to Server `modules/users/approvalAuthority.js`.
  * Standard: only the submitter's Reporting Manager may approve.
- * Exempt: Director, Business Head, any Manager designation, or platform Admin.
+ * Exempt: Director, Business Head, or platform Admin (*).
+ * Other Manager titles are NOT exempt — they use their direct RM.
  */
 
 export function normalizeDesignationKey(designation) {
@@ -11,12 +13,12 @@ export function normalizeDesignationKey(designation) {
     .replace(/\s+/g, ' ');
 }
 
+/** Director or Business Head only. Generic "Manager" titles are not exempt. */
 export function isApprovalExemptDesignation(designation) {
   const key = normalizeDesignationKey(designation);
   if (!key) return false;
   if (key === 'director' || key.endsWith(' director') || key.startsWith('director ')) return true;
   if (key === 'business head' || key.includes('business head')) return true;
-  if (/(^|\s)manager(\s|$)/.test(key)) return true;
   return false;
 }
 
@@ -58,4 +60,4 @@ export function canActorApproveSubject(actor, subject, can) {
 }
 
 export const APPROVAL_AUTHORITY_LABEL =
-  'Reporting Manager, or Director / Business Head / Manager';
+  'Reporting Manager, or Director / Business Head / Admin';

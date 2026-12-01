@@ -114,6 +114,9 @@ export default function CampFormPage() {
     canSetHistoricalCampDates,
     isSuperAdmin,
     isPaymentConfirmedAdmin,
+    canConfirmPayment,
+    canHoldPayment,
+    canUnholdPayment,
   } = useAuth();
   const isCampAdmin = Boolean(isPaymentConfirmedAdmin?.() || isSuperAdmin?.());
   const isEdit = Boolean(id);
@@ -193,9 +196,12 @@ export default function CampFormPage() {
         || canSaveCancelledOtherPayouts(camp.status, 'financial', effectiveReached, camp)
       );
 
-    // finance:write can Confirm/Hold/Unhold on Financial camps even without camps:update
-    // (bulk bar already allows this — keep the individual camp page consistent).
-    const paymentActionsEditable = hasPermission('finance:write')
+    // Confirm (all roles) / Hold+Unhold (Admin+) on Financial even without full record edit.
+    const paymentActionsEditable = (
+      canConfirmPayment?.()
+      || canHoldPayment?.()
+      || canUnholdPayment?.()
+    )
       && normalizeLifecycleStage(camp.lifecycleStage, 'request') === 'financial'
       && String(camp.financePaymentStatus || '').trim().toLowerCase() !== 'paid';
 
@@ -744,7 +750,11 @@ export default function CampFormPage() {
           setHcwGapApprovalNotice('');
         }
         applyCampAccess(camp);
-        const financialPaymentAccess = hasPermission('finance:write')
+        const financialPaymentAccess = (
+          canConfirmPayment?.()
+          || canHoldPayment?.()
+          || canUnholdPayment?.()
+        )
           && normalizeLifecycleStage(camp.lifecycleStage, 'request') === 'financial';
         if (
           !canEditCampRecord(camp)
@@ -1602,7 +1612,9 @@ export default function CampFormPage() {
   const hasNoDivisions = Boolean(form.clientId) && !programsLoading && divisionOptions.length === 0;
   const hasNoMethods = Boolean(form.clientId) && Boolean(form.campaignType) && !programsLoading && campNameOptions.length === 0;
   const financeSubmitted = Boolean(form.submittedToFinanceAt);
-  const canManageFinancialStatus = hasPermission('finance:write');
+  const canManageConfirmPayment = Boolean(canConfirmPayment?.());
+  const canManageHoldPayment = Boolean(canHoldPayment?.());
+  const canManageUnholdPayment = Boolean(canUnholdPayment?.());
   const isCancelledForFinance = campStatus === 'cancelled'
     && isExecutionCancellationForFinance({ status: campStatus, ...campLifecycleContext });
   const payeeResolved = resolveCampPayoutPayee(assignedHcwContact, hcwContacts);
@@ -1615,11 +1627,24 @@ export default function CampFormPage() {
     && !payoutPayeeLoading
     ? getHcwFinanceBlockers(payeeContact, { label: payeeLabel })
     : [];
+  // Users may Submit to Finance One after Confirm Payment even when Financial fields are locked.
   const showFinanceSubmit = isEdit
     && activeStage === 'financial'
     && !financeSubmitted
-    && canEditLifecycleStage(campStatus, 'financial', reachedLifecycleStage, campLifecycleContext, lifecycleEditOpts)
-    && !readOnly;
+    && (
+      isCampAdmin
+      || form.paymentSubmitStatus === 'payment_confirmed'
+      || (
+        !readOnly
+        && canEditLifecycleStage(
+          campStatus,
+          'financial',
+          reachedLifecycleStage,
+          campLifecycleContext,
+          lifecycleEditOpts,
+        )
+      )
+    );
   const canSubmitFinance = showFinanceSubmit
     && form.paymentSubmitStatus === 'payment_confirmed'
     && (isCancelledForFinance || isHcwReadyForFinance(payeeContact, { label: payeeLabel }))
@@ -1783,9 +1808,9 @@ export default function CampFormPage() {
         canSetHistoricalCampDates={canSetHistoricalCampDates()}
         isAdmin={isCampAdmin}
         addressLookup={addressLookup}
-        onConfirmPayment={isEdit && canManageFinancialStatus ? handleConfirmPayment : null}
-        onHoldPayment={isEdit && canManageFinancialStatus ? handleHoldPayment : null}
-        onReleaseHold={isEdit && canManageFinancialStatus ? handleReleaseHold : null}
+        onConfirmPayment={isEdit && canManageConfirmPayment ? handleConfirmPayment : null}
+        onHoldPayment={isEdit && canManageHoldPayment ? handleHoldPayment : null}
+        onReleaseHold={isEdit && canManageUnholdPayment ? handleReleaseHold : null}
         onSubmitToFinance={showFinanceSubmit ? handleSubmitToFinance : null}
         showFinanceSubmit={showFinanceSubmit}
         canSubmitFinance={canSubmitFinance}

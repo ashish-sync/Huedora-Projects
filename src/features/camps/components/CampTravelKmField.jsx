@@ -15,7 +15,17 @@ export default function CampTravelKmField({
 
   return (
     <label className="camp-travel-km-field">
-      Travelled Kms (Round Trip)
+      <span className="camp-travel-km-field__label-row">
+        <span>Travelled Kms (Round Trip)</span>
+        {badge ? (
+          <span
+            className={`camp-travel-km-field__badge camp-travel-km-field__badge--${isManual ? 'manual' : 'auto'}`}
+            title={status || undefined}
+          >
+            {badge}
+          </span>
+        ) : null}
+      </span>
       <CampFormInput
         type="number"
         min="0"
@@ -26,16 +36,6 @@ export default function CampTravelKmField({
         onChange={(e) => onKmChange?.(e.target.value)}
         disabled={disabled}
       />
-      <div className="camp-travel-km-field__meta">
-        {badge ? (
-          <span className={`camp-travel-km-field__badge camp-travel-km-field__badge--${isManual ? 'manual' : 'auto'}`}>
-            {badge}
-          </span>
-        ) : null}
-        {status ? (
-          <p className="camp-travel-km-field__status" role="status">{status}</p>
-        ) : null}
-      </div>
       {isManual ? (
         <div className="camp-travel-km-field__reason">
           <span>Reason for manual distance (optional)</span>

@@ -161,12 +161,12 @@ function ExecutionStatusField({
   );
 }
 
-function SelectField({ label, value, onChange, options, disabled, required }) {
+function SelectField({ label, value, onChange, options, disabled, required, allowBlank = true }) {
   return (
     <label>
       {label}
       <select value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} required={required}>
-        <option value="">Select…</option>
+        {allowBlank ? <option value="">Select…</option> : null}
         {options.map((opt) => {
           const val = typeof opt === 'string' ? opt : opt.value;
           const text = typeof opt === 'string' ? opt : opt.label;
@@ -947,7 +947,7 @@ export function CampLifecycleForm({
 
     return (
       <>
-        <div className="form-grid camp-execution-status-row">
+        <div className="form-grid camp-execution-fields-grid">
           <SelectField
             label="Chargeable Status"
             value={form.chargeableStatus}
@@ -976,41 +976,9 @@ export function CampLifecycleForm({
             value={form.anyEscalation}
             onChange={(v) => updateField('anyEscalation', v)}
             options={ANY_ESCALATION_OPTIONS}
+            allowBlank={false}
             disabled={disabled}
           />
-          {isAdmin && reachedLifecycleStage === 'financial' ? (
-            <p className="meta-text camp-execution-action-note full">
-              Admin can update execution details after Finance. Save keeps the camp on Finance &amp; Settlement.
-            </p>
-          ) : null}
-          {cancelledClosure && !isAdmin ? (
-            <div className="full camp-execution-action-note-wrap">
-              <p className="meta-text camp-execution-action-note">
-                This camp was cancelled. Open Finance &amp; Settlement to complete closure billing.
-              </p>
-              <button
-                type="button"
-                className="btn secondary btn-sm"
-                onClick={() => onStageChange?.('financial')}
-              >
-                Go to Finance &amp; Settlement
-              </button>
-            </div>
-          ) : null}
-          {needsExecutionDetails ? (
-            <p className="meta-text camp-execution-action-note full">
-              Action required: complete Out Time, Travelled Kms, Patients, Product Count, documents,
-              and Consumables Tracking (enter 0 if none used). Save to move to Finance &amp; Settlement.
-            </p>
-          ) : null}
-          {readyForFinance && effectiveStatus !== EXECUTION_STATUS.CAMP_COMPLETED ? (
-            <p className="meta-text camp-execution-action-note full">
-              All execution details are complete. Save to move this camp to Finance &amp; Settlement.
-            </p>
-          ) : null}
-        </div>
-
-        <div className="form-grid camp-execution-fields-grid">
           <label>
             In Time
             <CampFormInput value={form.inTime} onChange={(e) => updateField('inTime', e.target.value)} disabled={disabled} placeholder="HH:MM" />
@@ -1053,6 +1021,36 @@ export function CampLifecycleForm({
             Product Count
             <CampFormInput type="number" value={form.rxCount} onChange={(e) => updateField('rxCount', Number(e.target.value))} disabled={disabled} />
           </label>
+          {isAdmin && reachedLifecycleStage === 'financial' ? (
+            <p className="meta-text camp-execution-action-note full">
+              Admin can update execution details after Finance. Save keeps the camp on Finance &amp; Settlement.
+            </p>
+          ) : null}
+          {cancelledClosure && !isAdmin ? (
+            <div className="full camp-execution-action-note-wrap">
+              <p className="meta-text camp-execution-action-note">
+                This camp was cancelled. Open Finance &amp; Settlement to complete closure billing.
+              </p>
+              <button
+                type="button"
+                className="btn secondary btn-sm"
+                onClick={() => onStageChange?.('financial')}
+              >
+                Go to Finance &amp; Settlement
+              </button>
+            </div>
+          ) : null}
+          {needsExecutionDetails ? (
+            <p className="meta-text camp-execution-action-note full">
+              Action required: complete Out Time, Travelled Kms, Patients, Product Count, documents,
+              and Consumables Tracking (enter 0 if none used). Save to move to Finance &amp; Settlement.
+            </p>
+          ) : null}
+          {readyForFinance && effectiveStatus !== EXECUTION_STATUS.CAMP_COMPLETED ? (
+            <p className="meta-text camp-execution-action-note full">
+              All execution details are complete. Save to move this camp to Finance &amp; Settlement.
+            </p>
+          ) : null}
         </div>
 
         <div className="camp-execution-tracking-row">

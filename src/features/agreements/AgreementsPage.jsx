@@ -257,12 +257,13 @@ export default function AgreementsPage() {
                     <td onClick={(e) => e.stopPropagation()}>
                       <div className="esign-row-actions">
                         <button
-                          className="btn danger btn-compact"
                           type="button"
+                          className="esign-icon-btn esign-icon-btn--danger"
                           title={`Delete ${a.title || a.agreementNumber || 'document'}`}
+                          aria-label={`Delete ${a.title || a.agreementNumber || 'document'}`}
                           onClick={(e) => requestDeleteDocument(a, e)}
                         >
-                          Delete
+                          <Trash2 size={16} strokeWidth={2.25} aria-hidden="true" />
                         </button>
                       </div>
                     </td>

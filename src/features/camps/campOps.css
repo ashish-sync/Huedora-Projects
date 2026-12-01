@@ -4152,23 +4152,16 @@
 .camp-ops-root .camp-execution-action-note { color: var(--warn); font-weight: 600; }
 .camp-ops-root tr.camp-row-execution-action { background: color-mix(in srgb, var(--warn) 8%, var(--bg-elevated)); }
 
-.camp-ops-root .form-grid.camp-execution-status-row {
-  align-items: end;
+.camp-ops-root .form-grid.camp-execution-fields-grid {
+  align-items: start;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 20px;
 }
 
-.camp-ops-root .form-grid.camp-execution-status-row > .camp-execution-status-field,
-.camp-ops-root .form-grid.camp-execution-status-row > label {
-  min-width: 0;
-}
-
-.camp-ops-root .form-grid.camp-execution-status-row > .camp-execution-status-field {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.camp-ops-root .form-grid.camp-execution-status-row > .camp-execution-status-field > label {
+.camp-ops-root .form-grid.camp-execution-fields-grid > label,
+.camp-ops-root .form-grid.camp-execution-fields-grid > .camp-travel-km-field,
+.camp-ops-root .form-grid.camp-execution-fields-grid > .camp-execution-status-field,
+.camp-ops-root .form-grid.camp-execution-fields-grid > .camp-punctuality-field {
   display: flex;
   flex-direction: column;
   gap: var(--camp-form-field-gap, 5px);
@@ -4176,14 +4169,12 @@
   margin: 0;
 }
 
-@media (max-width: 520px) {
-  .camp-ops-root .form-grid.camp-execution-status-row {
-    grid-template-columns: 1fr;
-  }
-}
-
-.camp-ops-root .form-grid.camp-execution-fields-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.camp-ops-root .form-grid.camp-execution-fields-grid > .camp-execution-status-field > label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--camp-form-field-gap, 5px);
+  min-width: 0;
+  margin: 0;
 }
 
 @media (max-width: 900px) {
@@ -7759,7 +7750,7 @@
 
 @media (max-width: 1280px) {
 
-  .camp-ops-root .charts-grid, .camp-ops-root .mapping-grid, .camp-ops-root .form-grid:not(.camp-execution-fields-grid):not(.camp-execution-status-row), .camp-ops-root .grid-hierarchy-cards, .camp-ops-root .grid-alert-cards {
+  .camp-ops-root .charts-grid, .camp-ops-root .mapping-grid, .camp-ops-root .form-grid:not(.camp-execution-fields-grid), .camp-ops-root .grid-hierarchy-cards, .camp-ops-root .grid-alert-cards {
     grid-template-columns: 1fr;
   }
 
@@ -9572,11 +9563,35 @@
   border-top: 0;
 }
 
-.camp-ops-root .camps-manage-bulk-bar {
-  margin: 0;
-  border-radius: 0;
-  border-left: 0;
-  border-right: 0;
+/* Flush with CampsFilters toolbar — same horizontal pad, no inset card. */
+.camp-ops-root .camps-manage-card .bulk-bar.camps-manage-bulk-bar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 0.5rem 0.75rem !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding: 0.625rem 0.75rem !important;
+  min-height: var(--camps-filter-h, var(--filter-control-h, 2.25rem)) !important;
+  border-radius: 0 !important;
+  border: 0 !important;
+  border-top: 1px solid var(--line) !important;
+  border-bottom: 1px solid var(--line) !important;
+  background: color-mix(in srgb, var(--brand) 6%, var(--bg-elevated)) !important;
+}
+
+.camp-ops-root .camps-manage-card .bulk-bar.camps-manage-bulk-bar > span {
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin-right: 0 !important;
+  line-height: 1.35;
+}
+
+.camp-ops-root .camps-manage-card .bulk-bar.camps-manage-bulk-bar > .btn {
+  flex: 0 0 auto;
+  margin-left: auto;
 }
 
 .camp-ops-root .page-alerts--compact {

@@ -1,6 +1,6 @@
 export const TRAVEL_STATUS = {
   NO_HCW: 'Assign an HCW before travel distance can be estimated — enter distance manually.',
-  PIN_MISSING: 'HCW PIN code is missing in Contact Directory — enter distance manually.',
+  PIN_MISSING: '',
   COORDS_MISSING: 'Camp coordinates and PIN are missing — enter distance manually or pick the venue address.',
   UNAVAILABLE: 'Travel estimate unavailable — enter distance manually.',
   ESTIMATING: 'Estimating travel distance…',

@@ -5,11 +5,11 @@ const PERMISSION_MESSAGES = {
   approve: 'You do not have permission to approve camps',
   reject: 'You do not have permission to refuse camps',
   execute: 'You do not have permission to mark camps as executed',
-  delete: 'Only administrators can delete camps',
+  delete: 'Only Super Admin can delete camps',
   confirmPayment: 'You do not have permission to confirm payment',
-  hold: 'You do not have permission to hold payment',
-  unhold: 'You do not have permission to unhold payment',
-  releaseHold: 'You do not have permission to unhold payment',
+  hold: 'Only Admin or Super Admin can Hold payment',
+  unhold: 'Only Admin or Super Admin can Unhold payment',
+  releaseHold: 'Only Admin or Super Admin can Unhold payment',
   submitToFinance: 'You do not have permission to submit camps to Finance One',
   saveFinancialChanges: 'You do not have permission to Save Changes on Financial camps',
 };
@@ -134,10 +134,6 @@ function getCampBulkIssue(action, camp, auth) {
     if (normalizePaymentSubmitStatus(camp.paymentSubmitStatus) !== 'payment_confirmed') {
       return `${campLabel(camp)} needs Confirm Payment before submit`;
     }
-    // Payment Confirmed camps: only Admin / Super Admin may modify (including submit).
-    if (auth.isPaymentConfirmedAdmin?.() !== true && auth.isSuperAdmin?.() !== true) {
-      return `${campLabel(camp)} is Payment Confirmed — only Admin or Super Admin can modify`;
-    }
     return null;
   }
 
@@ -163,13 +159,24 @@ function canPerformBulkCampAction(action, auth) {
   }
   if (action === 'approve') return auth.canApproveCamps();
   if (action === 'reject') return auth.canRejectCamps();
-  if (action === 'execute') return auth.hasPermission('camps:execute');
-  if (action === 'confirmPayment' || action === 'hold' || action === 'unhold' || action === 'releaseHold') {
-    return auth.hasPermission('finance:write');
+  if (action === 'execute') {
+    return auth.canApproveCamps?.() === true || auth.hasPermission('camps:execute');
+  }
+  if (action === 'confirmPayment') {
+    return auth.canConfirmPayment?.() === true || auth.hasPermission('finance:write');
+  }
+  if (action === 'hold') {
+    return auth.canHoldPayment?.() === true;
+  }
+  if (action === 'unhold' || action === 'releaseHold') {
+    return auth.canUnholdPayment?.() === true;
   }
   if (action === 'submitToFinance') {
-    // After Payment Confirmed, only Admin / Super Admin may submit (modify).
-    return auth.isPaymentConfirmedAdmin?.() === true || auth.isSuperAdmin?.() === true;
+    // All Camp One roles may submit after Confirm Payment.
+    return auth.canSubmitToFinance?.() === true
+      || auth.canConfirmPayment?.() === true
+      || auth.hasPermission('finance:write')
+      || auth.hasPermission('camps:request');
   }
   if (action === 'saveFinancialChanges') {
     return auth.isPaymentConfirmedAdmin?.() === true || auth.isSuperAdmin?.() === true;

@@ -6,6 +6,8 @@ import CampOpsLayout from './CampOpsLayout.jsx';
 vi.mock('./useCampOpsAuth.js', () => ({
   useCampOpsAuth: () => ({
     hasPermission: () => true,
+    canAccessCampModule: () => true,
+    canRecoverCamps: () => true,
     isPaymentConfirmedAdmin: () => true,
     isStrictAdmin: () => true,
   }),
@@ -21,6 +23,10 @@ vi.mock('./components/CampWorkingStageSelect.jsx', () => ({
 
 vi.mock('./components/CampCreateModeSelect.jsx', () => ({
   CampCreateModeSelect: () => null,
+}));
+
+vi.mock('./components/CampRecoveryHeaderActions.jsx', () => ({
+  CampRecoveryHeaderActions: () => null,
 }));
 
 function renderLayout(entry) {

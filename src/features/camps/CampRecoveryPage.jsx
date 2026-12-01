@@ -9,8 +9,8 @@ import { NAV } from '../../shared/labels.js';
  * Surfaced as a top-level Create / Manage / Deleted Camps switcher tab.
  */
 export default function CampRecoveryPage() {
-  const { isPaymentConfirmedAdmin, isStrictAdmin } = useCampOpsAuth();
-  const canManageRecovery = Boolean(isPaymentConfirmedAdmin?.() || isStrictAdmin?.());
+  const { canRecoverCamps } = useCampOpsAuth();
+  const canManageRecovery = Boolean(canRecoverCamps?.());
 
   if (!canManageRecovery) {
     return (

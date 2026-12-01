@@ -254,14 +254,32 @@ describe('CampLifecycleForm execution stage', () => {
     expect(screen.getByLabelText('Other Payouts').disabled).toBe(false);
   });
 
-  it('shows travel estimate status and keeps the km field editable', () => {
+  it('keeps the km field editable without PIN-missing helper copy', () => {
     renderExecutionForm({
       kmRoundTrip: '',
       kmRoundTripSource: '',
-      kmRoundTripEstimateStatus: 'HCW PIN code is missing in Contact Directory — enter distance manually.',
+      kmRoundTripEstimateStatus: '',
     });
-    expect(screen.getByText(/PIN code is missing/i)).toBeTruthy();
+    expect(screen.queryByText(/PIN code is missing/i)).toBeNull();
     const km = screen.getByLabelText('Travelled Kms (Round Trip)');
     expect(km.disabled).toBe(false);
+  });
+
+  it('defaults Any Escalation to No Escalation with issue categories available', () => {
+    renderExecutionForm({ anyEscalation: 'No Escalation' });
+    const escalation = screen.getByLabelText('Any Escalation?');
+    expect(escalation.value).toBe('No Escalation');
+    expect(Array.from(escalation.options).map((opt) => opt.textContent)).toEqual([
+      'No Escalation',
+      'Request Issue',
+      'Onboarding & Training',
+      'Delayed Confirmation',
+      'HCW Backout',
+      'Punctuality Related',
+      'Grooming & Knowledge',
+      'HCW Unavailability',
+      'Device / Inventory Issue',
+      'SOP Not Followed',
+    ]);
   });
 });

@@ -8,8 +8,13 @@ const auth = {
   isSuperAdmin: () => false,
   isPaymentConfirmedAdmin: () => false,
   canDeleteRecords: () => false,
+  canConfirmPayment: () => false,
+  canSubmitToFinance: () => false,
+  canHoldPayment: () => false,
+  canUnholdPayment: () => false,
 };
 
+/** User: Confirm only (no Hold/Unhold). */
 const financeAuth = {
   canApproveCamps: () => false,
   canRejectCamps: () => false,
@@ -17,6 +22,18 @@ const financeAuth = {
   isSuperAdmin: () => false,
   isPaymentConfirmedAdmin: () => false,
   canDeleteRecords: () => false,
+  canConfirmPayment: () => true,
+  canSubmitToFinance: () => true,
+  canHoldPayment: () => false,
+  canUnholdPayment: () => false,
+};
+
+/** Admin: Confirm + Hold + Unhold. */
+const financeAdminAuth = {
+  ...financeAuth,
+  isPaymentConfirmedAdmin: () => true,
+  canHoldPayment: () => true,
+  canUnholdPayment: () => true,
 };
 
 const adminAuth = {
@@ -26,6 +43,10 @@ const adminAuth = {
   isSuperAdmin: () => true,
   isPaymentConfirmedAdmin: () => true,
   canDeleteRecords: () => true,
+  canConfirmPayment: () => true,
+  canSubmitToFinance: () => true,
+  canHoldPayment: () => true,
+  canUnholdPayment: () => true,
 };
 
 describe('validateBulkCampAction', () => {
@@ -90,6 +111,23 @@ describe('validateBulkCampAction', () => {
     expect(result.skipped?.length).toBe(2);
   });
 
+  it('denies hold for User role (Confirm-only)', () => {
+    const result = validateBulkCampAction(
+      'hold',
+      [
+        {
+          _id: '1',
+          campId: 'A',
+          lifecycleStage: 'financial',
+          paymentSubmitStatus: 'payment_confirmed',
+        },
+      ],
+      financeAuth,
+    );
+    expect(result.ok).toBe(false);
+    expect(result.message).toMatch(/Admin or Super Admin/i);
+  });
+
   it('allows hold only when not already held or submitted', () => {
     const result = validateBulkCampAction(
       'hold',
@@ -107,7 +145,7 @@ describe('validateBulkCampAction', () => {
           paymentSubmitStatus: 'payment_hold',
         },
       ],
-      financeAuth,
+      financeAdminAuth,
     );
     expect(result.ok).toBe(true);
     expect(result.ids).toEqual(['1']);
@@ -130,14 +168,14 @@ describe('validateBulkCampAction', () => {
           paymentSubmitStatus: 'payment_confirmed',
         },
       ],
-      financeAuth,
+      financeAdminAuth,
     );
     expect(result.ok).toBe(true);
     expect(result.ids).toEqual(['1']);
   });
 
-  it('allows submitToFinance only for Admin on confirmed unsaved finance camps', () => {
-    const asFinance = validateBulkCampAction(
+  it('allows submitToFinance for User and Admin on confirmed unsaved finance camps', () => {
+    const asUser = validateBulkCampAction(
       'submitToFinance',
       [
         {
@@ -149,7 +187,8 @@ describe('validateBulkCampAction', () => {
       ],
       financeAuth,
     );
-    expect(asFinance.ok).toBe(false);
+    expect(asUser.ok).toBe(true);
+    expect(asUser.ids).toEqual(['1']);
 
     const result = validateBulkCampAction(
       'submitToFinance',

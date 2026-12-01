@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog.jsx';
-import Button from '../../../components/ui/Button.jsx';
 import Input from '../../../components/ui/Input.jsx';
 import { PageAlerts } from '../../../components/ui/FeedbackBanner.jsx';
 import { EmptyState } from '../../../components/ui/PageShell.jsx';
 import { campApi } from '../campOpsApi.js';
 import { apiErrorMessage } from '../useCampOpsAuth.js';
-import { apiFetch } from '../../../shared/api.js';
+import { useCampRecoveryActions } from '../CampRecoveryActionsContext.jsx';
 import { CampsFilters } from './CampsFilters.jsx';
 import { Pagination } from './Pagination.jsx';
 import { DEFAULT_PAGE_SIZE } from '../constants/pagination.js';
@@ -44,6 +43,7 @@ function toCsvValue(value) {
  * Manage-style table with search, date range, export, and restore actions.
  */
 export function CampRecoveryPanel({ enabled = false, standalone = true, onRestored }) {
+  const { setRecoveryActions, clearRecoveryActions } = useCampRecoveryActions();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -99,72 +99,12 @@ export function CampRecoveryPanel({ enabled = false, standalone = true, onRestor
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled]);
 
-  if (!enabled) return null;
-
-  const toggleSelect = (id) => {
-    const key = String(id);
-    setSelected((prev) =>
-      prev.includes(key) ? prev.filter((x) => x !== key) : [...prev, key],
-    );
-  };
-
-  const toggleSelectAll = () => {
-    if (selected.length === deletedRows.length && deletedRows.length > 0) {
-      setSelected([]);
-      return;
-    }
-    setSelected(deletedRows.map((camp) => campRowId(camp)).filter(Boolean));
-  };
-
-  const openRestore = (ids) => {
+  const openRestore = useCallback((ids) => {
     setRestoreTarget({ ids: ids.map(String) });
     setRestoreReason('');
-  };
+  }, []);
 
-  const confirmRestore = async () => {
-    const reason = String(restoreReason || '').trim();
-    if (!reason || !restoreTarget?.ids?.length) return;
-    setConfirmLoading(true);
-    setError('');
-    setMessage('');
-    try {
-      if (restoreTarget.ids.length === 1) {
-        await campApi.restore(restoreTarget.ids[0], { reason });
-      } else {
-        await campApi.restoreBatch({ ids: restoreTarget.ids, reason, dryRun: false });
-      }
-      setMessage(`Restored ${restoreTarget.ids.length} camp(s).`);
-      setRestoreTarget(null);
-      setSelected([]);
-      await load(1, pageSize);
-      onRestored?.();
-    } catch (err) {
-      setError(apiErrorMessage(err, 'Restore failed'));
-    } finally {
-      setConfirmLoading(false);
-    }
-  };
-
-  const applyDateRange = (range = {}) => {
-    const nextFrom = range.dateFrom ?? '';
-    const nextTo = range.dateTo ?? '';
-    setDateFrom(nextFrom);
-    setDateTo(nextTo);
-    load(1, pageSize, { dateFrom: nextFrom, dateTo: nextTo });
-  };
-
-  const handleSearch = () => {
-    load(1, pageSize, { search });
-  };
-
-  const clearFilters = () => {
-    setSearch('');
-    setDateFrom('');
-    setDateTo('');
-    load(1, pageSize, { search: '', dateFrom: '', dateTo: '' });
-  };
-
-  const exportDeletedCsv = async () => {
+  const exportDeletedCsv = useCallback(async () => {
     setExporting(true);
     setError('');
     setMessage('');
@@ -210,21 +150,90 @@ export function CampRecoveryPanel({ enabled = false, standalone = true, onRestor
     } finally {
       setExporting(false);
     }
+  }, [search, dateFrom, dateTo]);
+
+  useEffect(() => {
+    if (!enabled) {
+      clearRecoveryActions();
+      return undefined;
+    }
+    setRecoveryActions({
+      selectedCount: selected.length,
+      exporting,
+      loading,
+      onExport: exportDeletedCsv,
+      onRestore: () => openRestore(selected),
+    });
+    return () => clearRecoveryActions();
+  }, [
+    enabled,
+    selected,
+    exporting,
+    loading,
+    exportDeletedCsv,
+    openRestore,
+    setRecoveryActions,
+    clearRecoveryActions,
+  ]);
+
+  if (!enabled) return null;
+
+  const toggleSelect = (id) => {
+    const key = String(id);
+    setSelected((prev) =>
+      prev.includes(key) ? prev.filter((x) => x !== key) : [...prev, key],
+    );
   };
 
-  const exportInventory = async () => {
-    setError('');
-    setMessage('Building full recovery inventory (may take a minute)…');
-    try {
-      const res = await apiFetch('/camp-ops/camps/recovery/inventory?format=csv');
-      if (!res.ok) throw new Error(`Export failed (${res.status})`);
-      const text = await res.text();
-      downloadTextFile('camp-recovery-inventory.csv', text);
-      setMessage('Recovery inventory exported.');
-    } catch (err) {
-      setMessage('');
-      setError(apiErrorMessage(err, 'Inventory export failed'));
+  const toggleSelectAll = () => {
+    if (selected.length === deletedRows.length && deletedRows.length > 0) {
+      setSelected([]);
+      return;
     }
+    setSelected(deletedRows.map((camp) => campRowId(camp)).filter(Boolean));
+  };
+
+  const confirmRestore = async () => {
+    const reason = String(restoreReason || '').trim();
+    if (!reason || !restoreTarget?.ids?.length) return;
+    setConfirmLoading(true);
+    setError('');
+    setMessage('');
+    try {
+      if (restoreTarget.ids.length === 1) {
+        await campApi.restore(restoreTarget.ids[0], { reason });
+      } else {
+        await campApi.restoreBatch({ ids: restoreTarget.ids, reason, dryRun: false });
+      }
+      setMessage(`Restored ${restoreTarget.ids.length} camp(s).`);
+      setRestoreTarget(null);
+      setSelected([]);
+      await load(1, pageSize);
+      onRestored?.();
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Restore failed'));
+    } finally {
+      setConfirmLoading(false);
+    }
+  };
+
+  const applyDateRange = (range = {}) => {
+    const nextFrom = range.dateFrom ?? '';
+    const nextTo = range.dateTo ?? '';
+    setDateFrom(nextFrom);
+    setDateTo(nextTo);
+    load(1, pageSize, { dateFrom: nextFrom, dateTo: nextTo });
+  };
+
+  const handleSearch = () => {
+    load(1, pageSize, { search });
+  };
+
+  const clearFilters = () => {
+    setSearch('');
+    setDateFrom('');
+    setDateTo('');
+    load(1, pageSize, { search: '', dateFrom: '', dateTo: '' });
   };
 
   const activeChips = [];
@@ -282,29 +291,6 @@ export function CampRecoveryPanel({ enabled = false, standalone = true, onRestor
           onClearAll={clearFilters}
         />
 
-        <div className="bulk-bar camps-manage-bulk-bar">
-          <span>{pagination?.total ?? deletedRows.length} deleted camp{(pagination?.total ?? deletedRows.length) === 1 ? '' : 's'}</span>
-          <Button variant="secondary" type="button" size="compact" onClick={() => load(page, pageSize)} disabled={loading}>
-            Refresh
-          </Button>
-          <Button variant="secondary" type="button" size="compact" onClick={exportDeletedCsv} disabled={exporting || loading}>
-            Export
-          </Button>
-          <Button variant="secondary" type="button" size="compact" onClick={exportInventory} disabled={loading}>
-            Export inventory
-          </Button>
-          {selected.length > 0 ? (
-            <Button
-              variant="primary"
-              type="button"
-              size="compact"
-              onClick={() => openRestore(selected)}
-            >
-              Restore selected ({selected.length})
-            </Button>
-          ) : null}
-        </div>
-
         {loading ? (
           <EmptyState title="Loading…" description={`Fetching ${NAV.CAMP_RECOVERY.toLowerCase()}.`} />
         ) : deletedRows.length === 0 ? (
@@ -333,7 +319,6 @@ export function CampRecoveryPanel({ enabled = false, standalone = true, onRestor
                   <th className="col-status">Status</th>
                   <th className="col-date">Deleted</th>
                   <th>Reason</th>
-                  <th className="col-actions">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -365,16 +350,6 @@ export function CampRecoveryPanel({ enabled = false, standalone = true, onRestor
                         {camp.deletedAt ? formatDateTimeDDMMYYYY(camp.deletedAt) || String(camp.deletedAt).slice(0, 19) : '—'}
                       </td>
                       <td title={camp.deletionReason || undefined}>{cellText(camp.deletionReason)}</td>
-                      <td className="col-actions">
-                        <Button
-                          variant="primary"
-                          type="button"
-                          size="compact"
-                          onClick={() => openRestore([id])}
-                        >
-                          Restore
-                        </Button>
-                      </td>
                     </tr>
                   );
                 })}

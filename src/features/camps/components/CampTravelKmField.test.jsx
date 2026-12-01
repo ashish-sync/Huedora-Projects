@@ -16,7 +16,8 @@ describe('CampTravelKmField', () => {
       />,
     );
     expect(screen.getByText('Estimated')).toBeTruthy();
-    expect(screen.getByText(/PIN 400058/)).toBeTruthy();
+    expect(screen.getByText('Estimated').getAttribute('title')).toMatch(/PIN 400058/);
+    expect(screen.queryByText(/enter distance manually/i)).toBeNull();
     expect(screen.queryByPlaceholderText(/Why was the estimate changed/)).toBeNull();
     fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '30' } });
     expect(onKmChange).toHaveBeenCalledWith('30');

@@ -11,6 +11,7 @@ vi.mock('./components/CampRecoveryPanel.jsx', () => ({
 
 vi.mock('./useCampOpsAuth.js', () => ({
   useCampOpsAuth: () => ({
+    canRecoverCamps: () => true,
     isPaymentConfirmedAdmin: () => true,
     isStrictAdmin: () => false,
   }),

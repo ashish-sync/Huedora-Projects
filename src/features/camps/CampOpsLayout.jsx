@@ -1,8 +1,10 @@
 import { useMemo, useRef } from 'react';
 import { Link, Outlet, useLocation, useSearchParams } from 'react-router-dom';
 import { CampManageHeaderActions } from './components/CampManageHeaderActions.jsx';
+import { CampRecoveryHeaderActions } from './components/CampRecoveryHeaderActions.jsx';
 import { CampCreateModeSelect } from './components/CampCreateModeSelect.jsx';
 import { CampWorkingStageSelect } from './components/CampWorkingStageSelect.jsx';
+import { CampRecoveryActionsProvider } from './CampRecoveryActionsContext.jsx';
 import { CampWorkingStageProvider, useCampWorkingStage } from './CampWorkingStageContext.jsx';
 import { useCampOpsAuth } from './useCampOpsAuth.js';
 import PageShell, { Breadcrumbs } from '../../components/ui/PageShell.jsx';
@@ -49,6 +51,7 @@ function CampOpsLayoutBody({
   breadcrumbs,
   meta,
   showCampToolbar,
+  showRecoveryToolbar,
   showStageSelect,
   showCreateModeSelect,
   navItems,
@@ -60,7 +63,7 @@ function CampOpsLayoutBody({
   useSuppressBrowserAutofill(campRootRef);
   const isRequestStage = workingStage === 'request';
   const showRequestToolbar = showCampToolbar && isRequestStage;
-  const showHeaderActions = showStageSelect || showRequestToolbar || showCreateModeSelect;
+  const showHeaderActions = showStageSelect || showRequestToolbar || showCreateModeSelect || showRecoveryToolbar;
 
   return (
     <div ref={campRootRef} className="camp-ops-root module-shell logistics-shell" data-suppress-autofill="true">
@@ -94,6 +97,7 @@ function CampOpsLayoutBody({
                 <div className="camp-ops-strip__actions">
                   <div className="camp-ops-header-actions">
                     {showRequestToolbar ? <CampManageHeaderActions /> : null}
+                    {showRecoveryToolbar ? <CampRecoveryHeaderActions /> : null}
                     {showCreateModeSelect ? <CampCreateModeSelect compact /> : null}
                     {showStageSelect ? <CampWorkingStageSelect compact /> : null}
                   </div>
@@ -113,7 +117,7 @@ function CampOpsLayoutBody({
 }
 
 export default function CampOpsLayout() {
-  const { hasPermission, isPaymentConfirmedAdmin, isStrictAdmin } = useCampOpsAuth();
+  const { hasPermission, canRecoverCamps, canAccessCampModule } = useCampOpsAuth();
   const location = useLocation();
   const { pathname } = location;
   const [searchParams] = useSearchParams();
@@ -123,18 +127,19 @@ export default function CampOpsLayout() {
   const isCampsList = isCampsListRoute(pathname);
   const isRecovery = isRecoveryRoute(pathname);
   const isCreateCamps = isCreateCampsRoute(pathname);
+  const canManageRecovery = Boolean(canRecoverCamps?.());
   const showCampToolbar = isCampsList;
+  const showRecoveryToolbar = isRecovery && canManageRecovery;
   const showStageSelect = !isCreateCamps && !isRecovery;
   const showCreateModeSelect = isCreateCamps;
   // Section tabs already name Create / Manage / Deleted — keep h2 for Create/Edit camp forms only.
   const showSectionTitle = !isCampsList && !isRecovery && !isCreateCamps;
-  const canManageRecovery = Boolean(isPaymentConfirmedAdmin?.() || isStrictAdmin?.());
   const manageListTo = returnTo
     ? `/camp-one/manage?returnTo=${encodeURIComponent(returnTo)}`
     : '/camp-one/manage';
 
-  const allowed =
-    hasPermission('camps:read')
+  const allowed = Boolean(canAccessCampModule?.())
+    || hasPermission('camps:read')
     || hasPermission('camps:create')
     || hasPermission('camps:approve')
     || hasPermission('camps:request');
@@ -195,16 +200,19 @@ export default function CampOpsLayout() {
 
   return (
     <CampWorkingStageProvider initialStage={initialStage}>
-      <CampOpsLayoutBody
-        breadcrumbs={breadcrumbs}
-        meta={meta}
-        showCampToolbar={showCampToolbar}
-        showStageSelect={showStageSelect}
-        showCreateModeSelect={showCreateModeSelect}
-        navItems={navItems}
-        showSubtitle={showSectionTitle && Boolean(meta.subtitle)}
-        showSectionTitle={showSectionTitle}
-      />
+      <CampRecoveryActionsProvider>
+        <CampOpsLayoutBody
+          breadcrumbs={breadcrumbs}
+          meta={meta}
+          showCampToolbar={showCampToolbar}
+          showRecoveryToolbar={showRecoveryToolbar}
+          showStageSelect={showStageSelect}
+          showCreateModeSelect={showCreateModeSelect}
+          navItems={navItems}
+          showSubtitle={showSectionTitle && Boolean(meta.subtitle)}
+          showSectionTitle={showSectionTitle}
+        />
+      </CampRecoveryActionsProvider>
     </CampWorkingStageProvider>
   );
 }

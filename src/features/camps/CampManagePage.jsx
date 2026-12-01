@@ -94,6 +94,10 @@ export default function CampsPage() {
     canApproveCamps,
     canRejectCamps,
     canEditCampRecord,
+    canConfirmPayment,
+    canHoldPayment,
+    canUnholdPayment,
+    canSubmitToFinance,
   } = useAuth();
   const { workingStage, workingStageMeta, setWorkingStage } = useCampWorkingStage();
   const location = useLocation();
@@ -324,6 +328,10 @@ export default function CampsPage() {
       isSuperAdmin,
       isPaymentConfirmedAdmin,
       canDeleteRecords,
+      canConfirmPayment,
+      canHoldPayment,
+      canUnholdPayment,
+      canSubmitToFinance,
     };
   }
 
@@ -842,9 +850,16 @@ export default function CampsPage() {
   const bulkRejectValidation = validateBulkCampAction('reject', selectedCamps, bulkAuth);
   const canAdminDeleteCamps = Boolean(canDeleteRecords?.() || isSuperAdmin?.());
   const bulkDeleteValidation = validateBulkCampAction('delete', selectedCamps, bulkAuth);
-  const canFinanceWrite = hasPermission('finance:write');
-  // After Payment Confirmed, only Admin / Super Admin may modify (including Submit to Finance).
-  const canBulkSubmitFinance = Boolean(isPaymentConfirmedAdmin?.() || isSuperAdmin?.());
+  const canConfirmPay = Boolean(canConfirmPayment?.());
+  const canHoldPay = Boolean(canHoldPayment?.());
+  const canUnholdPay = Boolean(canUnholdPayment?.());
+  // All Camp One roles may Submit to Finance One after Confirm Payment.
+  const canBulkSubmitFinance = Boolean(
+    canSubmitToFinance?.()
+    || canConfirmPayment?.()
+    || isPaymentConfirmedAdmin?.()
+    || isSuperAdmin?.(),
+  );
   const bulkConfirmPaymentValidation = validateBulkCampAction('confirmPayment', selectedCamps, bulkAuth);
   const bulkHoldValidation = validateBulkCampAction('hold', selectedCamps, bulkAuth);
   const bulkUnholdValidation = validateBulkCampAction('unhold', selectedCamps, bulkAuth);
@@ -862,7 +877,8 @@ export default function CampsPage() {
   const isFinancialStage = workingStage === 'financial';
 
   const showBulkApproveRefuse = isRequestStage;
-  const showBulkFinanceActions = isFinancialStage && (canFinanceWrite || canBulkSubmitFinance || canBulkSaveFinancial);
+  const showBulkFinanceActions = isFinancialStage
+    && (canConfirmPay || canHoldPay || canUnholdPay || canBulkSubmitFinance || canBulkSaveFinancial);
   const showRowSelection = canAdminDeleteCamps
     || (showBulkApproveRefuse && (canApproveCamps() || canRejectCamps()))
     || showBulkFinanceActions;
@@ -1020,7 +1036,7 @@ export default function CampsPage() {
         />
 
         {isFinancialStage && canBulkSaveFinancial && (
-          <div className="bulk-bar camps-manage-bulk-bar">
+          <div className="bulk-bar camps-manage-bulk-bar" role="region" aria-label="Bulk financial actions">
             <span>
               Bulk Financial → Save Changes for all Confirmed Payment / Validation Completed camps
               (same as Edit → Save Changes).
@@ -1062,7 +1078,7 @@ export default function CampsPage() {
               Refuse Selected
             </button>
           )}
-          {canFinanceWrite && showBulkFinanceActions && (
+          {canConfirmPay && showBulkFinanceActions && (
             <button
               className="btn btn-compact"
               disabled={bulkLoading || confirmLoading || !bulkConfirmPaymentValidation.ok}
@@ -1092,7 +1108,7 @@ export default function CampsPage() {
               Submit to Finance One
             </button>
           )}
-          {canFinanceWrite && showBulkFinanceActions && (
+          {canHoldPay && showBulkFinanceActions && (
             <button
               className="btn secondary btn-compact"
               disabled={bulkLoading || confirmLoading || !bulkHoldValidation.ok}
@@ -1102,7 +1118,7 @@ export default function CampsPage() {
               Hold
             </button>
           )}
-          {canFinanceWrite && showBulkFinanceActions && (
+          {canUnholdPay && showBulkFinanceActions && (
             <button
               className="btn secondary btn-compact"
               disabled={bulkLoading || confirmLoading || !bulkUnholdValidation.ok}

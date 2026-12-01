@@ -92,7 +92,7 @@ describe('campTravelEstimate', () => {
       .toBe('400058|pin:560001');
     expect(travelEstimateKey({ pin: '400058', destLat: '', destLng: '' })).toBe('');
     expect(estimatedTravelStatus('400058')).toMatch(/400058/);
-    expect(TRAVEL_STATUS.PIN_MISSING).toMatch(/PIN code is missing/);
+    expect(TRAVEL_STATUS.PIN_MISSING).toBe('');
     expect(TRAVEL_STATUS.COORDS_MISSING).toMatch(/coordinates and PIN are missing/);
   });
 });

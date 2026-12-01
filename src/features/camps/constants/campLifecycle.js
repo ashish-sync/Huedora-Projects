@@ -362,7 +362,24 @@ export function executionStatusClass(status) {
 export const CHARGEABLE_STATUSES = ['Chargeable', 'Non-Chargeable', 'Partial'];
 export const QUALITY_RATINGS = ['Good', 'Average', 'Poor'];
 export const ATTIRE_CHECK_OPTIONS = ['No Issues', 'Issues'];
-export const ANY_ESCALATION_OPTIONS = ['Yes', 'No'];
+export const DEFAULT_ANY_ESCALATION = 'No Escalation';
+export const ANY_ESCALATION_OPTIONS = [
+  'No Escalation',
+  'Request Issue',
+  'Onboarding & Training',
+  'Delayed Confirmation',
+  'HCW Backout',
+  'Punctuality Related',
+  'Grooming & Knowledge',
+  'HCW Unavailability',
+  'Device / Inventory Issue',
+  'SOP Not Followed',
+];
+
+export function normalizeAnyEscalation(value) {
+  const next = String(value || '').trim();
+  return ANY_ESCALATION_OPTIONS.includes(next) ? next : DEFAULT_ANY_ESCALATION;
+}
 export const HCW_CATEGORIES = [
   'Doctor',
   'Nurse',
@@ -727,6 +744,7 @@ export function emptyLifecycleForm() {
     executionStatus: EXECUTION_STATUS.CAMP_SCHEDULED,
     cancellationReason: '',
     chargeableStatus: '',
+    anyEscalation: DEFAULT_ANY_ESCALATION,
     inTime: '',
     inTimeSelfieUrl: '',
     outTime: '',
@@ -827,6 +845,7 @@ export function campToForm(camp) {
     executionStatus: normalizeExecutionStatus(camp.executionStatus) || EXECUTION_STATUS.CAMP_SCHEDULED,
     cancellationReason: camp.cancellationReason || camp.remarks || '',
     chargeableStatus: camp.chargeableStatus || '',
+    anyEscalation: normalizeAnyEscalation(camp.anyEscalation),
     inTime: camp.inTime || '',
     inTimeSelfieUrl: resolveInTimeSelfieUrl(camp),
     outTime: camp.outTime || '',

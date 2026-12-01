@@ -1,23 +1,24 @@
 .camp-travel-km-field {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: var(--camp-form-field-gap, 5px);
 }
 
-.camp-travel-km-field__meta {
-  display: flex;
-  flex-wrap: wrap;
+.camp-travel-km-field__label-row {
+  display: inline-flex;
   align-items: center;
-  gap: 0.4rem 0.55rem;
+  gap: 0.4rem;
+  min-height: 1em;
+  line-height: 1.2;
 }
 
 .camp-travel-km-field__badge {
   display: inline-flex;
   align-items: center;
-  min-height: 22px;
-  padding: 0.1rem 0.45rem;
+  min-height: 1.1rem;
+  padding: 0.05rem 0.4rem;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -31,13 +32,6 @@
 .camp-travel-km-field__badge--manual {
   background: #eef2f7;
   color: #334155;
-}
-
-.camp-travel-km-field__status {
-  margin: 0;
-  font-size: 0.78rem;
-  line-height: 1.4;
-  color: var(--muted, #5b6472);
 }
 
 .camp-travel-km-field__reason {

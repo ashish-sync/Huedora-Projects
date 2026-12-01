@@ -686,13 +686,37 @@
   text-align: center;
 }
 
-.camp-execute__file--tile .camp-execute__file-meta {
-  flex: none;
-  width: 100%;
+.camp-execute__file--actions {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.35rem;
+  background: transparent;
+  border: none;
 }
 
-.camp-execute__file--tile .camp-execute__file-meta strong {
-  font-size: 0.72rem;
+.camp-execute__view-btn {
+  min-height: 34px;
+  padding: 0.35rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--ce-brand);
+  background: var(--ce-brand-soft);
+  color: var(--ce-brand);
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.camp-execute__view-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ce-brand-soft) 70%, var(--ce-brand) 30%);
+}
+
+.camp-execute__view-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .camp-execute__file--tile .camp-execute__icon-btn {

@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import {
-  Calendar, Camera, Check, ChevronLeft, ChevronRight, MapPin, Save, Trash2, Upload, User, FileText, Send,
+  Calendar, Camera, Check, ChevronLeft, ChevronRight, MapPin, Save, Trash2, Upload, User, Send,
 } from 'lucide-react';
+import { apiUrl } from '../../../shared/config.js';
 import { campExecuteApi } from './campExecuteApi.js';
 import { prepareGpsSelfieForUpload } from '../utils/prepareGpsSelfieForUpload.js';
-import { formatTime } from '../../../shared/dateFormat.js';
+import { formatTime, normalizeTimeOfDay } from '../../../shared/dateFormat.js';
+import { resolveCapturedInTime } from '../utils/resolveCapturedInTime.js';
 import { GpsSelfieCapture } from './GpsSelfieCapture.jsx';
 import './campExecute.css';
 
@@ -35,6 +37,14 @@ function hasEnteredConsumable(row) {
   return Boolean(String(row?.itemName || '').trim() || String(row?.productId || '').trim());
 }
 
+function resolveExecuteDocViewUrl(doc) {
+  const raw = String(doc?.url || '').trim();
+  if (!raw) return '';
+  if (/^https?:\/\//i.test(raw) || raw.startsWith('blob:')) return raw;
+  if (raw.startsWith('/api/') || raw.startsWith('/uploads')) return apiUrl(raw);
+  return apiUrl(raw.startsWith('/') ? raw : `/${raw}`);
+}
+
 function readGeolocation() {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
@@ -55,13 +65,20 @@ function readGeolocation() {
   });
 }
 
+function toClockHhMm(value) {
+  const direct = normalizeTimeOfDay(value);
+  if (direct) return direct;
+  // Date / ISO instants → display clock → 24h HH:mm for draft / capture math.
+  return normalizeTimeOfDay(formatTime(value)) || '';
+}
+
 function clockFromGpsContext(data, { saved, capturedAt, docType }) {
-  const existing = formatTime(saved) || String(saved || '').trim();
+  const existing = toClockHhMm(saved);
   if (existing) return existing;
-  const gpsCaptured = formatTime(capturedAt);
+  const gpsCaptured = toClockHhMm(capturedAt);
   if (gpsCaptured) return gpsCaptured;
   const selfie = (data?.documents || []).find((d) => d.docType === docType);
-  return formatTime(selfie?.uploadedAt) || '';
+  return toClockHhMm(selfie?.uploadedAt);
 }
 
 function inTimeFromContext(data) {
@@ -229,10 +246,11 @@ export default function CampExecutePage() {
       if (docType === GPS_IN || docType === GPS_OUT) {
         gps = await readGeolocation();
         const capturedAt = new Date();
-        const clock = formatTime(capturedAt);
+        const clock = toClockHhMm(capturedAt);
         if (docType === GPS_IN) {
-          inTimeFromSelfie = clock;
-          if (clock) setInTime(clock);
+          // In Time = max(capture clock, camp start) — early check-in floors to start.
+          inTimeFromSelfie = resolveCapturedInTime(clock, camp?.startTime, camp) || clock;
+          if (inTimeFromSelfie) setInTime(inTimeFromSelfie);
         } else {
           outTimeFromSelfie = clock;
           if (clock) setOutTime(clock);
@@ -265,8 +283,8 @@ export default function CampExecutePage() {
       applyContext(data, {
         setContext, setInTime, setOutTime, setPatients, setProductCount, setConsumables, setConsumablesOn,
       });
-      if (inTimeFromSelfie && !formatTime(data?.form?.inTime)) setInTime(inTimeFromSelfie);
-      if (outTimeFromSelfie && !formatTime(data?.form?.outTime)) setOutTime(outTimeFromSelfie);
+      if (inTimeFromSelfie && !toClockHhMm(data?.form?.inTime)) setInTime(inTimeFromSelfie);
+      if (outTimeFromSelfie && !toClockHhMm(data?.form?.outTime)) setOutTime(outTimeFromSelfie);
       if (docType !== GPS_IN && docType !== GPS_OUT) {
         setNotice(`${DOC_LABELS[docType]} uploaded`);
       }
@@ -730,20 +748,29 @@ export default function CampExecutePage() {
                       ) : null}
                     </div>
                     {uploaded ? (
-                      <div className="camp-execute__file camp-execute__file--tile">
-                        <FileText size={22} aria-hidden="true" color="var(--ce-brand)" />
-                        <div className="camp-execute__file-meta">
-                          <strong>{uploaded.fileName}</strong>
-                        </div>
+                      <div className="camp-execute__file camp-execute__file--tile camp-execute__file--actions">
+                        <button
+                          type="button"
+                          className="camp-execute__view-btn"
+                          disabled={!resolveExecuteDocViewUrl(uploaded)}
+                          title={uploaded.fileName || DOC_LABELS[type]}
+                          aria-label={`View ${DOC_LABELS[type]}`}
+                          onClick={() => {
+                            const url = resolveExecuteDocViewUrl(uploaded);
+                            if (url) window.open(url, '_blank', 'noopener,noreferrer');
+                          }}
+                        >
+                          View
+                        </button>
                         {!locked ? (
                           <button
                             type="button"
-                            className="camp-execute__icon-btn"
+                            className="camp-execute__icon-btn camp-execute__icon-btn--danger"
                             aria-label={`Remove ${DOC_LABELS[type]}`}
                             disabled={busy}
                             onClick={() => onDeleteDoc(uploaded)}
                           >
-                            <Trash2 size={16} color="var(--ce-danger)" />
+                            <Trash2 size={16} aria-hidden="true" />
                           </button>
                         ) : null}
                       </div>

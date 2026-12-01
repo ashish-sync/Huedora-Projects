@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import CampExecutePage from './CampExecutePage.jsx';
 import { campExecuteApi } from './campExecuteApi.js';
-import { formatTime } from '../../../shared/dateFormat.js';
+import { formatTime, normalizeTimeOfDay } from '../../../shared/dateFormat.js';
+import { resolveCapturedInTime } from '../utils/resolveCapturedInTime.js';
 
 vi.mock('./campExecuteApi.js', () => ({
   campExecuteApi: {
@@ -45,6 +46,8 @@ function makeContext({
     camp: {
       campId: '26-10-0019',
       campDateLabel: 'Wednesday, 28 Oct 2026',
+      campDate: '2026-12-01',
+      startTime: '09:00',
       doctorName: 'Demo Doctor',
       clinicLabel: '12 MG Road, Pune',
     },
@@ -249,7 +252,10 @@ describe('CampExecutePage activity form layout', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const capturedAt = new Date('2026-10-28T09:02:00');
     vi.setSystemTime(capturedAt);
-    const expected = formatTime(capturedAt);
+    const expected = resolveCapturedInTime(
+      normalizeTimeOfDay(formatTime(capturedAt)),
+      '09:00',
+    );
 
     campExecuteApi.load.mockResolvedValue(makeContext());
     campExecuteApi.uploadDocument.mockImplementation(async (_token, payload) => makeContext({
@@ -280,6 +286,70 @@ describe('CampExecutePage activity form layout', () => {
     expect(campExecuteApi.saveDraft.mock.calls.at(-1)[1].outTime).toBeUndefined();
   });
 
+  it('floors early GPS In Time to camp start on/after cutover', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const capturedAt = new Date('2026-10-28T09:02:00');
+    vi.setSystemTime(capturedAt);
+    // Camp starts after the phone clock → In Time must floor to start (not 09:02).
+    const ctx = makeContext();
+    ctx.camp.startTime = '10:00';
+    ctx.camp.campDate = '2026-12-01';
+
+    campExecuteApi.load.mockResolvedValue(ctx);
+    campExecuteApi.uploadDocument.mockImplementation(async (_token, payload) => ({
+      ...makeContext({ gpsUploaded: true, inTime: payload?.inTime || '' }),
+      camp: { ...makeContext().camp, startTime: '10:00', campDate: '2026-12-01' },
+    }));
+
+    renderPage();
+    await screen.findByText('26-10-0019');
+    fireEvent.click(screen.getByRole('button', { name: 'Capture GPS Selfie' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Capture now' }));
+
+    await waitFor(() => {
+      expect(campExecuteApi.uploadDocument).toHaveBeenCalled();
+    });
+    const expected = resolveCapturedInTime(
+      normalizeTimeOfDay(formatTime(capturedAt)),
+      '10:00',
+      '2026-12-01',
+    );
+    expect(expected).toBe('10:00');
+    expect(campExecuteApi.uploadDocument.mock.calls[0][1].inTime).toBe('10:00');
+    expect(campExecuteApi.saveDraft.mock.calls[0][1].inTime).toBe('10:00');
+  });
+
+  it('does not floor early GPS In Time before cutover', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const capturedAt = new Date('2026-10-28T09:02:00');
+    vi.setSystemTime(capturedAt);
+    const ctx = makeContext();
+    ctx.camp.startTime = '10:00';
+    ctx.camp.campDate = '2026-11-30';
+
+    campExecuteApi.load.mockResolvedValue(ctx);
+    campExecuteApi.uploadDocument.mockImplementation(async (_token, payload) => ({
+      ...makeContext({ gpsUploaded: true, inTime: payload?.inTime || '' }),
+      camp: { ...makeContext().camp, startTime: '10:00', campDate: '2026-11-30' },
+    }));
+
+    renderPage();
+    await screen.findByText('26-10-0019');
+    fireEvent.click(screen.getByRole('button', { name: 'Capture GPS Selfie' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Capture now' }));
+
+    await waitFor(() => {
+      expect(campExecuteApi.uploadDocument).toHaveBeenCalled();
+    });
+    const expected = resolveCapturedInTime(
+      normalizeTimeOfDay(formatTime(capturedAt)),
+      '10:00',
+      '2026-11-30',
+    );
+    expect(expected).not.toBe('10:00');
+    expect(campExecuteApi.uploadDocument.mock.calls[0][1].inTime).toBe(expected);
+  });
+
   it('saves In Time from an existing GPS selfie capture without showing the field', async () => {
     const capturedAt = '2026-10-28T09:02:00';
     campExecuteApi.load.mockResolvedValue(makeContext({
@@ -295,7 +365,9 @@ describe('CampExecutePage activity form layout', () => {
       expect(screen.getByRole('heading', { name: 'Execution Information' })).toBeTruthy();
     });
     expect(screen.queryByLabelText(/In Time/)).toBeNull();
-    expect(campExecuteApi.saveDraft.mock.calls.at(-1)[1].inTime).toBe(formatTime(capturedAt));
+    expect(campExecuteApi.saveDraft.mock.calls.at(-1)[1].inTime).toBe(
+      normalizeTimeOfDay(formatTime(capturedAt)),
+    );
     expect(campExecuteApi.saveDraft.mock.calls.at(-1)[1].outTime).toBeUndefined();
   });
 
@@ -303,7 +375,7 @@ describe('CampExecutePage activity form layout', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const capturedAt = new Date('2026-10-28T11:05:00');
     vi.setSystemTime(capturedAt);
-    const expected = formatTime(capturedAt);
+    const expected = normalizeTimeOfDay(formatTime(capturedAt));
 
     campExecuteApi.load.mockResolvedValue(makeContext({ gpsUploaded: true, inTime: '09:02' }));
     campExecuteApi.uploadDocument.mockImplementation(async (_token, payload) => makeContext({
@@ -351,6 +423,13 @@ describe('CampExecutePage activity form layout', () => {
     await screen.findByRole('checkbox', { name: 'Consumables Used' });
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     await screen.findByRole('heading', { name: 'Upload Documents' });
+
+    expect(screen.getByRole('button', { name: 'View Doctor Form (DF)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'View Patient Form (PF)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Remove Doctor Form (DF)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Remove Patient Form (PF)' })).toBeTruthy();
+    expect(screen.queryByText('df.pdf')).toBeNull();
+    expect(screen.queryByText('pf.pdf')).toBeNull();
 
     const submit = screen.getByRole('button', { name: 'Submit' });
     expect(submit.disabled).toBe(false);

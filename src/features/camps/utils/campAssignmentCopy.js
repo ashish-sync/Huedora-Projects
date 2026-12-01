@@ -16,22 +16,27 @@ import {
 export function toShortActivityFormUrl(url = '') {
   const raw = String(url || '').trim();
   if (!raw) return '';
-  try {
-    const base = typeof window !== 'undefined' && window.location?.origin
-      ? window.location.origin
-      : 'https://placeholder.local';
-    const parsed = new URL(raw, base);
-    const match = parsed.pathname.match(/\/(?:camp-execute|e)\/([^/?#]+)\/?$/i);
-    if (!match) {
-      // Relative /e/token without needing URL parse edge-cases
-      const rel = raw.match(/^\/(?:camp-execute|e)\/([^/?#]+)\/?$/i);
-      if (rel) return `${base.replace(/\/$/, '')}/e/${rel[1]}`;
-      return raw.startsWith('http') ? raw : '';
+
+  const browserOrigin = typeof window !== 'undefined' && window.location?.origin
+    ? String(window.location.origin).replace(/\/$/, '')
+    : '';
+
+  // Extract token from the path suffix first. Comma-joined CLIENT_ORIGIN hosts
+  // (CORS allowlists) are Invalid URL in Node and must not leak into share copy.
+  const pathMatch = raw.match(/\/(?:camp-execute|e)\/([^/?#]+)\/?$/i);
+  if (pathMatch) {
+    let origin = browserOrigin;
+    if (!origin && !raw.includes(',') && /^https?:\/\//i.test(raw)) {
+      try {
+        origin = String(new URL(raw).origin || '').replace(/\/$/, '');
+      } catch {
+        origin = '';
+      }
     }
-    return `${parsed.origin}/e/${match[1]}`;
-  } catch {
-    return raw.startsWith('http') || raw.startsWith('/') ? raw : '';
+    return origin ? `${origin}/e/${pathMatch[1]}` : `/e/${pathMatch[1]}`;
   }
+
+  return raw.startsWith('http') ? raw : '';
 }
 
 function detailLine(label, value) {

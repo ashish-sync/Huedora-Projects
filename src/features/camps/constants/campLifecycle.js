@@ -551,6 +551,7 @@ export function computeLifecycleDerived(form = {}, { pricing = null } = {}) {
   const extraHours = computeOvertimeHours(totalHours, {
     campDuration: pricing?.campDuration || form.clientMasterCampDuration,
     durationHours: form.durationHours,
+    campDate: form.campDate,
   });
 
   const autoRevenue = pricing

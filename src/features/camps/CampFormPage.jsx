@@ -996,10 +996,11 @@ export default function CampFormPage() {
     try {
       const res = await campApi.mintExecutionLink(id);
       const data = res?.data?.data || res?.data || {};
-      const url = data.url
-        || (data.path ? `${window.location.origin}${data.path}` : '')
-        || (data.token ? `${window.location.origin}/e/${data.token}` : '');
-      if (!url) {
+      // Prefer browser origin + path/token — server url can embed a multi-origin CLIENT_ORIGIN list.
+      const url = (data.path ? `${window.location.origin}${data.path}` : '')
+        || (data.token ? `${window.location.origin}/e/${data.token}` : '')
+        || String(data.url || '').trim();
+      if (!url || url.includes(',')) {
         setError('Could not create executor link');
         return;
       }

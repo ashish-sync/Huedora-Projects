@@ -145,7 +145,7 @@ describe('CampLifecycleForm execution stage', () => {
     expect(await screen.findByText('Consumables Tracking')).toBeTruthy();
   });
 
-  it('shows Extra hours as Total Hours minus Client Master camp duration', async () => {
+  it('shows Extra hours as Total Hours minus Program Configuration camp duration', async () => {
     renderExecutionForm(
       { inTime: '09:00', outTime: '15:00', durationHours: 3 },
       {
@@ -158,7 +158,82 @@ describe('CampLifecycleForm execution stage', () => {
       },
     );
     expect(screen.getByLabelText('Total Hours').value).toBe('06:00');
+    expect(screen.queryByLabelText('Camp Duration')).toBeNull();
     expect(screen.getByLabelText('Extra hours').value).toBe('02:00');
+    expect(await screen.findByText('Consumables Tracking')).toBeTruthy();
+  });
+
+  it('does not use scheduled start/end duration for Extra hours', async () => {
+    renderExecutionForm({
+      inTime: '09:00',
+      outTime: '15:00',
+      durationHours: 3,
+      startTime: '09:00',
+      endTime: '12:00',
+      clientMasterCampDuration: '',
+    });
+    expect(screen.getByLabelText('Total Hours').value).toBe('06:00');
+    expect(screen.getByLabelText('Extra hours').value).toBe('00:00');
+    expect(await screen.findByText('Consumables Tracking')).toBeTruthy();
+  });
+
+  it('floors manual In Time earlier than camp start on/after cutover', async () => {
+    const updateField = vi.fn();
+    render(
+      <CampLifecycleForm
+        form={{
+          ...emptyLifecycleForm(),
+          campDate: '2026-12-01',
+          startTime: '09:00',
+          endTime: '12:00',
+          durationHours: 3,
+          lifecycleStage: 'execution',
+          executionStatus: EXECUTION_STATUS.CAMP_SCHEDULED,
+          inTime: '08:15',
+          outTime: '15:00',
+          consumablesUsed: [],
+        }}
+        updateField={updateField}
+        updateFields={vi.fn()}
+        activeStage="execution"
+        onStageChange={vi.fn()}
+        campStatus="approved"
+        reachedLifecycleStage="execution"
+        campId="camp-1"
+        onUploadDocuments={vi.fn()}
+      />,
+    );
+    expect(updateField).toHaveBeenCalledWith('inTime', '09:00');
+    expect(await screen.findByText('Consumables Tracking')).toBeTruthy();
+  });
+
+  it('does not floor manual In Time before cutover', async () => {
+    const updateField = vi.fn();
+    render(
+      <CampLifecycleForm
+        form={{
+          ...emptyLifecycleForm(),
+          campDate: '2026-11-30',
+          startTime: '09:00',
+          endTime: '12:00',
+          durationHours: 3,
+          lifecycleStage: 'execution',
+          executionStatus: EXECUTION_STATUS.CAMP_SCHEDULED,
+          inTime: '08:15',
+          outTime: '15:00',
+          consumablesUsed: [],
+        }}
+        updateField={updateField}
+        updateFields={vi.fn()}
+        activeStage="execution"
+        onStageChange={vi.fn()}
+        campStatus="approved"
+        reachedLifecycleStage="execution"
+        campId="camp-1"
+        onUploadDocuments={vi.fn()}
+      />,
+    );
+    expect(updateField).not.toHaveBeenCalledWith('inTime', '09:00');
     expect(await screen.findByText('Consumables Tracking')).toBeTruthy();
   });
 

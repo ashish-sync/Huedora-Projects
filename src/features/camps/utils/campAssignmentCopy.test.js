@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   assignmentCopySourceFromCamp,
   copyCampAssignmentDetailsFromRecord,
@@ -15,6 +15,17 @@ vi.mock('../campOpsApi.js', () => ({
     listByClient: vi.fn(),
   },
 }));
+
+function stubBrowserOrigin(origin) {
+  Object.defineProperty(window, 'location', {
+    configurable: true,
+    value: { origin },
+  });
+}
+
+afterEach(() => {
+  stubBrowserOrigin('http://localhost:5173');
+});
 
 describe('formatCampAssignmentDetails', () => {
   it('formats assigned camp details with display name first and expected patients before contact person', () => {
@@ -94,6 +105,7 @@ describe('formatCampAssignmentDetails', () => {
   });
 
   it('appends short Activity Form link at the end when provided', () => {
+    stubBrowserOrigin('https://app.example.com');
     const text = formatCampAssignmentDetails({
       displayName: 'Viva BMD Program',
       doctorName: 'Dr. Demo',
@@ -113,13 +125,23 @@ describe('formatCampAssignmentDetails', () => {
 });
 
 describe('toShortActivityFormUrl', () => {
-  it('rewrites camp-execute paths to /e/:token', () => {
+  it('rewrites camp-execute paths to /e/:token using the current SPA origin', () => {
+    stubBrowserOrigin('https://qa.example.com');
     expect(toShortActivityFormUrl('https://qa.example.com/camp-execute/abc.def')).toBe(
       'https://qa.example.com/e/abc.def',
     );
-    expect(toShortActivityFormUrl('https://qa.example.com/e/abc.def')).toBe(
+    expect(toShortActivityFormUrl('https://other.example.com/e/abc.def')).toBe(
       'https://qa.example.com/e/abc.def',
     );
+  });
+
+  it('never embeds a comma-separated CLIENT_ORIGIN allowlist in the share URL', () => {
+    stubBrowserOrigin('http://localhost:5174');
+    expect(
+      toShortActivityFormUrl(
+        'http://localhost:5173,http://127.0.0.1:5173,http://127.0.0.1:5174,http://localhost:5174/e/KS99Zg7Y95',
+      ),
+    ).toBe('http://localhost:5174/e/KS99Zg7Y95');
   });
 });
 
@@ -158,7 +180,7 @@ describe('copyCampAssignmentDetailsFromRecord', () => {
     expect(result.copied).toBe(true);
     expect(result.activityFormUrl).toContain('/e/AbCdEfGh12');
     expect(result.activityFormError).toBe('');
-    expect(result.text).toContain('*Activity Form:* http://localhost:5173/e/AbCdEfGh12');
+    expect(result.text).toMatch(/\*Activity Form:\* https?:\/\/[^,\s]+\/e\/AbCdEfGh12/);
   });
 
   it('returns server expiry reason when Activity Form mint is blocked', async () => {

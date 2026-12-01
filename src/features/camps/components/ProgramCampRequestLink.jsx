@@ -21,10 +21,11 @@ export function ProgramCampRequestLink({
     try {
       const res = await clientMasterApi.mintRequestFormLink(recordId, { replace });
       const data = res?.data?.data || res?.data || {};
-      const url = data.url
-        || (data.path ? `${window.location.origin}${data.path}` : '')
-        || (data.token ? `${window.location.origin}/c/${data.token}` : '');
-      if (!url) {
+      // Prefer browser origin + path/token — server url can embed a multi-origin CLIENT_ORIGIN list.
+      const url = (data.path ? `${window.location.origin}${data.path}` : '')
+        || (data.token ? `${window.location.origin}/c/${data.token}` : '')
+        || String(data.url || '').trim();
+      if (!url || url.includes(',')) {
         setError('Could not create the camp request form link');
         return;
       }

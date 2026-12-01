@@ -11,6 +11,7 @@ import {
   isExecutionCancellationForFinance,
   isExecutionReadyForFinance,
 } from '../constants/campLifecycle.js';
+import { computeCampRevenueFromPricing } from './campClientMasterPricing.js';
 
 describe('camp lifecycle finance transition', () => {
   it('allows visiting financial only when lifecycle is already financial', () => {
@@ -282,5 +283,116 @@ describe('camp lifecycle finance transition', () => {
       outTime: '15:00',
       durationHours: 3,
     }, { pricing }).extraHours).toBe(2);
+  });
+});
+
+describe('Financial revenue from Program Master', () => {
+  const pricing = {
+    campDuration: '4:00',
+    otUnit: 400,
+    executedCampUnit: 5000,
+    cancelledCampUnit: 2000,
+    minimumPatientCovered: 50,
+    extPatientUnit: 10,
+    minimumKmsCovered: 100,
+    kmsUnit: 5,
+  };
+
+  it('zeros all revenue when Non-Chargeable + Executed on/after cutover', () => {
+    const result = computeCampRevenueFromPricing({
+      campDate: '2026-12-01',
+      status: 'executed',
+      executionStatus: 'Camp Completed',
+      chargeableStatus: 'Non-Chargeable',
+      totalHours: 6,
+      actualPatients: 80,
+      kmRoundTrip: 200,
+    }, pricing);
+    expect(result.campRevenue).toBe(0);
+    expect(result.travelRevenue).toBe(0);
+    expect(result.overtimeRevenue).toBe(0);
+    expect(result.otherRevenue).toBe(0);
+    expect(result.totalRevenue).toBe(0);
+  });
+
+  it('keeps OT for Non-Chargeable + Executed before cutover', () => {
+    const result = computeCampRevenueFromPricing({
+      campDate: '2026-11-30',
+      status: 'executed',
+      executionStatus: 'Camp Completed',
+      chargeableStatus: 'Non-Chargeable',
+      totalHours: 6,
+    }, pricing);
+    expect(result.campRevenue).toBe(0);
+    expect(result.overtimeRevenue).toBe(800);
+  });
+
+  it('leaves Camp Revenue blank for Partial on/after cutover', () => {
+    const result = computeCampRevenueFromPricing({
+      campDate: '2026-12-01',
+      status: 'executed',
+      executionStatus: 'Camp Completed',
+      chargeableStatus: 'Partial',
+      totalHours: 6,
+      actualPatients: 60,
+      kmRoundTrip: 120,
+    }, pricing);
+    expect(result.campRevenue).toBe(0);
+    expect(result.overtimeRevenue).toBe(800);
+    expect(result.travelRevenue).toBe(100);
+    expect(result.otherRevenue).toBe(100);
+  });
+
+  it('uses executed camp unit for Partial before cutover', () => {
+    const result = computeCampRevenueFromPricing({
+      campDate: '2026-11-30',
+      status: 'executed',
+      executionStatus: 'Camp Completed',
+      chargeableStatus: 'Partial',
+      totalHours: 4,
+    }, pricing);
+    expect(result.campRevenue).toBe(5000);
+  });
+
+  it('defaults Other Revenue from patient excess × Ext. Patient Unit', () => {
+    const result = computeCampRevenueFromPricing({
+      campDate: '2026-12-01',
+      status: 'executed',
+      executionStatus: 'Camp Completed',
+      chargeableStatus: 'Chargeable',
+      totalHours: 4,
+      actualPatients: 60,
+      kmRoundTrip: 80,
+    }, pricing);
+    expect(result.otherRevenue).toBe(100);
+    expect(result.otherRevenuePatients).toBe(100);
+  });
+
+  it('does not use scheduled durationHours for Extra Hours on/after cutover', () => {
+    expect(computeLifecycleDerived({
+      campDate: '2026-12-01',
+      inTime: '09:00',
+      outTime: '15:00',
+      durationHours: 3,
+    }, { pricing: { campDuration: '4:00' } }).extraHours).toBe(2);
+
+    // Missing Program Config duration after cutover → Extra Hours 0 (no durationHours fallback).
+    expect(computeLifecycleDerived({
+      campDate: '2026-12-01',
+      inTime: '09:00',
+      outTime: '15:00',
+      durationHours: 3,
+      clientMasterCampDuration: '',
+    }).extraHours).toBe(0);
+  });
+
+  it('falls back to scheduled durationHours for Extra Hours before cutover when Program Config duration missing', () => {
+    expect(computeLifecycleDerived({
+      campDate: '2026-11-30',
+      inTime: '09:00',
+      outTime: '15:00',
+      durationHours: 3,
+      clientMasterCampDuration: '',
+    }).extraHours).toBe(3);
   });
 });

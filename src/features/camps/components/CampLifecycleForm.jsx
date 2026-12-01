@@ -48,7 +48,6 @@ import {
   isRequestDateNeedingApproval,
   localTodayIso,
 } from '../constants/doctorSpecialty';
-import { computeDurationHours } from '../utils/campSchedule';
 import { CampAssignmentStage } from './CampAssignmentStage';
 import CampConsumablesUsed from './CampConsumablesUsed.jsx';
 import { CampExecutionDocuments } from './CampExecutionDocuments.jsx';
@@ -66,11 +65,14 @@ import {
   sanitizeFinanceAmountInput,
 } from '../utils/campFinanceAmounts.js';
 import {
-  isCampCancelledForRevenue,
-  isCampChargeable,
+  isCampNonChargeable,
+  isCampPartialChargeable,
   looksLikeStaleScheduledOvertime,
+  parseCampDurationToHours,
   resolveClientMasterPricingFromRecords,
 } from '../utils/campClientMasterPricing.js';
+import { isOnOrAfterCampOpsRulesCutover } from '../utils/campOpsRulesCutover.js';
+import { resolveCapturedInTime } from '../utils/resolveCapturedInTime.js';
 
 function ReadOnlyField({ label, value }) {
   return (
@@ -242,6 +244,13 @@ export function CampLifecycleForm({
     () => computeLifecycleDerived(form, { pricing: clientMasterPricing }),
     [form, clientMasterPricing],
   );
+  const programCampDuration = String(
+    clientMasterPricing?.campDuration || form.clientMasterCampDuration || '',
+  ).trim();
+  const programCampDurationHours = parseCampDurationToHours(programCampDuration);
+  const programCampDurationLabel = programCampDurationHours > 0
+    ? formatDurationHhMm(programCampDurationHours)
+    : '';
   const revenueAutoSyncRef = useRef(true);
   const revenueSyncCampKeyRef = useRef('');
 
@@ -253,39 +262,82 @@ export function CampLifecycleForm({
     }
   }, [campId, form._id, form.campId]);
 
+  // Snapshot Program Configuration Camp Duration onto the camp for Extra Hours.
+  useEffect(() => {
+    const next = String(clientMasterPricing?.campDuration || '').trim();
+    if (!next || !updateFields) return;
+    if (String(form.clientMasterCampDuration || '').trim() === next) return;
+    updateFields({ clientMasterCampDuration: next });
+  }, [clientMasterPricing?.campDuration, form.clientMasterCampDuration, updateFields]);
+
+  // Manual In Time never earlier than camp start on/after cutover.
+  useEffect(() => {
+    if (!updateField || !form.inTime) return;
+    const clamped = resolveCapturedInTime(form.inTime, form.startTime, form.campDate);
+    if (clamped && clamped !== String(form.inTime || '').trim()) {
+      updateField('inTime', clamped);
+    }
+  }, [form.inTime, form.startTime, form.campDate, updateField]);
+
   useEffect(() => {
     if (!clientMasterPricing || !updateFields || !derived.revenueAutoCalculated) return;
 
+    const afterCutover = isOnOrAfterCampOpsRulesCutover(form);
+    const isPartial = afterCutover && isCampPartialChargeable(form);
+    // Partial (on/after cutover): Camp Revenue stays blank/manual.
+    const autoRevenueKeys = isPartial
+      ? FINANCE_REVENUE_PART_FIELDS.filter((key) => key !== 'campRevenue')
+      : FINANCE_REVENUE_PART_FIELDS;
     const formula = {
-      campRevenue: derived.formulaCampRevenue,
       travelRevenue: derived.formulaTravelRevenue,
       overtimeRevenue: derived.formulaOvertimeRevenue,
       otherRevenue: derived.formulaOtherRevenue,
-      totalRevenue: derived.formulaTotalRevenue,
     };
-    // Cancelled Non-Chargeable → always force 0 financial units (ignore manual overrides).
-    const forceZeroFinancialUnits = isCampCancelledForRevenue(form)
-      && !isCampChargeable(form);
-    if (!forceZeroFinancialUnits && !revenueAutoSyncRef.current) return;
+    if (!isPartial) {
+      formula.campRevenue = derived.formulaCampRevenue;
+    }
+    const campRevenueForTotal = isPartial
+      ? Number(form.campRevenue || 0)
+      : Number(formula.campRevenue || 0);
+    formula.totalRevenue = Math.round((
+      campRevenueForTotal
+      + Number(formula.travelRevenue || 0)
+      + Number(formula.overtimeRevenue || 0)
+      + Number(formula.otherRevenue || 0)
+    ) * 100) / 100;
+
+    // On/after cutover: Non-Chargeable → force all revenue to 0.
+    const forceZeroFinancialUnits = afterCutover && isCampNonChargeable(form);
+    if (forceZeroFinancialUnits) {
+      updateFields({
+        campRevenue: 0,
+        travelRevenue: 0,
+        overtimeRevenue: 0,
+        otherRevenue: 0,
+        totalRevenue: 0,
+      });
+      return;
+    }
+    if (!revenueAutoSyncRef.current) return;
 
     const staleOvertime = looksLikeStaleScheduledOvertime(
       { ...form, totalHours: derived.totalHours },
       clientMasterPricing,
     );
-    const hasStoredRevenue = FINANCE_REVENUE_PART_FIELDS.some((key) => {
+    // Manual override = a non-zero stored part that no longer matches the formula.
+    // Incomplete auto-fill (e.g. Other=400, Camp=0) must keep syncing.
+    const manualOverride = autoRevenueKeys.some((key) => {
       if (key === 'overtimeRevenue' && staleOvertime) return false;
-      return Number(form[key] || 0) !== 0;
+      const stored = Number(form[key] || 0);
+      const expected = Number(formula[key] || 0);
+      return stored !== 0 && stored !== expected;
     });
-    const differsFromFormula = FINANCE_REVENUE_PART_FIELDS.some((key) => {
-      if (key === 'overtimeRevenue' && staleOvertime) return false;
-      return Number(form[key] || 0) !== Number(formula[key] || 0);
-    });
-    if (!forceZeroFinancialUnits && hasStoredRevenue && differsFromFormula) {
+    if (manualOverride) {
       revenueAutoSyncRef.current = false;
       return;
     }
 
-    const same = FINANCE_REVENUE_PART_FIELDS.every(
+    const same = autoRevenueKeys.every(
       (key) => Number(form[key] || 0) === Number(formula[key] || 0),
     ) && Number(form.totalRevenue || 0) === Number(formula.totalRevenue || 0);
     if (same) return;
@@ -306,6 +358,7 @@ export function CampLifecycleForm({
     form.otherRevenue,
     form.totalRevenue,
     form.chargeableStatus,
+    form.campDate,
     form.status,
     form.executionStatus,
     form.assignmentRefusalReason,
@@ -323,10 +376,6 @@ export function CampLifecycleForm({
 
   function renderRequestStage() {
     const disabled = stageDisabled('request');
-    const durationHours = form.startTime && form.endTime
-      ? computeDurationHours(form.startTime, form.endTime)
-      : form.durationHours;
-    const durationLabel = durationHours ? formatDurationHhMm(durationHours) : '';
     const defaultContactLevel = lockProgramFields
       ? ''
       : (form.contactPersonLevel || DEFAULT_CONTACT_PERSON_LEVEL);
@@ -566,7 +615,7 @@ export function CampLifecycleForm({
                     required
                   />
                 </label>
-                <ReadOnlyField label="Camp Duration" value={durationLabel} />
+                <ReadOnlyField label="Camp Duration" value={programCampDurationLabel} />
                 <ReadOnlyField label="Camp Slot" value={derived.campSlot} />
               </div>
               <div className="camp-request-doctor-row full">
@@ -981,7 +1030,20 @@ export function CampLifecycleForm({
           />
           <label>
             In Time
-            <CampFormInput value={form.inTime} onChange={(e) => updateField('inTime', e.target.value)} disabled={disabled} placeholder="HH:MM" />
+            <CampFormInput
+              value={form.inTime}
+              onChange={(e) => {
+                const raw = e.target.value;
+                const clamped = resolveCapturedInTime(raw, form.startTime, form.campDate);
+                updateField('inTime', clamped || raw);
+              }}
+              onBlur={(e) => {
+                const clamped = resolveCapturedInTime(e.target.value, form.startTime, form.campDate);
+                if (clamped && clamped !== form.inTime) updateField('inTime', clamped);
+              }}
+              disabled={disabled}
+              placeholder="HH:MM"
+            />
           </label>
           <label>
             Out Time
@@ -1159,7 +1221,12 @@ export function CampLifecycleForm({
           </div>
           {clientMasterPricing ? (
             <p className="meta-text">
-              Defaults from Client Master — Travel (distance excess)
+              {isOnOrAfterCampOpsRulesCutover(form) && isCampPartialChargeable(form)
+                ? 'Partial — Camp Revenue is manual. '
+                : isOnOrAfterCampOpsRulesCutover(form) && isCampNonChargeable(form)
+                  ? 'Non-Chargeable — all revenue is zero. '
+                  : 'Defaults from Program Master — '}
+              Travel (distance excess)
               {' '}
               {formatFinanceAmountValue(derived.otherRevenueDistance)}
               {' · '}
@@ -1169,7 +1236,7 @@ export function CampLifecycleForm({
               {clientMasterPricing.programName || clientMasterPricing.campName
                 ? ` · ${[clientMasterPricing.programName, clientMasterPricing.campName].filter(Boolean).join(' / ')}`
                 : ''}
-              . You can override any revenue amount.
+              . Other Revenue and amounts can be overridden manually.
             </p>
           ) : (
             <p className="meta-text">

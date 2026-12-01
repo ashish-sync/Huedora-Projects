@@ -259,10 +259,11 @@ describe('BuzzPanel', () => {
 
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText(/What is happening/i), 'Anonymous tip');
-    const chhupaBtn = within(dialog).getByRole('button', { name: /Chhupa Rustam/i });
-    await user.click(chhupaBtn);
+    await user.click(within(dialog).getByRole('button', { name: /Chhupa Rustam/i }));
     await waitFor(() => {
+      const chhupaBtn = within(dialog).getByRole('button', { name: /Chhupa Rustam/i });
       expect(chhupaBtn.getAttribute('aria-pressed')).toBe('true');
+      expect(chhupaBtn.classList.contains('is-on')).toBe(true);
     });
     await user.click(within(dialog).getByRole('button', { name: /^Publish$/i }));
 

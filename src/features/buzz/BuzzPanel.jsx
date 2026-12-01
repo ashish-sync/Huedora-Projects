@@ -516,6 +516,7 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
   const [pendingImages, setPendingImages] = useState([]);
   const [chhupaRustam, setChhupaRustam] = useState(false);
   const chhupaRustamRef = useRef(false);
+  const composerSessionRef = useRef('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const isEditing = Boolean(editPost?.id);
@@ -527,8 +528,25 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
     setChhupaRustam(value);
   }
 
+  function toggleAnonymousMode() {
+    setChhupaRustam((prev) => {
+      const next = !prev;
+      chhupaRustamRef.current = next;
+      return next;
+    });
+  }
+
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      composerSessionRef.current = '';
+      return;
+    }
+    // Initialize once per open session so later dependency churn cannot wipe the
+    // Chhupa Rustam toggle (and other draft fields) after the user interacts.
+    const sessionKey = editPost?.id ? `edit:${editPost.id}:${mode}` : `create:${mode}`;
+    if (composerSessionRef.current === sessionKey) return;
+    composerSessionRef.current = sessionKey;
+
     setPendingImages((prev) => {
       prev.forEach((row) => {
         if (row?.previewUrl) URL.revokeObjectURL(row.previewUrl);
@@ -874,7 +892,7 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
                 aria-pressed={chhupaRustam}
                 aria-label="Chhupa Rustam"
                 title={chhupaRustam ? 'Posting as Chhupa Rustam (anonymous)' : 'Post as Chhupa Rustam (anonymous)'}
-                onClick={() => setAnonymousMode(!chhupaRustamRef.current)}
+                onClick={toggleAnonymousMode}
                 disabled={saving}
               >
                 <IconAnonymous />

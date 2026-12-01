@@ -98,3 +98,18 @@ describe('recordToForm billing', () => {
     expect(form.billingGstin).toBe('27AABCU9603R1ZM');
   });
 });
+
+describe('recordToForm client name', () => {
+  it('prefers nested live client.name over denormalized clientName', () => {
+    const form = recordToForm({
+      clientName: 'Stale Program Name',
+      client: { _id: 'aaaaaaaaaaaaaaaaaaaaaaaa', name: 'Live Company Name', code: 'LIVE' },
+      programName: 'Wellness',
+      campName: 'BMD',
+      campType: 'HCW Only',
+    });
+    expect(form.clientName).toBe('Live Company Name');
+    expect(form.clientCode).toBe('LIVE');
+    expect(form.clientId).toBe('aaaaaaaaaaaaaaaaaaaaaaaa');
+  });
+});

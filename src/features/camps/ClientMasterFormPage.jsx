@@ -415,9 +415,13 @@ export default function ClientMasterFormPage() {
         const { data } = await clientMasterApi.update(savedId, payload);
         setForm(recordToForm(data.data));
 
-        if (sectionId === 'campTerms') {
-          await uploadPendingCampFiles(savedId);
-          await uploadPendingPoFiles(savedId);
+        // Company-canonical sections (Client Info / Billing): re-fetch so preview
+        // summary matches live Client Master after mirror/rename.
+        if (sectionId === 'clientInfo' || sectionId === 'billing' || sectionId === 'campTerms') {
+          if (sectionId === 'campTerms') {
+            await uploadPendingCampFiles(savedId);
+            await uploadPendingPoFiles(savedId);
+          }
           const { data: refreshed } = await clientMasterApi.get(savedId);
           setForm(recordToForm(refreshed.data));
         }

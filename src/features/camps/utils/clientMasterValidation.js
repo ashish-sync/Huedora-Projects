@@ -176,7 +176,10 @@ export function recordToForm(record, { keepClientName = true } = {}) {
   const clientBrand = record.client?.portalBrandImage || null;
   return {
     clientId: clientId ? String(clientId) : '',
-    clientName: keepClientName ? (record.clientName || '') : '',
+    // Prefer live company name from nested client (source of truth after rename).
+    clientName: keepClientName
+      ? (String(record.client?.name || record.clientName || '').trim())
+      : '',
     clientCode: record.clientCode || record.client?.code || '',
     billingAddress: String(billing.address || record.billingAddress || '').trim()
       ? (billing.address || record.billingAddress)

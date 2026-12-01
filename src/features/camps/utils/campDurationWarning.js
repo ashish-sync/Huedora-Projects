@@ -1,3 +1,4 @@
+import { formatDurationHhMm } from '../../../shared/dateFormat.js';
 import { computeDurationHours } from './campSchedule';
 
 export function getCampDurationHours(row = {}) {
@@ -16,8 +17,9 @@ export function isCampDurationOutOfRange(durationHours) {
 
 export function confirmCampDurationIfNeeded(durationHours, { plural = false } = {}) {
   if (!isCampDurationOutOfRange(durationHours)) return true;
+  const label = formatDurationHhMm(durationHours) || String(durationHours);
   return window.confirm(
-    `Camp duration is ${durationHours} hour(s). Typical camps run 2–8 hours. Continue${plural ? ' creating camp(s)' : ''}?`,
+    `Camp duration is ${label}. Typical camps run 02:00–08:00. Continue${plural ? ' creating camp(s)' : ''}?`,
   );
 }
 
@@ -32,9 +34,9 @@ export function confirmPastePreviewDurations(bodyPreview = []) {
     .filter((hours) => isCampDurationOutOfRange(hours));
   if (!outOfRange.length) return true;
   const unique = [...new Set(outOfRange)];
-  const sample = unique.slice(0, 3).join(', ');
+  const sample = unique.slice(0, 3).map((hours) => formatDurationHhMm(hours) || String(hours)).join(', ');
   const suffix = unique.length > 3 ? '…' : '';
   return window.confirm(
-    `${creatable.length > 1 ? 'Some camps have' : 'Camp has'} duration outside 2–8 hours (${sample}${suffix}). Continue creating camp(s)?`,
+    `${creatable.length > 1 ? 'Some camps have' : 'Camp has'} duration outside 02:00–08:00 (${sample}${suffix}). Continue creating camp(s)?`,
   );
 }

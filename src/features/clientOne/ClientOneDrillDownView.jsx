@@ -20,6 +20,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
+import { formatDurationHhMm } from '../../shared/dateFormat.js';
 
 function formatCount(value) {
   const n = Number(value);
@@ -339,7 +340,7 @@ export default function ClientOneDrillDownView({
       const hrs = getExecutionHours(camp);
       return (
         <span className="c1-table-text">
-          {hrs != null ? `${hrs} hrs` : 'Standard'}
+          {hrs != null ? formatDurationHhMm(hrs) : 'Standard'}
           {camp.inTime && camp.outTime ? ` (${camp.inTime}–${camp.outTime})` : ''}
         </span>
       );

@@ -5,6 +5,7 @@ import {
   formatDateDDMMYYYY,
   formatDateRangeLabel,
   formatDateTime,
+  formatDurationHhMm,
   formatTime,
   formatTimeOfDay,
   normalizeTimeOfDay,
@@ -75,6 +76,16 @@ describe('Standardized Date and Time Formatting (Client)', () => {
     expect(toApiDateValue('15-08-2026')).toBe('2026-08-15');
     expect(toApiDateValue('2026-08-15')).toBe('2026-08-15');
     expect(todayIso()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('formats duration decimal hours as HH:MM from elapsed minutes', () => {
+    expect(formatDurationHhMm(6)).toBe('06:00');
+    expect(formatDurationHhMm(3.08)).toBe('03:05');
+    expect(formatDurationHhMm(0.08)).toBe('00:05');
+    expect(formatDurationHhMm(0)).toBe('00:00');
+    expect(formatDurationHhMm(185, { unit: 'minutes' })).toBe('03:05');
+    expect(formatDurationHhMm('')).toBe('');
+    expect(formatDurationHhMm(null)).toBe('');
   });
 });
 

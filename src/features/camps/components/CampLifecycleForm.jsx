@@ -7,7 +7,7 @@ import { DateInput } from './DateInput';
 import { TimeInput } from '../../../components/ui/TimeInput.jsx';
 import OtherAwareSelect from '../../../components/ui/OtherAwareSelect.jsx';
 import { PhoneField } from '../../../components/ui/PhoneField.jsx';
-import { formatDateTime } from '../../../shared/dateFormat.js';
+import { formatDateTime, formatDurationHhMm } from '../../../shared/dateFormat.js';
 import { CampFormInput } from './CampFormInput.jsx';
 import CampTravelKmField from './CampTravelKmField.jsx';
 import { CampClientTypeahead } from './CampClientTypeahead.jsx';
@@ -325,7 +325,7 @@ export function CampLifecycleForm({
     const durationHours = form.startTime && form.endTime
       ? computeDurationHours(form.startTime, form.endTime)
       : form.durationHours;
-    const durationLabel = durationHours ? `${durationHours} hr` : '';
+    const durationLabel = durationHours ? formatDurationHhMm(durationHours) : '';
     const defaultContactLevel = lockProgramFields
       ? ''
       : (form.contactPersonLevel || DEFAULT_CONTACT_PERSON_LEVEL);
@@ -1011,8 +1011,8 @@ export function CampLifecycleForm({
             Out Time
             <CampFormInput value={form.outTime} onChange={(e) => updateField('outTime', e.target.value)} disabled={disabled} placeholder="HH:MM" />
           </label>
-          <ReadOnlyField label="Total Hours" value={derived.totalHours} />
-          <ReadOnlyField label="Extra hours" value={derived.extraHours} />
+          <ReadOnlyField label="Total Hours" value={formatDurationHhMm(derived.totalHours)} />
+          <ReadOnlyField label="Extra hours" value={formatDurationHhMm(derived.extraHours)} />
           <CampTravelKmField
             value={form.kmRoundTrip}
             source={form.kmRoundTripSource}

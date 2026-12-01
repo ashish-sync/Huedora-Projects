@@ -139,8 +139,8 @@ describe('CampLifecycleForm execution stage', () => {
       extraHours: 3,
       clientMasterCampDuration: '4:00',
     });
-    expect(screen.getByLabelText('Total Hours').value).toBe('6');
-    expect(screen.getByLabelText('Extra hours').value).toBe('2');
+    expect(screen.getByLabelText('Total Hours').value).toBe('06:00');
+    expect(screen.getByLabelText('Extra hours').value).toBe('02:00');
     expect(await screen.findByText('Consumables Tracking')).toBeTruthy();
   });
 
@@ -156,8 +156,8 @@ describe('CampLifecycleForm execution stage', () => {
         }],
       },
     );
-    expect(screen.getByLabelText('Total Hours').value).toBe('6');
-    expect(screen.getByLabelText('Extra hours').value).toBe('2');
+    expect(screen.getByLabelText('Total Hours').value).toBe('06:00');
+    expect(screen.getByLabelText('Extra hours').value).toBe('02:00');
     expect(await screen.findByText('Consumables Tracking')).toBeTruthy();
   });
 

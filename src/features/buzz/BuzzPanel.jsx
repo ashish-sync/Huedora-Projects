@@ -515,10 +515,17 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
   const [existingAttachments, setExistingAttachments] = useState([]);
   const [pendingImages, setPendingImages] = useState([]);
   const [chhupaRustam, setChhupaRustam] = useState(false);
+  const chhupaRustamRef = useRef(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const isEditing = Boolean(editPost?.id);
   const pollHasVotes = Number(editPost?.poll?.voterCount || 0) > 0;
+
+  function setAnonymousMode(next) {
+    const value = Boolean(next);
+    chhupaRustamRef.current = value;
+    setChhupaRustam(value);
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -537,7 +544,7 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
       setClosesDate(split.date);
       setClosesTime(split.time);
       setExistingAttachments(Array.isArray(editPost.attachments) ? editPost.attachments : []);
-      setChhupaRustam(Boolean(editPost.isAnonymous));
+      setAnonymousMode(Boolean(editPost.isAnonymous));
     } else {
       setBody('');
       setOptions(['', '']);
@@ -545,7 +552,7 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
       setClosesDate(todayIso());
       setClosesTime('23:59');
       setExistingAttachments([]);
-      setChhupaRustam(false);
+      setAnonymousMode(false);
     }
     setError('');
     setSaving(false);
@@ -640,8 +647,9 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
           attachments: [...existingAttachments, ...uploaded],
         };
       }
+      // Always send explicit flag on create (ref avoids stale state if publish races the toggle).
       if (!isEditing) {
-        payload.isAnonymous = Boolean(chhupaRustam);
+        payload.isAnonymous = Boolean(chhupaRustamRef.current);
       }
       if (isEditing) {
         const { data } = await buzzApi.update(editPost.id, payload);
@@ -866,7 +874,7 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
                 aria-pressed={chhupaRustam}
                 aria-label="Chhupa Rustam"
                 title={chhupaRustam ? 'Posting as Chhupa Rustam (anonymous)' : 'Post as Chhupa Rustam (anonymous)'}
-                onClick={() => setChhupaRustam((v) => !v)}
+                onClick={() => setAnonymousMode(!chhupaRustamRef.current)}
                 disabled={saving}
               >
                 <IconAnonymous />

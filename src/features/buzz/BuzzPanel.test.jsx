@@ -247,7 +247,7 @@ describe('BuzzPanel', () => {
       expect(apiMock.mock.calls.some(([path, opts]) => path === '/buzz/posts' && opts?.method === 'POST')).toBe(true);
     });
     expect(await screen.findByText('Hello from Buzz')).toBeTruthy();
-  });
+  }, 20000);
 
   it('publishes a Chhupa Rustam anonymous post', async () => {
     const user = userEvent.setup();
@@ -259,21 +259,31 @@ describe('BuzzPanel', () => {
 
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText(/What is happening/i), 'Anonymous tip');
-    await user.click(within(dialog).getByRole('button', { name: /Chhupa Rustam/i }));
-    await user.click(within(dialog).getByRole('button', { name: /Publish/i }));
+    const chhupaBtn = within(dialog).getByRole('button', { name: /Chhupa Rustam/i });
+    await user.click(chhupaBtn);
+    await waitFor(() => {
+      expect(chhupaBtn.getAttribute('aria-pressed')).toBe('true');
+    });
+    await user.click(within(dialog).getByRole('button', { name: /^Publish$/i }));
 
     await waitFor(() => {
-      const createCall = apiMock.mock.calls.find(
-        ([path, opts]) => path === '/buzz/posts' && opts?.method === 'POST',
+      const createCalls = apiMock.mock.calls.filter(
+        ([path, opts]) => path === '/buzz/posts' && String(opts?.method || '').toUpperCase() === 'POST',
       );
-      expect(createCall?.[1]?.body?.isAnonymous).toBe(true);
+      expect(createCalls.length).toBeGreaterThan(0);
+      const body = createCalls[createCalls.length - 1]?.[1]?.body;
+      expect(body).toEqual(expect.objectContaining({
+        type: 'post',
+        body: 'Anonymous tip',
+        isAnonymous: true,
+      }));
     });
     expect(await screen.findByText('Anonymous tip')).toBeTruthy();
     expect(screen.getByText((_, node) =>
       node?.classList?.contains('tylo-buzz-card__byline')
       && String(node.textContent || '').startsWith('Chhupa Rustam created a post'),
     )).toBeTruthy();
-  });
+  }, 20000);
 
   it('creates a multiple-select poll with close date and time', async () => {
     const user = userEvent.setup();

@@ -9,8 +9,8 @@ function formatDateTime(value) {
 }
 
 function formatCancelledBy(value) {
-  if (value === 'brand') return 'Brand';
-  if (value === 'khw') return 'KHW';
+  if (value === 'brand') return 'Client';
+  if (value === 'khw') return 'Tylo';
   return value || '—';
 }
 
@@ -64,7 +64,7 @@ export function CampRowInfoMenu({
     || camp.rejectionReason
     || closureSummary
     || hasOverdueNotice
-    || (camp.status === 'cancelled' && (camp.cancelledBy || camp.remarks))
+    || (camp.status === 'cancelled' && (camp.cancelledBy || camp.cancelledAt || camp.remarks))
     || hasAlert;
   const hasActions = showRequestInformation;
   const showEmptyState = !hasApprovalAlert && !hasDetails && !hasActions;
@@ -146,6 +146,9 @@ export function CampRowInfoMenu({
                   )}
                   {camp.status === 'cancelled' && camp.cancelledBy && (
                     <DetailRow label="Cancelled by">{formatCancelledBy(camp.cancelledBy)}</DetailRow>
+                  )}
+                  {camp.status === 'cancelled' && camp.cancelledAt && (
+                    <DetailRow label="Cancelled at">{formatDateTime(camp.cancelledAt)}</DetailRow>
                   )}
                   {camp.status === 'cancelled' && camp.remarks && (
                     <DetailRow label="Cancel remark">{camp.remarks}</DetailRow>

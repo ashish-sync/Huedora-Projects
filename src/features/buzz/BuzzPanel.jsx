@@ -570,7 +570,8 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
       setClosesDate(todayIso());
       setClosesTime('23:59');
       setExistingAttachments([]);
-      setAnonymousMode(false);
+      // Do not call setAnonymousMode(false) here: initial state / remount key already
+      // start unchecked, and a late effect run would wipe a user toggle in CI.
     }
     setError('');
     setSaving(false);
@@ -889,7 +890,7 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
               <button
                 type="button"
                 className={`tylo-buzz-anon-toggle${chhupaRustam ? ' is-on' : ''}`}
-                aria-pressed={chhupaRustam}
+                aria-pressed={chhupaRustam ? 'true' : 'false'}
                 aria-label="Chhupa Rustam"
                 title={chhupaRustam ? 'Posting as Chhupa Rustam (anonymous)' : 'Post as Chhupa Rustam (anonymous)'}
                 onClick={toggleAnonymousMode}
@@ -1336,6 +1337,7 @@ export default function BuzzPanel() {
       </div>
 
       <CreateModal
+        key={editPost?.id ? `edit-${editPost.id}` : createMode ? `create-${createMode}` : 'idle'}
         mode={createMode || editPost?.type || 'post'}
         open={Boolean(createMode) || Boolean(editPost)}
         editPost={editPost}

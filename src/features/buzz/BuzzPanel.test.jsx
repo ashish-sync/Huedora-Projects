@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import BuzzPanel from './BuzzPanel.jsx';
 
@@ -259,13 +259,15 @@ describe('BuzzPanel', () => {
 
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText(/What is happening/i), 'Anonymous tip');
-    await user.click(within(dialog).getByRole('button', { name: /Chhupa Rustam/i }));
+    // fireEvent avoids user-event pointer timing flakes; remount-safe dialog re-query below.
+    fireEvent.click(within(dialog).getByRole('button', { name: /Chhupa Rustam/i, pressed: false }));
     await waitFor(() => {
-      const chhupaBtn = within(dialog).getByRole('button', { name: /Chhupa Rustam/i });
+      const liveDialog = screen.getByRole('dialog');
+      const chhupaBtn = within(liveDialog).getByRole('button', { name: /Chhupa Rustam/i, pressed: true });
       expect(chhupaBtn.getAttribute('aria-pressed')).toBe('true');
       expect(chhupaBtn.classList.contains('is-on')).toBe(true);
     });
-    await user.click(within(dialog).getByRole('button', { name: /^Publish$/i }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Publish$/i }));
 
     await waitFor(() => {
       const createCalls = apiMock.mock.calls.filter(

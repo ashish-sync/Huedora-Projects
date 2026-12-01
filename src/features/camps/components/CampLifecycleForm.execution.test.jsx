@@ -56,6 +56,7 @@ describe('CampLifecycleForm execution stage', () => {
     renderExecutionForm();
     expect(screen.getByDisplayValue('Planned')).toBeTruthy();
     expect(screen.getByText('Chargeable Status')).toBeTruthy();
+    expect(screen.getByText('Any Escalation?')).toBeTruthy();
     expect(screen.getByText('In Time')).toBeTruthy();
     expect(screen.getByText('Travelled Kms (Round Trip)')).toBeTruthy();
     expect(screen.getByText('Execution Documents')).toBeTruthy();

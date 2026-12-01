@@ -4152,8 +4152,34 @@
 .camp-ops-root .camp-execution-action-note { color: var(--warn); font-weight: 600; }
 .camp-ops-root tr.camp-row-execution-action { background: color-mix(in srgb, var(--warn) 8%, var(--bg-elevated)); }
 
-.camp-ops-root .camp-execution-status-row {
+.camp-ops-root .form-grid.camp-execution-status-row {
   align-items: end;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.camp-ops-root .form-grid.camp-execution-status-row > .camp-execution-status-field,
+.camp-ops-root .form-grid.camp-execution-status-row > label {
+  min-width: 0;
+}
+
+.camp-ops-root .form-grid.camp-execution-status-row > .camp-execution-status-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.camp-ops-root .form-grid.camp-execution-status-row > .camp-execution-status-field > label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--camp-form-field-gap, 5px);
+  min-width: 0;
+  margin: 0;
+}
+
+@media (max-width: 520px) {
+  .camp-ops-root .form-grid.camp-execution-status-row {
+    grid-template-columns: 1fr;
+  }
 }
 
 .camp-ops-root .form-grid.camp-execution-fields-grid {
@@ -7733,7 +7759,7 @@
 
 @media (max-width: 1280px) {
 
-  .camp-ops-root .charts-grid, .camp-ops-root .mapping-grid, .camp-ops-root .form-grid:not(.camp-execution-fields-grid), .camp-ops-root .grid-hierarchy-cards, .camp-ops-root .grid-alert-cards {
+  .camp-ops-root .charts-grid, .camp-ops-root .mapping-grid, .camp-ops-root .form-grid:not(.camp-execution-fields-grid):not(.camp-execution-status-row), .camp-ops-root .grid-hierarchy-cards, .camp-ops-root .grid-alert-cards {
     grid-template-columns: 1fr;
   }
 
@@ -9245,6 +9271,14 @@
   box-sizing: border-box;
 }
 
+.camp-ops-root .camp-create-mode-field.camp-working-stage-field--compact .camp-create-mode-select {
+  width: 12.5rem;
+  min-width: 12.5rem;
+  max-width: 12.5rem;
+  text-align: left;
+  text-align-last: left;
+}
+
 .camp-ops-root .camp-header-toolbar .btn-compact {
   display: inline-flex;
   align-items: center;
@@ -9261,7 +9295,7 @@
 }
 
 .camp-ops-root .camps-filter-card {
-  /* Shell styles live in filter-toolbar.css Ã¢ÂÂ keep manage card flush. */
+  /* Shell styles live in filter-toolbar.css — keep manage card flush. */
   border-bottom: 0;
 }
 
@@ -9284,11 +9318,10 @@
 
 .camp-ops-root .camps-filter-toolbar__filters {
   display: flex;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   align-items: center;
   gap: var(--camps-filter-gap);
   min-width: 0;
-  margin-left: auto;
 }
 
 .camp-ops-root .camps-filter-group {
@@ -9299,9 +9332,9 @@
 }
 
 .camp-ops-root .camps-filter-group--search {
-  flex: 1 1 14rem;
+  flex: 1 1 16rem;
   min-width: 12rem;
-  max-width: 24rem;
+  max-width: none;
 }
 
 .camp-ops-root .camps-filter-group--dates {
@@ -9380,8 +9413,8 @@
 
 .camp-ops-root .camps-filter-status {
   flex: 0 0 auto;
-  width: auto;
-  min-width: var(--filter-control-min-w);
+  width: 100%;
+  min-width: 0;
   max-width: none;
   padding: 0 2.25rem 0 var(--control-pad-inline-start) !important;
   font-weight: 600;
@@ -9688,6 +9721,7 @@
 
   .camp-ops-root .camps-filter-status {
     width: 100%;
+    max-width: none;
     min-width: 0;
     flex: 1 1 auto;
   }
@@ -9846,13 +9880,45 @@
   word-break: normal;
   overflow-wrap: normal;
 }
-
-.camp-ops-root .camps-table--request .col-timeframe {
+.camp-ops-root .camps-table .col-timeframe {
   width: 9.5rem;
+  min-width: 9.5rem;
 }
 
-.camp-ops-root .camps-table--request .col-state,
-.camp-ops-root .camps-table--request .col-city {
+.camp-ops-root .camps-table .col-doctor {
+  min-width: 7rem;
+  max-width: 11rem;
+  width: 9.5rem;
+}
+.camp-ops-root .camps-table .col-location {
+  min-width: 7.5rem;
+  max-width: 12rem;
+}
+
+.camp-ops-root .camps-cell-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.camp-ops-root .camps-cell-location-city {
+  font-weight: 650;
+  color: var(--ink);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.camp-ops-root .camps-cell-location-state {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-muted, var(--muted));
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   width: 5rem;
 }
 

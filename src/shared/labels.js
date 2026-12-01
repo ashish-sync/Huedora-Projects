@@ -62,7 +62,7 @@ export const NAV = {
   CAMP_HOME: 'Home',
   CAMP_CREATE: 'Create Camps',
   CAMP_CREATE_MANUAL_PASTE: 'Manual Paste',
-  CAMP_CREATE_EMAIL: 'Email',
+  CAMP_CREATE_EMAIL: 'Email Picker',
   CAMP_CREATE_UPLOAD: 'Camp Upload',
   CAMP_CREATE_DOWNLOAD: 'Camp Download',
   CAMP_MANAGE: 'Manage Camps',

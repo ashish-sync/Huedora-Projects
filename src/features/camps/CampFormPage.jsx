@@ -88,7 +88,7 @@ const formStringFields = [
   'pincode', 'latitude', 'longitude', 'googlePlaceId', 'startTime', 'endTime', 'contactPersonLevel', 'fieldPersonName', 'fieldPersonPhone', 'remarks',
   'kmRoundTripSource', 'kmRoundTripManualReason', 'kmRoundTripEstimateStatus', 'kmRoundTripEstimateKey',
   'hq', 'zone', 'hcwCategory', 'hcwName', 'hcwContact', 'hcwContactId', 'cancellationReason', 'chargeableStatus',
-  'inTime', 'outTime', 'attire', 'labCoat', 'transactionId', 'paymentRemark',
+  'anyEscalation', 'inTime', 'outTime', 'attire', 'labCoat', 'transactionId', 'paymentRemark',
   'assignmentStatus', 'assignmentDecision', 'assignmentRefusalReason', 'executionStatus', 'source', 'requestDate',
 ];
 

@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { Link, Outlet, useLocation, useSearchParams } from 'react-router-dom';
 import { CampManageHeaderActions } from './components/CampManageHeaderActions.jsx';
+import { CampCreateModeSelect } from './components/CampCreateModeSelect.jsx';
 import { CampWorkingStageSelect } from './components/CampWorkingStageSelect.jsx';
 import { CampWorkingStageProvider, useCampWorkingStage } from './CampWorkingStageContext.jsx';
 import { useCampOpsAuth } from './useCampOpsAuth.js';
@@ -47,17 +48,19 @@ function isRecoveryRoute(pathname) {
 function CampOpsLayoutBody({
   breadcrumbs,
   meta,
-  isCampsList,
   showCampToolbar,
   showStageSelect,
+  showCreateModeSelect,
   navItems,
   showSubtitle,
+  showSectionTitle,
 }) {
   const { workingStage } = useCampWorkingStage();
   const campRootRef = useRef(null);
   useSuppressBrowserAutofill(campRootRef);
   const isRequestStage = workingStage === 'request';
   const showRequestToolbar = showCampToolbar && isRequestStage;
+  const showHeaderActions = showStageSelect || showRequestToolbar || showCreateModeSelect;
 
   return (
     <div ref={campRootRef} className="camp-ops-root module-shell logistics-shell" data-suppress-autofill="true">
@@ -74,7 +77,7 @@ function CampOpsLayoutBody({
             <div className="camp-ops-strip__headline">
               <div className="camp-ops-strip__title-block">
                 <div className="camp-ops-strip__title-row">
-                  <h2 className="topbar-title">{meta.title}</h2>
+                  {showSectionTitle ? <h2 className="topbar-title">{meta.title}</h2> : null}
                   {navItems.length > 0 && (
                     <ModuleSubNav
                       variant="segmented"
@@ -87,14 +90,15 @@ function CampOpsLayoutBody({
                   <p className="muted topbar-desc camp-ops-strip__desc">{meta.subtitle}</p>
                 )}
               </div>
-              {(showStageSelect || showRequestToolbar) && (
+              {showHeaderActions ? (
                 <div className="camp-ops-strip__actions">
                   <div className="camp-ops-header-actions">
                     {showRequestToolbar ? <CampManageHeaderActions /> : null}
+                    {showCreateModeSelect ? <CampCreateModeSelect compact /> : null}
                     {showStageSelect ? <CampWorkingStageSelect compact /> : null}
                   </div>
                 </div>
-              )}
+              ) : null}
             </div>
           </div>
         </header>
@@ -118,8 +122,12 @@ export default function CampOpsLayout() {
   const meta = getPageMeta(pathname);
   const isCampsList = isCampsListRoute(pathname);
   const isRecovery = isRecoveryRoute(pathname);
+  const isCreateCamps = isCreateCampsRoute(pathname);
   const showCampToolbar = isCampsList;
-  const showStageSelect = !isCreateCampsRoute(pathname) && !isRecovery;
+  const showStageSelect = !isCreateCamps && !isRecovery;
+  const showCreateModeSelect = isCreateCamps;
+  // Section tabs already name Create / Manage / Deleted — keep h2 for Create/Edit camp forms only.
+  const showSectionTitle = !isCampsList && !isRecovery && !isCreateCamps;
   const canManageRecovery = Boolean(isPaymentConfirmedAdmin?.() || isStrictAdmin?.());
   const manageListTo = returnTo
     ? `/camp-one/manage?returnTo=${encodeURIComponent(returnTo)}`
@@ -138,16 +146,18 @@ export default function CampOpsLayout() {
     if (returnTo) {
       items.push({ to: returnTo, label: MODULE.DASHBOARD });
     }
-    items.push(
-      pathname === '/camp-one/manage'
-        ? { label: MODULE.CAMP_MANAGEMENT }
-        : { to: manageListTo, label: MODULE.CAMP_MANAGEMENT },
-    );
-    if (pathname !== '/camp-one/manage' && meta.title) {
+    items.push({ to: manageListTo, label: MODULE.CAMP_MANAGEMENT });
+    if (isCampsList) {
+      items.push({ label: NAV.CAMP_MANAGE });
+    } else if (isRecovery) {
+      items.push({ label: NAV.CAMP_RECOVERY });
+    } else if (isCreateCamps) {
+      items.push({ label: NAV.CAMP_CREATE });
+    } else if (meta.title) {
       items.push({ label: meta.title });
     }
     return items;
-  }, [pathname, meta.title, returnTo, manageListTo]);
+  }, [meta.title, returnTo, manageListTo, isCampsList, isRecovery, isCreateCamps]);
 
   const navItems = useMemo(() => {
     const items = [
@@ -188,11 +198,12 @@ export default function CampOpsLayout() {
       <CampOpsLayoutBody
         breadcrumbs={breadcrumbs}
         meta={meta}
-        isCampsList={isCampsList}
         showCampToolbar={showCampToolbar}
         showStageSelect={showStageSelect}
+        showCreateModeSelect={showCreateModeSelect}
         navItems={navItems}
-        showSubtitle={!isCampsList && !isRecovery && Boolean(meta.subtitle)}
+        showSubtitle={showSectionTitle && Boolean(meta.subtitle)}
+        showSectionTitle={showSectionTitle}
       />
     </CampWorkingStageProvider>
   );

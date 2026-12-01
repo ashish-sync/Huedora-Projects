@@ -19,6 +19,10 @@ vi.mock('./components/CampWorkingStageSelect.jsx', () => ({
   CampWorkingStageSelect: () => null,
 }));
 
+vi.mock('./components/CampCreateModeSelect.jsx', () => ({
+  CampCreateModeSelect: () => null,
+}));
+
 function renderLayout(entry) {
   return render(
     <MemoryRouter initialEntries={[entry]}>
@@ -60,6 +64,8 @@ describe('CampOpsLayout return context', () => {
     expect(recovery.getAttribute('href')).toBe('/camp-one/recovery');
     expect(screen.getByRole('link', { name: 'Create Camps' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Manage Camps' })).toBeTruthy();
+    // Tabs name the section — no duplicate page H2 beside the switcher.
+    expect(screen.queryByRole('heading', { level: 2, name: 'Manage Camps' })).toBeNull();
   });
 
   it('activates Deleted Camps tab on the recovery route', async () => {

@@ -18,6 +18,7 @@ import {
   CONTACT_PERSON_LEVEL_OPTIONS,
   CHARGEABLE_STATUSES,
   ATTIRE_CHECK_OPTIONS,
+  ANY_ESCALATION_OPTIONS,
   computeLifecycleDerived,
   canEditLifecycleStage,
   canVisitLifecycleStage,
@@ -969,6 +970,13 @@ export function CampLifecycleForm({
               }
               updateField('executionStatus', value);
             }}
+          />
+          <SelectField
+            label="Any Escalation?"
+            value={form.anyEscalation}
+            onChange={(v) => updateField('anyEscalation', v)}
+            options={ANY_ESCALATION_OPTIONS}
+            disabled={disabled}
           />
           {isAdmin && reachedLifecycleStage === 'financial' ? (
             <p className="meta-text camp-execution-action-note full">

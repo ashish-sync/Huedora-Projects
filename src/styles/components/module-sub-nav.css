@@ -137,11 +137,13 @@ button.page-tab:disabled {
   cursor: not-allowed;
 }
 
-/* Communications hub: tabs sit above content with standard stack gap */
+/* Communications hub: switcher sits above content, right-aligned */
 .communications-hub > .page-tabs,
 .communications-hub > .module-sub-nav--segmented,
-.communications-hub > .communications-hub-tabs {
+.communications-hub > .communications-hub-tabs,
+.communications-hub > .communications-hub-switcher {
   margin-bottom: 0;
+  align-self: flex-end;
 }
 
 .communications-hub {

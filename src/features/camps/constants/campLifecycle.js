@@ -362,6 +362,7 @@ export function executionStatusClass(status) {
 export const CHARGEABLE_STATUSES = ['Chargeable', 'Non-Chargeable', 'Partial'];
 export const QUALITY_RATINGS = ['Good', 'Average', 'Poor'];
 export const ATTIRE_CHECK_OPTIONS = ['No Issues', 'Issues'];
+export const ANY_ESCALATION_OPTIONS = ['Yes', 'No'];
 export const HCW_CATEGORIES = [
   'Doctor',
   'Nurse',

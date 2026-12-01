@@ -1163,21 +1163,10 @@ export default function CampsPage() {
                   <th className="col-client">Client Name</th>
                   <th className="col-division">Division / Therapy</th>
                   <th className="col-method">Method</th>
-                  {isRequestStage ? (
-                    <>
-                      <th className="col-date">Date</th>
-                      <th className="col-timeframe">Time Frame</th>
-                      <th className="col-state">State</th>
-                      <th className="col-city">City</th>
-                    </>
-                  ) : (
-                    <>
-                      <th className="col-timeframe">Time Frame</th>
-                      <th>Doctor</th>
-                      <th className="col-city">City</th>
-                      <th className="col-date">Date</th>
-                    </>
-                  )}
+                  <th className="col-date">Date</th>
+                  <th className="col-timeframe">Time Frame</th>
+                  {!isRequestStage ? <th className="col-doctor">Doctor</th> : null}
+                  <th className="col-location">Location</th>
                   <th className="col-status">Status</th>
                   <th className="col-actions">Actions</th>
                 </tr>
@@ -1201,25 +1190,23 @@ export default function CampsPage() {
                     </td>
                     <td className="col-division">{cellText(camp.campaignType)}</td>
                     <td className="col-method">{cellText(camp.campaignName)}</td>
-                    {isRequestStage ? (
-                      <>
-                        <td className="col-date date-cell">{formatDateDDMMYYYY(camp.campDate) || '—'}</td>
-                        <td className="col-timeframe">
-                          <CampTimeFrame camp={camp} compact />
-                        </td>
-                        <td className="col-state">{cellText(camp.state)}</td>
-                        <td className="col-city">{cellText(camp.city)}</td>
-                      </>
-                    ) : (
-                      <>
-                        <td className="col-timeframe">
-                          <CampTimeFrame camp={camp} compact />
-                        </td>
-                        <td>{cellText(camp.doctorName)}</td>
-                        <td className="col-city">{cellText(camp.city)}</td>
-                        <td className="col-date date-cell">{formatDateDDMMYYYY(camp.campDate) || '—'}</td>
-                      </>
-                    )}
+                    <td className="col-date date-cell">{formatDateDDMMYYYY(camp.campDate) || '—'}</td>
+                    <td className="col-timeframe">
+                      <CampTimeFrame camp={camp} compact />
+                    </td>
+                    {!isRequestStage ? (
+                      <td className="col-doctor">{cellText(camp.doctorName)}</td>
+                    ) : null}
+                    <td className="col-location">
+                      <div className="camps-cell-stack">
+                        <span className="camps-cell-location-city" title={camp.city || undefined}>
+                          {cellText(camp.city)}
+                        </span>
+                        <span className="camps-cell-location-state" title={camp.state || undefined}>
+                          {cellText(camp.state)}
+                        </span>
+                      </div>
+                    </td>
                     <td className="col-status">
                       {renderCampStatus(camp)}
                     </td>

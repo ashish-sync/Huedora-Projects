@@ -21,8 +21,8 @@ export function CampFinancialRowActions({ camp, canEdit, canDelete = false, onAc
           <Link
             to={`/camp-one/manage/${camp._id}/edit`}
             className="camp-row-icon-btn camp-row-icon-btn--edit"
-            title="Edit camp"
-            aria-label="Edit camp"
+            title="Edit payouts / financial"
+            aria-label="Edit payouts / financial"
           >
             <span className="camp-row-icon-btn__glyph" aria-hidden="true">
               <Pencil size={17} strokeWidth={2} />

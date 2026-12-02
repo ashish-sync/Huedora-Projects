@@ -756,10 +756,17 @@ export default function CampFormPage() {
           || canUnholdPayment?.()
         )
           && normalizeLifecycleStage(camp.lifecycleStage, 'request') === 'financial';
+        const cancelledOtherPayoutsAccess = canSaveCancelledOtherPayouts(
+          camp.status,
+          'financial',
+          camp.lifecycleStage,
+          camp,
+        );
         if (
           !canEditCampRecord(camp)
           && !(workingStage === 'assignment' && camp.status === 'approved')
           && !financialPaymentAccess
+          && !cancelledOtherPayoutsAccess
         ) {
           setError('You can only edit camps that are pending review.');
         }

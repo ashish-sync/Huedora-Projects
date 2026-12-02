@@ -71,6 +71,7 @@ import {
 import { EmptyState } from '../../components/ui/PageShell.jsx';
 import { useCampWorkingStage } from './CampWorkingStageContext.jsx';
 import { buildClosureDetails, buildClosurePayload } from './constants/campClosure';
+import { canSaveCancelledOtherPayouts } from './constants/campLifecycle.js';
 
 function buildReasonDetails() {
   return { reason: '' };
@@ -936,10 +937,17 @@ export default function CampsPage() {
     }
 
     if (isFinancialStage) {
+      const canEditFinancial = canEditCampRecord(camp)
+        || canSaveCancelledOtherPayouts(
+          camp.status,
+          'financial',
+          camp.lifecycleStage,
+          camp,
+        );
       return (
         <CampFinancialRowActions
           camp={camp}
-          canEdit={canEditCampRecord(camp)}
+          canEdit={canEditFinancial}
           canDelete={canAdminDeleteCamps}
           onAction={requestCampAction}
         />

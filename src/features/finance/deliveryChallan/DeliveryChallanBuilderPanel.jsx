@@ -39,6 +39,7 @@ export default function DeliveryChallanBuilderPanel({
   removeLine,
   applyClientMasterRecipient,
   clearClientMasterRecipient,
+  orgProfileId = '',
   issued = false,
 }) {
   const { user } = useAuth();
@@ -112,6 +113,7 @@ export default function DeliveryChallanBuilderPanel({
       <Section title="Deliver to" defaultOpen badge={form.deliverTo?.name ? 1 : 0}>
         <ClientMasterRecipientPicker
           value={form.clientMasterId || ''}
+          orgProfileId={orgProfileId || form.orgProfileId || ''}
           onPick={(_row, patch) => applyClientMasterRecipient(patch)}
           onClear={() => clearClientMasterRecipient?.()}
         />

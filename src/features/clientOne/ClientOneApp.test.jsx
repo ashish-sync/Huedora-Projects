@@ -114,13 +114,19 @@ describe('ClientOneApp', () => {
     expect(screen.queryByText(/^C1$/)).toBeNull();
     expect(screen.getByText(/Program operations,/i)).toBeTruthy();
     expect(screen.getByText(/securely in one place\./i)).toBeTruthy();
-    expect(screen.getByText(/member or program PIN/i)).toBeTruthy();
+    expect(screen.getByText(/mobile number or email address, then your 6-digit PIN or password/i)).toBeTruthy();
     expect(screen.getByLabelText(/Engineered by HueDora & Co\./i)).toBeTruthy();
-    await user.type(screen.getByLabelText(/PIN/i), '123456');
+    await user.type(screen.getByLabelText(/Mobile number or email/i), '9876543210');
+    await user.type(screen.getByLabelText(/6-digit PIN/i), '123456');
     await user.click(screen.getByRole('button', { name: 'Continue' }));
 
     await waitFor(() => {
-      expect(login).toHaveBeenCalled();
+      expect(login).toHaveBeenCalledWith({
+        identifier: '9876543210',
+        pin: '123456',
+        password: '',
+        accessId: '',
+      });
       expect(screen.getByRole('button', { name: 'Overview' })).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Camp Register' })).toBeTruthy();
       expect(screen.getByRole('heading', { name: 'Operations Overview' })).toBeTruthy();
@@ -181,10 +187,18 @@ describe('ClientOneApp', () => {
       </MemoryRouter>,
     );
 
-    await user.type(screen.getByLabelText(/PIN/i), '123456');
+    await user.type(screen.getByLabelText(/Mobile number or email/i), 'name@acme.com');
+    await user.click(screen.getByRole('tab', { name: 'Password' }));
+    await user.type(screen.getByPlaceholderText(/At least 8 characters/i), 'secretpass');
     await user.click(screen.getByRole('button', { name: 'Continue' }));
 
     await waitFor(() => {
+      expect(login).toHaveBeenCalledWith({
+        identifier: 'name@acme.com',
+        pin: '',
+        password: 'secretpass',
+        accessId: '',
+      });
       expect(screen.getByText('Total Camps')).toBeTruthy();
     });
 

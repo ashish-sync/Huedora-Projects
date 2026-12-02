@@ -53,6 +53,7 @@ export default function ProformaBuilderPanel({
   removeTerm,
   applyClientMasterRecipient,
   clearClientMasterRecipient,
+  orgProfileId = '',
   issued = false,
 }) {
   const lineRows = (form.rows || []).filter((r) => r.type === 'line');
@@ -137,6 +138,7 @@ export default function ProformaBuilderPanel({
               <span className="ib-field-label">Client Master</span>
               <ClientMasterRecipientPicker
                 value={form.clientMasterId || ''}
+                orgProfileId={orgProfileId || form.orgProfileId || ''}
                 onPick={(_row, patch) => applyClientMasterRecipient(patch)}
                 onClear={() => clearClientMasterRecipient?.()}
               />

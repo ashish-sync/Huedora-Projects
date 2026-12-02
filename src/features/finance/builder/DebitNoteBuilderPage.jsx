@@ -108,6 +108,7 @@ export default function DebitNoteBuilderPage() {
           removeTerm={removeTerm}
           applyClientMasterRecipient={applyClientMasterRecipient}
           clearClientMasterRecipient={clearClientMasterRecipient}
+          orgProfileId={orgProfileId}
           issued={status === 'Issued' || status === 'Approved' || status === 'Cancelled'}
           documentType="debit_note"
           panelConfig={{

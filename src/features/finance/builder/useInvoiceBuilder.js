@@ -33,17 +33,31 @@ export function useInvoiceBuilder() {
     onOrgProfileIdChange: setOrgProfileIdState,
   });
 
+  const { form, setForm, readOnly } = persistence;
+
   const changeOrgProfileId = useCallback(
     async (id) => {
       const next = String(id || 'default');
       setOrgProfileIdState(next);
       persistence.setOrgProfileId(next);
       await selectOrg(next);
+      setForm((prev) => {
+        if (!prev.clientMasterId) return prev;
+        return {
+          ...prev,
+          clientMasterId: '',
+          clientId: '',
+          clientPurchaseOrderId: '',
+          invoice: {
+            ...prev.invoice,
+            poReference: prev.clientPurchaseOrderId ? '' : prev.invoice.poReference,
+            poDate: prev.clientPurchaseOrderId ? '' : prev.invoice.poDate,
+          },
+        };
+      });
     },
-    [persistence, selectOrg]
+    [persistence, selectOrg, setForm]
   );
-
-  const { form, setForm, readOnly } = persistence;
 
   const totals = useMemo(() => {
     const taxMode = resolveTaxMode(form.billTo?.stateCode, form.company?.stateCode);

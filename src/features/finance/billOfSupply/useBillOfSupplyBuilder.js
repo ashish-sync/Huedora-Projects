@@ -39,6 +39,10 @@ export function useBillOfSupplyBuilder() {
       setOrgProfileIdState(next);
       persistence.setOrgProfileId(next);
       await selectOrg(next);
+      persistence.setForm((prev) => {
+        if (!prev.clientMasterId) return prev;
+        return { ...prev, clientMasterId: '', clientId: '' };
+      });
     },
     [persistence, selectOrg]
   );

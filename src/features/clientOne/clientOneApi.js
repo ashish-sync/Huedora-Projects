@@ -95,13 +95,18 @@ function triggerDownload(blob, fileName) {
 }
 
 export const clientOneApi = {
-  async login({ pin, accessId = '' } = {}) {
+  async login({ identifier = '', pin = '', password = '', accessId = '' } = {}) {
     setClientOneApiMode('external');
     const res = await fetch(apiUrl('/client-one/session'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'omit',
-      body: JSON.stringify({ pin, accessId: accessId || undefined }),
+      body: JSON.stringify({
+        identifier: String(identifier || '').trim() || undefined,
+        pin: pin || undefined,
+        password: password || undefined,
+        accessId: accessId || undefined,
+      }),
     }).then(parseJson);
     const data = res?.data || {};
     setClientOneSession({

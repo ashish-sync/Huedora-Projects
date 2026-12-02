@@ -106,6 +106,7 @@ export default function InvoiceBuilderPage() {
           removeTerm={removeTerm}
           applyClientMasterRecipient={applyClientMasterRecipient}
           clearClientMasterRecipient={clearClientMasterRecipient}
+          orgProfileId={orgProfileId}
           docId={docId}
           issued={status === 'Issued' || status === 'Approved' || status === 'Cancelled'}
           documentType="client_invoice"

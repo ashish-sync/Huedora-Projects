@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import FeedbackBanner from '../../components/ui/FeedbackBanner.jsx';
 import { useSuppressBrowserAutofill, AutofillDecoyFields } from '../../shared/suppressBrowserAutofill.js';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -41,11 +42,17 @@ import {
   parseClientMasterListResponse,
   resolveClientMasterAssignedUserEmails,
 } from './utils/clientMasterCascade.js';
+import {
+  fetchCommercialOrgList,
+  loadOrgListCache,
+} from '../finance/commercialOrgMaster.js';
 
 const emptyForm = {
   clientId: '',
   clientName: '',
   clientCode: '',
+  billerOrgProfileId: '',
+  billerOrgName: '',
   displayName: '',
   portalBrandImage: null,
   billingAddress: '',
@@ -117,6 +124,8 @@ export default function ClientMasterFormPage() {
   const [pendingPoFiles, setPendingPoFiles] = useState({});
   const [campTermsFileBusy, setCampTermsFileBusy] = useState(false);
   const [clientMasterRecords, setClientMasterRecords] = useState([]);
+  const [orgOptions, setOrgOptions] = useState(() => loadOrgListCache());
+  const [fileDeleteConfirm, setFileDeleteConfirm] = useState(null);
   const assignedUsersTouchedRef = useRef(false);
   const programScopeKeyRef = useRef('');
   const formRef = useRef(null);
@@ -127,12 +136,26 @@ export default function ClientMasterFormPage() {
   }, [routeId]);
 
   useEffect(() => {
+    let cancelled = false;
+    fetchCommercialOrgList()
+      .then((rows) => {
+        if (!cancelled) setOrgOptions(Array.isArray(rows) ? rows : []);
+      })
+      .catch(() => {
+        if (!cancelled) setOrgOptions((prev) => (Array.isArray(prev) ? prev : []));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     if (!isEditRoute) return undefined;
 
     setFetching(true);
     clientMasterApi.get(routeId)
       .then(({ data }) => {
-        setForm(recordToForm(data.data));
+        setForm(recordToForm(data.data, { orgOptions }));
         setPendingCampTermsFiles([]);
         setPendingPoFiles({});
       })
@@ -142,7 +165,19 @@ export default function ClientMasterFormPage() {
       .finally(() => setFetching(false));
 
     return undefined;
-  }, [routeId, isEditRoute]);
+  }, [routeId, isEditRoute, orgOptions]);
+
+  useEffect(() => {
+    if (!form.billerOrgProfileId || form.billerOrgName) return;
+    const match = (orgOptions || []).find(
+      (org) => String(org._id || org.id) === String(form.billerOrgProfileId),
+    );
+    if (!match) return;
+    setForm((prev) => ({
+      ...prev,
+      billerOrgName: match.name || match.legalName || prev.billerOrgName || '',
+    }));
+  }, [orgOptions, form.billerOrgProfileId, form.billerOrgName]);
 
   useEffect(() => {
     const clientId = String(form.clientId || '').trim();
@@ -273,7 +308,7 @@ export default function ClientMasterFormPage() {
   }
 
   function applySuggestion(record) {
-    const nextForm = recordToForm(record);
+    const nextForm = recordToForm(record, { orgOptions });
     if (record.clientId) {
       nextForm.clientId = String(record.clientId);
     }
@@ -406,14 +441,14 @@ export default function ClientMasterFormPage() {
         const { data } = await clientMasterApi.create(payload);
         savedId = data.data._id;
         setRecordId(savedId);
-        setForm(recordToForm(data.data));
+        setForm(recordToForm(data.data, { orgOptions }));
         await uploadPendingCampFiles(savedId);
         await uploadPendingPoFiles(savedId);
         navigate(clientMasterEditPath(savedId), { replace: true });
       } else {
         const payload = buildSectionPayload(sectionId, form);
         const { data } = await clientMasterApi.update(savedId, payload);
-        setForm(recordToForm(data.data));
+        setForm(recordToForm(data.data, { orgOptions }));
 
         // Company-canonical sections (Client Info / Billing): re-fetch so preview
         // summary matches live Client Master after mirror/rename.
@@ -423,7 +458,7 @@ export default function ClientMasterFormPage() {
             await uploadPendingPoFiles(savedId);
           }
           const { data: refreshed } = await clientMasterApi.get(savedId);
-          setForm(recordToForm(refreshed.data));
+          setForm(recordToForm(refreshed.data, { orgOptions }));
         }
       }
 
@@ -452,7 +487,7 @@ export default function ClientMasterFormPage() {
       if (isStale && savedId) {
         try {
           const { data: refreshed } = await clientMasterApi.get(savedId);
-          setForm(recordToForm(refreshed.data));
+          setForm(recordToForm(refreshed.data, { orgOptions }));
           setError(`${message} The form was reloaded with the latest data — review and save again.`);
           setActiveSection(null);
           setEditSnapshot(null);
@@ -566,9 +601,17 @@ export default function ClientMasterFormPage() {
     }
   }
 
-  async function handleCampTermsFileDelete(file) {
+  function handleCampTermsFileDelete(file) {
     if (!isSuperAdmin() || !isPersisted || !file) return;
-    if (!window.confirm(`Remove “${file.fileName || 'file'}”?`)) return;
+    setFileDeleteConfirm({
+      kind: 'campTerms',
+      file,
+      message: `Remove “${file.fileName || 'file'}”?`,
+    });
+  }
+
+  async function confirmCampTermsFileDelete(file) {
+    if (!isSuperAdmin() || !isPersisted || !file) return;
     setCampTermsFileBusy(true);
     try {
       const fileId = file.id || file.storedName;
@@ -648,9 +691,18 @@ export default function ClientMasterFormPage() {
     }
   }
 
-  async function handlePoFileDelete(poId, file) {
+  function handlePoFileDelete(poId, file) {
     if (!isSuperAdmin() || !isPersisted || !poId || !file) return;
-    if (!window.confirm(`Remove “${file.fileName || 'file'}”?`)) return;
+    setFileDeleteConfirm({
+      kind: 'po',
+      poId,
+      file,
+      message: `Remove “${file.fileName || 'file'}”?`,
+    });
+  }
+
+  async function confirmPoFileDelete(poId, file) {
+    if (!isSuperAdmin() || !isPersisted || !poId || !file) return;
     setCampTermsFileBusy(true);
     try {
       const fileId = file.id || file.storedName;
@@ -767,11 +819,7 @@ export default function ClientMasterFormPage() {
                 onAssignedUsersChange={updateAssignedUserEmails}
                 onUploadPortalBrandImage={handleUploadPortalBrandImage}
                 onDeletePortalBrandImage={handleDeletePortalBrandImage}
-                programScopeLabel={
-                  form.clientName && form.programName && form.campName
-                    ? `${form.clientName} · ${form.programName} · ${form.campName}`
-                    : ''
-                }
+                orgOptions={orgOptions}
                 programCampRequestSlot={section.id === 'program' ? (
                   <ProgramCampRequestLink
                     compact
@@ -793,6 +841,31 @@ export default function ClientMasterFormPage() {
           {isPersisted ? 'Back to list' : 'Cancel'}
         </button>
       </div>
+
+      <ConfirmDialog
+        open={Boolean(fileDeleteConfirm)}
+        title="Remove file?"
+        message={fileDeleteConfirm?.message || ''}
+        confirmLabel="Remove"
+        confirmVariant="danger"
+        loading={campTermsFileBusy}
+        onCancel={() => {
+          if (!campTermsFileBusy) setFileDeleteConfirm(null);
+        }}
+        onConfirm={async () => {
+          const pending = fileDeleteConfirm;
+          if (!pending) return;
+          try {
+            if (pending.kind === 'po') {
+              await confirmPoFileDelete(pending.poId, pending.file);
+            } else {
+              await confirmCampTermsFileDelete(pending.file);
+            }
+          } finally {
+            setFileDeleteConfirm(null);
+          }
+        }}
+      />
     </div>
   );
 }

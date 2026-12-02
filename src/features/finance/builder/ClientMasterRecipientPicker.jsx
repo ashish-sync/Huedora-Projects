@@ -66,6 +66,7 @@ export default function ClientMasterRecipientPicker({
   onPick,
   onClear,
   disabled = false,
+  orgProfileId = '',
 }) {
   const [query, setQuery] = useState('');
   const [rows, setRows] = useState([]);
@@ -75,12 +76,15 @@ export default function ClientMasterRecipientPicker({
   const [displayLabel, setDisplayLabel] = useState('');
   const wrapRef = useRef(null);
   const debounceRef = useRef(null);
+  const orgId = String(orgProfileId || '').trim();
 
   function runSearch(text) {
     setLoading(true);
     const q = String(text || '').trim();
+    const params = { ...(q ? { q } : {}), limit: 40, page: 1 };
+    if (orgId) params.billerOrgProfileId = orgId;
     clientMasterApi
-      .list({ ...(q ? { q } : {}), limit: 40, page: 1 })
+      .list(params)
       .then(({ data }) => {
         const list = data?.data || data?.pagination?.data || [];
         setRows(Array.isArray(list) ? list.filter((r) => r.isActive !== false) : []);
@@ -95,7 +99,9 @@ export default function ClientMasterRecipientPicker({
 
   useEffect(() => {
     runSearch('');
-  }, []);
+    // Re-run when issuing organisation changes so picks stay scoped.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional org-driven refresh
+  }, [orgId]);
 
   // Sync label from selection only when the menu is closed — never while typing/searching.
   useEffect(() => {

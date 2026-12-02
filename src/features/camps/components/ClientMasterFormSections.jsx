@@ -1,21 +1,16 @@
+import { useMemo } from 'react';
 import FieldError from '../../../components/ui/FieldError.jsx';
 import { PhoneField } from '../../../components/ui/PhoneField.jsx';
-import { apiUrl } from '../../../shared/config.js';
 import { CampNameSelect } from './CampNameSelect';
 import { ClientNameSearchInput } from './ClientNameSearchInput';
 import { AssignedSystemUserPicker } from './AssignedSystemUserPicker.jsx';
 import { SearchableOptionsInput } from './SearchableOptionsInput';
 import { ClientMasterConsumablesField } from './ClientMasterConsumablesField.jsx';
-import { ClientMasterStateSelect } from './ClientMasterStateSelect.jsx';
 import { ProgramFormMasterSelect } from './ProgramFormMasterSelect.jsx';
+import { HealthcareWorkerMultiSelect } from './HealthcareWorkerMultiSelect.jsx';
 import { normalizeHealthcareWorkers } from '../utils/healthcareWorkers.js';
-
-function portalBrandPreviewSrc(url) {
-  const raw = String(url || '').trim();
-  if (!raw) return '';
-  if (/^https?:\/\//i.test(raw) || raw.startsWith('blob:') || raw.startsWith('data:')) return raw;
-  return apiUrl(raw);
-}
+import { HEALTHCARE_WORKER_PROFESSIONS } from '../../agreements/contactPicklists.js';
+import { usePicklistOptions } from '../../../shared/usePicklistOptions.js';
 
 const SERVICE_MODEL_OPTIONS = [
   'HCW Only',
@@ -23,27 +18,7 @@ const SERVICE_MODEL_OPTIONS = [
   'HCW + Device (Light Device)',
   'HCW + Device (Heavy Device)',
 ];
-const HEALTHCARE_WORKER_OPTIONS = ['Technician', 'Phlebotomist', 'Dietician'];
-
-function healthcareRoleSelected(selected, role) {
-  const want = String(role || '').trim().toLowerCase();
-  return normalizeHealthcareWorkers(selected).some((item) => {
-    const have = String(item || '').trim().toLowerCase();
-    if (have === want) return true;
-    return (
-      (want === 'dietician' || want === 'dietitian') &&
-      (have === 'dietician' || have === 'dietitian')
-    );
-  });
-}
-
-function toggleHealthcareRole(selected, role) {
-  const current = normalizeHealthcareWorkers(selected);
-  if (healthcareRoleSelected(current, role)) {
-    return current.filter((item) => !healthcareRoleSelected([item], role));
-  }
-  return [...current, role];
-}
+const HCW_PROFESSION_PICKLIST_KEY = 'contact.profession.healthcareWorker';
 
 function numberInputProps(field, form, updateField, fieldErrors) {
   return {
@@ -68,157 +43,116 @@ export function ClientMasterFormSectionFields({
   onAssignedUsersChange,
   onUploadPortalBrandImage = null,
   onDeletePortalBrandImage = null,
-  programScopeLabel = '',
   programCampRequestSlot = null,
+  orgOptions = [],
 }) {
   const updateField = onFieldChange;
+  const { options: hcwProfessionOptions } = usePicklistOptions(
+    HCW_PROFESSION_PICKLIST_KEY,
+    HEALTHCARE_WORKER_PROFESSIONS,
+  );
+  const selectedHealthcareWorkers = useMemo(
+    () => normalizeHealthcareWorkers(form.healthcareWorker),
+    [form.healthcareWorker],
+  );
+  const healthcareWorkerOptions = useMemo(() => {
+    const seen = new Set();
+    const out = [];
+    for (const option of [...hcwProfessionOptions, ...selectedHealthcareWorkers]) {
+      const label = String(option || '').trim();
+      if (!label) continue;
+      const key = label.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(label);
+    }
+    return out;
+  }, [hcwProfessionOptions, selectedHealthcareWorkers]);
 
   switch (sectionId) {
     case 'clientInfo':
       return (
-        <div className="form-grid client-master-section-grid">
-          <label>
-            Client Name
-            <ClientNameSearchInput
-              value={form.clientName}
-              error={fieldErrors.clientName}
-              onChange={onClientNameChange}
-              onSelectRecord={onSelectRecord}
-              requireExistingClient={!canCreateCompany}
-            />
-            {!canCreateCompany ? (
-              <small className="meta-text">Select an existing company. You cannot create new companies.</small>
-            ) : null}
-          </label>
-          <label>
-            Client Code
-            <input
-              value={form.clientCode}
-              onChange={(e) => updateField('clientCode', e.target.value.toUpperCase())}
-              placeholder={canCreateCompany ? 'Optional — auto-generated if new Client' : 'Filled when you select a company'}
-              readOnly={!canCreateCompany}
-              className={fieldErrors.clientCode ? 'input-invalid' : ''}
-            />
-            <FieldError message={fieldErrors.clientCode} />
-          </label>
-          <label>
-            Display Name
-            <input
-              value={form.displayName}
-              onChange={(e) => updateField('displayName', e.target.value)}
-              placeholder="Shown next to brand image in Client One header"
-              className={fieldErrors.displayName ? 'input-invalid' : ''}
-            />
-            <FieldError message={fieldErrors.displayName} />
-          </label>
-          <label>
-            Status
-            <select
-              value={form.isActive ? 'active' : 'inactive'}
-              onChange={(e) => updateField('isActive', e.target.value === 'active')}
-            >
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
-          </label>
-          <label className="client-master-section-span-full">
-            Client One brand image
-            <input
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
-              disabled={!recordId || typeof onUploadPortalBrandImage !== 'function'}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = '';
-                if (file) onUploadPortalBrandImage?.(file);
-              }}
-            />
-            <small className="meta-text">
-              {recordId
-                ? 'Shared for this Client across all programs. Shown in the Client One portal header next to Display Name.'
-                : 'Save the program first (or edit the Client under Clients), then upload the brand image.'}
-            </small>
-            {form.portalBrandImage?.url ? (
-              <div className="client-master-portal-brand-preview">
-                <img
-                  src={portalBrandPreviewSrc(form.portalBrandImage.url)}
-                  alt={form.displayName || form.clientName || 'Portal brand'}
-                  width={48}
-                  height={48}
-                />
-                <span className="meta-text">{form.portalBrandImage.fileName || 'Uploaded'}</span>
-                {typeof onDeletePortalBrandImage === 'function' ? (
-                  <button type="button" className="btn secondary btn-compact" onClick={onDeletePortalBrandImage}>
-                    Remove
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
-            <FieldError message={fieldErrors.portalBrandImage} />
-          </label>
-        </div>
-      );
-
-    case 'billing':
-      return (
-        <div className="form-grid client-master-section-grid client-master-section-grid--billing">
-          <p className="meta-text client-master-section-span-full" style={{ margin: 0 }}>
-            These details belong to the Client company and apply to every program under it.
-          </p>
-          <label className="client-master-section-span-full">
-            Billing Address
-            <textarea
-              rows={2}
-              value={form.billingAddress}
-              onChange={(e) => updateField('billingAddress', e.target.value)}
-              placeholder="Registered / billing address for GST invoices"
-            />
-          </label>
-          <label>
-            State
-            <ClientMasterStateSelect
-              stateName={form.billingStateName}
-              stateCode={form.billingStateCode}
-              onChange={({ stateName, stateCode }) => {
-                updateField('billingStateName', stateName);
-                updateField('billingStateCode', stateCode);
-              }}
-            />
-          </label>
-          <label>
-            State Code
-            <input
-              value={form.billingStateCode}
-              onChange={(e) => updateField('billingStateCode', e.target.value)}
-              placeholder="27"
-              maxLength={2}
-            />
-          </label>
-          <label>
-            GSTIN
-            <input
-              value={form.billingGstin}
-              onChange={(e) => updateField('billingGstin', e.target.value.toUpperCase())}
-              placeholder="15-character GSTIN"
-              maxLength={15}
-            />
-          </label>
-          <label>
-            PAN
-            <input
-              value={form.billingPan}
-              onChange={(e) => updateField('billingPan', e.target.value.toUpperCase())}
-              placeholder="AAAAA0000A"
-              maxLength={10}
-            />
-          </label>
+        <div className="client-master-client-info-layout">
+          <div className="form-grid client-master-section-grid client-master-section-grid--5">
+            <label>
+              Client Name
+              <ClientNameSearchInput
+                value={form.clientName}
+                error={fieldErrors.clientName}
+                onChange={onClientNameChange}
+                onSelectRecord={onSelectRecord}
+                requireExistingClient={!canCreateCompany}
+              />
+              {!canCreateCompany ? (
+                <small className="meta-text">Select an existing company. You cannot create new companies.</small>
+              ) : null}
+            </label>
+            <label>
+              Client Code
+              <input
+                value={form.clientCode}
+                onChange={(e) => updateField('clientCode', e.target.value.toUpperCase())}
+                placeholder={canCreateCompany ? 'Optional — auto-generated if new Client' : 'Filled when you select a company'}
+                readOnly={!canCreateCompany}
+                className={fieldErrors.clientCode ? 'input-invalid' : ''}
+              />
+              <FieldError message={fieldErrors.clientCode} />
+            </label>
+            <label>
+              Biller Organisation
+              <select
+                value={form.billerOrgProfileId || ''}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  const match = (orgOptions || []).find(
+                    (org) => String(org._id || org.id) === String(nextId),
+                  );
+                  updateField('billerOrgProfileId', nextId);
+                  updateField('billerOrgName', match?.name || match?.legalName || '');
+                }}
+                className={fieldErrors.billerOrgProfileId ? 'input-invalid' : ''}
+              >
+                <option value="">Select organisation…</option>
+                {(orgOptions || []).map((org) => {
+                  const id = String(org._id || org.id || '');
+                  return (
+                    <option key={id} value={id}>
+                      {org.name || org.legalName || id}
+                      {org.isDefault ? ' (default)' : ''}
+                    </option>
+                  );
+                })}
+              </select>
+              <FieldError message={fieldErrors.billerOrgProfileId} />
+            </label>
+            <label>
+              Display Name
+              <input
+                value={form.displayName}
+                onChange={(e) => updateField('displayName', e.target.value)}
+                placeholder="Shown next to brand image in Client One header"
+                className={fieldErrors.displayName ? 'input-invalid' : ''}
+              />
+              <FieldError message={fieldErrors.displayName} />
+            </label>
+            <label>
+              Status
+              <select
+                value={form.isActive ? 'active' : 'inactive'}
+                onChange={(e) => updateField('isActive', e.target.value === 'active')}
+              >
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </label>
+          </div>
         </div>
       );
 
     case 'program':
       return (
         <div className="client-master-program-layout">
-          <div className="client-master-program-row client-master-program-row--4">
+          <div className="client-master-program-row client-master-program-row--5">
             <label>
               Division / Therapy
               <input
@@ -258,38 +192,15 @@ export function ClientMasterFormSectionFields({
               />
               <FieldError message={fieldErrors.campDuration} />
             </label>
-          </div>
-
-          <div className={`client-master-hcw-field${fieldErrors.healthcareWorker ? ' is-invalid' : ''}`}>
-            <span className="client-master-field-label" id="client-master-hcw-label">
-              Healthcare Worker
-            </span>
-            <div
-              className="client-master-hcw-checks"
-              role="group"
-              aria-labelledby="client-master-hcw-label"
-            >
-              {HEALTHCARE_WORKER_OPTIONS.map((option) => {
-                const checked = healthcareRoleSelected(form.healthcareWorker, option);
-                return (
-                  <label key={option} className={`client-master-hcw-check${checked ? ' is-selected' : ''}`}>
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      disabled={loading}
-                      onChange={() =>
-                        updateField(
-                          'healthcareWorker',
-                          toggleHealthcareRole(form.healthcareWorker, option),
-                        )
-                      }
-                    />
-                    <span>{option}</span>
-                  </label>
-                );
-              })}
-            </div>
-            <FieldError message={fieldErrors.healthcareWorker} />
+            <HealthcareWorkerMultiSelect
+              id="client-master-hcw-select"
+              label="Healthcare Worker"
+              options={healthcareWorkerOptions}
+              value={selectedHealthcareWorkers}
+              disabled={loading}
+              error={fieldErrors.healthcareWorker}
+              onChange={(next) => updateField('healthcareWorker', next)}
+            />
           </div>
 
           <div
@@ -329,8 +240,18 @@ export function ClientMasterFormSectionFields({
 
     case 'spoc':
       return (
-        <div className="form-grid client-master-section-grid">
-          <label>
+        <div className="client-master-spoc-layout">
+          <label className="client-master-spoc-field client-master-spoc-field--timeline">
+            Request Timeline
+            <input
+              value={form.requestTimeline}
+              onChange={(e) => updateField('requestTimeline', e.target.value)}
+              placeholder="5 Days Before"
+              className={fieldErrors.requestTimeline ? 'input-invalid' : ''}
+            />
+            <FieldError message={fieldErrors.requestTimeline} />
+          </label>
+          <label className="client-master-spoc-field client-master-spoc-field--name">
             SPOC Name
             <input
               value={form.spocName}
@@ -339,13 +260,23 @@ export function ClientMasterFormSectionFields({
             />
             <FieldError message={fieldErrors.spocName} />
           </label>
+          <label className="client-master-spoc-field client-master-spoc-field--assigned">
+            Assigned User Login Emails
+            <AssignedSystemUserPicker
+              value={form.assignedUserEmails}
+              onChange={onAssignedUsersChange || ((next) => onFieldChange('assignedUserEmails', next))}
+              error={fieldErrors.assignedUserEmails}
+            />
+            <FieldError message={fieldErrors.assignedUserEmails} />
+          </label>
           <PhoneField
+            className="client-master-spoc-field client-master-spoc-field--number"
             label="SPOC Number"
             value={form.spocNumber}
             onChange={(value) => updateField('spocNumber', value)}
             error={fieldErrors.spocNumber}
           />
-          <label>
+          <label className="client-master-spoc-field client-master-spoc-field--email">
             SPOC Email Address
             <input
               value={form.spocEmail}
@@ -356,76 +287,48 @@ export function ClientMasterFormSectionFields({
             />
             <FieldError message={fieldErrors.spocEmail} />
           </label>
-          <label>
-            Request Timeline
-            <input
-              value={form.requestTimeline}
-              onChange={(e) => updateField('requestTimeline', e.target.value)}
-              placeholder="5 Days Before"
-              className={fieldErrors.requestTimeline ? 'input-invalid' : ''}
-            />
-            <FieldError message={fieldErrors.requestTimeline} />
-          </label>
-          <label className="client-master-section-span-2">
-            Assigned User Login Emails
-            <AssignedSystemUserPicker
-              value={form.assignedUserEmails}
-              onChange={onAssignedUsersChange || ((next) => onFieldChange('assignedUserEmails', next))}
-              error={fieldErrors.assignedUserEmails}
-            />
-            {programScopeLabel ? (
-              <small className="meta-text">
-                Mapped to {programScopeLabel}. System role User (and Camp Coordinators) only see camps for this client, division, and method.
-              </small>
-            ) : (
-              <small className="meta-text">
-                Set Client Name, Division / Therapy, and Method first to map assigned users.
-              </small>
-            )}
-            <FieldError message={fieldErrors.assignedUserEmails} />
-          </label>
         </div>
       );
 
     case 'commercial':
       return (
-        <div className="form-grid client-master-section-grid">
-          <label>
+        <div className="client-master-commercial-layout">
+          <label className="client-master-commercial-field client-master-commercial-field--executed">
             Executed Camp Unit
             <input {...numberInputProps('executedCampUnit', form, updateField, fieldErrors)} />
             <FieldError message={fieldErrors.executedCampUnit} />
           </label>
-          <label>
+          <label className="client-master-commercial-field client-master-commercial-field--cancelled">
             Cancelled Camp Unit
             <input {...numberInputProps('cancelledCampUnit', form, updateField, fieldErrors)} />
             <FieldError message={fieldErrors.cancelledCampUnit} />
           </label>
-          <label>
+          <label className="client-master-commercial-field client-master-commercial-field--ot">
             OT Unit
             <input {...numberInputProps('otUnit', form, updateField, fieldErrors)} />
             <FieldError message={fieldErrors.otUnit} />
           </label>
-          <label>
-            Minimum Patient Covered
+          <label className="client-master-commercial-field client-master-commercial-field--min-patient">
+            Min. Patient Covered
             <input {...numberInputProps('minimumPatientCovered', form, updateField, fieldErrors)} />
             <FieldError message={fieldErrors.minimumPatientCovered} />
           </label>
-          <label>
-            Minimum Kms Covered
+          <label className="client-master-commercial-field client-master-commercial-field--min-kms">
+            Min. Kms Covered
             <input {...numberInputProps('minimumKmsCovered', form, updateField, fieldErrors)} />
             <FieldError message={fieldErrors.minimumKmsCovered} />
           </label>
-          <label>
+          <label className="client-master-commercial-field client-master-commercial-field--ext-patient">
             Ext. Patient Unit
             <input {...numberInputProps('extPatientUnit', form, updateField, fieldErrors)} />
             <FieldError message={fieldErrors.extPatientUnit} />
           </label>
-          <label>
+          <label className="client-master-commercial-field client-master-commercial-field--kms-unit">
             Kms Unit
             <input {...numberInputProps('kmsUnit', form, updateField, fieldErrors)} />
             <FieldError message={fieldErrors.kmsUnit} />
           </label>
-          <div className="client-master-section-span-full">
+          <div className="client-master-commercial-consumables">
             <ClientMasterConsumablesField
               value={form.mappedConsumables}
               onChange={(value) => updateField('mappedConsumables', value)}

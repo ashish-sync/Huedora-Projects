@@ -195,16 +195,17 @@ export function campTermsLabel(value) {
 
 function normalizeStoredFile(raw) {
   if (!raw || typeof raw !== 'object') return null;
-  const storedName = String(raw.storedName || raw.id || '').trim();
+  const storedName = String(raw.storedName || '').trim();
   const fileName = String(raw.fileName || raw.originalName || '').trim();
-  if (!storedName && !fileName) return null;
+  const id = String(raw.id || raw._id || storedName || '').trim();
+  if (!storedName && !fileName && !id) return null;
   return {
-    id: String(raw.id || storedName || ''),
-    storedName: storedName || String(raw.id || ''),
+    id: id || storedName,
+    storedName,
     fileName: fileName || storedName || 'file',
     mimeType: String(raw.mimeType || ''),
     size: Number(raw.size) || Number(raw.fileSize) || 0,
-    url: String(raw.url || ''),
+    url: String(raw.url || '').trim(),
     uploadedAt: raw.uploadedAt || null,
   };
 }

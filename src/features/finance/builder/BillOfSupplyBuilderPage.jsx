@@ -108,6 +108,7 @@ export default function BillOfSupplyBuilderPage() {
           removeTerm={removeTerm}
           applyClientMasterRecipient={applyClientMasterRecipient}
           clearClientMasterRecipient={clearClientMasterRecipient}
+          orgProfileId={orgProfileId}
           docId={docId}
           issued={status === 'Issued' || status === 'Approved' || status === 'Cancelled'}
           documentType="bill_of_supply"

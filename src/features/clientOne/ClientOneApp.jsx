@@ -121,17 +121,29 @@ function formatCampRegisterStatus(row = {}) {
 }
 
 function PinGate({ accessId, onSuccess }) {
+  const [identifier, setIdentifier] = useState('');
+  const [authMode, setAuthMode] = useState('pin'); // 'pin' | 'password'
   const [pin, setPin] = useState('');
+  const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  const canSubmit = Boolean(identifier.trim())
+    && !busy
+    && (authMode === 'pin' ? pin.length === 6 : password.length >= 8);
+
   async function submit(e) {
     e?.preventDefault?.();
-    if (!pin.trim() || busy) return;
+    if (!canSubmit) return;
     setBusy(true);
     setError('');
     try {
-      const session = await clientOneApi.login({ pin: pin.trim(), accessId });
+      const session = await clientOneApi.login({
+        identifier: identifier.trim(),
+        pin: authMode === 'pin' ? pin.trim() : '',
+        password: authMode === 'password' ? password : '',
+        accessId,
+      });
       onSuccess(session);
     } catch (err) {
       setError(err?.message || 'Could not sign in');
@@ -164,20 +176,64 @@ function PinGate({ accessId, onSuccess }) {
           <div className="client-one-gate__card-head">
             <h2 className="client-one-gate__card-title">Sign in</h2>
             <p className="client-one-gate__card-desc">
-              Enter your 6-digit member or program PIN to continue.
+              Enter your mobile number or email address, then your 6-digit PIN or password.
             </p>
           </div>
           <Input
-            label="PIN"
-            containerClassName="client-one-pin-field client-one-gate__pin-field"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            value={pin}
-            onChange={(e) => setPin(e.target.value.replace(/\D+/g, '').slice(0, 6))}
-            placeholder="••••••"
-            maxLength={6}
+            label="Mobile number or email"
+            containerClassName="client-one-pin-field client-one-gate__identifier-field"
+            type="text"
+            autoComplete="username"
+            inputMode="email"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            placeholder="9876543210 or name@company.com"
             required
           />
+          <div className="client-one-gate__auth-mode" role="tablist" aria-label="Sign-in method">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={authMode === 'pin'}
+              className={`client-one-gate__auth-mode-btn${authMode === 'pin' ? ' is-active' : ''}`}
+              onClick={() => { setAuthMode('pin'); setError(''); }}
+            >
+              6-digit PIN
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={authMode === 'password'}
+              className={`client-one-gate__auth-mode-btn${authMode === 'password' ? ' is-active' : ''}`}
+              onClick={() => { setAuthMode('password'); setError(''); }}
+            >
+              Password
+            </button>
+          </div>
+          {authMode === 'pin' ? (
+            <Input
+              label="6-digit PIN"
+              containerClassName="client-one-pin-field client-one-gate__pin-field"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              value={pin}
+              onChange={(e) => setPin(e.target.value.replace(/\D+/g, '').slice(0, 6))}
+              placeholder="••••••"
+              maxLength={6}
+              required
+            />
+          ) : (
+            <Input
+              label="Password"
+              containerClassName="client-one-pin-field client-one-gate__identifier-field"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="At least 8 characters"
+              required
+            />
+          )}
           {accessId ? (
             <p className="meta-text client-one-pin-message">
               Program link: <code className="mono-sm">{accessId}</code>
@@ -185,7 +241,7 @@ function PinGate({ accessId, onSuccess }) {
           ) : null}
           {error ? <p className="error-text client-one-pin-message" role="alert">{error}</p> : null}
           <div className="client-one-pin-actions client-one-gate__actions">
-            <Button type="submit" disabled={busy || pin.length !== 6}>
+            <Button type="submit" disabled={!canSubmit}>
               {busy ? 'Checking…' : 'Continue'}
             </Button>
           </div>

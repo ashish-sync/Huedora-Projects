@@ -18,18 +18,29 @@ describe('applyClientMasterServerTouch', () => {
   });
 });
 
-describe('buildSectionPayload billing', () => {
-  it('sends extra billing address lines on Billing & Tax save', () => {
-    const payload = buildSectionPayload('billing', {
+describe('buildSectionPayload clientInfo', () => {
+  it('sends biller organisation on Client Information save', () => {
+    const payload = buildSectionPayload('clientInfo', {
       clientId: 'c1',
       updatedAt: '2026-01-02T00:00:00.000Z',
-      billingAddress: 'Pune HQ\n3rd Floor, Extra Landmark',
-      billingGstin: '27AABCU9603R1ZM',
-      billingPan: 'AABCU9603R',
-      billingStateName: 'Maharashtra',
-      billingStateCode: '27',
+      clientName: 'Acme',
+      clientCode: 'ACME',
+      displayName: 'Acme Portal',
+      billerOrgProfileId: 'org-1',
+      isActive: true,
     });
-    expect(payload.billingAddress).toBe('Pune HQ\n3rd Floor, Extra Landmark');
-    expect(payload.billing.address).toBe('Pune HQ\n3rd Floor, Extra Landmark');
+    expect(payload.billerOrgProfileId).toBe('org-1');
+    expect(payload.clientName).toBe('Acme');
+    expect(payload.billingAddress).toBeUndefined();
+  });
+});
+
+describe('CLIENT_MASTER_SECTIONS', () => {
+  it('does not expose Billing & Tax or portal brand on program form', async () => {
+    const { CLIENT_MASTER_SECTIONS } = await import('./clientMasterSections.js');
+    expect(CLIENT_MASTER_SECTIONS.some((s) => s.id === 'billing')).toBe(false);
+    const clientInfo = CLIENT_MASTER_SECTIONS.find((s) => s.id === 'clientInfo');
+    expect(clientInfo.fields).toContain('billerOrgProfileId');
+    expect(clientInfo.fields).not.toContain('portalBrandImage');
   });
 });

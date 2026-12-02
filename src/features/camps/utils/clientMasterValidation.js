@@ -166,7 +166,7 @@ export function hasValidationErrors(errors) {
   return Object.keys(errors || {}).length > 0;
 }
 
-export function recordToForm(record, { keepClientName = true } = {}) {
+export function recordToForm(record, { keepClientName = true, orgOptions = [] } = {}) {
   const clientRef = record.client;
   const clientId = typeof clientRef === 'object' && clientRef?._id
     ? clientRef._id
@@ -174,6 +174,14 @@ export function recordToForm(record, { keepClientName = true } = {}) {
 
   const billing = record.billing || record.client || {};
   const clientBrand = record.client?.portalBrandImage || null;
+  const billerOrgProfileId = String(
+    record.billerOrgProfileId
+      || record.client?.billerOrgProfileId
+      || '',
+  ).trim();
+  const orgMatch = (orgOptions || []).find(
+    (org) => String(org._id || org.id) === billerOrgProfileId,
+  );
   return {
     clientId: clientId ? String(clientId) : '',
     // Prefer live company name from nested client (source of truth after rename).
@@ -181,6 +189,8 @@ export function recordToForm(record, { keepClientName = true } = {}) {
       ? (String(record.client?.name || record.clientName || '').trim())
       : '',
     clientCode: record.clientCode || record.client?.code || '',
+    billerOrgProfileId,
+    billerOrgName: orgMatch?.name || orgMatch?.legalName || record.billerOrgName || '',
     billingAddress: String(billing.address || record.billingAddress || '').trim()
       ? (billing.address || record.billingAddress)
       : '',

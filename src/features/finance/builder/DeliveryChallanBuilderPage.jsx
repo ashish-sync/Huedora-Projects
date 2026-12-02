@@ -99,6 +99,7 @@ export default function DeliveryChallanBuilderPage() {
           removeLine={removeLine}
           applyClientMasterRecipient={applyClientMasterRecipient}
           clearClientMasterRecipient={clearClientMasterRecipient}
+          orgProfileId={orgProfileId}
           issued={status === 'Issued' || status === 'Approved' || status === 'Cancelled'}
         />
       }

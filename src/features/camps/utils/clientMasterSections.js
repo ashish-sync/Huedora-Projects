@@ -15,20 +15,8 @@ export const CLIENT_MASTER_SECTIONS = [
   {
     id: 'clientInfo',
     title: 'Client Information',
-    description: 'Company identity, Client One brand image (shared across programs), display name, and status',
-    fields: ['clientName', 'clientCode', 'displayName', 'portalBrandImage', 'isActive'],
-  },
-  {
-    id: 'billing',
-    title: 'Billing & Tax Details',
-    description: 'Shared across all programs for this Client — update once, applies everywhere',
-    fields: [
-      'billingAddress',
-      'billingStateName',
-      'billingStateCode',
-      'billingGstin',
-      'billingPan',
-    ],
+    description: 'Company identity, biller organisation, display name, and status',
+    fields: ['clientName', 'clientCode', 'displayName', 'billerOrgProfileId', 'isActive'],
   },
   {
     id: 'program',
@@ -90,6 +78,7 @@ const STRING_FIELDS = [
   'clientName',
   'clientCode',
   'displayName',
+  'billerOrgName',
   'billingAddress',
   'billingGstin',
   'billingPan',
@@ -145,8 +134,13 @@ function pickSectionErrors(sectionId, allErrors) {
 export function validateClientMasterSection(sectionId, form) {
   const all = validateClientMasterForm(form);
   const sectionErrors = pickSectionErrors(sectionId, all);
-  if (sectionId === 'clientInfo' && !String(form.clientName || '').trim()) {
-    sectionErrors.clientName = sectionErrors.clientName || 'Client name is required';
+  if (sectionId === 'clientInfo') {
+    if (!String(form.clientName || '').trim()) {
+      sectionErrors.clientName = sectionErrors.clientName || 'Client name is required';
+    }
+    if (!String(form.billerOrgProfileId || '').trim()) {
+      sectionErrors.billerOrgProfileId = sectionErrors.billerOrgProfileId || 'Biller organisation is required';
+    }
   }
   return sectionErrors;
 }
@@ -182,6 +176,8 @@ export function buildSectionPayload(sectionId, form, { forCreate = false } = {})
       clientName: trimmed.clientName,
       clientCode: trimmed.clientCode,
       displayName: trimmed.displayName,
+      // Keep org ids raw — formatFormFields title-cases ordinary strings.
+      billerOrgProfileId: String(form.billerOrgProfileId || '').trim(),
       isActive: form.isActive !== false,
     });
   }

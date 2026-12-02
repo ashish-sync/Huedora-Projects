@@ -1078,10 +1078,48 @@ html[data-theme='dark'] .client-one-gate__card {
   text-align: center;
 }
 
+.client-one-gate__auth-mode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 16px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--bg-muted, var(--bg-tier-1));
+  border: 1px solid var(--border-subtle, var(--border));
+}
+
+.client-one-gate__auth-mode-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted, var(--muted));
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.client-one-gate__auth-mode-btn.is-active {
+  background: var(--bg-tier-2, #fff);
+  color: var(--text-primary, var(--text));
+  box-shadow: 0 1px 2px color-mix(in srgb, #000 8%, transparent);
+}
+
+[data-theme='dark'] .client-one-gate__auth-mode-btn.is-active,
+html[data-theme='dark'] .client-one-gate__auth-mode-btn.is-active {
+  background: var(--bg-tier-3, #1E293B);
+}
+
+.client-one-gate__identifier-field,
 .client-one-gate__pin-field {
   margin-top: 18px;
 }
 
+.client-one-gate__identifier-field > label,
 .client-one-gate__pin-field > label,
 .client-one-gate__card .client-one-pin-field > label {
   font-size: 0.7rem;
@@ -1092,6 +1130,7 @@ html[data-theme='dark'] .client-one-gate__card {
 }
 
 .client-one-gate__card .client-one-pin-field input,
+.client-one-gate__identifier-field input,
 .client-one-gate__pin-field input {
   height: 44px;
   min-height: 44px;
@@ -1102,8 +1141,16 @@ html[data-theme='dark'] .client-one-gate__card {
   background: var(--bg-input, var(--bg-tier-1));
 }
 
+.client-one-gate__identifier-field input {
+  font-size: 1rem;
+  letter-spacing: normal;
+  text-align: left;
+}
+
 .client-one-gate__card .client-one-pin-field input:focus,
 .client-one-gate__card .client-one-pin-field input:focus-visible,
+.client-one-gate__identifier-field input:focus,
+.client-one-gate__identifier-field input:focus-visible,
 .client-one-gate__pin-field input:focus,
 .client-one-gate__pin-field input:focus-visible {
   outline: none;

@@ -119,60 +119,82 @@ function CompactPoUpload({
   onSelect,
   onPreview,
   onDelete,
+  onClearPending,
 }) {
-  const count = files.length + pendingFiles.length;
+  const savedFile = files[0] || null;
+  const pendingFile = !savedFile && pendingFiles[0] ? pendingFiles[0] : null;
+  const hasSaved = Boolean(savedFile);
+  const hasPending = Boolean(pendingFile);
+
   return (
     <div className="client-master-po-upload-cell">
-      <div className="client-master-po-upload-controls">
-        <FilePicker
-          multiple
-          accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,application/pdf,image/*"
-          disabled={disabled || fileBusy}
-          buttonLabel={count ? `File (${count})` : 'File'}
-          emptyLabel=""
-          className="file-picker--button-only"
-          onChange={(e) => {
-            const list = Array.from(e.target.files || []);
-            onSelect?.(list);
-            e.target.value = '';
-          }}
-        />
-      </div>
-      {(files.length > 0 || pendingFiles.length > 0) && (
-        <ul className="client-master-po-upload-chips">
-          {files.map((file) => (
-            <li key={file.id || file.storedName || file.fileName}>
+      <div className="client-master-po-upload-row">
+        {!hasSaved && !hasPending ? (
+          <div className="client-master-po-upload-controls">
+            <FilePicker
+              accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,application/pdf,image/*"
+              disabled={disabled || fileBusy}
+              buttonLabel="File"
+              emptyLabel=""
+              className="file-picker--button-only"
+              onChange={(e) => {
+                const next = e.target.files?.[0];
+                onSelect?.(next ? [next] : []);
+                e.target.value = '';
+              }}
+            />
+          </div>
+        ) : null}
+
+        {hasSaved ? (
+          <>
+            <button
+              type="button"
+              className="btn secondary btn-compact client-master-po-upload-view"
+              disabled={fileBusy || !onPreview}
+              onClick={() => onPreview?.(savedFile)}
+              title={savedFile.fileName || 'View file'}
+            >
+              View
+            </button>
+            {canDeleteFile && onDelete ? (
               <button
                 type="button"
-                className="client-master-po-upload-chip"
-                disabled={fileBusy || !onPreview}
-                onClick={() => onPreview?.(file)}
-                title={file.fileName}
+                className="client-master-po-upload-chip-x"
+                disabled={fileBusy || disabled}
+                onClick={() => onDelete(savedFile)}
+                aria-label={`Remove ${savedFile.fileName || 'file'}`}
+                title="Remove file"
               >
-                {file.fileName}
+                ×
               </button>
-              {canDeleteFile && onDelete ? (
-                <button
-                  type="button"
-                  className="client-master-po-upload-chip-x"
-                  disabled={fileBusy}
-                  onClick={() => onDelete(file)}
-                  aria-label={`Remove ${file.fileName || 'file'}`}
-                >
-                  ×
-                </button>
-              ) : null}
-            </li>
-          ))}
-          {pendingFiles.map((file, i) => (
-            <li key={`pending-${file.name}-${i}`}>
-              <span className="client-master-po-upload-chip is-pending" title={file.name}>
-                {file.name} (pending)
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+            ) : null}
+          </>
+        ) : null}
+
+        {hasPending ? (
+          <>
+            <span
+              className="client-master-po-upload-chip is-pending"
+              title={`${pendingFile.name} (pending save)`}
+            >
+              Pending
+            </span>
+            {onClearPending ? (
+              <button
+                type="button"
+                className="client-master-po-upload-chip-x"
+                disabled={fileBusy || disabled}
+                onClick={onClearPending}
+                aria-label="Clear pending file"
+                title="Clear pending file"
+              >
+                ×
+              </button>
+            ) : null}
+          </>
+        ) : null}
+      </div>
       <FieldError message={error} />
     </div>
   );

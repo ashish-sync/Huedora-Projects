@@ -108,6 +108,7 @@ export default function QuotationBuilderPage() {
           removeTerm={removeTerm}
           applyClientMasterRecipient={applyClientMasterRecipient}
           clearClientMasterRecipient={clearClientMasterRecipient}
+          orgProfileId={orgProfileId}
           issued={status === 'Issued' || status === 'Approved' || status === 'Cancelled'}
           documentType="quotation"
           panelConfig={{

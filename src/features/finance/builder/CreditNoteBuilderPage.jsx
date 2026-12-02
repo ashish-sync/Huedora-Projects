@@ -108,6 +108,7 @@ export default function CreditNoteBuilderPage() {
           removeTerm={removeTerm}
           applyClientMasterRecipient={applyClientMasterRecipient}
           clearClientMasterRecipient={clearClientMasterRecipient}
+          orgProfileId={orgProfileId}
           issued={status === 'Issued' || status === 'Approved' || status === 'Cancelled'}
           documentType="credit_note"
           panelConfig={{

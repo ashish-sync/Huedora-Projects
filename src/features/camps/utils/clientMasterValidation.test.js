@@ -112,4 +112,19 @@ describe('recordToForm client name', () => {
     expect(form.clientCode).toBe('LIVE');
     expect(form.clientId).toBe('aaaaaaaaaaaaaaaaaaaaaaaa');
   });
+
+  it('maps billerOrgProfileId and resolves org display name', () => {
+    const form = recordToForm(
+      {
+        clientName: 'Acme',
+        billerOrgProfileId: 'org-1',
+        programName: 'Wellness',
+        campName: 'BMD',
+        campType: 'HCW Only',
+      },
+      { orgOptions: [{ _id: 'org-1', name: 'Tylo Care' }] },
+    );
+    expect(form.billerOrgProfileId).toBe('org-1');
+    expect(form.billerOrgName).toBe('Tylo Care');
+  });
 });

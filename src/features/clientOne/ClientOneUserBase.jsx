@@ -119,6 +119,8 @@ function emptyForm(overrides = {}) {
   return {
     fullName: '',
     mobile: '',
+    email: '',
+    password: '',
     states: [],
     cities: [],
     designation: 'Zonal',
@@ -570,6 +572,8 @@ export default function ClientOneUserBase() {
     setForm(emptyForm({
       fullName: member.fullName || '',
       mobile: member.mobile || '',
+      email: member.email || '',
+      password: '',
       designation: des,
       parentId: member.parentId || '',
       states: Array.isArray(member.regions) ? member.regions : [],
@@ -672,6 +676,16 @@ export default function ClientOneUserBase() {
       errors.mobile = 'Enter a valid 10-digit mobile number';
     }
 
+    const emailTrim = String(form.email || '').trim().toLowerCase();
+    if (emailTrim && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrim)) {
+      errors.email = 'Enter a valid email address';
+    }
+
+    const passwordTrim = String(form.password || '');
+    if (passwordTrim && passwordTrim.length < 8) {
+      errors.password = 'Password must be at least 8 characters';
+    }
+
     if (form.designation !== 'Zonal' && !form.parentId) {
       errors.parentId = `Select a reporting ${form.designation === 'Regional' ? 'Zonal' : form.designation === 'Area' ? 'Regional' : 'Area'} manager`;
     }
@@ -687,6 +701,7 @@ export default function ClientOneUserBase() {
       const payload = {
         fullName: fullNameTrim,
         mobile: cleanMobile,
+        email: emailTrim,
         designation: form.designation,
         level: DESIGNATION_TO_LEVEL[form.designation] || 'zonal',
         parentId: form.designation === 'Zonal' ? null : (form.parentId || null),
@@ -694,6 +709,7 @@ export default function ClientOneUserBase() {
         locations: form.cities,
         status: form.status || 'active',
       };
+      if (passwordTrim) payload.password = passwordTrim;
 
       let result;
       if (formMode === 'create') {
@@ -1372,6 +1388,51 @@ export default function ClientOneUserBase() {
                     autoComplete="tel"
                   />
                   {fieldErrors.mobile ? <span className="c1-field-error">{fieldErrors.mobile}</span> : null}
+                </div>
+
+                <div className="field">
+                  <span className="field__label" id="c1-ub-email-label">Email</span>
+                  <Input
+                    name="email"
+                    type="email"
+                    className="field-input"
+                    containerClassName="c1-org-form__input-wrap"
+                    placeholder="name@company.com"
+                    value={form.email}
+                    onChange={(e) => {
+                      setForm((p) => ({ ...p, email: e.target.value }));
+                      if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: '' }));
+                    }}
+                    aria-labelledby="c1-ub-email-label"
+                    aria-invalid={Boolean(fieldErrors.email)}
+                    autoComplete="email"
+                  />
+                  {fieldErrors.email ? <span className="c1-field-error">{fieldErrors.email}</span> : null}
+                </div>
+
+                <div className="field">
+                  <span className="field__label" id="c1-ub-password-label">
+                    Password (optional)
+                  </span>
+                  <Input
+                    name="password"
+                    type="password"
+                    className="field-input"
+                    containerClassName="c1-org-form__input-wrap"
+                    placeholder={formMode === 'edit' ? 'Leave blank to keep current' : 'At least 8 characters'}
+                    value={form.password}
+                    onChange={(e) => {
+                      setForm((p) => ({ ...p, password: e.target.value }));
+                      if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: '' }));
+                    }}
+                    aria-labelledby="c1-ub-password-label"
+                    aria-invalid={Boolean(fieldErrors.password)}
+                    autoComplete="new-password"
+                  />
+                  {fieldErrors.password ? <span className="c1-field-error">{fieldErrors.password}</span> : null}
+                  <p className="meta-text" style={{ marginTop: 4 }}>
+                    Clients can sign in with mobile/email + PIN, or mobile/email + this password.
+                  </p>
                 </div>
 
                 {/* ROW 2: State | City */}

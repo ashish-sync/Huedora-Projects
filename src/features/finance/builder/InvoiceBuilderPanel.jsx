@@ -54,6 +54,7 @@ export default function InvoiceBuilderPanel({
   removeTerm,
   applyClientMasterRecipient,
   clearClientMasterRecipient,
+  orgProfileId = '',
   docId = '',
   issued = false,
   documentType = 'client_invoice',
@@ -151,6 +152,7 @@ export default function InvoiceBuilderPanel({
               <span className="ib-field-label">Client Master</span>
               <ClientMasterRecipientPicker
                 value={form.clientMasterId || ''}
+                orgProfileId={orgProfileId || form.orgProfileId || ''}
                 onPick={(_row, patch) => applyClientMasterRecipient(patch)}
                 onClear={() => clearClientMasterRecipient?.()}
               />

@@ -153,7 +153,7 @@ export function ClientOneAccessPanel({
     : '';
 
   const hint = !persisted
-    ? 'Save Program Configuration to issue a Client One PIN for this programme.'
+    ? 'Save Program Configuration to enable Client One access for this programme.'
     : !programActive
       ? 'Activate this program before sharing Client One access.'
       : '';
@@ -288,7 +288,8 @@ export function ClientOneAccessPanel({
                 </button>
               </div>
               <p className="program-config-pin-reveal__note">
-                There is no default PIN and it cannot be retrieved later. Use Rotate PIN if this one is lost.
+                Clients sign in at Client One with User Base mobile/email plus their member PIN or password.
+                Programme PIN here unlocks portal setup and deep links; it cannot be retrieved later — use Rotate PIN if lost.
               </p>
             </div>
           ) : null}
@@ -313,7 +314,7 @@ export function ClientOneAccessPanel({
       <ConfirmDialog
         open={revokeOpen}
         title="Revoke Client One access?"
-        message="Clients will no longer be able to open this programme portal with the current PIN."
+        message="Clients will no longer be able to open this programme portal until access is issued again."
         confirmLabel="Revoke"
         danger
         onCancel={() => setRevokeOpen(false)}

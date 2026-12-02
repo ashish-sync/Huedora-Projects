@@ -31,6 +31,16 @@ vi.mock('../utils/prepareGpsSelfieForUpload.js', () => ({
   prepareGpsSelfieForUpload: vi.fn(async (file) => file),
 }));
 
+/** Instant whose Asia/Kolkata wall clock is the given HH:mm (formatTime is IST-locked). */
+function istWallClockDate(year, monthIndex, day, hours, minutes) {
+  const yyyy = String(year).padStart(4, '0');
+  const mm = String(monthIndex + 1).padStart(2, '0');
+  const dd = String(day).padStart(2, '0');
+  const hh = String(hours).padStart(2, '0');
+  const mi = String(minutes).padStart(2, '0');
+  return new Date(`${yyyy}-${mm}-${dd}T${hh}:${mi}:00+05:30`);
+}
+
 function makeContext({
   gpsUploaded = false,
   gpsOutUploaded = false,
@@ -250,8 +260,8 @@ describe('CampExecutePage activity form layout', () => {
 
   it('sets In Time from the GPS selfie capture clock', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
-    // Fixed local morning clock — avoid TZ drift vs camp start.
-    const capturedAt = new Date(2026, 9, 28, 9, 2, 0);
+    // Pin an absolute IST wall clock — CI runners are UTC; formatTime is Asia/Kolkata.
+    const capturedAt = istWallClockDate(2026, 9, 28, 9, 2);
     vi.setSystemTime(capturedAt);
     const expected = resolveCapturedInTime(
       normalizeTimeOfDay(formatTime(capturedAt)),
@@ -291,7 +301,7 @@ describe('CampExecutePage activity form layout', () => {
 
   it('floors early GPS In Time to camp start on/after cutover', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
-    const capturedAt = new Date(2026, 9, 28, 9, 2, 0);
+    const capturedAt = istWallClockDate(2026, 9, 28, 9, 2);
     vi.setSystemTime(capturedAt);
     // Camp starts after the phone clock → In Time must floor to start (not 09:02).
     const ctx = makeContext();
@@ -324,7 +334,7 @@ describe('CampExecutePage activity form layout', () => {
 
   it('does not floor early GPS In Time before cutover', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
-    const capturedAt = new Date(2026, 9, 28, 9, 2, 0);
+    const capturedAt = istWallClockDate(2026, 9, 28, 9, 2);
     vi.setSystemTime(capturedAt);
     const ctx = makeContext();
     ctx.camp.startTime = '10:00';
@@ -377,9 +387,10 @@ describe('CampExecutePage activity form layout', () => {
 
   it('sets Out Time from the page 3 GPS selfie capture clock', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
-    const capturedAt = new Date('2026-10-28T11:05:00');
+    const capturedAt = istWallClockDate(2026, 9, 28, 11, 5);
     vi.setSystemTime(capturedAt);
     const expected = normalizeTimeOfDay(formatTime(capturedAt));
+    expect(expected).toBe('11:05');
 
     campExecuteApi.load.mockResolvedValue(makeContext({ gpsUploaded: true, inTime: '09:02' }));
     campExecuteApi.uploadDocument.mockImplementation(async (_token, payload) => makeContext({

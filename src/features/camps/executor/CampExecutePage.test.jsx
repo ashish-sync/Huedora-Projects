@@ -263,12 +263,8 @@ describe('CampExecutePage activity form layout', () => {
     // Pin an absolute IST wall clock — CI runners are UTC; formatTime is Asia/Kolkata.
     const capturedAt = istWallClockDate(2026, 9, 28, 9, 2);
     vi.setSystemTime(capturedAt);
-    const expected = resolveCapturedInTime(
-      normalizeTimeOfDay(formatTime(capturedAt)),
-      '09:00',
-      '2026-12-01',
-    );
-    expect(expected).toBe('09:02');
+    expect(normalizeTimeOfDay(formatTime(capturedAt))).toBe('09:02');
+    const expected = '09:02';
 
     campExecuteApi.load.mockResolvedValue(makeContext());
     campExecuteApi.uploadDocument.mockImplementation(async (_token, payload) => makeContext({
@@ -301,8 +297,11 @@ describe('CampExecutePage activity form layout', () => {
 
   it('floors early GPS In Time to camp start on/after cutover', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
+    // 09:02 IST wall clock must floor to camp start 10:00 after cutover — never 14:32.
     const capturedAt = istWallClockDate(2026, 9, 28, 9, 2);
     vi.setSystemTime(capturedAt);
+    expect(normalizeTimeOfDay(formatTime(capturedAt))).toBe('09:02');
+    expect(resolveCapturedInTime('09:02', '10:00', '2026-12-01')).toBe('10:00');
     // Camp starts after the phone clock → In Time must floor to start (not 09:02).
     const ctx = makeContext();
     ctx.camp.startTime = '10:00';
@@ -322,12 +321,6 @@ describe('CampExecutePage activity form layout', () => {
     await waitFor(() => {
       expect(campExecuteApi.uploadDocument).toHaveBeenCalled();
     });
-    const expected = resolveCapturedInTime(
-      normalizeTimeOfDay(formatTime(capturedAt)),
-      '10:00',
-      '2026-12-01',
-    );
-    expect(expected).toBe('10:00');
     expect(campExecuteApi.uploadDocument.mock.calls[0][1].inTime).toBe('10:00');
     expect(campExecuteApi.saveDraft.mock.calls[0][1].inTime).toBe('10:00');
   });
@@ -336,6 +329,7 @@ describe('CampExecutePage activity form layout', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const capturedAt = istWallClockDate(2026, 9, 28, 9, 2);
     vi.setSystemTime(capturedAt);
+    expect(normalizeTimeOfDay(formatTime(capturedAt))).toBe('09:02');
     const ctx = makeContext();
     ctx.camp.startTime = '10:00';
     ctx.camp.campDate = '2026-11-30';
@@ -354,13 +348,7 @@ describe('CampExecutePage activity form layout', () => {
     await waitFor(() => {
       expect(campExecuteApi.uploadDocument).toHaveBeenCalled();
     });
-    const expected = resolveCapturedInTime(
-      normalizeTimeOfDay(formatTime(capturedAt)),
-      '10:00',
-      '2026-11-30',
-    );
-    expect(expected).not.toBe('10:00');
-    expect(campExecuteApi.uploadDocument.mock.calls[0][1].inTime).toBe(expected);
+    expect(campExecuteApi.uploadDocument.mock.calls[0][1].inTime).toBe('09:02');
   });
 
   it('saves In Time from an existing GPS selfie capture without showing the field', async () => {

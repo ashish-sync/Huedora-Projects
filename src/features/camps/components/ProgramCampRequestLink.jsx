@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog.jsx';
 import { clientMasterApi } from '../campOpsApi.js';
+import { resolveProgramCampRequestShareUrl } from '../utils/programCampRequestShareUrl.js';
 import './programConfigPanels.css';
 
 export function ProgramCampRequestLink({
@@ -20,19 +21,10 @@ export function ProgramCampRequestLink({
     setError('');
     try {
       const res = await clientMasterApi.mintRequestFormLink(recordId, { replace });
-      const data = res?.data?.data || res?.data || {};
-      const serverUrl = String(data.url || '').trim();
-      const path = String(data.path || '').trim()
-        || (data.token ? `/c/${String(data.token).trim()}` : '');
-      // Prefer a clean absolute server URL. Only fall back to browser origin when the
-      // server embedded a comma-joined CLIENT_ORIGIN allowlist (invalid share URL).
-      let url = '';
-      if (serverUrl && !serverUrl.includes(',') && /^https?:\/\//i.test(serverUrl)) {
-        url = serverUrl;
-      } else if (path) {
-        const origin = String(window.location?.origin || '').replace(/\/$/, '');
-        url = origin ? `${origin}${path.startsWith('/') ? path : `/${path}`}` : path;
-      }
+      const url = resolveProgramCampRequestShareUrl(
+        res,
+        typeof window !== 'undefined' ? window.location?.origin : '',
+      );
       if (!url || url.includes(',')) {
         setError('Could not create the camp request form link');
         return;

@@ -252,7 +252,11 @@ export default function CampExecutePage() {
         const clock = toClockHhMm(capturedAt);
         if (docType === GPS_IN) {
           // In Time = max(capture clock, camp start) — early check-in floors to start.
-          inTimeFromSelfie = resolveCapturedInTime(clock, camp?.startTime, camp) || clock;
+          inTimeFromSelfie = resolveCapturedInTime(
+            clock,
+            camp?.startTime,
+            camp?.campDate || camp,
+          ) || clock;
           if (inTimeFromSelfie) setInTime(inTimeFromSelfie);
         } else {
           outTimeFromSelfie = clock;

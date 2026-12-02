@@ -71,7 +71,29 @@ import {
 import { EmptyState } from '../../components/ui/PageShell.jsx';
 import { useCampWorkingStage } from './CampWorkingStageContext.jsx';
 import { buildClosureDetails, buildClosurePayload } from './constants/campClosure';
-import { canSaveCancelledOtherPayouts } from './constants/campLifecycle.js';
+import {
+  canSaveCancelledOtherPayouts,
+  isExecutionCancellationForFinance,
+} from './constants/campLifecycle.js';
+
+function cancelledFinancialFilterForCamp(camp = {}) {
+  const label = String(camp.executionStatus || camp.assignmentRefusalReason || '').trim();
+  if (label === 'Cancelled by Client' || camp.cancelledBy === 'brand') return 'cancelled_by_client';
+  if (label === 'Cancelled by Tylo' || label === 'Cancelled by TCPL' || camp.cancelledBy === 'khw') {
+    return 'cancelled_by_tylo';
+  }
+  if (isExecutionCancellationForFinance(camp)) return 'cancelled_by_tylo';
+  return '';
+}
+
+function canEditCancelledOtherPayoutsCamp(camp = {}) {
+  return canSaveCancelledOtherPayouts(
+    camp.status,
+    'financial',
+    camp.lifecycleStage,
+    camp,
+  );
+}
 
 function buildReasonDetails() {
   return { reason: '' };
@@ -478,11 +500,29 @@ export default function CampsPage() {
 
       const executedAction = confirmRequest.action === 'execute';
       const executedBulk = confirmRequest.mode === 'bulk';
+      const closedCamp = confirmRequest.mode !== 'bulk' ? confirmRequest.camp : null;
+      const closedClosureType = String(confirmClosureDetails?.closureType || '').trim();
+      const closedAsCancellation = confirmRequest.action === 'closeCamp'
+        && closedCamp
+        && ['Cancelled by Tylo', 'Cancelled by Client'].includes(closedClosureType);
       setConfirmRequest(null);
       setConfirmCancelDetails(null);
       setConfirmClosureDetails(null);
       setConfirmReasonDetails(null);
-      if (executedAction) {
+      if (closedAsCancellation) {
+        const financialFilter = cancelledFinancialFilterForCamp({
+          ...closedCamp,
+          executionStatus: closedClosureType,
+          status: 'cancelled',
+        }) || 'cancelled_by_tylo';
+        // Cancel advances lifecycle to Financial automatically — take User there to edit Other Payouts.
+        // Stage/status effects reload the list; do not loadCamps() with the stale Execution query.
+        setWorkingStage('financial');
+        setStatusByStage((prev) => ({ ...prev, financial: financialFilter }));
+        setBulkMessage(
+          'Camp moved to Financial. Open Edit to enter Other Payouts (Camp/Travel/OT stay locked).',
+        );
+      } else if (executedAction) {
         setBulkMessage(
           executedBulk
             ? 'Camp execution action completed for the selected camps.'
@@ -927,7 +967,7 @@ export default function CampsPage() {
       return (
         <CampExecutionRowActions
           camp={camp}
-          canEdit={canEditCampRecord(camp)}
+          canEdit={canEditCampRecord(camp) || canEditCancelledOtherPayoutsCamp(camp)}
           canRejectCamps={canRejectCamps()}
           hasPermission={hasPermission}
           canDelete={canAdminDeleteCamps}
@@ -937,17 +977,10 @@ export default function CampsPage() {
     }
 
     if (isFinancialStage) {
-      const canEditFinancial = canEditCampRecord(camp)
-        || canSaveCancelledOtherPayouts(
-          camp.status,
-          'financial',
-          camp.lifecycleStage,
-          camp,
-        );
       return (
         <CampFinancialRowActions
           camp={camp}
-          canEdit={canEditFinancial}
+          canEdit={canEditCampRecord(camp) || canEditCancelledOtherPayoutsCamp(camp)}
           canDelete={canAdminDeleteCamps}
           onAction={requestCampAction}
         />

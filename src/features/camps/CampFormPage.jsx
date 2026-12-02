@@ -131,6 +131,7 @@ export default function CampFormPage() {
   const [campMeta, setCampMeta] = useState(null);
   const [readOnly, setReadOnly] = useState(false);
   const [error, setError] = useState('');
+  const [infoMessage, setInfoMessage] = useState('');
   const [executorLinkBusy, setExecutorLinkBusy] = useState(false);
   const [executorLinkCopied, setExecutorLinkCopied] = useState(false);
   const executorLinkCopiedTimerRef = useRef(null);
@@ -1166,11 +1167,16 @@ export default function CampFormPage() {
       const handler = handlers[action];
       if (!handler) throw new Error(`Unsupported camp action: ${action}`);
 
+      const closedAs = action === 'closeCamp'
+        ? String(confirmClosureDetails?.closureType || '').trim()
+        : '';
       const { data } = await handler(id, payload);
       const camp = data.data;
       setCampMeta((prev) => ({
         ...prev,
         status: camp.status,
+        lifecycleStage: camp.lifecycleStage || prev?.lifecycleStage || '',
+        executionStatus: camp.executionStatus || prev?.executionStatus || '',
         requestReviewStatus: camp.requestReviewStatus || '',
         requestReviewStatusLabel: camp.requestReviewStatusLabel || '',
         informationRequestNote: camp.informationRequestNote || '',
@@ -1189,7 +1195,15 @@ export default function CampFormPage() {
       setConfirmReasonDetails(null);
 
       if (action === 'closeCamp') {
-        navigate('/camp-one/manage');
+        if (closedAs === 'Cancelled by Tylo' || closedAs === 'Cancelled by Client') {
+          // Already advanced to Financial — stay on the form so User can enter Other Payouts.
+          setError('');
+          setInfoMessage(
+            'Camp moved to Financial. Enter Other Payouts below, then Save (Camp/Travel/OT stay locked).',
+          );
+        } else {
+          navigate('/camp-one/manage');
+        }
       }
     } catch (err) {
       setError(err?.message || 'Action failed');
@@ -1731,6 +1745,11 @@ export default function CampFormPage() {
       <PageAlerts
         className="camp-form-alerts"
         items={[
+          infoMessage && {
+            key: 'info-message',
+            variant: 'info',
+            message: infoMessage,
+          },
           campMeta?.requestReviewStatus === 'information_requested' && {
             variant: 'warning',
             message: `Reviewer requested more information${campMeta.informationRequestNote ? `: ${campMeta.informationRequestNote}` : '.'} Update the request and save to resubmit for review.`,

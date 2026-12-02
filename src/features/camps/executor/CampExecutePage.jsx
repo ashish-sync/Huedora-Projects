@@ -82,11 +82,14 @@ function clockFromGpsContext(data, { saved, capturedAt, docType }) {
 }
 
 function inTimeFromContext(data) {
-  return clockFromGpsContext(data, {
+  const clock = clockFromGpsContext(data, {
     saved: data?.form?.inTime,
     capturedAt: data?.form?.executorGps?.capturedAt,
     docType: GPS_IN,
   });
+  if (!clock) return '';
+  // Re-apply cutover floor when hydrating from GPS capture / saved draft.
+  return resolveCapturedInTime(clock, data?.camp?.startTime, data?.camp) || clock;
 }
 
 function outTimeFromContext(data) {

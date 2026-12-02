@@ -41,12 +41,15 @@ describe('ProgramCampRequestLink', () => {
     });
     const writeText = vi.fn().mockResolvedValue();
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    // jsdom / local Vite origin must not override the configured QA share URL.
+    vi.stubGlobal('location', { ...window.location, origin: 'http://localhost:3000' });
 
     render(<ProgramCampRequestLink persisted recordId="master-1" programActive />);
     await user.click(screen.getByRole('button', { name: /copy form link/i }));
 
     expect(mintRequestFormLink).toHaveBeenCalledWith('master-1', { replace: false });
     expect(writeText).toHaveBeenCalledWith('https://qa.example/c/abc123');
+    expect(writeText).not.toHaveBeenCalledWith('http://localhost:3000/c/abc123');
     expect((await screen.findByRole('button', { name: /link copied/i })).textContent).toMatch(/link copied/i);
   });
 
@@ -64,6 +67,7 @@ describe('ProgramCampRequestLink', () => {
     });
     const writeText = vi.fn().mockResolvedValue();
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    vi.stubGlobal('location', { ...window.location, origin: 'http://localhost:3000' });
 
     render(<ProgramCampRequestLink persisted recordId="master-1" programActive />);
     await user.click(screen.getByRole('button', { name: /^replace link$/i }));
@@ -72,5 +76,27 @@ describe('ProgramCampRequestLink', () => {
 
     expect(mintRequestFormLink).toHaveBeenCalledWith('master-1', { replace: true });
     expect(writeText).toHaveBeenCalledWith('https://qa.example/c/new456');
+    expect(writeText).not.toHaveBeenCalledWith('http://localhost:3000/c/new456');
+  });
+
+  it('falls back to browser origin only when server url is a comma-joined allowlist', async () => {
+    const user = userEvent.setup();
+    mintRequestFormLink.mockResolvedValue({
+      data: {
+        data: {
+          url: 'http://localhost:3000,https://qa.example/c/abc123',
+          path: '/c/abc123',
+          token: 'abc123',
+        },
+      },
+    });
+    const writeText = vi.fn().mockResolvedValue();
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    vi.stubGlobal('location', { ...window.location, origin: 'https://qa.example' });
+
+    render(<ProgramCampRequestLink persisted recordId="master-1" programActive />);
+    await user.click(screen.getByRole('button', { name: /copy form link/i }));
+
+    expect(writeText).toHaveBeenCalledWith('https://qa.example/c/abc123');
   });
 });

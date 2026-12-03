@@ -4,6 +4,7 @@ import { useAuth } from '../../shared/auth.jsx';
 import { formatDate } from '../../shared/dateFormat.js';
 import { chatApi } from './chatApi.js';
 import ChatBubble from './ChatBubble.jsx';
+import { isChatThreadNearBottom } from './chatThreadScroll.js';
 import './internalChat.css';
 
 function firstName(name = '') {
@@ -74,6 +75,9 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const threadEndRef = useRef(null);
+  const threadBodyRef = useRef(null);
+  const stickToBottomRef = useRef(true);
+  const activeIdRef = useRef('');
   const composerRef = useRef(null);
   const searchInputRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -190,9 +194,31 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
     };
   }, [activeId, loadThread, refreshLists]);
 
+  const scrollThreadToEnd = useCallback((behavior = 'smooth') => {
+    const body = threadBodyRef.current;
+    if (body && typeof body.scrollTo === 'function') {
+      body.scrollTo({ top: body.scrollHeight, behavior });
+      return;
+    }
+    threadEndRef.current?.scrollIntoView?.({ behavior, block: 'end' });
+  }, []);
+
+  const handleThreadScroll = () => {
+    stickToBottomRef.current = isChatThreadNearBottom(threadBodyRef.current);
+  };
+
   useEffect(() => {
-    threadEndRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' });
-  }, [messages, activeId]);
+    const switchedConversation = activeIdRef.current !== activeId;
+    activeIdRef.current = activeId;
+    if (switchedConversation) {
+      stickToBottomRef.current = true;
+      requestAnimationFrame(() => scrollThreadToEnd('auto'));
+      return;
+    }
+    // Polling / reactions refresh `messages` often — only follow when the user is already at the bottom.
+    if (!stickToBottomRef.current) return;
+    scrollThreadToEnd('smooth');
+  }, [messages, activeId, scrollThreadToEnd]);
 
   useEffect(() => {
     if (compact) return;
@@ -220,6 +246,9 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
     setReplyTo(null);
     setEditTarget(null);
     setPendingFiles([]);
+    requestAnimationFrame(() => {
+      composerRef.current?.focus?.({ preventScroll: true });
+    });
   };
 
   const startChatWith = async (person) => {
@@ -235,6 +264,9 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
       setActiveId(conversation.id);
       setMobileShowThread(true);
       setSearch('');
+      requestAnimationFrame(() => {
+        composerRef.current?.focus?.({ preventScroll: true });
+      });
     } catch (err) {
       setError(err?.message || 'Unable to start chat');
     }
@@ -251,30 +283,48 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
     });
   };
 
+  const focusComposer = useCallback(() => {
+    const el = composerRef.current;
+    if (!el || typeof el.focus !== 'function') return;
+    // Send button / disabled state can steal focus; restore after paint.
+    requestAnimationFrame(() => {
+      el.focus({ preventScroll: true });
+    });
+  }, []);
+
   const handleSend = async (event) => {
     event?.preventDefault?.();
     const text = draft.trim();
-    if ((!text && !pendingFiles.length && !editTarget) || !activeId || sending) return;
+    const filesToSend = pendingFiles;
+    const replySnapshot = replyTo;
+    const editing = editTarget;
+    if ((!text && !filesToSend.length && !editing) || !activeId || sending) return;
     setSending(true);
     setError('');
+    // Clear immediately so the same thread stays ready for the next message.
+    setDraft('');
+    setReplyTo(null);
+    setEditTarget(null);
+    setPendingFiles([]);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    stickToBottomRef.current = true;
+    focusComposer();
     try {
-      if (editTarget) {
-        const res = await chatApi.edit(activeId, editTarget.id, text);
+      if (editing) {
+        const res = await chatApi.edit(activeId, editing.id, text);
         upsertMessage(res?.data);
-        setEditTarget(null);
-        setDraft('');
         return;
       }
 
       let attachments = [];
-      if (pendingFiles.length) {
-        const uploaded = await chatApi.upload(activeId, pendingFiles);
+      if (filesToSend.length) {
+        const uploaded = await chatApi.upload(activeId, filesToSend);
         attachments = Array.isArray(uploaded?.data) ? uploaded.data : [];
       }
       const mentionUserIds = extractMentionIds(text, directory, activeConversation?.peer);
       const res = await chatApi.send(activeId, {
         body: text,
-        replyToMessageId: replyTo?.id || undefined,
+        replyToMessageId: replySnapshot?.id || undefined,
         mentionUserIds,
         attachments,
       });
@@ -297,14 +347,16 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
           return next;
         });
       }
-      setDraft('');
-      setReplyTo(null);
-      setPendingFiles([]);
-      if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err) {
       setError(err?.message || 'Unable to send message');
+      // Restore only if the user has not already started the next message.
+      setDraft((current) => (current ? current : text));
+      if (replySnapshot) setReplyTo(replySnapshot);
+      if (editing) setEditTarget(editing);
+      if (filesToSend.length) setPendingFiles(filesToSend);
     } finally {
       setSending(false);
+      focusComposer();
     }
   };
 
@@ -524,7 +576,13 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
               </div>
             ) : null}
 
-            <div className="tylo-chat-thread-body" role="log" aria-live="polite">
+            <div
+              className="tylo-chat-thread-body"
+              role="log"
+              aria-live="polite"
+              ref={threadBodyRef}
+              onScroll={handleThreadScroll}
+            >
               {loadingThread ? <div className="tylo-chat-empty">Loading messages…</div> : null}
               {!loadingThread && !messages.length ? (
                 <div className="tylo-chat-thread-prompt">
@@ -635,7 +693,6 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
                   placeholder={editTarget ? 'Edit message' : 'Type a message'}
                   maxLength={4000}
                   aria-label="Type a message"
-                  disabled={sending}
                   autoComplete="off"
                 />
               ) : (
@@ -648,7 +705,6 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
                   placeholder={editTarget ? 'Edit message' : 'Type a message'}
                   maxLength={4000}
                   aria-label="Type a message"
-                  disabled={sending}
                 />
               )}
               <button

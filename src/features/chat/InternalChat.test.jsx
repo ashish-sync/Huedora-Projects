@@ -56,6 +56,7 @@ describe('InternalChat', () => {
             body: options.body?.body || 'Hello',
             createdAt: '2026-11-06T10:00:00.000Z',
             readBy: ['u-alice'],
+            reactions: [],
           },
         };
       }
@@ -102,6 +103,12 @@ describe('InternalChat', () => {
         body: expect.objectContaining({ body: 'Hello Bob' }),
       }),
     );
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(input);
+    });
+    await user.type(input, 'And again');
+    expect(input.value).toBe('And again');
   }, 20000);
 
   it('homepage compact composer stays one-line and still exposes Send', async () => {
@@ -129,4 +136,21 @@ describe('InternalChat', () => {
       );
     }, { timeout: 10000 });
   }, 20000);
+
+});
+
+describe('isChatThreadNearBottom', () => {
+  it('is false when the user has scrolled up through older messages', async () => {
+    const { isChatThreadNearBottom } = await import('./chatThreadScroll.js');
+    expect(isChatThreadNearBottom({
+      scrollHeight: 2000,
+      scrollTop: 0,
+      clientHeight: 400,
+    })).toBe(false);
+    expect(isChatThreadNearBottom({
+      scrollHeight: 2000,
+      scrollTop: 1550,
+      clientHeight: 400,
+    })).toBe(true);
+  });
 });

@@ -570,8 +570,9 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
       setClosesDate(todayIso());
       setClosesTime('23:59');
       setExistingAttachments([]);
-      // Do not call setAnonymousMode(false) here: initial state / remount key already
-      // start unchecked, and a late effect run would wipe a user toggle in CI.
+      // Once per open session only (guarded above). Needed because create-* key stays
+      // mounted while closed, so Chhupa state can otherwise stick across opens.
+      setAnonymousMode(false);
     }
     setError('');
     setSaving(false);
@@ -1337,7 +1338,9 @@ export default function BuzzPanel() {
       </div>
 
       <CreateModal
-        key={editPost?.id ? `edit-${editPost.id}` : createMode ? `create-${createMode}` : 'idle'}
+        /* Keep a stable create-* key while closed so open does not remount via
+           idle → create-post (CI was losing role=dialog mid Chhupa assertions). */
+        key={editPost?.id ? `edit-${editPost.id}` : `create-${createMode || 'post'}`}
         mode={createMode || editPost?.type || 'post'}
         open={Boolean(createMode) || Boolean(editPost)}
         editPost={editPost}

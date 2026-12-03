@@ -255,19 +255,21 @@ describe('BuzzPanel', () => {
     await screen.findByText('Ship day update — Camp One is live.');
 
     await user.click(screen.getByRole('button', { name: 'Create' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Post' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Post' }));
 
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText(/What is happening/i), 'Anonymous tip');
-    // fireEvent avoids user-event pointer timing flakes; remount-safe dialog re-query below.
-    fireEvent.click(within(dialog).getByRole('button', { name: /Chhupa Rustam/i, pressed: false }));
+    // fireEvent avoids user-event pointer timing flakes on the toggle.
+    const chhupaOff = within(dialog).getByRole('button', { name: /Chhupa Rustam/i });
+    expect(chhupaOff.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(chhupaOff);
+    // Query the toggle globally — avoid brittle dialog remount mid-waitFor.
     await waitFor(() => {
-      const liveDialog = screen.getByRole('dialog');
-      const chhupaBtn = within(liveDialog).getByRole('button', { name: /Chhupa Rustam/i, pressed: true });
+      const chhupaBtn = screen.getByRole('button', { name: /Chhupa Rustam/i });
       expect(chhupaBtn.getAttribute('aria-pressed')).toBe('true');
       expect(chhupaBtn.classList.contains('is-on')).toBe(true);
     });
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Publish$/i }));
+    await user.click(screen.getByRole('button', { name: /^Publish$/i }));
 
     await waitFor(() => {
       const createCalls = apiMock.mock.calls.filter(

@@ -255,6 +255,14 @@ export const MASTER_ENTITIES = [
     embedded: 'picklist-approvals',
     fields: [],
   },
+  {
+    id: 'system-config',
+    label: 'System Configuration',
+    module: 'document',
+    apiPath: '/rerouter',
+    embedded: 'system-config',
+    fields: [],
+  },
 ];
 
 /** Hub sidebar groups (mirrors LogisticsMasterPage layout + Document). */
@@ -275,7 +283,7 @@ export const MASTER_HUB_GROUPS = [
     id: 'document-masters',
     label: 'Document One',
     scope: 'document',
-    entityIds: ['contacts', 'templates', 'signatures', 'forms', 'picklist-approvals'],
+    entityIds: ['contacts', 'templates', 'signatures', 'forms', 'picklist-approvals', 'system-config'],
   },
   {
     id: 'camp-masters',

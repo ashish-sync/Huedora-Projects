@@ -27,9 +27,23 @@
 }
 
 .tylo-form-shell--modal .tylo-form-shell__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
   padding: var(--space-4) var(--space-5);
   border-bottom: 1px solid var(--border-strong);
   flex-shrink: 0;
+}
+
+.tylo-form-shell--modal .tylo-form-shell__header-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.tylo-form-shell--modal .tylo-form-shell__close {
+  flex: 0 0 auto;
+  margin-left: auto;
 }
 
 .tylo-form-shell--modal .tylo-form-shell__body {

@@ -57,4 +57,26 @@ describe('CampExecutionRowActions', () => {
     expect(screen.queryByLabelText('Copy details')).toBeNull();
     expect(screen.getByLabelText('Edit camp')).toBeTruthy();
   });
+
+  it('shows Edit Other Payouts for cancelled closures when canEdit is on', () => {
+    render(
+      <MemoryRouter>
+        <CampExecutionRowActions
+          camp={{
+            ...baseCamp,
+            status: 'cancelled',
+            executionStatus: 'Cancelled by Tylo',
+            lifecycleStage: 'financial',
+          }}
+          canEdit
+          editLabel="Edit Other Payouts"
+          canRejectCamps={false}
+          hasPermission={() => false}
+          onAction={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByLabelText('Edit Other Payouts')).toBeTruthy();
+    expect(screen.queryByLabelText('Copy details')).toBeNull();
+  });
 });

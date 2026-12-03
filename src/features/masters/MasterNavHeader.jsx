@@ -41,6 +41,11 @@ export const MASTER_ENTITY_META = {
     badge: 'Governance',
     keywords: ['values', 'custom fields', 'options', 'requests'],
   },
+  'system-config': {
+    description: 'Rerouter — map existing client-facing URLs to new destinations without changing shared links',
+    badge: 'System',
+    keywords: ['rerouter', 'redirect', 'url', 'link', 'expiry', 'rewrite'],
+  },
   'client-masters': {
     description: 'Client operational agreements, program settings and camp presets',
     badge: 'Operations',

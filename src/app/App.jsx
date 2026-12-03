@@ -11,6 +11,7 @@ import {
   MOVEMENT_PATH,
   assetOneDetailPath,
 } from '../shared/moduleRoutes.js';
+import RerouterGuard from '../features/masters/RerouterGuard.jsx';
 
 const LoginPage = lazy(() => import('../features/auth/LoginPage.jsx'));
 const PrivacyPage = lazy(() => import('../features/legal/PrivacyPage.jsx'));
@@ -138,6 +139,7 @@ export default function App() {
   const masterClientList = `${MODULE_PATH.MASTER_ONE}?scope=${CLIENT_MASTER_SCOPE}&entity=${CLIENT_MASTER_ENTITY}`;
 
   return (
+    <RerouterGuard>
     <Routes>
       <Route
         path="/privacy"
@@ -531,5 +533,6 @@ export default function App() {
         }
       />
     </Routes>
+    </RerouterGuard>
   );
 }

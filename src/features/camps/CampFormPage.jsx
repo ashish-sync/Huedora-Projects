@@ -38,8 +38,8 @@ import {
   maxLifecycleStage,
   resolveCampSlot,
   hasReachedLifecycleStage,
-  canVisitLifecycleStage,
   isExecutionCancellationForFinance,
+  preferredEditStageForCamp,
   todayIsoDate,
   syncExecutionStatusForSave,
   EXECUTION_STATUS,
@@ -173,12 +173,10 @@ export default function CampFormPage() {
     const effectiveReached = cancelledClosure
       ? maxLifecycleStage(loadedStage, 'financial')
       : loadedStage;
-    let preferredStage = workingStage && canVisitLifecycleStage(effectiveReached, workingStage)
-      ? normalizeLifecycleStage(workingStage, effectiveReached)
-      : loadedStage;
-    if (cancelledClosure && camp.status === 'cancelled' && loadedStage !== 'financial') {
-      preferredStage = 'financial';
-    }
+    // Always open Cancelled by Tylo/Client on Financial (Other Payouts). The previous
+    // `loadedStage !== 'financial'` guard left Users on the locked Execution tab when
+    // they clicked Edit from Manage → Execution → Cancelled by Tylo/Client.
+    const preferredStage = preferredEditStageForCamp(camp, workingStage);
     setActiveStage(preferredStage);
 
     if (isCampAdmin) {
@@ -1484,12 +1482,26 @@ export default function CampFormPage() {
     });
   }, [clientMasterLoadFailed, clientMasterRecords, form.campaignType, form.campaignName]);
 
-  const stageReadOnly = useMemo(() => ({
-    request: readOnly || !canEditLifecycleStage(campStatus, 'request', reachedLifecycleStage, campLifecycleContext, lifecycleEditOpts),
-    assignment: readOnly || !canEditLifecycleStage(campStatus, 'assignment', reachedLifecycleStage, campLifecycleContext, lifecycleEditOpts),
-    execution: readOnly || !canEditLifecycleStage(campStatus, 'execution', reachedLifecycleStage, campLifecycleContext, lifecycleEditOpts),
-    financial: readOnly || !canEditLifecycleStage(campStatus, 'financial', reachedLifecycleStage, campLifecycleContext, lifecycleEditOpts),
-  }), [readOnly, campStatus, reachedLifecycleStage, campLifecycleContext, lifecycleEditOpts]);
+  const stageReadOnly = useMemo(() => {
+    const financialUnlocked = canEditLifecycleStage(
+      campStatus,
+      'financial',
+      reachedLifecycleStage,
+      campLifecycleContext,
+      lifecycleEditOpts,
+    ) || canSaveCancelledOtherPayouts(
+      campStatus,
+      'financial',
+      reachedLifecycleStage,
+      campLifecycleContext,
+    );
+    return {
+      request: readOnly || !canEditLifecycleStage(campStatus, 'request', reachedLifecycleStage, campLifecycleContext, lifecycleEditOpts),
+      assignment: readOnly || !canEditLifecycleStage(campStatus, 'assignment', reachedLifecycleStage, campLifecycleContext, lifecycleEditOpts),
+      execution: readOnly || !canEditLifecycleStage(campStatus, 'execution', reachedLifecycleStage, campLifecycleContext, lifecycleEditOpts),
+      financial: readOnly || !financialUnlocked,
+    };
+  }, [readOnly, campStatus, reachedLifecycleStage, campLifecycleContext, lifecycleEditOpts]);
 
   const addressLookup = useMemo(() => ({ autocomplete: autocompleteOlaMaps }), []);
 

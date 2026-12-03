@@ -3,6 +3,8 @@ import {
   campToForm,
   canEditLifecycleStage,
   canSaveCancelledOtherPayouts,
+  canSurfaceCancelledOtherPayoutsEdit,
+  preferredEditStageForCamp,
   canVisitLifecycleStage,
   computeLifecycleDerived,
   EXECUTION_STATUS,
@@ -132,6 +134,59 @@ describe('camp lifecycle finance transition', () => {
     expect(isExecutionCancellationForFinance({ executionStatus: 'Cancelled by Client' })).toBe(true);
     expect(isExecutionCancellationForFinance({
       executionStatus: EXECUTION_STATUS.CAMP_COMPLETED,
+    })).toBe(false);
+  });
+
+  it('opens Cancelled by Tylo/Client Edit on Financial even when Manage working stage is Execution', () => {
+    const cancelled = {
+      status: 'cancelled',
+      lifecycleStage: 'financial',
+      executionStatus: 'Cancelled by Tylo',
+      cancelledBy: 'khw',
+    };
+    expect(preferredEditStageForCamp(cancelled, 'execution')).toBe('financial');
+    expect(preferredEditStageForCamp({
+      ...cancelled,
+      executionStatus: 'Cancelled by Client',
+      cancelledBy: 'brand',
+    }, 'execution')).toBe('financial');
+    expect(preferredEditStageForCamp({
+      status: 'approved',
+      lifecycleStage: 'execution',
+      executionStatus: 'Ongoing',
+    }, 'execution')).toBe('execution');
+  });
+
+  it('surfaces Edit on Execution for existing/legacy cancelled camps regardless of lifecycleStage', () => {
+    const legacyStuckOnExecution = {
+      status: 'cancelled',
+      lifecycleStage: 'execution',
+      executionStatus: 'Cancelled by Client',
+      cancelledBy: 'brand',
+    };
+    const legacyStuckOnRequest = {
+      status: 'cancelled',
+      lifecycleStage: 'request',
+      assignmentRefusalReason: 'Cancelled by Tylo',
+      cancelledBy: 'khw',
+    };
+    expect(canSurfaceCancelledOtherPayoutsEdit(legacyStuckOnExecution)).toBe(true);
+    expect(canSurfaceCancelledOtherPayoutsEdit(legacyStuckOnRequest)).toBe(true);
+    expect(canSaveCancelledOtherPayouts(
+      'cancelled',
+      'financial',
+      'request',
+      legacyStuckOnRequest,
+    )).toBe(true);
+    expect(canSurfaceCancelledOtherPayoutsEdit({
+      status: 'cancelled',
+      lifecycleStage: 'financial',
+      paymentSubmitStatus: 'payment_confirmed',
+      executionStatus: 'Cancelled by Tylo',
+    })).toBe(false);
+    expect(canSurfaceCancelledOtherPayoutsEdit({
+      status: 'approved',
+      executionStatus: 'Ongoing',
     })).toBe(false);
   });
 

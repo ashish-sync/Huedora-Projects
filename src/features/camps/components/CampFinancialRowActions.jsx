@@ -5,7 +5,13 @@ import { CampAdminDeleteButton } from './CampAdminDeleteButton';
 import { CampRowIconButton } from './CampRowIconButton';
 import { CampFinanceViewModal } from './CampFinanceViewModal';
 
-export function CampFinancialRowActions({ camp, canEdit, canDelete = false, onAction }) {
+export function CampFinancialRowActions({
+  camp,
+  canEdit,
+  editLabel = 'Edit payouts / financial',
+  canDelete = false,
+  onAction,
+}) {
   const [financeOpen, setFinanceOpen] = useState(false);
 
   return (
@@ -21,8 +27,8 @@ export function CampFinancialRowActions({ camp, canEdit, canDelete = false, onAc
           <Link
             to={`/camp-one/manage/${camp._id}/edit`}
             className="camp-row-icon-btn camp-row-icon-btn--edit"
-            title="Edit payouts / financial"
-            aria-label="Edit payouts / financial"
+            title={editLabel}
+            aria-label={editLabel}
           >
             <span className="camp-row-icon-btn__glyph" aria-hidden="true">
               <Pencil size={17} strokeWidth={2} />

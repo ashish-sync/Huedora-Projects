@@ -16,6 +16,7 @@ const STAGE = 'execution';
 export function CampExecutionRowActions({
   camp,
   canEdit,
+  editLabel = 'Edit camp',
   canRejectCamps,
   hasPermission,
   canDelete = false,
@@ -73,8 +74,8 @@ export function CampExecutionRowActions({
         <Link
           to={`/camp-one/manage/${camp._id}/edit`}
           className="camp-row-icon-btn camp-row-icon-btn--edit"
-          title="Edit camp"
-          aria-label="Edit camp"
+          title={editLabel}
+          aria-label={editLabel}
         >
           <span className="camp-row-icon-btn__glyph" aria-hidden="true">
             <Pencil size={17} strokeWidth={2} />

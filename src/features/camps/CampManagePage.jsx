@@ -72,7 +72,7 @@ import { EmptyState } from '../../components/ui/PageShell.jsx';
 import { useCampWorkingStage } from './CampWorkingStageContext.jsx';
 import { buildClosureDetails, buildClosurePayload } from './constants/campClosure';
 import {
-  canSaveCancelledOtherPayouts,
+  canSurfaceCancelledOtherPayoutsEdit,
   isExecutionCancellationForFinance,
 } from './constants/campLifecycle.js';
 
@@ -86,13 +86,9 @@ function cancelledFinancialFilterForCamp(camp = {}) {
   return '';
 }
 
+/** Edit on Execution/Financial boards for Cancelled by Tylo/Client (incl. legacy rows). */
 function canEditCancelledOtherPayoutsCamp(camp = {}) {
-  return canSaveCancelledOtherPayouts(
-    camp.status,
-    'financial',
-    camp.lifecycleStage,
-    camp,
-  );
+  return canSurfaceCancelledOtherPayoutsEdit(camp);
 }
 
 function buildReasonDetails() {
@@ -964,10 +960,12 @@ export default function CampsPage() {
     }
 
     if (isExecutionStage) {
+      const canEditCancelled = canEditCancelledOtherPayoutsCamp(camp);
       return (
         <CampExecutionRowActions
           camp={camp}
-          canEdit={canEditCampRecord(camp) || canEditCancelledOtherPayoutsCamp(camp)}
+          canEdit={canEditCampRecord(camp) || canEditCancelled}
+          editLabel={canEditCancelled && !canEditCampRecord(camp) ? 'Edit Other Payouts' : 'Edit camp'}
           canRejectCamps={canRejectCamps()}
           hasPermission={hasPermission}
           canDelete={canAdminDeleteCamps}
@@ -977,10 +975,12 @@ export default function CampsPage() {
     }
 
     if (isFinancialStage) {
+      const canEditCancelled = canEditCancelledOtherPayoutsCamp(camp);
       return (
         <CampFinancialRowActions
           camp={camp}
-          canEdit={canEditCampRecord(camp) || canEditCancelledOtherPayoutsCamp(camp)}
+          canEdit={canEditCampRecord(camp) || canEditCancelled}
+          editLabel={canEditCancelled && !canEditCampRecord(camp) ? 'Edit Other Payouts' : 'Edit payouts / financial'}
           canDelete={canAdminDeleteCamps}
           onAction={requestCampAction}
         />

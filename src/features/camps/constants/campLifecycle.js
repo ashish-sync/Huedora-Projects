@@ -635,7 +635,8 @@ export function canEditLifecycleStage(campStatus, stage, reachedStage = stage, c
   if (campStatus === 'cancelled') {
     if (stage !== 'financial') return false;
     if (!isExecutionCancellationForFinance(context)) return false;
-    return reached === 'financial' || hasReachedLifecycleStage(reached, 'execution');
+    // Existing/legacy cancelled rows may still have request/assignment/execution lifecycle.
+    return true;
   }
 
   if (stage === 'financial') {
@@ -661,6 +662,17 @@ export function canEditLifecycleStage(campStatus, stage, reachedStage = stage, c
 }
 
 /**
+ * Manage board Edit affordance for Cancelled by Tylo / Client.
+ * Does not require lifecycleStage=financial — legacy / existing cancelled rows may
+ * still sit on request/assignment/execution while Ops Board lists them under Execution.
+ */
+export function canSurfaceCancelledOtherPayoutsEdit(camp = {}) {
+  if (String(camp?.status || '') !== 'cancelled') return false;
+  if (isPaymentConfirmedCamp(camp)) return false;
+  return isExecutionCancellationForFinance(camp);
+}
+
+/**
  * Any Tylo One user may save Other Payouts on Cancelled by Tylo / Client (Financial)
  * until Payment Confirmed. After Confirm Payment, only Admin / Super Admin may modify.
  */
@@ -675,8 +687,29 @@ export function canSaveCancelledOtherPayouts(
   const context = { status: campStatus, ...campContext };
   if (isPaymentConfirmedCamp(context)) return false;
   if (!isExecutionCancellationForFinance(context)) return false;
-  const reached = normalizeLifecycleStage(reachedStage, 'request');
-  return reached === 'financial' || hasReachedLifecycleStage(reached, 'execution');
+  // Save is allowed on the Financial form for any reached stage, including legacy
+  // cancelled rows that never progressed lifecycleStage to financial.
+  return true;
+}
+
+/**
+ * Edit entry stage for a camp. Cancelled by Tylo/Client always opens Financial
+ * so Users land on Other Payouts — even when Manage working stage is Execution
+ * and the camp already has lifecycleStage=financial.
+ */
+export function preferredEditStageForCamp(camp = {}, workingStage = '') {
+  const loadedStage = normalizeLifecycleStage(camp.lifecycleStage, 'request');
+  const cancelledClosure = isExecutionCancellationForFinance(camp);
+  const effectiveReached = cancelledClosure
+    ? maxLifecycleStage(loadedStage, 'financial')
+    : loadedStage;
+  let preferredStage = workingStage && canVisitLifecycleStage(effectiveReached, workingStage)
+    ? normalizeLifecycleStage(workingStage, effectiveReached)
+    : loadedStage;
+  if (cancelledClosure && String(camp.status || '') === 'cancelled') {
+    preferredStage = 'financial';
+  }
+  return preferredStage;
 }
 
 /** @deprecated Prefer canSaveCancelledOtherPayouts — kept for existing imports. */

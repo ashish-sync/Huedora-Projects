@@ -192,6 +192,8 @@ function isAuthRefreshExempt(path) {
     || p.includes('/auth/logout')
     || p.includes('/auth/refresh')
     || p.includes('/auth/reset-password')
+    || p.includes('/rerouter/resolve')
+    || p.includes('/rerouter/go')
   );
 }
 

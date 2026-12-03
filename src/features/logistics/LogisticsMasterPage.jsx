@@ -35,6 +35,7 @@ const DocumentMasterPage = lazy(() => import('../agreements/DocumentMasterPage.j
 const SignatureMasterPage = lazy(() => import('../agreements/SignatureMasterPage.jsx'));
 const FormMasterPage = lazy(() => import('../masters/FormMasterPage.jsx'));
 const PicklistApprovalsPage = lazy(() => import('../masters/PicklistApprovalsPage.jsx'));
+const SystemConfigurationPage = lazy(() => import('../masters/SystemConfigurationPage.jsx'));
 const LocationMasterPage = lazy(() => import('../locations/LocationMasterPage.jsx'));
 const ClientMasterEmbeddedPage = lazy(() => import('../camps/ClientMasterEmbeddedPage.jsx'));
 
@@ -107,6 +108,12 @@ const MASTER_GROUPS = [
         embedded: 'picklist-approvals',
         fields: [],
       },
+      {
+        id: 'system-config',
+        label: 'System Configuration',
+        embedded: 'system-config',
+        fields: [],
+      },
     ],
   },
   {
@@ -132,6 +139,7 @@ function EmbeddedMaster({ kind }) {
   if (kind === 'forms') return <FormMasterPage embedded />;
   if (kind === 'pin-codes') return <LocationMasterPage embedded />;
   if (kind === 'picklist-approvals') return <PicklistApprovalsPage embedded />;
+  if (kind === 'system-config') return <SystemConfigurationPage embedded />;
   if (kind === 'client-masters') return <ClientMasterEmbeddedPage />;
   return null;
 }

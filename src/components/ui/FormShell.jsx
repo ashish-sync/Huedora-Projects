@@ -176,7 +176,7 @@ export default function FormShell({
         onClose={closeDisabled ? undefined : onClose}
         title={undefined}
         closeOnOverlayClick={closeOnOverlayClick && !closeDisabled}
-        panelClassName={`modal-card modal-card--md tylo-form-shell--modal ${panelClassName} ${className}`.trim()}
+        panelClassName={`modal-card tylo-form-shell--modal ${panelClassName || 'modal-card--md'} ${className}`.trim()}
       >
         <header className="tylo-form-shell__header">
           <div className="tylo-form-shell__header-copy">
@@ -194,7 +194,17 @@ export default function FormShell({
           </button>
         </header>
         {asForm ? (
-          <form className="tylo-form-shell__form" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }} {...formProps}>
+          <form
+            {...formProps}
+            className={`tylo-form-shell__form ${formProps.className || ''}`.trim()}
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              minHeight: 0,
+              flex: 1,
+              ...(formProps.style || {}),
+            }}
+          >
             <div className={`tylo-form-shell__body ${bodyClassName}`.trim()}>{children}</div>
             {footer ? <div className="tylo-form-shell__footer">{footer}</div> : null}
           </form>

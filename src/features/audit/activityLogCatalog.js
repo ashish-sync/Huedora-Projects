@@ -65,7 +65,7 @@ const MODULE_MATCHERS = [
   { id: 'verification-one', action: /^VERIFICATION\./i, entity: /verification/i },
   { id: 'request-one', action: /^(ASSET_REQUEST\.|REPAIR\.)/i, entity: /asset_request|repair/i },
   { id: 'movement-one', action: /^Logistics/i, entity: /logistics/i },
-  { id: 'master-one', action: /^(CONTACT\.|GEO|SIGNATURE_MASTER\.|PICKLIST\.|HCW\.)/i, entity: /contact|geo|signature|picklist|hcw/i },
+  { id: 'master-one', action: /^(CONTACT\.|GEO|SIGNATURE_MASTER\.|PICKLIST\.|HCW\.|REROUTER\.|FORM_MASTER\.)/i, entity: /contact|geo|signature|picklist|hcw|reroute|form_master|formmaster/i },
   { id: 'access', action: /^(USER\.(CREATE|UPDATE|DELETE|DEACTIV)|ROLE\.|SYSTEM\.)/i, entity: /user|role/i },
   { id: 'automations', action: /^(JOB\.|SWEEP\.|RETENTION\.|RM\.|NOTIFY\.|purge)/i, entity: /job|sweep|retention/i },
   { id: 'sign-in', action: /^USER\.(LOGIN|LOGOUT|TOKEN|PASSWORD|REFRESH)/i, entity: /session|auth/i },

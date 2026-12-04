@@ -5,14 +5,39 @@ import './programConfigPanels.css';
 
 const FEATURE_LABELS = [
   ['dashboard', 'Overview'],
-  ['campTracker', 'Camp Register'],
+  ['campTracker', 'Camps · View'],
   ['invoices', 'Incoming Docs'],
-  ['mis', 'Reports & Analytics'],
+  ['mis', 'Camps · Export'],
   ['campRequestLink', 'User Base'],
   ['poUpload', 'Outgoing Docs'],
+  ['deviceBooking', 'Camps · Device booking'],
+  ['deviceBookingManage', 'Device booking manage'],
 ];
 
-const DEFAULT_FEATURES = Object.fromEntries(FEATURE_LABELS.map(([k]) => [k, true]));
+const DEFAULT_FEATURES = {
+  dashboard: true,
+  campTracker: true,
+  invoices: true,
+  mis: true,
+  campRequestLink: true,
+  poUpload: true,
+  deviceBooking: false,
+  deviceBookingManage: false,
+};
+
+const CAMP_BOOKER_LABELS = [
+  ['zonal', 'Zonal'],
+  ['regional', 'Regional'],
+  ['area', 'Area'],
+  ['territory', 'Territory'],
+];
+
+const DEFAULT_CAMP_BOOKERS = {
+  zonal: true,
+  regional: true,
+  area: true,
+  territory: true,
+};
 
 /** campOpsApi wraps TYLO `{ data }` as axios-style `{ data: body }`. */
 function unwrap(res) {
@@ -32,6 +57,9 @@ export function ClientOneAccessPanel({
   const [revokeOpen, setRevokeOpen] = useState(false);
   const [copied, setCopied] = useState('');
   const [features, setFeatures] = useState(DEFAULT_FEATURES);
+  const [campBookers, setCampBookers] = useState(DEFAULT_CAMP_BOOKERS);
+  /** Preserved on feature saves so we never wipe existing grants from this panel. */
+  const [deviceGeoGrants, setDeviceGeoGrants] = useState([]);
   const [customPin, setCustomPin] = useState('');
 
   async function refresh() {
@@ -43,6 +71,8 @@ export function ClientOneAccessPanel({
       const data = unwrap(await clientMasterApi.getClientOneAccess(recordId));
       setAccess(data);
       setFeatures({ ...DEFAULT_FEATURES, ...(data?.features || {}) });
+      setCampBookers({ ...DEFAULT_CAMP_BOOKERS, ...(data?.campBookers || {}) });
+      setDeviceGeoGrants(Array.isArray(data?.deviceGeoGrants) ? data.deviceGeoGrants : []);
     } catch (err) {
       setError(err?.message || 'Could not load Client One access');
     }
@@ -104,6 +134,7 @@ export function ClientOneAccessPanel({
       setAccess(null);
       setRevealedPin('');
       setFeatures(DEFAULT_FEATURES);
+      setCampBookers(DEFAULT_CAMP_BOOKERS);
     } catch (err) {
       setError(err?.message || 'Could not revoke Client One access');
     } finally {
@@ -112,14 +143,25 @@ export function ClientOneAccessPanel({
     }
   }
 
-  async function saveFeatures(nextFeatures) {
+  async function saveAccessConfig({
+    nextFeatures = features,
+    nextCampBookers = campBookers,
+  } = {}) {
     if (!persisted || !recordId || !access || busy) return;
     setBusy(true);
     setError('');
     try {
-      const data = unwrap(await clientMasterApi.updateClientOneAccess(recordId, { features: nextFeatures })) || {};
+      const data = unwrap(await clientMasterApi.updateClientOneAccess(recordId, {
+        features: nextFeatures,
+        campBookers: nextCampBookers,
+        deviceGeoGrants,
+      })) || {};
       setAccess((prev) => ({ ...prev, ...data }));
       setFeatures({ ...DEFAULT_FEATURES, ...(data.features || nextFeatures) });
+      setCampBookers({ ...DEFAULT_CAMP_BOOKERS, ...(data.campBookers || nextCampBookers) });
+      if (Array.isArray(data.deviceGeoGrants)) {
+        setDeviceGeoGrants(data.deviceGeoGrants);
+      }
     } catch (err) {
       setError(err?.message || 'Could not update portal permissions');
     } finally {
@@ -252,7 +294,28 @@ export function ClientOneAccessPanel({
                         onChange={(e) => {
                           const next = { ...features, [key]: e.target.checked };
                           setFeatures(next);
-                          saveFeatures(next);
+                          saveAccessConfig({ nextFeatures: next });
+                        }}
+                      />
+                      <span>{label}</span>
+                    </label>
+                  ))}
+                </div>
+
+                <p className="program-config-permissions__title program-config-permissions__title--spaced">
+                  Who can book camps (User Base)
+                </p>
+                <div className="program-config-permissions__grid">
+                  {CAMP_BOOKER_LABELS.map(([key, label]) => (
+                    <label key={key} className="program-config-check">
+                      <input
+                        type="checkbox"
+                        checked={campBookers[key] !== false}
+                        disabled={disabled}
+                        onChange={(e) => {
+                          const next = { ...campBookers, [key]: e.target.checked };
+                          setCampBookers(next);
+                          saveAccessConfig({ nextCampBookers: next });
                         }}
                       />
                       <span>{label}</span>
@@ -288,8 +351,8 @@ export function ClientOneAccessPanel({
                 </button>
               </div>
               <p className="program-config-pin-reveal__note">
-                Clients sign in at Client One with User Base mobile/email plus their member PIN or password.
-                Programme PIN here unlocks portal setup and deep links; it cannot be retrieved later — use Rotate PIN if lost.
+                Sign in at Client One with the Client Master SPOC mobile/email plus this programme PIN
+                (or a User Base member PIN/password). The PIN is shown once — use Rotate PIN if lost.
               </p>
             </div>
           ) : null}

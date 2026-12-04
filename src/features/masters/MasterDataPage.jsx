@@ -18,6 +18,9 @@ export default function MasterDataPage() {
     can('camps:read') ||
     can('camps:request') ||
     can('camps:approve') ||
+    can('hq:master') ||
+    can('device-schedule:read') ||
+    can('masters:read') ||
     can('*');
 
   if (!allowed) {

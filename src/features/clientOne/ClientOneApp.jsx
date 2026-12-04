@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
-  BarChart3,
   Calendar,
   Check,
   ChevronDown,
@@ -31,16 +30,24 @@ import {
   ClientOneHeroKpis,
 } from './ClientOneDashboardCharts.jsx';
 import ClientOneDrillDownView from './ClientOneDrillDownView.jsx';
+import ClientOneDeviceBooking from './ClientOneDeviceBooking.jsx';
 import ClientOneUserBase from './ClientOneUserBase.jsx';
-import { DEFAULT_FEATURES, visibleNav } from './clientOneNav.js';
+import {
+  DEFAULT_FEATURES,
+  LEGACY_TAB_TO_CAMPS,
+  canExportCamps,
+  canViewCampsRegister,
+  defaultCampsHubTab,
+  visibleCampsHubTabs,
+  visibleNav,
+} from './clientOneNav.js';
 import { clearClientOneSession, readClientOneSession } from './clientOneSession.js';
 import './clientOne.css';
 
 const NAV_ICONS = {
   dashboard: LayoutDashboard,
-  tracker: Calendar,
+  camps: Calendar,
   invoices: FileInput,
-  mis: BarChart3,
   'request-link': Users,
   'purchase-orders': FileOutput,
 };
@@ -176,75 +183,91 @@ function PinGate({ accessId, onSuccess }) {
           <div className="client-one-gate__card-head">
             <h2 className="client-one-gate__card-title">Sign in</h2>
             <p className="client-one-gate__card-desc">
-              Enter your mobile number or email address, then your 6-digit PIN or password.
+              SPOC mobile or email, then your programme PIN or password.
             </p>
           </div>
-          <Input
-            label="Mobile number or email"
-            containerClassName="client-one-pin-field client-one-gate__identifier-field"
-            type="text"
-            autoComplete="username"
-            inputMode="email"
-            value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
-            placeholder="9876543210 or name@company.com"
-            required
-          />
-          <div className="client-one-gate__auth-mode" role="tablist" aria-label="Sign-in method">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={authMode === 'pin'}
-              className={`client-one-gate__auth-mode-btn${authMode === 'pin' ? ' is-active' : ''}`}
-              onClick={() => { setAuthMode('pin'); setError(''); }}
-            >
-              6-digit PIN
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={authMode === 'password'}
-              className={`client-one-gate__auth-mode-btn${authMode === 'password' ? ' is-active' : ''}`}
-              onClick={() => { setAuthMode('password'); setError(''); }}
-            >
-              Password
-            </button>
-          </div>
-          {authMode === 'pin' ? (
+
+          <div className="client-one-gate__stack">
             <Input
-              label="6-digit PIN"
-              containerClassName="client-one-pin-field client-one-gate__pin-field"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              value={pin}
-              onChange={(e) => setPin(e.target.value.replace(/\D+/g, '').slice(0, 6))}
-              placeholder="••••••"
-              maxLength={6}
+              label="Mobile or email"
+              containerClassName="client-one-gate__field"
+              className="client-one-gate__control"
+              type="text"
+              autoComplete="username"
+              inputMode="email"
+              value={identifier}
+              onChange={(e) => { setIdentifier(e.target.value); setError(''); }}
+              placeholder="9876543210 or name@company.com"
               required
             />
-          ) : (
-            <Input
-              label="Password"
-              containerClassName="client-one-pin-field client-one-gate__identifier-field"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 8 characters"
-              required
-            />
-          )}
-          {accessId ? (
-            <p className="meta-text client-one-pin-message">
-              Program link: <code className="mono-sm">{accessId}</code>
-            </p>
-          ) : null}
-          {error ? <p className="error-text client-one-pin-message" role="alert">{error}</p> : null}
-          <div className="client-one-pin-actions client-one-gate__actions">
-            <Button type="submit" disabled={!canSubmit}>
-              {busy ? 'Checking…' : 'Continue'}
-            </Button>
+
+            <div className="client-one-gate__auth-mode" role="tablist" aria-label="Sign-in method">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={authMode === 'pin'}
+                className={`client-one-gate__auth-mode-btn${authMode === 'pin' ? ' is-active' : ''}`}
+                onClick={() => { setAuthMode('pin'); setError(''); }}
+              >
+                6-digit PIN
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={authMode === 'password'}
+                className={`client-one-gate__auth-mode-btn${authMode === 'password' ? ' is-active' : ''}`}
+                onClick={() => { setAuthMode('password'); setError(''); }}
+              >
+                Password
+              </button>
+            </div>
+
+            {authMode === 'pin' ? (
+              <Input
+                label="PIN"
+                containerClassName="client-one-gate__field"
+                className="client-one-gate__control client-one-gate__control--pin"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                value={pin}
+                onChange={(e) => { setPin(e.target.value.replace(/\D+/g, '').slice(0, 6)); setError(''); }}
+                placeholder="6 digits"
+                maxLength={6}
+                required
+              />
+            ) : (
+              <Input
+                label="Password"
+                containerClassName="client-one-gate__field"
+                className="client-one-gate__control"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => { setPassword(e.target.value); setError(''); }}
+                placeholder="At least 8 characters"
+                required
+              />
+            )}
+
+            {accessId ? (
+              <p className="client-one-gate__hint">
+                Program link: <code className="mono-sm">{accessId}</code>
+              </p>
+            ) : null}
+
+            {error ? (
+              <div className="client-one-gate__error" role="alert">
+                <p className="client-one-gate__error-text">{error}</p>
+              </div>
+            ) : null}
+
+            <div className="client-one-gate__actions">
+              <Button type="submit" disabled={!canSubmit}>
+                {busy ? 'Checking…' : 'Continue'}
+              </Button>
+            </div>
           </div>
+
           <p className="client-one-gate__assurance">
             <ShieldCheck size={14} strokeWidth={1.75} aria-hidden="true" />
             <span>Read-only access to your authorised program data</span>
@@ -280,6 +303,7 @@ export default function ClientOneApp({
   const initialSession = useMemo(() => readClientOneSession(isPreview ? 'preview' : 'external'), [isPreview]);
   const [session, setSession] = useState(initialSession);
   const [tab, setTab] = useState('dashboard');
+  const [campsHubTab, setCampsHubTab] = useState('register');
   const [range, setRange] = useState(defaultRange);
   const [calMonth, setCalMonth] = useState(() => monthRange());
   const [dashboard, setDashboard] = useState(null);
@@ -288,7 +312,6 @@ export default function ClientOneApp({
   const [calendar, setCalendar] = useState(null);
   const [invoices, setInvoices] = useState([]);
   const [annexures, setAnnexures] = useState([]);
-  const [mis, setMis] = useState(null);
   const [requestLink, setRequestLink] = useState(null);
   const [purchaseOrders, setPurchaseOrders] = useState([]);
   const [selectedId, setSelectedId] = useState('');
@@ -315,6 +338,15 @@ export default function ClientOneApp({
 
   const features = session?.features || session?.client?.features || DEFAULT_FEATURES;
   const navItems = useMemo(() => visibleNav(features), [features]);
+  const campsHubTabs = useMemo(() => visibleCampsHubTabs(features), [features]);
+  const showCampsExport = useMemo(() => canExportCamps(features), [features]);
+  const showCampsRegister = useMemo(() => canViewCampsRegister(features), [features]);
+  const canBookCamps = session?.canBookCamps !== false && session?.client?.canBookCamps !== false;
+
+  const goCampsHub = useCallback((subTab) => {
+    setTab('camps');
+    if (subTab) setCampsHubTab(subTab);
+  }, []);
 
   useEffect(() => {
     setClientOneApiMode(isPreview ? 'preview' : 'external');
@@ -339,10 +371,22 @@ export default function ClientOneApp({
   }, [managePortalOpen]);
 
   useEffect(() => {
+    if (LEGACY_TAB_TO_CAMPS[tab]) {
+      setTab('camps');
+      setCampsHubTab(LEGACY_TAB_TO_CAMPS[tab]);
+      return;
+    }
     if (!navItems.some((item) => item.id === tab) && navItems[0]) {
       setTab(navItems[0].id);
     }
   }, [navItems, tab]);
+
+  useEffect(() => {
+    if (tab !== 'camps') return;
+    if (!campsHubTabs.some((item) => item.id === campsHubTab)) {
+      setCampsHubTab(defaultCampsHubTab(features));
+    }
+  }, [tab, campsHubTabs, campsHubTab, features]);
 
   useEffect(() => {
     if (!session?.token) return undefined;
@@ -351,12 +395,18 @@ export default function ClientOneApp({
     setError('');
 
     const loaders = [];
-    if (tab === 'dashboard' || tab === 'tracker') {
+    const loadRegister = tab === 'camps'
+      && campsHubTab === 'register'
+      && canViewCampsRegister(features);
+
+    if (tab === 'dashboard' || loadRegister) {
       loaders.push(
         clientOneApi.dashboard({ from: range.from, to: range.to }).then((dash) => {
           if (!cancelled) setDashboard(dash);
         }),
       );
+    }
+    if (loadRegister) {
       const campPromise = clientOneApi.camps?.({ from: range.from, to: range.to, page: 1, limit: 500 });
       if (campPromise?.then) {
         loaders.push(
@@ -394,13 +444,6 @@ export default function ClientOneApp({
         }),
       );
     }
-    if (tab === 'mis') {
-      loaders.push(
-        clientOneApi.mis({ from: range.from, to: range.to }).then((data) => {
-          if (!cancelled) setMis(data);
-        }),
-      );
-    }
     if (tab === 'purchase-orders') {
       loaders.push(
         clientOneApi.purchaseOrders().then((rows) => {
@@ -424,7 +467,7 @@ export default function ClientOneApp({
       });
 
     return () => { cancelled = true; };
-  }, [session?.token, tab, range.from, range.to, calMonth.from, calMonth.to, isPreview]);
+  }, [session?.token, tab, campsHubTab, features, range.from, range.to, calMonth.from, calMonth.to, isPreview]);
 
   const ensureCampsLoaded = () => {
     if (!camps.length && session?.token) {
@@ -437,9 +480,11 @@ export default function ClientOneApp({
     }
   };
 
+  const campsRegisterActive = tab === 'camps' && campsHubTab === 'register';
+
   useEffect(() => {
-    if (!selectedId || !session?.token || (tab !== 'tracker' && tab !== 'dashboard')) {
-      if (tab !== 'tracker' && tab !== 'dashboard') setDetail(null);
+    if (!selectedId || !session?.token || (!campsRegisterActive && tab !== 'dashboard')) {
+      if (!campsRegisterActive && tab !== 'dashboard') setDetail(null);
       return undefined;
     }
     let cancelled = false;
@@ -451,7 +496,7 @@ export default function ClientOneApp({
         if (!cancelled) setError(err?.message || 'Could not load camp');
       });
     return () => { cancelled = true; };
-  }, [selectedId, session?.token, tab]);
+  }, [selectedId, session?.token, tab, campsRegisterActive]);
 
   const calDays = useMemo(() => {
     const start = new Date(`${calMonth.from}T12:00:00`);
@@ -470,7 +515,7 @@ export default function ClientOneApp({
 
   const client = dashboard?.client || session?.client || {};
   const sessionMember = session?.member || client?.member || null;
-  const kpis = dashboard?.kpis || mis?.kpis || {};
+  const kpis = dashboard?.kpis || {};
   const brandTitle = String(client.displayName || client.name || '').trim() || 'Client One';
   // Method = Client Master → Program Configuration → Method (stored as campName).
   const brandMethod = String(client.method || client.campName || '').trim();
@@ -931,73 +976,118 @@ export default function ClientOneApp({
           </section>
         ) : null}
 
-        {tab === 'tracker' ? (
+        {tab === 'camps' ? (
           <section className="client-one-section-wrap">
-            <ClientOnePageHead title="Camp Register">
-              {dateControls}
-            </ClientOnePageHead>
-            <section className="client-one-card" aria-busy={busy}>
-              <div className="table-wrap">
-                <table className="client-one-table">
-                  <thead>
-                    <tr>
-                      <th>Camp Date</th>
-                      <th>Camp ID</th>
-                      <th>Status</th>
-                      <th>HCW Name</th>
-                      <th>HCW Number</th>
-                      <th>Location</th>
-                      <th>View</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {camps.map((row) => (
-                      <tr key={row._id} className={selectedId === row._id ? 'is-selected' : ''}>
-                        <td>{row.campDate || '—'}</td>
-                        <td>{row.campId || '—'}</td>
-                        <td>{formatCampRegisterStatus(row)}</td>
-                        <td>{row.hcwName || '—'}</td>
-                        <td>{row.hcwContact || '—'}</td>
-                        <td>{[row.city, row.state].filter(Boolean).join(', ') || '—'}</td>
-                        <td>
-                          <button type="button" className="linkish" onClick={() => setSelectedId(row._id)}>
-                            View
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                    {!camps.length && !busy ? (
-                      <tr><td colSpan={7}>No camps in this period.</td></tr>
-                    ) : null}
-                  </tbody>
-                </table>
-              </div>
-
-              {detail ? (
-                <div className="client-one-detail">
-                  <div className="client-one-detail__head">
-                    <h3>{detail.campId || 'Camp detail'}</h3>
-                    <button type="button" className="btn secondary btn-compact" onClick={() => { setSelectedId(''); setDetail(null); }}>
-                      Close
-                    </button>
-                  </div>
-                  <dl className="client-one-facts">
-                    <div><dt>Status</dt><dd>{formatStatus(detail.status)}</dd></div>
-                    <div><dt>Schedule</dt><dd>{[detail.campDate, detail.startTime, detail.endTime].filter(Boolean).join(' · ') || '—'}</dd></div>
-                    <div><dt>Assignment</dt><dd>{formatStatus(detail.assignmentStatus)}</dd></div>
-                    <div><dt>Execution</dt><dd>{formatStatus(detail.executionStatus || detail.effectiveExecutionStatus)}</dd></div>
-                    <div><dt>HCW</dt><dd>{detail.hcwName || 'Unassigned'}{detail.hcwContact ? ` · ${detail.hcwContact}` : ''}</dd></div>
-                    <div><dt>Category</dt><dd>{detail.hcwCategory || '—'}</dd></div>
-                    <div><dt>Address</dt><dd>{detail.campAddress || [detail.city, detail.state, detail.pincode].filter(Boolean).join(', ') || '—'}</dd></div>
-                    <div><dt>In / Out</dt><dd>{[detail.inTime, detail.outTime].filter(Boolean).join(' → ') || '—'}</dd></div>
-                    <div><dt>Chargeable</dt><dd>{formatStatus(detail.chargeableStatus)}</dd></div>
-                    <div><dt>Punctuality</dt><dd>{formatStatus(detail.punctuality)}</dd></div>
-                    <div><dt>Attire</dt><dd>{formatStatus(detail.attire)}</dd></div>
-                    <div><dt>Patients</dt><dd>{detail.actualPatients ?? '—'}</dd></div>
-                  </dl>
-                </div>
+            <ClientOnePageHead
+              title="Camps"
+              actions={campsHubTab === 'register' && showCampsExport ? (
+                <Button
+                  type="button"
+                  size="compact"
+                  onClick={() => clientOneApi.exportMis(range).catch((err) => setError(err.message))}
+                >
+                  Export
+                </Button>
               ) : null}
-            </section>
+            >
+              {campsHubTab === 'booking' ? null : dateControls}
+            </ClientOnePageHead>
+
+            {campsHubTabs.length > 1 ? (
+              <div className="client-one-subnav" role="tablist" aria-label="Camps sections">
+                {campsHubTabs.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={campsHubTab === item.id}
+                    className={`client-one-subnav__tab${campsHubTab === item.id ? ' is-active' : ''}`}
+                    onClick={() => setCampsHubTab(item.id)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
+            {campsHubTab === 'register' ? (
+              showCampsRegister ? (
+                <section className="client-one-card" aria-busy={busy}>
+                  <div className="table-wrap">
+                    <table className="client-one-table">
+                      <thead>
+                        <tr>
+                          <th>Camp Date</th>
+                          <th>Camp ID</th>
+                          <th>Status</th>
+                          <th>HCW Name</th>
+                          <th>HCW Number</th>
+                          <th>Location</th>
+                          <th>View</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {camps.map((row) => (
+                          <tr key={row._id} className={selectedId === row._id ? 'is-selected' : ''}>
+                            <td>{row.campDate || '—'}</td>
+                            <td>{row.campId || '—'}</td>
+                            <td>{formatCampRegisterStatus(row)}</td>
+                            <td>{row.hcwName || '—'}</td>
+                            <td>{row.hcwContact || '—'}</td>
+                            <td>{[row.city, row.state].filter(Boolean).join(', ') || '—'}</td>
+                            <td>
+                              <button type="button" className="linkish" onClick={() => setSelectedId(row._id)}>
+                                View
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                        {!camps.length && !busy ? (
+                          <tr><td colSpan={7}>No camps in this period.</td></tr>
+                        ) : null}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {detail ? (
+                    <div className="client-one-detail">
+                      <div className="client-one-detail__head">
+                        <h3>{detail.campId || 'Camp detail'}</h3>
+                        <button type="button" className="btn secondary btn-compact" onClick={() => { setSelectedId(''); setDetail(null); }}>
+                          Close
+                        </button>
+                      </div>
+                      <dl className="client-one-facts">
+                        <div><dt>Status</dt><dd>{formatStatus(detail.status)}</dd></div>
+                        <div><dt>Schedule</dt><dd>{[detail.campDate, detail.startTime, detail.endTime].filter(Boolean).join(' · ') || '—'}</dd></div>
+                        <div><dt>Assignment</dt><dd>{formatStatus(detail.assignmentStatus)}</dd></div>
+                        <div><dt>Execution</dt><dd>{formatStatus(detail.executionStatus || detail.effectiveExecutionStatus)}</dd></div>
+                        <div><dt>HCW</dt><dd>{detail.hcwName || 'Unassigned'}{detail.hcwContact ? ` · ${detail.hcwContact}` : ''}</dd></div>
+                        <div><dt>Category</dt><dd>{detail.hcwCategory || '—'}</dd></div>
+                        <div><dt>Address</dt><dd>{detail.campAddress || [detail.city, detail.state, detail.pincode].filter(Boolean).join(', ') || '—'}</dd></div>
+                        <div><dt>In / Out</dt><dd>{[detail.inTime, detail.outTime].filter(Boolean).join(' → ') || '—'}</dd></div>
+                        <div><dt>Chargeable</dt><dd>{formatStatus(detail.chargeableStatus)}</dd></div>
+                        <div><dt>Punctuality</dt><dd>{formatStatus(detail.punctuality)}</dd></div>
+                        <div><dt>Attire</dt><dd>{formatStatus(detail.attire)}</dd></div>
+                        <div><dt>Patients</dt><dd>{detail.actualPatients ?? '—'}</dd></div>
+                      </dl>
+                    </div>
+                  ) : null}
+                </section>
+              ) : (
+                <section className="client-one-card">
+                  <EmptyState>
+                    {showCampsExport
+                      ? 'Use Export to download camp data for this period.'
+                      : 'Camp register is not enabled for this programme.'}
+                  </EmptyState>
+                </section>
+              )
+            ) : null}
+
+            {campsHubTab === 'booking' ? (
+              <ClientOneDeviceBooking canBookCamps={canBookCamps} />
+            ) : null}
           </section>
         ) : null}
 
@@ -1065,7 +1155,7 @@ export default function ClientOneApp({
                             type="button"
                             className={`client-one-cal-chip is-${ev.bucket}`}
                             title={`${ev.campId || 'Camp'} · ${formatStatus(ev.status)}`}
-                            onClick={() => { setTab('tracker'); setSelectedId(ev._id); }}
+                            onClick={() => { goCampsHub('register'); setSelectedId(ev._id); }}
                           >
                             {ev.campId || formatStatus(ev.status)}
                           </button>
@@ -1164,41 +1254,6 @@ export default function ClientOneApp({
                 </tbody>
               </table>
             </div>
-          </section>
-        ) : null}
-
-        {tab === 'mis' ? (
-          <section className="client-one-section-wrap">
-            <ClientOnePageHead
-              title="Reports & Analytics"
-              actions={(
-                <Button
-                  type="button"
-                  size="compact"
-                  onClick={() => clientOneApi.exportMis(range).catch((err) => setError(err.message))}
-                >
-                  Export
-                </Button>
-              )}
-            >
-              {dateControls}
-            </ClientOnePageHead>
-            <section className="client-one-card" aria-busy={busy}>
-              <div className="client-one-kpis client-one-kpis--four" role="list">
-                {[
-                  ['Total', mis?.kpis?.total],
-                  ['Executed', mis?.kpis?.executed],
-                  ['Cancelled', mis?.kpis?.cancelled],
-                  ['Completion %', mis?.kpis?.executionCompletionPct == null ? '—' : `${mis.kpis.executionCompletionPct}%`],
-                ].map(([label, value]) => (
-                  <div key={label} className="client-one-kpi" role="listitem">
-                    <span>{label}</span>
-                    <strong>{value ?? 0}</strong>
-                  </div>
-                ))}
-              </div>
-              {!mis?.camps?.length && !busy ? <EmptyState>No MIS rows for this period.</EmptyState> : null}
-            </section>
           </section>
         ) : null}
 

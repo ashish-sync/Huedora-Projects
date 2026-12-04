@@ -13,6 +13,7 @@ import CampTravelKmField from './CampTravelKmField.jsx';
 import { CampClientTypeahead } from './CampClientTypeahead.jsx';
 import { usePicklistOptions } from '../../../shared/usePicklistOptions.js';
 import { CampLifecycleStepper } from './CampLifecycleStepper';
+import CampDeviceAllocatePanel from '../../deviceSchedule/CampDeviceAllocatePanel.jsx';
 import {
   CAMP_SOURCE_OPTIONS,
   CONTACT_PERSON_LEVEL_OPTIONS,
@@ -1462,6 +1463,15 @@ export function CampLifecycleForm({
           }}
         />
       )}
+      <CampDeviceAllocatePanel
+        camp={{
+          ...form,
+          _id: campId || form._id,
+        }}
+        onUpdated={() => {
+          // Parent form reloads via standard save/refresh flows; show status from next load.
+        }}
+      />
       <div className="camp-lifecycle-panel">
         {requestOnly ? renderRequestStage() : renderActivePanel()}
       </div>

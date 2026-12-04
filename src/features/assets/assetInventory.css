@@ -563,3 +563,115 @@ html[data-theme='dark'] .asset-detail-card {
   background: var(--bg-elevated);
   border-color: var(--line);
 }
+
+/* Device booking card — compact form aligned with Details */
+.asset-booking-card__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: var(--space-3, 12px);
+}
+
+.asset-booking-card__title-row .asset-detail-card-title {
+  margin: 0;
+}
+
+.asset-booking-card__flash {
+  margin: 0 0 10px;
+}
+
+.asset-booking-card__form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.asset-booking-card__field {
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.asset-booking-card__field > span {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-secondary, var(--muted));
+}
+
+.asset-booking-card__field .tylo-select,
+.asset-booking-card__field .adaptive-select,
+.asset-booking-card__select {
+  width: 100%;
+  min-height: var(--control-h, 36px);
+}
+
+.asset-booking-card__seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  border: 1px solid var(--color-border-default, var(--line));
+  border-radius: var(--radius-sm, 8px);
+  overflow: hidden;
+  background: var(--bg-tier-1, var(--bg-muted, #f3f5f8));
+}
+
+html[data-theme='dark'] .asset-booking-card__seg {
+  background: color-mix(in srgb, var(--bg-tier-2, #111827) 88%, var(--bg-tier-1, #090d16));
+}
+
+.asset-booking-card__seg-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  margin: 0;
+  min-height: var(--control-h, 36px);
+  padding: 0 8px;
+  border-right: 1px solid var(--color-border-default, var(--line));
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-secondary, var(--muted));
+  background: transparent;
+  user-select: none;
+}
+
+.asset-booking-card__seg-item:last-child {
+  border-right: none;
+}
+
+.asset-booking-card__seg-item input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.asset-booking-card__seg-item.is-selected {
+  color: var(--color-text-primary, var(--ink));
+  background: var(--bg-tier-2, #fff);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand, #2563eb) 45%, transparent);
+}
+
+html[data-theme='dark'] .asset-booking-card__seg-item.is-selected {
+  background: var(--bg-tier-3, #1e293b);
+}
+
+@media (max-width: 520px) {
+  .asset-booking-card__seg {
+    grid-template-columns: 1fr;
+  }
+
+  .asset-booking-card__seg-item {
+    border-right: none;
+    border-bottom: 1px solid var(--color-border-default, var(--line));
+    justify-content: flex-start;
+    padding: 0 12px;
+  }
+
+  .asset-booking-card__seg-item:last-child {
+    border-bottom: none;
+  }
+}

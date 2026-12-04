@@ -1307,10 +1307,12 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   max-height: none;
   flex: 1 1 auto;
   min-height: 0;
+  overscroll-behavior: contain;
 }
 
 .tylo-home-note-item {
@@ -3126,8 +3128,10 @@
   gap: 6px;
   flex: 1 1 auto;
   min-height: 0;
-  overflow: hidden !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
   max-height: none !important;
+  overscroll-behavior: contain;
 }
 
 .tylo-home-ops-grid .tylo-home-note-item {

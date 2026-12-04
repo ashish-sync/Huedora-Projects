@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../../shared/api.js';
 import { formatDateTime } from '../../shared/dateFormat.js';
 import { MODULE, FIELD } from '../../shared/labels.js';
 import Skeleton from '../../components/ui/Skeleton.jsx';
+import AssetDeviceSchedulingCard from '../deviceSchedule/AssetDeviceSchedulingCard.jsx';
 
 function assetStatusTone(status) {
   const s = String(status || '');
@@ -105,14 +106,18 @@ export default function AssetDetailPage() {
   const [timeline, setTimeline] = useState([]);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    Promise.all([api(`/assets/${id}`), api(`/assets/${id}/timeline`)])
+  const reloadAsset = useCallback(() => {
+    return Promise.all([api(`/assets/${id}`), api(`/assets/${id}/timeline`)])
       .then(([a, t]) => {
         setAsset(a.data);
         setTimeline(t.data || []);
       })
       .catch((e) => setError(e.message));
   }, [id]);
+
+  useEffect(() => {
+    reloadAsset();
+  }, [reloadAsset]);
 
   if (error) {
     return (
@@ -192,6 +197,8 @@ export default function AssetDetailPage() {
             ))}
           </div>
         </section>
+
+        <AssetDeviceSchedulingCard asset={asset} onAssetUpdated={reloadAsset} />
 
         <section className="card asset-detail-card asset-detail-audit">
           <h3 className="asset-detail-card-title">Audit trail</h3>

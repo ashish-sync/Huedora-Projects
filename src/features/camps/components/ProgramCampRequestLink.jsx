@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { RefreshCw } from 'lucide-react';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog.jsx';
+import { CampRowIconButton } from './CampRowIconButton.jsx';
 import { clientMasterApi } from '../campOpsApi.js';
 import { resolveProgramCampRequestShareUrl } from '../utils/programCampRequestShareUrl.js';
 import './programConfigPanels.css';
@@ -67,14 +69,13 @@ export function ProgramCampRequestLink({
         {busy ? 'Working…' : copied ? 'Link copied' : 'Copy form link'}
       </button>
       {persisted && programActive ? (
-        <button
-          type="button"
-          className="btn secondary btn-compact"
+        <CampRowIconButton
+          icon={RefreshCw}
+          label="Replace link"
+          variant="edit"
           disabled={disabled}
           onClick={() => setReplaceOpen(true)}
-        >
-          Replace link
-        </button>
+        />
       ) : null}
     </div>
   );

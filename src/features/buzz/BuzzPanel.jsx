@@ -306,26 +306,56 @@ function PollBlock({ post, onVote, disabled, compact = false }) {
         const selected = showResults
           ? myOptionIds.includes(opt.id)
           : pendingIds.includes(opt.id);
+        const voters = Array.isArray(opt.voters) ? opt.voters : [];
         return (
-          <button
-            key={opt.id}
-            type="button"
-            className={`tylo-buzz-poll-option${selected ? ' is-selected' : ''}`}
-            disabled={disabled || isClosed || showResults}
-            onClick={() => togglePending(opt.id)}
-            aria-pressed={selected}
-          >
-            {showResults ? (
-              <span className="tylo-buzz-poll-option__bar" style={{ width: `${opt.percent || 0}%` }} />
-            ) : null}
-            <span className="tylo-buzz-poll-option__label">
-              {allowMultiple && !showResults ? (
-                <span className={`tylo-buzz-poll-check${selected ? ' is-on' : ''}`} aria-hidden="true" />
+          <div key={opt.id} className="tylo-buzz-poll-option-wrap">
+            <button
+              type="button"
+              className={`tylo-buzz-poll-option${selected ? ' is-selected' : ''}`}
+              disabled={disabled || isClosed || showResults}
+              onClick={() => togglePending(opt.id)}
+              aria-pressed={selected}
+            >
+              {showResults ? (
+                <span className="tylo-buzz-poll-option__bar" style={{ width: `${opt.percent || 0}%` }} />
               ) : null}
-              {opt.text}
-            </span>
-            {showResults ? <span className="tylo-buzz-poll-option__pct">{opt.percent}%</span> : null}
-          </button>
+              <span className="tylo-buzz-poll-option__label">
+                {allowMultiple && !showResults ? (
+                  <span className={`tylo-buzz-poll-check${selected ? ' is-on' : ''}`} aria-hidden="true" />
+                ) : null}
+                {opt.text}
+              </span>
+              {showResults ? (
+                <span className="tylo-buzz-poll-option__pct">
+                  {opt.votes || 0}
+                  {' · '}
+                  {opt.percent}%
+                </span>
+              ) : null}
+            </button>
+            {showResults && !compact && voters.length > 0 ? (
+              <ul className="tylo-buzz-poll-voters" aria-label={`Voted for ${opt.text}`}>
+                {voters.map((person) => (
+                  <li
+                    key={`${opt.id}-${person.id || person.fullName}`}
+                    className="tylo-buzz-poll-voters__item"
+                    title={[person.fullName, person.designation].filter(Boolean).join(' · ')}
+                  >
+                    <span className="tylo-buzz-avatar tylo-buzz-avatar--sm" aria-hidden="true">
+                      {initials(person.fullName)}
+                    </span>
+                    <span className="tylo-buzz-poll-voters__name">{person.fullName || 'Colleague'}</span>
+                    {person.designation ? (
+                      <span className="tylo-buzz-poll-voters__role">{person.designation}</span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {showResults && !compact && voters.length === 0 ? (
+              <p className="tylo-buzz-poll-voters-empty">No votes</p>
+            ) : null}
+          </div>
         );
       })}
       <div className="tylo-buzz-poll-meta">
@@ -1097,7 +1127,12 @@ function DetailModal({ postId, open, onClose, onPostUpdated }) {
                           <span className="tylo-buzz-avatar tylo-buzz-avatar--sm" aria-hidden="true">
                             {initials(c.author?.fullName)}
                           </span>
-                          <span className="tylo-buzz-comment__name">{c.author?.fullName || 'Colleague'}</span>
+                          <div className="tylo-buzz-comment__who">
+                            <span className="tylo-buzz-comment__name">{c.author?.fullName || 'Colleague'}</span>
+                            {c.author?.designation ? (
+                              <span className="tylo-buzz-comment__role">{c.author.designation}</span>
+                            ) : null}
+                          </div>
                           <span className="tylo-buzz-comment__time">{formatWhen(c.createdAt)}</span>
                         </div>
                         <p className="tylo-buzz-comment__text">{c.body}</p>

@@ -11,6 +11,9 @@ import {
 const DURATION_PATTERN = /^(\d{1,2}):([0-5]\d)$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Program Booking Notice — matches public camp request advance-booking default. */
+export const DEFAULT_BOOKING_NOTICE = 'Minimum 18 working hours';
+
 function validateOptionalDate(value, label, errors, field) {
   const raw = String(value || '').trim();
   if (!raw) return;
@@ -52,7 +55,7 @@ export function validateClientMasterForm(form) {
     campName: 120,
     campType: 80,
     spocName: 80,
-    requestTimeline: 80,
+    requestTimeline: 120,
     poNumber: 80,
   };
 
@@ -212,7 +215,7 @@ export function recordToForm(record, { keepClientName = true, orgOptions = [] } 
     spocName: record.spocName || '',
     spocNumber: record.spocNumber || '',
     spocEmail: record.spocEmail || '',
-    requestTimeline: record.requestTimeline || '',
+    requestTimeline: String(record.requestTimeline || '').trim() || DEFAULT_BOOKING_NOTICE,
     assignedUserEmails: Array.isArray(record.assignedUserEmails)
       ? record.assignedUserEmails.join(', ')
       : (record.assignedUserEmails || ''),

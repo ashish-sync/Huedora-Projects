@@ -123,6 +123,7 @@ function emptyForm(overrides = {}) {
     password: '',
     states: [],
     cities: [],
+    clientHqIds: [],
     designation: 'Zonal',
     parentId: '',
     status: 'active',
@@ -242,6 +243,7 @@ export default function ClientOneUserBase() {
   /** States already fetched (or in-flight) — keeps city load effect from looping. */
   const cityFetchKeysRef = useRef(new Set());
   const statesKey = (form.states || []).join('|');
+  const [clientHqOptions, setClientHqOptions] = useState([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -259,6 +261,13 @@ export default function ClientOneUserBase() {
           ).sort().map((name) => ({ name }));
           setMasterStates(fallbackStates);
         }
+      });
+    clientOneApi.listClientHqs()
+      .then((data) => {
+        if (!cancelled) setClientHqOptions(Array.isArray(data) ? data : []);
+      })
+      .catch(() => {
+        if (!cancelled) setClientHqOptions([]);
       });
     return () => {
       cancelled = true;
@@ -578,6 +587,7 @@ export default function ClientOneUserBase() {
       parentId: member.parentId || '',
       states: Array.isArray(member.regions) ? member.regions : [],
       cities: Array.isArray(member.locations) ? member.locations : [],
+      clientHqIds: Array.isArray(member.clientHqIds) ? member.clientHqIds.map(String) : [],
       status: member.status || 'active',
     }));
     setFormOpen(true);
@@ -707,6 +717,7 @@ export default function ClientOneUserBase() {
         parentId: form.designation === 'Zonal' ? null : (form.parentId || null),
         regions: form.states,
         locations: form.cities,
+        clientHqIds: Array.isArray(form.clientHqIds) ? form.clientHqIds : [],
         status: form.status || 'active',
       };
       if (passwordTrim) payload.password = passwordTrim;
@@ -1167,6 +1178,29 @@ export default function ClientOneUserBase() {
                       )}
                     </dd>
                   </div>
+
+                  <div className="c1-org-detail__tile c1-org-detail__tile--full">
+                    <dt>
+                      <Building2 size={12} aria-hidden="true" />
+                      Client Territory
+                    </dt>
+                    <dd>
+                      {selected.clientHqIds?.length ? (
+                        <div className="c1-org-chips">
+                          {selected.clientHqIds.map((hqId) => {
+                            const hq = clientHqOptions.find((row) => String(row.id) === String(hqId));
+                            return (
+                              <span key={hqId} className="c1-org-chip">
+                                {hq ? `${hq.code} — ${hq.name}` : hqId}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <span className="meta-text">—</span>
+                      )}
+                    </dd>
+                  </div>
                 </dl>
               </div>
 
@@ -1547,6 +1581,36 @@ export default function ClientOneUserBase() {
                       {fieldErrors.parentId ? <span className="c1-field-error">{fieldErrors.parentId}</span> : null}
                     </>
                   )}
+                </div>
+
+                <div className="field" style={{ gridColumn: '1 / -1' }}>
+                  <span className="field__label" id="c1-ub-client-hq-label">Client Territory</span>
+                  <AdaptiveSelect
+                    multiple
+                    className="c1-org-form__geo-select"
+                    name="clientHqIds"
+                    placeholder={
+                      clientHqOptions.length
+                        ? 'Select territory(ies) for device booking geo'
+                        : 'No Client Territories configured yet'
+                    }
+                    value={form.clientHqIds}
+                    onChange={(e) => setForm((p) => ({
+                      ...p,
+                      clientHqIds: Array.isArray(e.target.value) ? e.target.value : [],
+                    }))}
+                    aria-label="Client Territory"
+                    aria-labelledby="c1-ub-client-hq-label"
+                  >
+                    {clientHqOptions.map((hq) => (
+                      <option key={hq.id} value={hq.id}>
+                        {hq.code} — {hq.name}
+                      </option>
+                    ))}
+                  </AdaptiveSelect>
+                  <p className="meta-text" style={{ marginTop: 4 }}>
+                    Users map to territories only. Device eligibility uses coverage overlap with Device / HCW Base.
+                  </p>
                 </div>
 
                 {formMode === 'edit' ? (

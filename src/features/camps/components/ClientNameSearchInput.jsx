@@ -3,6 +3,7 @@ import { bindAutofillBlock } from '../../../shared/suppressBrowserAutofill.js';
 import { clientApi, clientMasterApi } from '../campOpsApi.js';
 import { useSearchDropdownKeyboard } from '../hooks/useSearchDropdownKeyboard';
 import { trimString } from '../utils/trimInput';
+import { DEFAULT_BOOKING_NOTICE } from '../utils/clientMasterValidation.js';
 
 function uniqueByClientName(records) {
   const seen = new Set();
@@ -146,7 +147,7 @@ export function ClientNameSearchInput({
       spocName: client.contactPerson || '',
       spocNumber: client.phone || '',
       spocEmail: client.email || '',
-      requestTimeline: '',
+      requestTimeline: DEFAULT_BOOKING_NOTICE,
       executedCampUnit: 0,
       cancelledCampUnit: 0,
       otUnit: 0,

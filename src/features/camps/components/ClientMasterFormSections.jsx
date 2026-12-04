@@ -11,6 +11,7 @@ import { HealthcareWorkerMultiSelect } from './HealthcareWorkerMultiSelect.jsx';
 import { normalizeHealthcareWorkers } from '../utils/healthcareWorkers.js';
 import { HEALTHCARE_WORKER_PROFESSIONS } from '../../agreements/contactPicklists.js';
 import { usePicklistOptions } from '../../../shared/usePicklistOptions.js';
+import ClientMasterDeviceMappingPanel from '../../deviceSchedule/ClientMasterDeviceMappingPanel.jsx';
 
 const SERVICE_MODEL_OPTIONS = [
   'HCW Only',
@@ -45,6 +46,7 @@ export function ClientMasterFormSectionFields({
   onDeletePortalBrandImage = null,
   programCampRequestSlot = null,
   orgOptions = [],
+  mappingEditable = false,
 }) {
   const updateField = onFieldChange;
   const { options: hcwProfessionOptions } = usePicklistOptions(
@@ -204,7 +206,7 @@ export function ClientMasterFormSectionFields({
           </div>
 
           <div
-            className="client-master-program-row client-master-program-row--3"
+            className="client-master-program-row client-master-program-row--5 client-master-program-row--forms"
             data-program-forms-row="true"
           >
             <ProgramFormMasterSelect
@@ -219,6 +221,9 @@ export function ClientMasterFormSectionFields({
                 updateField('formMasterName', formMasterName);
               }}
             />
+            <div className="client-master-program-camp-request">
+              {programCampRequestSlot}
+            </div>
             <ProgramFormMasterSelect
               purpose="activity"
               className="client-master-program-form-select"
@@ -231,8 +236,12 @@ export function ClientMasterFormSectionFields({
                 updateField('activityFormMasterName', formMasterName);
               }}
             />
-            <div className="client-master-program-camp-request">
-              {programCampRequestSlot}
+            <div className="client-master-program-device">
+              <ClientMasterDeviceMappingPanel
+                clientId={form.clientId}
+                clientMasterId={recordId}
+                disabled={!mappingEditable || loading}
+              />
             </div>
           </div>
         </div>
@@ -242,11 +251,11 @@ export function ClientMasterFormSectionFields({
       return (
         <div className="client-master-spoc-layout">
           <label className="client-master-spoc-field client-master-spoc-field--timeline">
-            Request Timeline
+            Booking Notice
             <input
               value={form.requestTimeline}
               onChange={(e) => updateField('requestTimeline', e.target.value)}
-              placeholder="5 Days Before"
+              placeholder="Minimum 18 working hours"
               className={fieldErrors.requestTimeline ? 'input-invalid' : ''}
             />
             <FieldError message={fieldErrors.requestTimeline} />

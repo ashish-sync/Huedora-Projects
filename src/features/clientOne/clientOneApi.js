@@ -244,6 +244,10 @@ export const clientOneApi = {
     ).then((r) => r.data || []);
   },
 
+  listClientHqs() {
+    return authedFetch('/client-one/client-hqs').then((r) => r.data || []);
+  },
+
   listMembers() {
     return authedFetch('/client-one/members').then((r) => r.data || { tree: [], members: [], capabilities: {} });
   },
@@ -292,6 +296,11 @@ export const clientOneApi = {
     return authedFetch('/client-one/geo/states').then((r) => r.data || []);
   },
 
+  geoPinLookup(pin) {
+    const code = String(pin || '').replace(/\D+/g, '').slice(0, 6);
+    return authedFetch(`/client-one/geo/pin/${encodeURIComponent(code)}`).then((r) => r);
+  },
+
   /**
    * Load cities the same way Camp One does (by stateId).
    * Accepts either an array of state names, or `{ stateIds, states }`.
@@ -308,5 +317,39 @@ export const clientOneApi = {
       else if (states.length) params.set('states', states.join(','));
     }
     return authedFetch(`/client-one/geo/cities?${params}`).then((r) => r.data || []);
+  },
+
+  deviceBookingRequirements() {
+    return authedFetch('/client-one/device-booking/requirements').then((r) => r.data || []);
+  },
+
+  deviceBookingCalendar({ deviceMasterId, fromDate, toDate, campCityId } = {}) {
+    const params = new URLSearchParams();
+    if (deviceMasterId) params.set('deviceMasterId', deviceMasterId);
+    if (fromDate) params.set('fromDate', fromDate);
+    if (toDate) params.set('toDate', toDate);
+    if (campCityId) params.set('campCityId', campCityId);
+    return authedFetch(`/client-one/device-booking/availability/calendar?${params}`).then((r) => r.data);
+  },
+
+  deviceBookingCreateHold(payload) {
+    return authedFetch('/client-one/device-booking/holds', {
+      method: 'POST',
+      body: JSON.stringify(payload || {}),
+    }).then((r) => r.data);
+  },
+
+  deviceBookingConfirmHold(token, payload) {
+    return authedFetch(`/client-one/device-booking/holds/${encodeURIComponent(token)}/confirm`, {
+      method: 'POST',
+      body: JSON.stringify(payload || {}),
+    }).then((r) => r.data);
+  },
+
+  deviceBookingReleaseHold(token, reason = '') {
+    return authedFetch(`/client-one/device-booking/holds/${encodeURIComponent(token)}`, {
+      method: 'DELETE',
+      body: JSON.stringify({ reason }),
+    }).then((r) => r.data);
   },
 };

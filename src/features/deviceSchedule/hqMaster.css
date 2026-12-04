@@ -1,0 +1,186 @@
+.hq-master-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hq-master-page .hq-master-list-card {
+  background: var(--bg-tier-2);
+  border: 1px solid var(--border-subtle, var(--border));
+  border-radius: 12px;
+  padding: 16px 18px;
+}
+
+.hq-master-page .hq-master-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.hq-master-page .hq-master-toolbar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.hq-master-page .hq-master-toolbar .master-search-field {
+  min-width: min(100%, 240px);
+  flex: 1 1 220px;
+  max-width: 320px;
+}
+
+.hq-master-page .hq-master-status {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hq-master-page .hq-master-status.is-active {
+  background: color-mix(in srgb, var(--color-success, #16a34a) 14%, transparent);
+  color: var(--color-success, #15803d);
+}
+
+.hq-master-page .hq-master-status.is-inactive {
+  background: var(--bg-muted, var(--bg-tier-1));
+  color: var(--color-text-secondary, var(--muted));
+}
+
+/* Drawer form (Contact Directory FormShell chrome) */
+.hq-master-drawer .hq-master-drawer-hint {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: var(--color-text-secondary, var(--muted));
+  line-height: 1.4;
+}
+
+.hq-master-drawer .hq-master-drawer-section {
+  margin-bottom: 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-subtle, var(--border));
+}
+
+.hq-master-drawer .hq-master-drawer-section:last-of-type {
+  border-bottom: 0;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.hq-master-drawer .hq-master-drawer-section__title {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.hq-master-drawer .hq-master-drawer-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hq-master-drawer .hq-master-drawer-fields .field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.hq-master-drawer .hq-master-drawer-fields .field > span {
+  font-size: 13px;
+  color: var(--color-text-secondary, var(--muted));
+}
+
+.hq-master-drawer .hq-master-active {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 14px;
+  color: var(--color-text-primary);
+}
+
+.hq-master-drawer .hq-master-cities__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.hq-master-drawer .hq-master-cities__head .hq-master-drawer-section__title {
+  margin: 0;
+}
+
+.hq-master-drawer .hq-master-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 32px;
+  margin-bottom: 12px;
+}
+
+.hq-master-drawer .hq-master-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle, var(--border));
+  background: var(--bg-muted, var(--bg-tier-1));
+  color: var(--color-text-primary);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.hq-master-drawer .hq-master-chip:hover:not(:disabled) {
+  border-color: var(--border-strong, var(--border));
+  background: var(--bg-hover, var(--bg-tier-1));
+}
+
+.hq-master-drawer .hq-master-chip:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.hq-master-drawer .hq-master-drawer-city-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.hq-master-drawer .hq-master-drawer-city-picker .location-cascade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+  width: 100%;
+}
+
+.hq-master-drawer .hq-master-drawer-city-picker .location-cascade .field {
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hq-master-drawer .hq-master-drawer-city-picker > .btn,
+.hq-master-drawer .hq-master-drawer-city-picker > button {
+  align-self: flex-start;
+}
+
+@media (max-width: 720px) {
+  .hq-master-drawer .hq-master-drawer-city-picker .location-cascade {
+    grid-template-columns: 1fr;
+  }
+}

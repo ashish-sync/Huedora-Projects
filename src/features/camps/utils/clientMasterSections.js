@@ -7,6 +7,7 @@ import {
   normalizeCampTerms,
 } from './clientMasterPo.js';
 import {
+  DEFAULT_BOOKING_NOTICE,
   hasValidationErrors,
   validateClientMasterForm,
 } from './clientMasterValidation.js';
@@ -58,6 +59,12 @@ export const CLIENT_MASTER_SECTIONS = [
       'kmsUnit',
       'mappedConsumables',
     ],
+  },
+  {
+    id: 'territories',
+    title: 'Client Territories',
+    description: 'Named coverage areas (districts and/or cities) for device booking',
+    fields: [],
   },
   {
     id: 'campTerms',
@@ -199,6 +206,11 @@ export function buildSectionPayload(sectionId, form, { forCreate = false } = {})
     });
   }
 
+  if (forCreate) {
+    // Booking Notice is program-specific; seed public-form default unless SPOC already edited it.
+    payload.requestTimeline = trimmed.requestTimeline || DEFAULT_BOOKING_NOTICE;
+  }
+
   if (sectionId === 'spoc') {
     Object.assign(payload, {
       spocName: trimmed.spocName,
@@ -289,7 +301,7 @@ export function buildSectionSummary(sectionId, form) {
         { label: 'SPOC Name', value: form.spocName || '—' },
         { label: 'SPOC Number', value: form.spocNumber || '—' },
         { label: 'SPOC Email', value: form.spocEmail || '—' },
-        { label: 'Request Timeline', value: form.requestTimeline || '—' },
+        { label: 'Booking Notice', value: form.requestTimeline || '—' },
         { label: 'Assigned Users', value: form.assignedUserEmails || '—', span: 2 },
       ];
     case 'commercial':
@@ -306,6 +318,16 @@ export function buildSectionSummary(sectionId, form) {
           value: Array.isArray(form.mappedConsumables) && form.mappedConsumables.length
             ? `${form.mappedConsumables.length} item(s)`
             : '—',
+        },
+      ];
+    case 'territories':
+      return [
+        {
+          label: 'Coverage',
+          value: form.clientId
+            ? 'Manage territories in Edit — districts and/or cities'
+            : 'Save Client Information first',
+          span: 2,
         },
       ];
     case 'campTerms': {

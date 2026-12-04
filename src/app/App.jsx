@@ -415,6 +415,10 @@ export default function App() {
                   element={<Navigate to={`${MODULE_PATH.MASTER_ONE}?scope=camp&entity=pin-codes`} replace />}
                 />
                 <Route
+                  path="/hq-masters"
+                  element={<Navigate to={`${MODULE_PATH.MASTER_ONE}?scope=camp&entity=hq-masters`} replace />}
+                />
+                <Route
                   path="/agreements/document-master"
                   element={<Navigate to={`${MODULE_PATH.MASTER_ONE}?scope=document&entity=templates`} replace />}
                 />

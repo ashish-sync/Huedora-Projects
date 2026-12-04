@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ClientOneUserBase from './ClientOneUserBase.jsx';
@@ -9,6 +9,7 @@ const updateMember = vi.fn();
 const rotateMemberPin = vi.fn();
 const geoStates = vi.fn();
 const geoCities = vi.fn();
+const listClientHqs = vi.fn();
 const importMembers = vi.fn();
 const downloadMemberImportSample = vi.fn();
 
@@ -20,6 +21,7 @@ vi.mock('./clientOneApi.js', () => ({
     rotateMemberPin: (...args) => rotateMemberPin(...args),
     geoStates: (...args) => geoStates(...args),
     geoCities: (...args) => geoCities(...args),
+    listClientHqs: (...args) => listClientHqs(...args),
     importMembers: (...args) => importMembers(...args),
     downloadMemberImportSample: (...args) => downloadMemberImportSample(...args),
   },
@@ -34,8 +36,13 @@ describe('ClientOneUserBase', () => {
     rotateMemberPin.mockReset();
     geoStates.mockReset();
     geoCities.mockReset();
+    listClientHqs.mockReset();
     importMembers.mockReset();
     downloadMemberImportSample.mockReset();
+  });
+
+  beforeEach(() => {
+    listClientHqs.mockResolvedValue([]);
   });
 
   const mockData = {

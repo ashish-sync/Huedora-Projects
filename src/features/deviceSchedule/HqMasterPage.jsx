@@ -29,7 +29,8 @@ function toCount(value) {
 }
 
 export default function HqMasterPage({ embedded = false } = {}) {
-  const { can } = useAuth();
+  const auth = useAuth();
+  const can = typeof auth?.can === 'function' ? auth.can : () => false;
   const canWrite = can('hq:master') || can('*');
   const canRead =
     canWrite

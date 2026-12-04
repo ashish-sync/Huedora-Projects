@@ -8,7 +8,8 @@ import Button from '../../components/ui/Button.jsx';
  * Engine picks serials from the camp HQ pool — no serial picker in admin UI.
  */
 export default function CampDeviceAllocatePanel({ camp, onUpdated }) {
-  const { can } = useAuth();
+  const auth = useAuth();
+  const can = typeof auth?.can === 'function' ? auth.can : () => false;
   const canBook = can('device-schedule:book') || can('device-schedule:manage') || can('*');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

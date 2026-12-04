@@ -42,7 +42,8 @@ function programmeIdsForClientIds(clientIds, catalogue) {
  * Asset One — Device base + booking allocation.
  */
 export default function AssetDeviceSchedulingCard({ asset, onAssetUpdated }) {
-  const { can } = useAuth();
+  const auth = useAuth();
+  const can = typeof auth?.can === 'function' ? auth.can : () => false;
   const canWrite = can('device-schedule:transfer')
     || can('device-schedule:manage')
     || can('assets:write')

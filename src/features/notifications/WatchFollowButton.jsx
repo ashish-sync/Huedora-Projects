@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { api } from '../../shared/api.js';
 
 /**
  * Opt-in Watch / Follow for module records.
  * Does not change workflows: only subscription for notification fan-out.
+ * Open eye = watching; closed eye = not watching.
  */
 export default function WatchFollowButton({ entityType, entityId, className = '' }) {
   const [watching, setWatching] = useState(false);
@@ -53,17 +55,25 @@ export default function WatchFollowButton({ entityType, entityId, className = ''
 
   if (!entityType || !entityId) return null;
 
+  const label = watching ? 'Stop watching this record' : 'Watch this record for updates';
+  const Icon = watching ? Eye : EyeOff;
+
   return (
     <span className={`entity-watch ${className}`.trim()}>
       <button
         type="button"
-        className={`btn secondary btn-compact entity-watch-btn${watching ? ' is-watching' : ''}`}
+        className={`btn secondary btn-compact entity-watch-btn entity-watch-btn--icon${watching ? ' is-watching' : ''}`}
         onClick={toggle}
         disabled={busy}
         aria-pressed={watching}
-        title={watching ? 'Stop watching this record' : 'Watch this record for updates'}
+        aria-label={label}
+        title={label}
       >
-        {busy ? '…' : watching ? 'Watching' : 'Watch'}
+        {busy ? (
+          <span aria-hidden="true">…</span>
+        ) : (
+          <Icon size={17} strokeWidth={2} aria-hidden="true" />
+        )}
       </button>
       {error ? <span className="error" style={{ marginLeft: 8, fontSize: '0.75rem' }}>{error}</span> : null}
     </span>

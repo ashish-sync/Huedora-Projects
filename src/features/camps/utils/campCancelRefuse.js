@@ -54,7 +54,7 @@ export function cancelOrRefuseLabel(camp = {}, stage = '') {
   return 'Cancel camp';
 }
 
-export function closeCampModalCopy(camp = {}, stage = '') {
+export function closeCampModalCopy(camp = {}, stage = '', preferredClosureType = '') {
   const resolvedStage = resolveClosureStage(camp, stage);
 
   if (resolvedStage === 'request' || resolvedStage === 'assignment') {
@@ -65,8 +65,17 @@ export function closeCampModalCopy(camp = {}, stage = '') {
     };
   }
 
+  const closedAs = String(
+    preferredClosureType
+    || camp?.executionStatus
+    || camp?.assignmentRefusalReason
+    || '',
+  ).trim();
+  const title = closedAs === 'Cancelled by Tylo' || closedAs === 'Cancelled by Client'
+    ? closedAs
+    : 'Cancel camp';
   return {
-    title: 'Cancel camp',
+    title,
     message: '',
     confirmLabel: 'Confirm',
   };

@@ -1,10 +1,29 @@
 import { CAMP_LIFECYCLE_STAGES, campStatusLabel, canVisitLifecycleStage, lifecycleStageIndex } from '../constants/campLifecycle.js';
 
-export function CampLifecycleStepper({ activeStage, campStatus, reachedLifecycleStage = 'request', onSelect }) {
+function statusChipTone(status) {
+  const key = String(status || '').trim().toLowerCase();
+  if (key === 'executed') return 'executed';
+  if (key === 'approved') return 'approved';
+  if (key === 'cancelled' || key === 'rejected') return 'danger';
+  if (key === 'pending_review') return 'pending';
+  return 'default';
+}
+
+export function CampLifecycleStepper({
+  activeStage,
+  campStatus,
+  reachedLifecycleStage = 'request',
+  onSelect,
+  variant = 'default',
+}) {
   const stageIndex = lifecycleStageIndex(activeStage);
+  const shellClass = variant === 'inline'
+    ? 'camp-lifecycle-stepper-shell camp-lifecycle-stepper-shell--inline'
+    : 'camp-lifecycle-stepper-shell';
+  const statusTone = statusChipTone(campStatus);
 
   return (
-    <div className="camp-lifecycle-stepper-shell">
+    <div className={shellClass}>
       <ol className="camp-lifecycle-stepper" aria-label="Camp lifecycle">
         {CAMP_LIFECYCLE_STAGES.map((step, index) => {
           const canVisit = canVisitLifecycleStage(reachedLifecycleStage, step.id);
@@ -43,7 +62,10 @@ export function CampLifecycleStepper({ activeStage, campStatus, reachedLifecycle
         })}
       </ol>
       {campStatus ? (
-        <span className="camp-lifecycle-status-chip">{campStatusLabel(campStatus)}</span>
+        <span className={`camp-lifecycle-status-chip camp-lifecycle-status-chip--${statusTone}`}>
+          <span className="camp-lifecycle-status-chip-dot" aria-hidden="true" />
+          {campStatusLabel(campStatus)}
+        </span>
       ) : null}
     </div>
   );

@@ -8,7 +8,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 1em;
+  min-height: var(--camp-exec-label-h, 1.25rem);
   line-height: 1.2;
 }
 

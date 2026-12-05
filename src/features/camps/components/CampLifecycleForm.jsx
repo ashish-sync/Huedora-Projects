@@ -32,6 +32,7 @@ import {
   normalizeExecutionDocType,
   EXECUTION_STATUS,
   normalizeExecutionStatus,
+  isExecutionCancellationStatus,
   resolveEffectiveExecutionStatus,
   executionStatusLabel,
   EXECUTION_STATUS_ADMIN_OPTIONS,
@@ -141,26 +142,26 @@ function ExecutionStatusField({
   effectiveStatus,
   storedStatus,
   isAdmin = false,
+  canCancel = false,
   disabled = false,
   onChange,
 }) {
-  if (isAdmin) {
+  // Admin always edits; cancel-capable users need the Cancelled by Tylo/Client choices.
+  // Render as a direct grid child (no wrapper) so row baselines stay aligned.
+  if (isAdmin || canCancel) {
     return (
-      <div className="camp-execution-status-field">
-        <SelectField
-          label="Execution Status"
-          value={executionStatusAdminValue(storedStatus || effectiveStatus)}
-          onChange={onChange}
-          options={EXECUTION_STATUS_ADMIN_OPTIONS}
-          disabled={disabled}
-        />
-      </div>
+      <SelectField
+        label="Execution Status"
+        value={executionStatusAdminValue(storedStatus || effectiveStatus)}
+        onChange={onChange}
+        options={EXECUTION_STATUS_ADMIN_OPTIONS}
+        disabled={disabled}
+        allowBlank={false}
+      />
     );
   }
   return (
-    <div className="camp-execution-status-field">
-      <ReadOnlyField label="Execution Status" value={executionStatusLabel(effectiveStatus)} />
-    </div>
+    <ReadOnlyField label="Execution Status" value={executionStatusLabel(effectiveStatus)} />
   );
 }
 
@@ -223,7 +224,12 @@ export function CampLifecycleForm({
   financialActionBusy = false,
   canSetHistoricalCampDates: _canSetHistoricalCampDates = false,
   isAdmin = false,
+  /** Opens Cancelled by Tylo/Client closure modal from Execution Status. */
+  canCancelExecution = false,
+  onExecutionCancellationPick = null,
   requestOnly = false,
+  /** When true, parent renders the lifecycle stepper (e.g. inline camp form chrome). */
+  hideStepper = false,
   lockProgramFields = false,
   addressLookup = null,
   /** IST YYYY-MM-DD — earliest camp date that can meet advance booking. */
@@ -997,6 +1003,12 @@ export function CampLifecycleForm({
 
     return (
       <>
+        {String(form.assignmentNote || '').trim() ? (
+          <div className="camp-lifecycle-assignment-note" role="note">
+            <strong>Assignment note</strong>
+            <p>{String(form.assignmentNote).trim()}</p>
+          </div>
+        ) : null}
         <div className="form-grid camp-execution-fields-grid">
           <SelectField
             label="Chargeable Status"
@@ -1009,13 +1021,24 @@ export function CampLifecycleForm({
             effectiveStatus={effectiveStatus}
             storedStatus={form.executionStatus}
             isAdmin={isAdmin}
-            disabled={disabled}
+            canCancel={canCancelExecution && !cancelledClosure}
+            disabled={disabled || cancelledClosure}
             onChange={(value) => {
               if (
                 value === EXECUTION_STATUS.MARKED_EXECUTED
                 && normalizeExecutionStatus(form.executionStatus) === EXECUTION_STATUS.CAMP_COMPLETED
               ) {
                 updateField('executionStatus', EXECUTION_STATUS.CAMP_COMPLETED);
+                return;
+              }
+              const next = normalizeExecutionStatus(value);
+              const prev = normalizeExecutionStatus(form.executionStatus);
+              if (
+                isExecutionCancellationStatus(next)
+                && typeof onExecutionCancellationPick === 'function'
+                && next !== prev
+              ) {
+                onExecutionCancellationPick(next, prev || form.executionStatus);
                 return;
               }
               updateField('executionStatus', value);
@@ -1170,6 +1193,12 @@ export function CampLifecycleForm({
 
     return (
       <div className="form-grid">
+        {String(form.assignmentNote || '').trim() ? (
+          <div className="camp-lifecycle-assignment-note full" role="note">
+            <strong>Assignment note</strong>
+            <p>{String(form.assignmentNote).trim()}</p>
+          </div>
+        ) : null}
         {assignedHcwLoading ? (
           <p className="meta-text full">Loading full Contact Directory profile for finance checks…</p>
         ) : null}
@@ -1440,7 +1469,7 @@ export function CampLifecycleForm({
 
   return (
     <div className="camp-lifecycle-form">
-      {requestOnly ? null : (
+      {requestOnly || hideStepper ? null : (
         <CampLifecycleStepper
           activeStage={resolvedActiveStage}
           campStatus={campStatus}

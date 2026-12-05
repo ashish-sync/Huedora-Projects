@@ -1,7 +1,6 @@
 import { createPortal } from 'react-dom';
 import {
-  CHARGEABLE_STATUSES,
-  closureRequiresChargeableStatus,
+  CANCELLATION_SOURCE_OPTIONS,
   closureSubReasonRequiresRemarks,
   getAvailableClosureTypes,
   getClosureReasonCategories,
@@ -9,6 +8,7 @@ import {
   hasSingleClosureReasonCategory,
   isClosureDetailsReady,
   resolveClosureReasonCategory,
+  resolveClosureStage,
 } from '../constants/campClosure';
 import { closeCampModalCopy } from '../utils/campCancelRefuse';
 
@@ -239,7 +239,7 @@ export function CampActionConfirmModal({
   const closureStage = request.stage || request.camp?.lifecycleStage || 'request';
   const message = isBulk ? copy.message(request.count) : copy.message;
   const closeCopy = !isBulk && request.action === 'closeCamp' && request.camp
-    ? closeCampModalCopy(request.camp, closureStage)
+    ? closeCampModalCopy(request.camp, closureStage, closureDetails?.closureType || '')
     : null;
   const dialogTitle = closeCopy?.title || copy.title;
   const dialogMessage = closeCopy?.message || message;
@@ -262,8 +262,8 @@ export function CampActionConfirmModal({
   const showClosureReasonCategory = showClosureForm
     && effectiveClosureType
     && !hasSingleClosureReasonCategory(effectiveClosureType, request.camp, closureStage);
-  const showChargeableStatus = showClosureForm
-    && closureRequiresChargeableStatus(request.camp, closureStage);
+  const showCancellationMeta = showClosureForm
+    && resolveClosureStage(request.camp, closureStage) === 'execution';
   const cancelReady = !showCancelForm
     || (cancelDetails.cancelledBy && String(cancelDetails.remarks || '').trim());
   const closureReady = !showClosureForm || isClosureDetailsReady(closureDetails, request.camp, closureStage);
@@ -319,7 +319,8 @@ export function CampActionConfirmModal({
                 <CampSummary camp={request.camp} compact />
 
                 <div className="modal-cancel-form modal-closure-form">
-                  {availableClosureTypes.length > 1 ? (
+                  {/* Closure type is already chosen via Execution Status — start at Reason. */}
+                  {!effectiveClosureType && availableClosureTypes.length > 1 ? (
                     <label className="modal-cancel-remark-field">
                       Closure type
                       <select
@@ -344,8 +345,6 @@ export function CampActionConfirmModal({
                         ))}
                       </select>
                     </label>
-                  ) : effectiveClosureType ? (
-                    <p className="modal-closure-type-badge">{effectiveClosureType}</p>
                   ) : null}
 
                   <div className={`modal-closure-fields${showClosureReasonCategory ? ' modal-closure-fields--split' : ''}`}>
@@ -423,25 +422,82 @@ export function CampActionConfirmModal({
                     </label>
                   )}
 
-                  {showChargeableStatus ? (
-                    <label className="modal-cancel-remark-field">
-                      Chargeable Status
-                      <select
-                        value={closureDetails.chargeableStatus || ''}
-                        onChange={(e) => onClosureDetailsChange({
-                          ...closureDetails,
-                          closureType: effectiveClosureType,
-                          reasonCategory: effectiveReasonCategory,
-                          chargeableStatus: e.target.value,
-                        })}
-                        required
-                      >
-                        <option value="">Select chargeable status</option>
-                        {CHARGEABLE_STATUSES.map((option) => (
-                          <option key={option} value={option}>{option}</option>
-                        ))}
-                      </select>
-                    </label>
+                  {showCancellationMeta
+                    && !String(closureDetails.chargeableStatus || request.camp?.chargeableStatus || '').trim() ? (
+                      <p className="modal-cancel-remark-hint" role="status">
+                        Set Chargeable Status on the Execution form before confirming cancellation.
+                      </p>
+                    ) : null}
+
+                  {showCancellationMeta ? (
+                    <>
+                      <fieldset className="modal-cancel-when-field">
+                        <legend>When cancelled?</legend>
+                        <div className="modal-cancel-when-row">
+                          <label>
+                            Date
+                            <input
+                              type="date"
+                              value={closureDetails.cancelledAtDate || ''}
+                              onChange={(e) => onClosureDetailsChange({
+                                ...closureDetails,
+                                cancelledAtDate: e.target.value,
+                              })}
+                              required
+                            />
+                          </label>
+                          <label>
+                            Time
+                            <input
+                              type="time"
+                              value={closureDetails.cancelledAtTime || ''}
+                              onChange={(e) => onClosureDetailsChange({
+                                ...closureDetails,
+                                cancelledAtTime: e.target.value,
+                              })}
+                              required
+                            />
+                          </label>
+                        </div>
+                      </fieldset>
+
+                      <label className="modal-cancel-remark-field">
+                        Source
+                        <select
+                          value={closureDetails.cancellationSource || ''}
+                          onChange={(e) => onClosureDetailsChange({
+                            ...closureDetails,
+                            cancellationSource: e.target.value,
+                            cancellationSourceOther: e.target.value === 'Others'
+                              ? (closureDetails.cancellationSourceOther || '')
+                              : '',
+                          })}
+                          required
+                        >
+                          <option value="">Select source</option>
+                          {CANCELLATION_SOURCE_OPTIONS.map((option) => (
+                            <option key={option} value={option}>{option}</option>
+                          ))}
+                        </select>
+                      </label>
+
+                      {closureDetails.cancellationSource === 'Others' ? (
+                        <label className="modal-cancel-remark-field">
+                          Specify source
+                          <input
+                            type="text"
+                            value={closureDetails.cancellationSourceOther || ''}
+                            placeholder="Specify if others"
+                            maxLength={120}
+                            onChange={(e) => onClosureDetailsChange({
+                              ...closureDetails,
+                              cancellationSourceOther: e.target.value,
+                            })}
+                            required
+                          />
+                        </label>
+                      ) : null}
+                    </>
                   ) : null}
                 </div>
               </>

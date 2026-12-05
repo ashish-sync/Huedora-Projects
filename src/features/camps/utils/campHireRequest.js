@@ -1,4 +1,8 @@
-import { formatDate } from '../../../shared/dateFormat.js';
+import {
+  formatDate,
+  normalizeTimeOfDay,
+  toApiDateValue,
+} from '../../../shared/dateFormat.js';
 import {
   cleanSpaces,
   formatDoctorName,
@@ -7,6 +11,17 @@ import {
 import { campToForm } from '../constants/campLifecycle.js';
 import { normalizeCampMethodKey } from '../constants/campNames.js';
 import { normalizeHealthcareWorkers } from './healthcareWorkers.js';
+
+/**
+ * Camp date + start time as IST wall-clock for Hiring engagementDateTime.
+ * Avoids date-only / UTC ISO values that display as 5:30 AM/PM in IST.
+ */
+export function formatCampEngagementDateTime(campDate, startTime) {
+  const dateIso = toApiDateValue(campDate) || String(campDate || '').trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateIso)) return '';
+  const time = normalizeTimeOfDay(startTime) || '09:00';
+  return `${dateIso}T${time}:00+05:30`;
+}
 
 const HIRING_HCW_TYPES = ['Phlebotomist', 'Technician', 'Dietician', 'Physio', 'Others'];
 const HIRING_CAMP_TYPES = ['No Device', 'Light Device (1-5 KG)', 'Heavy Device (5-12 KG)'];
@@ -80,7 +95,7 @@ export function mapCampToHiringPrefill(camp = {}, clientMaster = null) {
     hiringDistrict: toProperTitleCase(form.district),
     hiringAddress: toProperTitleCase(form.campAddress),
     hiringPinCode: cleanSpaces(form.pincode),
-    engagementDateTime: form.campDate || '',
+    engagementDateTime: formatCampEngagementDateTime(form.campDate, form.startTime),
   };
 }
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildCampHireRequestPath,
+  formatCampEngagementDateTime,
   formatLinkedCampSummary,
   mapCampToHiringPrefill,
 } from './campHireRequest.js';
@@ -53,6 +54,23 @@ describe('campHireRequest', () => {
     expect(prefill.budgetMin).toBe('');
     expect(prefill.budgetMax).toBe('');
     expect(prefill.reason).toBe('');
+    expect(prefill.engagementDateTime).toBe('2026-08-10T09:00:00+05:30');
+  });
+
+  it('stores camp start time as IST engagement, not UTC midnight / noon artifacts', () => {
+    expect(formatCampEngagementDateTime('2026-08-10', '09:00')).toBe(
+      '2026-08-10T09:00:00+05:30',
+    );
+    expect(formatCampEngagementDateTime('2026-08-10T12:00:00.000Z', '14:30')).toBe(
+      '2026-08-10T14:30:00+05:30',
+    );
+    expect(
+      mapCampToHiringPrefill({
+        ...camp,
+        campDate: '2026-08-10T12:00:00.000Z',
+        startTime: '09:00',
+      }).engagementDateTime,
+    ).toBe('2026-08-10T09:00:00+05:30');
   });
 
   it('maps Service Model to Hiring Camp type', () => {

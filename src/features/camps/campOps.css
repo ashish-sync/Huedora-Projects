@@ -375,11 +375,12 @@
 .camp-ops-root .communications-search-input {
   flex: 1;
   min-width: 0;
+  width: auto;
   border: none !important;
   border-radius: 0 !important;
   outline: none !important;
   box-shadow: none !important;
-  padding: 14px 0;
+  padding: 14px 0.75rem 14px 0.25rem;
   background: transparent !important;
   font-size: 0.95rem;
   appearance: none !important;
@@ -4462,27 +4463,71 @@
 .camp-ops-root tr.camp-row-execution-action { background: color-mix(in srgb, var(--warn) 8%, var(--bg-elevated)); }
 
 .camp-ops-root .form-grid.camp-execution-fields-grid {
-  align-items: start;
+  --camp-exec-label-h: 1.25rem;
+  --camp-exec-control-h: var(--control-h, 36px);
+  align-items: stretch;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px 20px;
 }
 
+/* Shared label band + control row so every column sits on the same baseline. */
 .camp-ops-root .form-grid.camp-execution-fields-grid > label,
 .camp-ops-root .form-grid.camp-execution-fields-grid > .camp-travel-km-field,
 .camp-ops-root .form-grid.camp-execution-fields-grid > .camp-execution-status-field,
 .camp-ops-root .form-grid.camp-execution-fields-grid > .camp-punctuality-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--camp-form-field-gap, 5px);
+  display: grid;
+  grid-template-rows: var(--camp-exec-label-h) var(--camp-exec-control-h);
+  grid-auto-rows: auto;
+  align-content: start;
+  align-items: stretch;
+  column-gap: 0;
+  row-gap: var(--camp-form-field-gap, 5px);
   min-width: 0;
   margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--text-muted);
+}
+
+.camp-ops-root .form-grid.camp-execution-fields-grid > .camp-execution-status-field {
+  display: contents;
 }
 
 .camp-ops-root .form-grid.camp-execution-fields-grid > .camp-execution-status-field > label {
-  display: flex;
-  flex-direction: column;
-  gap: var(--camp-form-field-gap, 5px);
+  display: grid;
+  grid-template-rows: var(--camp-exec-label-h) var(--camp-exec-control-h);
+  grid-auto-rows: auto;
+  align-content: start;
+  row-gap: var(--camp-form-field-gap, 5px);
   min-width: 0;
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--text-muted);
+}
+
+.camp-ops-root .form-grid.camp-execution-fields-grid > label > .camp-field-label-row,
+.camp-ops-root .form-grid.camp-execution-fields-grid > label > .camp-travel-km-field__label-row,
+.camp-ops-root .form-grid.camp-execution-fields-grid > .camp-punctuality-field > .camp-field-label-row,
+.camp-ops-root .form-grid.camp-execution-fields-grid > .camp-travel-km-field > .camp-travel-km-field__label-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--camp-exec-label-h);
+  line-height: 1.2;
+  overflow: hidden;
+}
+
+.camp-ops-root .form-grid.camp-execution-fields-grid > label > input,
+.camp-ops-root .form-grid.camp-execution-fields-grid > label > select,
+.camp-ops-root .form-grid.camp-execution-fields-grid > .camp-travel-km-field > input,
+.camp-ops-root .form-grid.camp-execution-fields-grid > .camp-punctuality-field > input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: var(--camp-exec-control-h);
+  height: var(--camp-exec-control-h);
   margin: 0;
 }
 
@@ -4938,10 +4983,7 @@
 
 .camp-ops-root .adaptive-select__input-container,
 .camp-ops-root .adaptive-select__input,
-.camp-ops-root .adaptive-select input,
-.camp-ops-root .master-search-input,
-.camp-ops-root .master-search-field input,
-.camp-ops-root .master-search-field input[type='search'] {
+.camp-ops-root .adaptive-select input {
   width: auto !important;
   min-width: 2px !important;
   max-width: 100% !important;
@@ -4958,12 +5000,25 @@
   -webkit-appearance: none !important;
 }
 
-.camp-ops-root .master-search-field .master-search-input,
-.camp-ops-root .master-search-field input[type='search'] {
-  width: 100% !important;
+.camp-ops-root .master-search-input,
+.camp-ops-root .master-search-field input,
+.camp-ops-root .master-search-field input[type='search'],
+.camp-ops-root .master-search-field .master-search-input {
+  flex: 1 1 auto !important;
+  width: auto !important;
   height: 100% !important;
   min-width: 0 !important;
-  padding: 0 0.75rem 0 0 !important;
+  max-width: 100% !important;
+  min-height: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: none !important;
+  margin: 0 !important;
+  padding: 0 0.75rem 0 0.25rem !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
 }
 
 .camp-ops-root .adaptive-select--multi .adaptive-select__control {
@@ -5843,11 +5898,97 @@
   margin-top: 2px;
 }
 
+.camp-ops-root .camp-form-chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin: 0 0 0.85rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-tier-2);
+  min-width: 0;
+}
+
+.camp-ops-root .camp-form-chrome-start,
+.camp-ops-root .camp-form-chrome-end {
+  display: flex;
+  align-items: center;
+  gap: 10px 12px;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.camp-ops-root .camp-form-chrome-divider {
+  display: inline-block;
+  width: 1px;
+  height: 1.35rem;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+.camp-ops-root .camp-form-chrome .form-page-header {
+  margin-bottom: 0;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+.camp-ops-root .camp-form-chrome .form-page-header h3 {
+  font-size: 1.05rem;
+  white-space: nowrap;
+}
+
+.camp-ops-root .camp-form-chrome-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.camp-ops-root .camp-form-chrome-meta strong {
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.92rem;
+  letter-spacing: 0.01em;
+}
+
+.camp-ops-root .camp-form-chrome-meta-sep {
+  color: var(--muted-soft);
+}
+
+.camp-ops-root .camp-form-chrome-meta-status {
+  text-transform: capitalize;
+}
+
+.camp-ops-root .camp-form-chrome .camp-lifecycle-stepper-shell--inline {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border-bottom: 0;
+}
+
+.camp-ops-root .camp-form-chrome .camp-info-menu {
+  margin-top: 0;
+}
+
 .camp-ops-root .camp-form-header-actions {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 2px;
+  gap: 6px;
+  margin-top: 0;
+  flex: 0 0 auto;
+}
+
+.camp-ops-root .camp-form-chrome .entity-watch-btn--icon {
+  width: 2rem;
+  height: 2rem;
+  min-width: 2rem;
+  border-radius: var(--radius-md);
 }
 
 .camp-ops-root .camp-row-icon-actions {
@@ -6865,6 +7006,45 @@
   color: var(--text-muted);
 }
 
+.camp-ops-root .modal-cancel-when-field {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.camp-ops-root .modal-cancel-when-field legend {
+  padding: 0;
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.camp-ops-root .modal-cancel-when-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+
+.camp-ops-root .modal-cancel-when-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.camp-ops-root .modal-cancel-when-row input[type='date'],
+.camp-ops-root .modal-cancel-when-row input[type='time'],
+.camp-ops-root .modal-cancel-remark-field input[type='text'] {
+  width: 100%;
+  min-height: var(--control-h, 36px);
+  box-sizing: border-box;
+}
+
 .camp-ops-root .modal-cancel-remark-field {
   display: block;
   font-size: 0.85rem;
@@ -7376,9 +7556,10 @@
 .camp-ops-root .users-search-input {
   flex: 1;
   min-width: 0;
+  width: auto;
   border: none;
   border-radius: 0;
-  padding: 14px 0;
+  padding: 14px 0.75rem 14px 0.25rem;
   background: transparent;
   font-size: 0.95rem;
 }
@@ -8218,6 +8399,72 @@
   border-bottom: 1px solid var(--border);
 }
 
+/* Compact single-line stepper for Edit Camp chrome */
+.camp-ops-root .camp-lifecycle-stepper-shell--inline {
+  gap: 0.75rem;
+}
+
+.camp-ops-root .camp-lifecycle-stepper-shell--inline .camp-lifecycle-stepper {
+  align-items: center;
+}
+
+.camp-ops-root .camp-lifecycle-stepper-shell--inline .camp-lifecycle-step {
+  align-items: center;
+}
+
+.camp-ops-root .camp-lifecycle-stepper-shell--inline .camp-lifecycle-step-btn {
+  flex-direction: row;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0.28rem 0.55rem;
+  border-radius: var(--radius-full);
+}
+
+.camp-ops-root .camp-lifecycle-stepper-shell--inline .camp-lifecycle-step-marker {
+  width: 1.45rem;
+  height: 1.45rem;
+  font-size: 0.68rem;
+  border-width: 1.5px;
+}
+
+.camp-ops-root .camp-lifecycle-stepper-shell--inline .camp-lifecycle-step-title {
+  font-size: 0.74rem;
+}
+
+.camp-ops-root .camp-lifecycle-stepper-shell--inline .camp-lifecycle-step-connector {
+  margin-top: 0;
+  margin-inline: 0.2rem;
+  min-width: 0.65rem;
+}
+
+.camp-ops-root .camp-lifecycle-stepper-shell--inline .camp-lifecycle-step--active .camp-lifecycle-step-btn {
+  background: var(--brand-soft);
+}
+
+.camp-ops-root .camp-lifecycle-stepper-shell--inline .camp-lifecycle-step--active .camp-lifecycle-step-marker {
+  box-shadow: none;
+}
+
+.camp-ops-root .camp-lifecycle-stepper-shell--inline .camp-lifecycle-step--complete .camp-lifecycle-step-marker,
+.camp-ops-root .camp-lifecycle-stepper-shell--inline .camp-lifecycle-step--reachable .camp-lifecycle-step-marker {
+  border-color: var(--ok);
+  background: var(--ok);
+  color: var(--color-text-on-primary, #fff);
+}
+
+.camp-ops-root .camp-lifecycle-stepper-shell--inline .camp-lifecycle-step--complete .camp-lifecycle-step-connector {
+  background: var(--ok);
+}
+
+.camp-ops-root .camp-lifecycle-stepper-shell--inline .camp-lifecycle-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: 0.15rem;
+  padding: 0.28rem 0.65rem;
+  font-size: 0.72rem;
+}
+
 .camp-ops-root .camp-lifecycle-stepper {
   display: flex;
   flex: 1;
@@ -8342,6 +8589,9 @@
 }
 
 .camp-ops-root .camp-lifecycle-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   flex-shrink: 0;
   margin-left: 0.5rem;
   padding: 0.3rem 0.7rem;
@@ -8352,6 +8602,39 @@
   background: var(--brand-soft);
   color: var(--color-brand-primary);
   white-space: nowrap;
+}
+
+.camp-ops-root .camp-lifecycle-status-chip-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: var(--radius-full);
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.camp-ops-root .camp-lifecycle-status-chip--executed {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.camp-ops-root .camp-lifecycle-status-chip--approved {
+  background: var(--brand-soft);
+  color: var(--color-brand-primary);
+}
+
+.camp-ops-root .camp-lifecycle-status-chip--pending {
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+
+.camp-ops-root .camp-lifecycle-status-chip--danger {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
+}
+
+.camp-ops-root .camp-lifecycle-status-chip--default {
+  background: var(--brand-soft);
+  color: var(--color-brand-primary);
 }
 
 @media (max-width: 720px) {
@@ -8379,6 +8662,30 @@
   .camp-ops-root .camp-lifecycle-step-connector {
     margin-top: 0.875rem;
     min-width: 0.35rem;
+  }
+
+  .camp-ops-root .camp-form-chrome {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .camp-ops-root .camp-form-chrome .camp-lifecycle-stepper-shell--inline {
+    order: 3;
+    flex: 1 1 100%;
+  }
+
+  .camp-ops-root .camp-form-chrome-end {
+    margin-left: auto;
+  }
+
+  .camp-ops-root .camp-lifecycle-stepper-shell--inline .camp-lifecycle-step-connector {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 1100px) and (min-width: 721px) {
+  .camp-ops-root .camp-lifecycle-stepper-shell--inline .camp-lifecycle-step-title {
+    display: none;
   }
 }
 
@@ -9682,8 +9989,12 @@
 }
 
 .camp-ops-root .camps-filter-search .master-search-icon {
-  width: 2rem;
+  width: 2.35rem;
+  min-width: 2.35rem;
+  flex: 0 0 2.35rem;
   flex-shrink: 0;
+  position: relative;
+  z-index: 1;
   border: 0;
   background: transparent;
   box-shadow: none;
@@ -9693,13 +10004,13 @@
 .camp-ops-root .camps-filter-search .master-search-input,
 .camp-ops-root .camps-filter-search input[type='search'] {
   flex: 1 1 auto !important;
-  width: 100% !important;
+  width: auto !important;
   min-width: 0 !important;
   height: 100% !important;
   min-height: 0 !important;
   max-height: none !important;
   margin: 0 !important;
-  padding: 0 0.75rem 0 0 !important;
+  padding: 0 0.75rem 0 0.25rem !important;
   border: 0 !important;
   border-radius: 0 !important;
   outline: none !important;
@@ -10672,6 +10983,62 @@
   border-radius: var(--radius-md);
   background: var(--bg-sunken);
   border: 1px solid var(--line);
+}
+
+.camp-ops-root .camp-assignment-assign-panel--2x2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+.camp-ops-root .camp-assignment-assign-panel--2x2 > label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--camp-form-field-gap, 5px);
+  min-width: 0;
+  margin: 0;
+}
+
+.camp-ops-root .camp-assignment-note-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--camp-form-field-gap, 5px);
+  margin: 0;
+  min-width: 0;
+}
+
+.camp-ops-root .camp-assignment-note-field input.field-input,
+.camp-ops-root .camp-assignment-assign-panel--2x2 > label > input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: var(--control-h, 36px);
+  height: var(--control-h, 36px);
+}
+
+.camp-ops-root .camp-lifecycle-assignment-note {
+  margin: 0 0 0.85rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--bg-sunken, var(--bg-tier-2));
+}
+
+.camp-ops-root .camp-lifecycle-assignment-note strong {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 0.25rem;
+}
+
+.camp-ops-root .camp-lifecycle-assignment-note p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--ink-soft, var(--cal-text));
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .camp-ops-root .camp-assignment-copy-wrap {

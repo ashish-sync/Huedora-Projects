@@ -544,7 +544,7 @@ function requestDetailFields(r) {
     );
     pushDetail(rows, 'Address', r.hiringAddress);
     if (r.engagementDateTime) {
-      pushDetail(rows, 'Engagement', new Date(r.engagementDateTime).toLocaleString());
+      pushDetail(rows, 'Engagement', formatDateTime(r.engagementDateTime));
     }
     const budgetMin =
       r.budgetMin != null && r.budgetMin !== '' && Number.isFinite(Number(r.budgetMin))

@@ -6,11 +6,33 @@ import { CampHcwAssignPicker } from './CampHcwAssignPicker';
 import { CampHireRequestButton } from './CampHireRequestButton';
 import { HcwSameDayCampsPanel } from './HcwSameDayCampsPanel';
 
+const ASSIGNMENT_NOTE_MAX = 280;
+
 function ReadOnlyField({ label, value }) {
   return (
     <label>
       {label}
       <input value={value ?? ''} readOnly className="input-readonly" />
+    </label>
+  );
+}
+
+function AssignmentCampNoteField({ value, onChange, disabled = false }) {
+  const note = String(value || '');
+  return (
+    <label className="camp-assignment-note-field">
+      Camp note
+      <input
+        type="text"
+        className="field-input"
+        maxLength={ASSIGNMENT_NOTE_MAX}
+        value={note}
+        disabled={disabled}
+        placeholder="Optional short note…"
+        title="Optional · seen on Execution & Finance"
+        aria-label="Camp note (optional, seen on Execution and Finance)"
+        onChange={(e) => onChange?.(e.target.value.slice(0, ASSIGNMENT_NOTE_MAX))}
+      />
     </label>
   );
 }
@@ -167,10 +189,15 @@ export function CampAssignmentStage({
         </header>
 
         <div className="camp-assignment-panel">
-          <div className="form-grid camp-assignment-assign-panel">
+          <div className="form-grid camp-assignment-assign-panel camp-assignment-assign-panel--2x2">
             <ReadOnlyField label="HCW Category" value={form.hcwCategory || '—'} />
             <ReadOnlyField label="HCW Name" value={form.hcwName || '—'} />
             <ReadOnlyField label="HCW Contact" value={form.hcwContact || '—'} />
+            <AssignmentCampNoteField
+              value={form.assignmentNote}
+              disabled={fieldsDisabled}
+              onChange={(next) => updateFields?.({ assignmentNote: next })}
+            />
             {canCopyDetails ? (
               <div className="camp-assignment-copy-wrap full">
                 <button
@@ -280,6 +307,22 @@ export function CampAssignmentStage({
           excludeCampId={excludeCampId}
           excludeCampKey={form.campId}
         />
+      ) : null}
+
+      {/* After HCW is picked — last step before Save changes */}
+      {form.hcwContactId ? (
+        <div className="camp-assignment-panel">
+          <div className="form-grid camp-assignment-assign-panel camp-assignment-assign-panel--2x2">
+            <ReadOnlyField label="HCW Category" value={form.hcwCategory || '—'} />
+            <ReadOnlyField label="HCW Name" value={form.hcwName || '—'} />
+            <ReadOnlyField label="HCW Contact" value={form.hcwContact || '—'} />
+            <AssignmentCampNoteField
+              value={form.assignmentNote}
+              disabled={fieldsDisabled}
+              onChange={(next) => updateFields?.({ assignmentNote: next })}
+            />
+          </div>
+        </div>
       ) : null}
     </div>
   );

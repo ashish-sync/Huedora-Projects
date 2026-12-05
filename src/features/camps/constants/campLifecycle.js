@@ -821,6 +821,7 @@ export function emptyLifecycleForm() {
     expenseSubCategoryId: '',
     submittedToFinanceAt: '',
     remarks: '',
+    assignmentNote: '',
     lifecycleStage: 'request',
   };
 }
@@ -922,6 +923,7 @@ export function campToForm(camp) {
     expenseSubCategoryId: camp.expenseSubCategoryId || '',
     submittedToFinanceAt: camp.submittedToFinanceAt || '',
     remarks: camp.remarks || '',
+    assignmentNote: camp.assignmentNote || '',
     lifecycleStage: normalizeLifecycleStage(camp.lifecycleStage, 'request'),
   };
 }

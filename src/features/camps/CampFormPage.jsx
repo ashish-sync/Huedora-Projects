@@ -10,14 +10,20 @@ import { validateUploadFile } from '../../shared/importErrors.js';
 import { trimFormStrings } from './utils/trimInput';
 import { toApiDateValue } from './utils/dateFormat';
 import { computeDurationHours } from './utils/campSchedule';
-import { Check, Smartphone, X } from 'lucide-react';
+import { Ban, Check, Smartphone, X } from 'lucide-react';
 import { FormPageHeader } from './components/FormPageHeader';
 import { CampLifecycleForm } from './components/CampLifecycleForm';
+import { CampLifecycleStepper } from './components/CampLifecycleStepper';
 import { CampRowInfoMenu } from './components/CampRowInfoMenu';
 import { CampRowIconButton } from './components/CampRowIconButton';
 import { CampActionConfirmModal } from './components/CampActionConfirmModal';
 import WatchFollowButton from '../notifications/WatchFollowButton.jsx';
 import { buildClosureDetails, buildClosurePayload } from './constants/campClosure';
+import {
+  canCancelOrRefuseCamp,
+  cancelOrRefuseLabel,
+  resolveCancelOrRefuseAction,
+} from './utils/campCancelRefuse.js';
 import { buildSourcePreview } from './utils/formatSourceMessage';
 import { fetchHealthcareWorkerContactsPage, fetchAssignableContactsForResourceType, ASSIGN_HCW_INITIAL_LIMIT, ASSIGN_HCW_SEARCH_LIMIT } from './utils/fetchHcwContacts.js';
 import { searchClientsWithMasters } from './utils/searchClientsWithMasters.js';
@@ -46,6 +52,8 @@ import {
   normalizeExecutionStatus,
   normalizeLifecycleStage,
   isCampExecutedForPayout,
+  canVisitLifecycleStage,
+  lifecycleStageIndex,
 } from './constants/campLifecycle';
 import { useCampWorkingStage } from './CampWorkingStageContext.jsx';
 import { validateRequestStageForm } from './utils/validateRequestStage';
@@ -86,6 +94,7 @@ const NO_METHOD_MESSAGE = 'Configure method in Master One → Client Master for 
 const formStringFields = [
   'campaignName', 'campaignType', 'doctorName', 'doctorCode', 'campAddress', 'city', 'state', 'district',
   'pincode', 'latitude', 'longitude', 'googlePlaceId', 'startTime', 'endTime', 'contactPersonLevel', 'fieldPersonName', 'fieldPersonPhone', 'remarks',
+  'assignmentNote',
   'kmRoundTripSource', 'kmRoundTripManualReason', 'kmRoundTripEstimateStatus', 'kmRoundTripEstimateKey',
   'hq', 'zone', 'hcwCategory', 'hcwName', 'hcwContact', 'hcwContactId', 'cancellationReason', 'chargeableStatus',
   'anyEscalation', 'inTime', 'outTime', 'attire', 'labCoat', 'transactionId', 'paymentRemark',
@@ -153,6 +162,7 @@ export default function CampFormPage() {
   const [confirmRequest, setConfirmRequest] = useState(null);
   const [confirmClosureDetails, setConfirmClosureDetails] = useState(null);
   const [confirmReasonDetails, setConfirmReasonDetails] = useState(null);
+  const [executionStatusBeforeCancel, setExecutionStatusBeforeCancel] = useState(null);
   const formRef = useRef(null);
   const [confirmLoading, setConfirmLoading] = useState(false);
   const [mappedConsumables, setMappedConsumables] = useState([]);
@@ -1119,20 +1129,57 @@ export default function CampFormPage() {
     }
   }
 
-  function openCampActionConfirm(action) {
+  function campSnapshotForAction() {
+    return {
+      ...(campMeta || {}),
+      status: campMeta?.status || campStatus,
+      lifecycleStage: activeStage || campMeta?.lifecycleStage || form.lifecycleStage,
+      executionStatus: form.executionStatus || campMeta?.executionStatus || '',
+      chargeableStatus: form.chargeableStatus || campMeta?.chargeableStatus || '',
+      assignmentStatus: form.assignmentStatus || campMeta?.assignmentStatus || '',
+      clientName: campMeta?.clientName || form.clientName || '',
+      campaignName: campMeta?.campaignName || form.campaignName || '',
+      campaignType: campMeta?.campaignType || form.campaignType || '',
+      campId: campMeta?.campId || form.campId || '',
+    };
+  }
+
+  function openCampActionConfirm(action, preferredClosureType = '') {
+    const camp = campSnapshotForAction();
+    // Stamp the Execution Status pick onto the snapshot so the modal title
+    // matches immediately (setForm has not re-rendered yet).
+    if (preferredClosureType && action === 'closeCamp') {
+      camp.executionStatus = preferredClosureType;
+    }
     setConfirmRequest({
       mode: 'single',
       action,
-      camp: campMeta,
+      camp,
       stage: activeStage,
     });
-    setConfirmClosureDetails(action === 'closeCamp' ? buildClosureDetails(campMeta, activeStage) : null);
+    setConfirmClosureDetails(
+      action === 'closeCamp'
+        ? buildClosureDetails(camp, activeStage, preferredClosureType)
+        : null,
+    );
     setConfirmReasonDetails(['reject', 'requestInformation'].includes(action) ? { reason: '' } : null);
     setError('');
   }
 
+  function handleExecutionCancellationPick(closureType, previousStatus) {
+    setExecutionStatusBeforeCancel(previousStatus || form.executionStatus || '');
+    // Reflect the pick in the dropdown while the reason modal is open.
+    setForm((prev) => ({ ...prev, executionStatus: closureType }));
+    openCampActionConfirm('closeCamp', closureType);
+  }
+
   function closeCampActionConfirm() {
     if (confirmLoading) return;
+    if (executionStatusBeforeCancel !== null) {
+      const revertTo = executionStatusBeforeCancel;
+      setForm((prev) => ({ ...prev, executionStatus: revertTo }));
+      setExecutionStatusBeforeCancel(null);
+    }
     setConfirmRequest(null);
     setConfirmClosureDetails(null);
     setConfirmReasonDetails(null);
@@ -1148,7 +1195,7 @@ export default function CampFormPage() {
       const payload = action === 'closeCamp'
         ? buildClosurePayload(
           confirmClosureDetails,
-          campMeta,
+          confirmRequest.camp || campSnapshotForAction(),
           confirmRequest.stage || activeStage,
         )
         : action === 'reject'
@@ -1187,10 +1234,14 @@ export default function CampFormPage() {
         chargeableStatus: camp.chargeableStatus || prev?.chargeableStatus || '',
       }));
       setForm(campToForm(camp));
+      if (camp.lifecycleStage) {
+        setActiveStage(normalizeLifecycleStage(camp.lifecycleStage, activeStage));
+      }
       applyCampAccess(camp);
       setConfirmRequest(null);
       setConfirmClosureDetails(null);
       setConfirmReasonDetails(null);
+      setExecutionStatusBeforeCancel(null);
 
       if (action === 'closeCamp') {
         if (closedAs === 'Cancelled by Tylo' || closedAs === 'Cancelled by Client') {
@@ -1691,6 +1742,18 @@ export default function CampFormPage() {
     reachedLifecycleStage,
     campLifecycleContext,
   );
+  const canRejectCamps = hasPermission('camps:approve');
+  const canCancelOrRefuseNow = isEdit
+    && canCancelOrRefuseCamp(
+      campSnapshotForAction(),
+      { hasPermission, canRejectCamps },
+      activeStage,
+    );
+  // Execution cancel = Execution Status → Cancelled by Tylo/Client (not a header Ban).
+  const showCancelOrRefuse = canCancelOrRefuseNow && activeStage !== 'execution';
+  const canCancelExecution = canCancelOrRefuseNow && activeStage === 'execution';
+  const cancelOrRefuseAction = resolveCancelOrRefuseAction();
+  const cancelOrRefuseBtnLabel = cancelOrRefuseLabel(campSnapshotForAction(), activeStage);
   const canSubmit = (
     cancelledOtherPayoutsSave
     || (
@@ -1710,49 +1773,89 @@ export default function CampFormPage() {
   return (
     <form ref={formRef} className="form-card camp-lifecycle-page" onSubmit={handleSubmit} autoComplete="off" data-form-type="other">
       <AutofillDecoyFields />
-      <div className="camp-form-header-row">
-        <FormPageHeader title={isEdit ? 'Edit Camp' : 'Create Camp'} backTo="/camp-one/manage" />
-        {isEdit && campMeta && (
-          <div className="camp-form-header-actions">
-            <WatchFollowButton entityType="camp_ops_camp" entityId={campMeta._id || id} />
-            {activeStage === 'execution' ? (
-              <CampRowIconButton
-                icon={executorLinkCopied || String(form.executorFormStatus || '') === 'submitted' ? Check : Smartphone}
-                label={
-                  executorLinkBusy
-                    ? 'Creating link…'
-                    : executorLinkCopied
-                      ? 'Secure link copied'
-                      : String(form.executorFormStatus || '') === 'submitted'
-                        ? 'Executor submitted — copy secure link'
-                        : 'Copy field executor link'
-                }
-                variant={executorLinkCopied || String(form.executorFormStatus || '') === 'submitted' ? 'approve' : 'neutral'}
-                disabled={executorLinkBusy}
-                onClick={handleMintExecutorLink}
-              />
-            ) : null}
-            <CampRowIconButton
-              icon={X}
-              label="Close"
-              variant="neutral"
-              onClick={() => navigate('/camp-one/manage')}
-            />
-            <CampRowInfoMenu
-              camp={campMeta}
-              hasPermission={hasPermission}
-              onAction={requestCampAction}
-            />
-          </div>
-        )}
-      </div>
-
-      {campMeta && (
-        <div className="meta-text camp-form-meta">
-          <div><strong>Camp ID:</strong> {campMeta.campId}</div>
-          <div><strong>Status:</strong> {campMeta.status.replaceAll('_', ' ')}</div>
+      <div className="camp-form-chrome">
+        <div className="camp-form-chrome-start">
+          <FormPageHeader title={isEdit ? '' : 'Create Camp'} backTo="/camp-one/manage" />
+          {campMeta?.campId ? (
+            <>
+              <span className="camp-form-chrome-divider" aria-hidden="true" />
+              <div className="camp-form-chrome-meta" aria-label="Camp details">
+                <strong>{campMeta.campId}</strong>
+              </div>
+            </>
+          ) : null}
         </div>
-      )}
+
+        <CampLifecycleStepper
+          variant="inline"
+          activeStage={activeStage}
+          campStatus={campStatus}
+          reachedLifecycleStage={normalizeLifecycleStage(reachedLifecycleStage, 'request')}
+          onSelect={(stage) => {
+            if (!isEdit) return;
+            const nextStage = normalizeLifecycleStage(stage, activeStage);
+            if (!canVisitLifecycleStage(reachedLifecycleStage, nextStage)) {
+              setError('Complete earlier stages before opening this section.');
+              return;
+            }
+            const movingForward = lifecycleStageIndex(nextStage) > lifecycleStageIndex(activeStage);
+            if (movingForward && activeStage === 'request') {
+              const requestErrors = validateRequestStageForm(form);
+              if (requestErrors.length) {
+                setError(requestErrors[0]);
+                return;
+              }
+            }
+            setError('');
+            setActiveStage(nextStage);
+          }}
+        />
+
+        {isEdit && campMeta ? (
+          <div className="camp-form-chrome-end">
+            <span className="camp-form-chrome-divider" aria-hidden="true" />
+            <div className="camp-form-header-actions">
+              <WatchFollowButton entityType="camp_ops_camp" entityId={campMeta._id || id} />
+              {activeStage === 'execution' ? (
+                <CampRowIconButton
+                  icon={executorLinkCopied || String(form.executorFormStatus || '') === 'submitted' ? Check : Smartphone}
+                  label={
+                    executorLinkBusy
+                      ? 'Creating link…'
+                      : executorLinkCopied
+                        ? 'Secure link copied'
+                        : String(form.executorFormStatus || '') === 'submitted'
+                          ? 'Executor submitted — copy secure link'
+                          : 'Copy field executor link'
+                  }
+                  variant={executorLinkCopied || String(form.executorFormStatus || '') === 'submitted' ? 'approve' : 'neutral'}
+                  disabled={executorLinkBusy}
+                  onClick={handleMintExecutorLink}
+                />
+              ) : null}
+              {showCancelOrRefuse ? (
+                <CampRowIconButton
+                  icon={Ban}
+                  label={cancelOrRefuseBtnLabel}
+                  variant="refuse"
+                  onClick={() => openCampActionConfirm(cancelOrRefuseAction)}
+                />
+              ) : null}
+              <CampRowInfoMenu
+                camp={campMeta}
+                hasPermission={hasPermission}
+                onAction={requestCampAction}
+              />
+              <CampRowIconButton
+                icon={X}
+                label="Close"
+                variant="neutral"
+                onClick={() => navigate('/camp-one/manage')}
+              />
+            </div>
+          </div>
+        ) : null}
+      </div>
 
       <PageAlerts
         className="camp-form-alerts"
@@ -1813,6 +1916,7 @@ export default function CampFormPage() {
         updateField={updateField}
         updateFields={updateFields}
         activeStage={activeStage}
+        hideStepper
         onStageChange={(stage) => {
           if (!isEdit) return;
           setActiveStage(normalizeLifecycleStage(stage, activeStage));
@@ -1846,6 +1950,8 @@ export default function CampFormPage() {
         clientMasterRecords={clientMasterRecords}
         canSetHistoricalCampDates={canSetHistoricalCampDates()}
         isAdmin={isCampAdmin}
+        canCancelExecution={canCancelExecution}
+        onExecutionCancellationPick={canCancelExecution ? handleExecutionCancellationPick : null}
         addressLookup={addressLookup}
         onConfirmPayment={isEdit && canManageConfirmPayment ? handleConfirmPayment : null}
         onHoldPayment={isEdit && canManageHoldPayment ? handleHoldPayment : null}

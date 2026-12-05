@@ -133,14 +133,52 @@ export function closureSubReasonRequiresRemarks(subReasonValue) {
     || subReasonValue === 'other_request_issues';
 }
 
+/** Chargeable Status stays on the Execution form — not in the cancel modal. */
 export function closureRequiresChargeableStatus(camp = {}, stage = '') {
-  return resolveClosureStage(camp, stage) === 'execution';
+  return false;
 }
 
-export function buildClosureDetails(camp = {}, stage = '') {
+export const CANCELLATION_SOURCE_OPTIONS = [
+  'Whatsapp',
+  'Email',
+  'Call',
+  'Others',
+];
+
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+
+function localDateInputValue(date = new Date()) {
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+}
+
+function localTimeInputValue(date = new Date()) {
+  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+}
+
+/** Combine modal date + time into an ISO string (local wall clock). */
+export function combineCancellationDateTime(dateValue = '', timeValue = '') {
+  const date = String(dateValue || '').trim();
+  const time = String(timeValue || '').trim() || '00:00';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return '';
+  if (!/^\d{2}:\d{2}/.test(time)) return '';
+  const [y, m, d] = date.split('-').map(Number);
+  const [hh, mm] = time.slice(0, 5).split(':').map(Number);
+  const local = new Date(y, m - 1, d, hh, mm, 0, 0);
+  if (Number.isNaN(local.getTime())) return '';
+  return local.toISOString();
+}
+
+export function buildClosureDetails(camp = {}, stage = '', preferredClosureType = '') {
   const availableTypes = getAvailableClosureTypes(camp, stage);
-  const closureType = availableTypes.length === 1 ? availableTypes[0] : '';
+  const preferred = normalizeClosureType(preferredClosureType);
+  const closureType = availableTypes.includes(preferred)
+    ? preferred
+    : (availableTypes.length === 1 ? availableTypes[0] : '');
   const existingChargeable = String(camp.chargeableStatus || '').trim();
+  const now = new Date();
+  const resolvedStage = resolveClosureStage(camp, stage);
   return {
     closureType,
     reasonCategory: closureType
@@ -148,9 +186,14 @@ export function buildClosureDetails(camp = {}, stage = '') {
       : '',
     subReason: '',
     remarks: '',
+    // Kept for payload only — Chargeable Status is set on the Execution form.
     chargeableStatus: CHARGEABLE_STATUSES.includes(existingChargeable)
       ? existingChargeable
       : '',
+    cancelledAtDate: resolvedStage === 'execution' ? localDateInputValue(now) : '',
+    cancelledAtTime: resolvedStage === 'execution' ? localTimeInputValue(now) : '',
+    cancellationSource: '',
+    cancellationSourceOther: '',
   };
 }
 
@@ -169,9 +212,18 @@ export function isClosureDetailsReady(details = {}, camp = {}, stage = '') {
   if (closureSubReasonRequiresRemarks(subReason) && !String(details.remarks || '').trim()) {
     return false;
   }
-  if (closureRequiresChargeableStatus(camp, stage)) {
-    const chargeableStatus = String(details.chargeableStatus || '').trim();
-    if (!CHARGEABLE_STATUSES.includes(chargeableStatus)) return false;
+  if (resolveClosureStage(camp, stage) === 'execution') {
+    if (!combineCancellationDateTime(details.cancelledAtDate, details.cancelledAtTime)) {
+      return false;
+    }
+    const source = String(details.cancellationSource || '').trim();
+    if (!CANCELLATION_SOURCE_OPTIONS.includes(source)) return false;
+    if (source === 'Others' && !String(details.cancellationSourceOther || '').trim()) {
+      return false;
+    }
+    // Chargeable Status must already be set on the camp (Execution form).
+    const chargeable = String(details.chargeableStatus || camp.chargeableStatus || '').trim();
+    if (!CHARGEABLE_STATUSES.includes(chargeable)) return false;
   }
   return true;
 }
@@ -197,7 +249,9 @@ export function buildClosurePayload(details = {}, camp = {}, stage = '') {
     reasonCategory,
     details.subReason,
   );
-  const chargeableStatus = String(details.chargeableStatus || '').trim();
+  const chargeableStatus = String(
+    details.chargeableStatus || camp.chargeableStatus || '',
+  ).trim();
   const payload = {
     closureType,
     reasonCategory,
@@ -209,6 +263,20 @@ export function buildClosurePayload(details = {}, camp = {}, stage = '') {
   };
   if (CHARGEABLE_STATUSES.includes(chargeableStatus)) {
     payload.chargeableStatus = chargeableStatus;
+  }
+  if (resolveClosureStage(camp, stage) === 'execution') {
+    const cancelledAt = combineCancellationDateTime(
+      details.cancelledAtDate,
+      details.cancelledAtTime,
+    );
+    if (cancelledAt) payload.cancelledAt = cancelledAt;
+    const source = String(details.cancellationSource || '').trim();
+    if (source) {
+      payload.cancellationSource = source;
+      payload.cancellationSourceOther = source === 'Others'
+        ? String(details.cancellationSourceOther || '').trim()
+        : '';
+    }
   }
   return payload;
 }

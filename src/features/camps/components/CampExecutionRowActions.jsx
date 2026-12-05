@@ -1,24 +1,15 @@
 import { useState } from 'react';
-import { ClipboardCopy, Check, Pencil, X } from 'lucide-react';
+import { ClipboardCopy, Check, Pencil } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { CampAdminDeleteButton } from './CampAdminDeleteButton';
 import { CampRowIconButton } from './CampRowIconButton';
-import {
-  canCancelOrRefuseCamp,
-  cancelOrRefuseLabel,
-  resolveCancelOrRefuseAction,
-} from '../utils/campCancelRefuse';
 import { isCampAssigned } from '../utils/campAssignmentActions';
 import { copyCampAssignmentDetailsFromRecord } from '../utils/campAssignmentCopy';
-
-const STAGE = 'execution';
 
 export function CampExecutionRowActions({
   camp,
   canEdit,
   editLabel = 'Edit camp',
-  canRejectCamps,
-  hasPermission,
   canDelete = false,
   onAction,
 }) {
@@ -27,9 +18,7 @@ export function CampExecutionRowActions({
   const assigned = isCampAssigned(camp);
   const isTerminal = ['cancelled', 'rejected'].includes(camp.status);
   const showCopy = assigned && !isTerminal;
-  const showCross = canCancelOrRefuseCamp(camp, { hasPermission, canRejectCamps }, STAGE);
-  const closeAction = resolveCancelOrRefuseAction(camp, STAGE);
-  const closeLabel = cancelOrRefuseLabel(camp, STAGE);
+  // Cancelled by Tylo / Client happens inside Edit Camp (closure type + reason dropdowns).
 
   async function handleCopyDetails() {
     const result = await copyCampAssignmentDetailsFromRecord(camp);
@@ -44,7 +33,7 @@ export function CampExecutionRowActions({
     }, 3500);
   }
 
-  if (!showCopy && !showCross && !canEdit && !canDelete) {
+  if (!showCopy && !canEdit && !canDelete) {
     return <span className="camps-cell-empty">—</span>;
   }
 
@@ -60,14 +49,6 @@ export function CampExecutionRowActions({
               : 'Copy details')}
           variant={copyState === 'copied' ? 'approve' : copyState === 'partial' ? 'issues' : 'neutral'}
           onClick={handleCopyDetails}
-        />
-      )}
-      {showCross && (
-        <CampRowIconButton
-          icon={X}
-          label={closeLabel}
-          variant="refuse"
-          onClick={() => onAction(camp._id, closeAction)}
         />
       )}
       {canEdit && (

@@ -43,6 +43,9 @@ export function CampFinanceViewModal({ camp, onClose }) {
                   ? formatDateDDMMYYYY(camp.submittedToFinanceAt)
                   : '—'}
               </DetailRow>
+              {camp.assignmentNote ? (
+                <DetailRow label="Assignment note">{camp.assignmentNote}</DetailRow>
+              ) : null}
               {camp.paymentRemark ? (
                 <DetailRow label="Payment remark">{camp.paymentRemark}</DetailRow>
               ) : null}

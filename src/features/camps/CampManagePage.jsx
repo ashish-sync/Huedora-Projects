@@ -36,7 +36,6 @@ function normalizeRequestStatusFilter(value) {
 }
 import { CampTimeFrame } from './components/CampTimeFrame';
 import { CampRowInfoMenu } from './components/CampRowInfoMenu';
-import { CampCancelRefuseButton } from './components/CampCancelRefuseButton';
 import { CampRequestRowActions } from './components/CampRequestRowActions';
 import { CampAssignmentRowActions } from './components/CampAssignmentRowActions';
 import { CampExecutionRowActions } from './components/CampExecutionRowActions';
@@ -922,15 +921,6 @@ export default function CampsPage() {
   const showBulkBar = selectedIds.length > 0 && showRowSelection;
 
   function renderCampActions(camp) {
-    const cancelRefuse = (
-      <CampCancelRefuseButton
-        camp={camp}
-        hasPermission={hasPermission}
-        canRejectCamps={canRejectCamps()}
-        onAction={requestCampAction}
-      />
-    );
-
     if (isRequestStage) {
       return (
         <CampRequestRowActions
@@ -1014,7 +1004,6 @@ export default function CampsPage() {
             Mark Executed
           </button>
         )}
-        {cancelRefuse}
         <CampAdminDeleteButton
           canDelete={canAdminDeleteCamps}
           campId={camp._id}

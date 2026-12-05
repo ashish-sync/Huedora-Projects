@@ -49,6 +49,7 @@ describe('CampExecutionRowActions', () => {
     renderActions();
     expect(screen.getByLabelText('Copy details')).toBeTruthy();
     expect(screen.queryByLabelText('Mark executed')).toBeNull();
+    expect(screen.queryByLabelText('Cancel camp')).toBeNull();
     expect(screen.getByLabelText('Edit camp')).toBeTruthy();
   });
 

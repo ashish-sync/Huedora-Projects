@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { CampLifecycleForm } from './CampLifecycleForm.jsx';
 import { emptyLifecycleForm, EXECUTION_STATUS } from '../constants/campLifecycle.js';
 
@@ -52,9 +53,32 @@ function renderExecutionForm(overrides = {}, formProps = {}) {
 describe('CampLifecycleForm execution stage', () => {
   afterEach(() => cleanup());
 
+  it('shows assignment note when present', () => {
+    renderExecutionForm({ assignmentNote: 'Bring extra strips' });
+    expect(screen.getByText('Assignment note')).toBeTruthy();
+    expect(screen.getByText('Bring extra strips')).toBeTruthy();
+  });
+
+  it('offers Cancelled by Tylo/Client on Execution Status and notifies on pick', async () => {
+    const onExecutionCancellationPick = vi.fn();
+    renderExecutionForm(
+      {},
+      { isAdmin: true, canCancelExecution: true, onExecutionCancellationPick },
+    );
+    const status = screen.getByLabelText('Execution Status');
+    expect(status.querySelector('option[value="Cancelled by Tylo"]')).toBeTruthy();
+    expect(status.querySelector('option[value="Cancelled by Client"]')).toBeTruthy();
+    await userEvent.selectOptions(status, 'Cancelled by Tylo');
+    expect(onExecutionCancellationPick).toHaveBeenCalledWith(
+      'Cancelled by Tylo',
+      expect.any(String),
+    );
+  });
+
   it('renders execution fields with consumables section', async () => {
     renderExecutionForm();
     expect(screen.getByDisplayValue('Planned')).toBeTruthy();
+    expect(screen.queryByText('Assignment note')).toBeNull();
     expect(screen.getByText('Chargeable Status')).toBeTruthy();
     expect(screen.getByText('Any Escalation?')).toBeTruthy();
     expect(screen.getByText('In Time')).toBeTruthy();

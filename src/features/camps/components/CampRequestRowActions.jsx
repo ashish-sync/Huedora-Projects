@@ -1,21 +1,13 @@
-import { Check, Pencil, X } from 'lucide-react';
+import { Check, Pencil } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { CampAdminDeleteButton } from './CampAdminDeleteButton';
 import { CampRowIconButton } from './CampRowIconButton';
 import { CampRowInfoMenu } from './CampRowInfoMenu';
-import {
-  canCancelOrRefuseCamp,
-  cancelOrRefuseLabel,
-  resolveCancelOrRefuseAction,
-} from '../utils/campCancelRefuse';
-
-const STAGE = 'request';
 
 export function CampRequestRowActions({
   camp,
   canEdit,
   canApprove,
-  canRejectCamps,
   hasPermission,
   canDelete = false,
   onApprove,
@@ -25,15 +17,13 @@ export function CampRequestRowActions({
   const blockers = Array.isArray(camp.approvalBlockers) ? camp.approvalBlockers : [];
   const approveDisabled = camp.canApprove === false;
   const showTick = isPendingReview && canApprove;
-  const showCross = canCancelOrRefuseCamp(camp, { hasPermission, canRejectCamps }, STAGE);
-  const closeAction = resolveCancelOrRefuseAction(camp, STAGE);
-  const closeLabel = cancelOrRefuseLabel(camp, STAGE);
+  // Refuse camp lives inside Edit Camp (same closure modal as Cancelled by Tylo/Client).
   const showInfo = typeof hasPermission === 'function';
   const approveTitle = approveDisabled
     ? (blockers.length ? blockers.join(' · ') : 'Cannot approve yet — open camp details for more')
     : 'Approve camp';
 
-  if (!showTick && !showCross && !canEdit && !canDelete && !showInfo) {
+  if (!showTick && !canEdit && !canDelete && !showInfo) {
     return <span className="camps-cell-empty">—</span>;
   }
 
@@ -55,14 +45,6 @@ export function CampRequestRowActions({
           onAction={onAction}
         />
       ) : null}
-      {showCross && (
-        <CampRowIconButton
-          icon={X}
-          label={closeLabel}
-          variant="refuse"
-          onClick={() => onAction(camp._id, closeAction)}
-        />
-      )}
       {canEdit && (
         <Link
           to={`/camp-one/manage/${camp._id}/edit`}

@@ -76,10 +76,8 @@ export default function MasterExcelToolbar({
     setSampleBusy(true);
     setMsg('');
     try {
-      const name = sampleFilename
-        ? String(sampleFilename).replace(/\.xlsx$/i, '.csv')
-        : undefined;
-      await downloadExcel(samplePath, name);
+      // Prefer configured name (Products uses multi-sheet .xlsx; others stay .csv).
+      await downloadExcel(samplePath, sampleFilename || undefined);
     } catch (err) {
       reportError(err);
     } finally {

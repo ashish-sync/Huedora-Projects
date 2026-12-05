@@ -534,6 +534,22 @@
   white-space: nowrap;
 }
 
+.entity-watch-btn--icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  min-width: 2rem;
+  padding: 0;
+  line-height: 1;
+}
+
+.entity-watch-btn--icon.is-watching {
+  color: var(--brand);
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--line));
+}
+
 .nc-category {
   font-size: 0.6rem;
   font-weight: 600;

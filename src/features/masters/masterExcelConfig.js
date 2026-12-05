@@ -22,7 +22,9 @@ export const MASTER_EXCEL = {
     samplePath: '/logistics/products/sample',
     importPath: '/logistics/products/import',
     downloadFilename: 'Products.xlsx',
-    sampleFilename: 'Products_Sample.csv',
+    sampleFilename: 'Products_Sample.xlsx',
+    importHint:
+      'Supported: .xlsx (preferred — Sheet 1 Sample, Sheet 2 Dropdown Options) or .csv · max 1,000 rows · max 3 MB.',
   },
   contacts: {
     exportPath: '/contacts/export',

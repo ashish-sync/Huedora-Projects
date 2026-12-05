@@ -1,24 +1,15 @@
 import { useState } from 'react';
-import { ClipboardCopy, Check, UserCheck, Briefcase, X } from 'lucide-react';
+import { ClipboardCopy, Check, UserCheck, Briefcase } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CampAdminDeleteButton } from './CampAdminDeleteButton';
 import { CampRowIconButton } from './CampRowIconButton';
-import {
-  canCancelOrRefuseCamp,
-  cancelOrRefuseLabel,
-  resolveCancelOrRefuseAction,
-} from '../utils/campCancelRefuse';
 import { isCampAssigned } from '../utils/campAssignmentActions';
 import { copyCampAssignmentDetailsFromRecord } from '../utils/campAssignmentCopy';
 import { buildCampHireRequestPath } from '../utils/campHireRequest.js';
 
-const STAGE = 'assignment';
-
 export function CampAssignmentRowActions({
   camp,
   canEdit,
-  canRejectCamps,
-  hasPermission,
   canDelete = false,
   onAction,
 }) {
@@ -27,9 +18,7 @@ export function CampAssignmentRowActions({
   const [copyHint, setCopyHint] = useState('');
   const assigned = isCampAssigned(camp);
   const isTerminal = ['cancelled', 'rejected'].includes(camp.status);
-  const showCross = canCancelOrRefuseCamp(camp, { hasPermission, canRejectCamps }, STAGE);
-  const closeAction = resolveCancelOrRefuseAction(camp, STAGE);
-  const closeLabel = cancelOrRefuseLabel(camp, STAGE);
+  // Refuse / Cancel by Tylo|Client lives inside Edit Camp (same closure modal).
   const canHireRequest = !isTerminal && camp.status === 'approved';
 
   async function handleCopyDetails() {
@@ -49,7 +38,7 @@ export function CampAssignmentRowActions({
     navigate(buildCampHireRequestPath(camp));
   }
 
-  if (!canEdit && !showCross && !assigned && !canHireRequest && !canDelete) {
+  if (!canEdit && !assigned && !canHireRequest && !canDelete) {
     return <span className="camps-cell-empty">—</span>;
   }
 
@@ -85,14 +74,6 @@ export function CampAssignmentRowActions({
               : 'Copy details')}
           variant={copyState === 'copied' ? 'approve' : copyState === 'partial' ? 'issues' : 'neutral'}
           onClick={handleCopyDetails}
-        />
-      )}
-      {showCross && (
-        <CampRowIconButton
-          icon={X}
-          label={closeLabel}
-          variant="refuse"
-          onClick={() => onAction(camp._id, closeAction)}
         />
       )}
       <CampAdminDeleteButton canDelete={canDelete} campId={camp._id} onDelete={onAction} />

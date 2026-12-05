@@ -712,6 +712,40 @@ button.tylo-buzz-poll-submit:hover:not(:disabled) {
   flex-shrink: 0;
 }
 
+.tylo-buzz-card-comments {
+  list-style: none;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--home-border);
+  background: var(--bg-tier-1, var(--home-muted, #f3f5f8));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tylo-buzz-card-comments__item {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--home-secondary);
+}
+
+.tylo-buzz-card-comments__name {
+  flex: 0 0 auto;
+  font-weight: 700;
+  color: var(--home-text);
+}
+
+.tylo-buzz-card-comments__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .tylo-buzz-card__actions .tylo-buzz-action--views {
   margin-left: auto;
 }
@@ -1252,27 +1286,46 @@ button.tylo-buzz-poll-submit:hover:not(:disabled) {
   border: 1px solid var(--home-border);
 }
 
+.tylo-buzz-likers__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .tylo-buzz-likers__label {
   font-size: 11px;
   font-weight: 700;
   color: var(--home-secondary);
 }
 
+.tylo-buzz-likers__count {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--home-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
 .tylo-buzz-likers__list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px 10px;
 }
 
+.tylo-buzz-likers__list.is-expanded {
+  max-height: 168px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
 .tylo-buzz-likers__item {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
-  max-width: 100%;
 }
 
 .tylo-buzz-likers__name {
@@ -1282,6 +1335,24 @@ button.tylo-buzz-poll-submit:hover:not(:disabled) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.tylo-buzz-likers__more {
+  align-self: flex-start;
+  height: 24px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--accent-primary, #2563EB);
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.tylo-buzz-likers__more:hover,
+.tylo-buzz-likers__more:focus-visible {
+  text-decoration: underline;
+  outline: none;
 }
 
 .tylo-buzz-likers-empty {

@@ -27,6 +27,19 @@ describe('notificationDecision', () => {
     });
   });
 
+  it('exposes Accept/Decline for calendar event invitations', () => {
+    expect(inboxDecisionFor({
+      type: 'CALENDAR_AVAILABILITY_REQUEST',
+      entityId: 'evt-22',
+      meta: { kind: 'approval' },
+    })).toEqual({
+      approvePath: '/calendar/events/evt-22/accept',
+      rejectPath: '/calendar/events/evt-22/decline',
+      approveLabel: 'Accept',
+      rejectLabel: 'Decline',
+    });
+  });
+
   it('hides actions after a decision is recorded', () => {
     expect(isInboxDecisionSettled({ meta: { decision: 'approve' } })).toBe(true);
     expect(inboxDecisionFor({

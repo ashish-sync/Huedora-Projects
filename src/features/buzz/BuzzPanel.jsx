@@ -496,6 +496,16 @@ function PostCard({
         {!hasPreviewMedia ? <PostImages attachments={post.attachments} /> : null}
         {isPoll ? <PollBlock post={post} onVote={onVote} disabled={busy} compact /> : null}
       </div>
+      {!isPoll && Array.isArray(post.recentComments) && post.recentComments.length > 0 ? (
+        <ul className="tylo-buzz-card-comments" aria-label="Recent comments">
+          {post.recentComments.slice(-2).map((comment) => (
+            <li key={comment.id} className="tylo-buzz-card-comments__item">
+              <span className="tylo-buzz-card-comments__name">{comment.author?.fullName || 'Colleague'}</span>
+              <span className="tylo-buzz-card-comments__text">{comment.body || ''}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       <div className="tylo-buzz-card__actions">
         <button
@@ -951,12 +961,65 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
   );
 }
 
+const LIKED_BY_PREVIEW = 6;
+
+function LikedByList({ people = [] }) {
+  const [expanded, setExpanded] = useState(false);
+  const likers = Array.isArray(people) ? people.filter(Boolean) : [];
+  const likerKey = likers.map((person) => person.id || person.fullName || '').join('|');
+  const overflow = likers.length > LIKED_BY_PREVIEW;
+  const visible = expanded || !overflow ? likers : likers.slice(0, LIKED_BY_PREVIEW);
+  const hiddenCount = Math.max(0, likers.length - LIKED_BY_PREVIEW);
+
+  useEffect(() => {
+    setExpanded(false);
+  }, [likerKey]);
+
+  if (!likers.length) {
+    return <p className="tylo-buzz-likers-empty">No likes yet</p>;
+  }
+
+  return (
+    <div className="tylo-buzz-likers" aria-label="Liked by">
+      <div className="tylo-buzz-likers__head">
+        <span className="tylo-buzz-likers__label">Liked by</span>
+        <span className="tylo-buzz-likers__count">{likers.length}</span>
+      </div>
+      <ul className={`tylo-buzz-likers__list${expanded ? ' is-expanded' : ''}`}>
+        {visible.map((person) => (
+          <li
+            key={person.id || person.fullName}
+            className="tylo-buzz-likers__item"
+            title={[person.fullName, person.designation].filter(Boolean).join(' · ')}
+          >
+            <span className="tylo-buzz-avatar tylo-buzz-avatar--sm" aria-hidden="true">
+              {initials(person.fullName)}
+            </span>
+            <span className="tylo-buzz-likers__name">{person.fullName || 'Colleague'}</span>
+          </li>
+        ))}
+      </ul>
+      {overflow ? (
+        <button
+          type="button"
+          className="tylo-buzz-likers__more"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+        >
+          {expanded ? 'Show less' : `Show all (${hiddenCount} more)`}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 function DetailModal({ postId, open, onClose, onPostUpdated }) {
   const titleId = useId();
   const [post, setPost] = useState(null);
   const [comments, setComments] = useState([]);
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(false);
+  const [commentsError, setCommentsError] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   // Keep latest callback without re-fetching when parent re-creates upsertPost
@@ -968,6 +1031,7 @@ function DetailModal({ postId, open, onClose, onPostUpdated }) {
     if (!open || !postId) {
       setPost(null);
       setComments([]);
+      setCommentsError('');
       setDraft('');
       setError('');
       setLoading(false);
@@ -976,17 +1040,23 @@ function DetailModal({ postId, open, onClose, onPostUpdated }) {
     let cancelled = false;
     setLoading(true);
     setError('');
+    setCommentsError('');
     setDraft('');
     (async () => {
       try {
-        const [postRes, commentsRes] = await Promise.all([
-          buzzApi.get(postId, { view: true }),
-          buzzApi.comments(postId),
-        ]);
+        const postRes = await buzzApi.get(postId, { view: true });
         if (cancelled) return;
         setPost(postRes.data);
-        setComments(Array.isArray(commentsRes.data) ? commentsRes.data : []);
         onPostUpdatedRef.current?.(postRes.data);
+        try {
+          const commentsRes = await buzzApi.comments(postId);
+          if (cancelled) return;
+          setComments(Array.isArray(commentsRes.data) ? commentsRes.data : []);
+        } catch (commentsErr) {
+          if (cancelled) return;
+          setComments([]);
+          setCommentsError(commentsErr?.message || 'Could not load comments');
+        }
       } catch (err) {
         if (!cancelled) setError(err?.message || 'Could not load post');
       } finally {
@@ -1095,23 +1165,7 @@ function DetailModal({ postId, open, onClose, onPostUpdated }) {
                   <span>{post.viewCount || 0}</span>
                 </span>
               </div>
-              {Array.isArray(post.likedBy) && post.likedBy.length > 0 ? (
-                <div className="tylo-buzz-likers" aria-label="Liked by">
-                  <span className="tylo-buzz-likers__label">Liked by</span>
-                  <ul className="tylo-buzz-likers__list">
-                    {post.likedBy.map((person) => (
-                      <li key={person.id || person.fullName} className="tylo-buzz-likers__item" title={person.fullName}>
-                        <span className="tylo-buzz-avatar tylo-buzz-avatar--sm" aria-hidden="true">
-                          {initials(person.fullName)}
-                        </span>
-                        <span className="tylo-buzz-likers__name">{person.fullName || 'Colleague'}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : (
-                <p className="tylo-buzz-likers-empty">No likes yet</p>
-              )}
+              <LikedByList people={post.likedBy} />
             </div>
 
             <div className="tylo-buzz-comments">
@@ -1141,6 +1195,7 @@ function DetailModal({ postId, open, onClose, onPostUpdated }) {
                   ))}
                 </ul>
               )}
+              {commentsError ? <p className="tylo-buzz-form-error">{commentsError}</p> : null}
               <form className="tylo-buzz-comment-compose" onSubmit={handleComment}>
                 <textarea
                   value={draft}

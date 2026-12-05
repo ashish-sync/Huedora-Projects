@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import CalendarTodo from './CalendarTodo.jsx';
 
@@ -19,6 +19,17 @@ vi.mock('../../shared/auth.jsx', () => ({
   }),
 }));
 
+function localIsoAt(hours = 9, minutes = 0) {
+  const d = new Date();
+  d.setHours(hours, minutes, 0, 0);
+  return d.toISOString();
+}
+
+function dayButtonNameForToday() {
+  // Matches CalendarTodo aria-label: `${weekday}, ${day} ${month}` with optional event suffix.
+  return new RegExp(`,\\s*${new Date().getDate()}\\s`, 'i');
+}
+
 describe('CalendarTodo', () => {
   beforeEach(() => {
     apiMock.mockReset();
@@ -32,13 +43,39 @@ describe('CalendarTodo', () => {
               kind: 'task',
               title: 'Prep HCW list',
               body: 'Confirm camps',
-              startAt: '2026-11-15T09:00:00.000Z',
-              endAt: '2026-11-15T10:00:00.000Z',
+              startAt: localIsoAt(9, 0),
+              endAt: localIsoAt(10, 0),
               status: 'open',
               canEdit: true,
               canRespond: false,
               ownerId: 'u-alice',
               participants: [],
+            },
+            {
+              id: 'e-pending',
+              kind: 'availability_request',
+              title: 'Sync with Bob',
+              body: '',
+              startAt: localIsoAt(11, 0),
+              endAt: localIsoAt(12, 0),
+              status: 'pending',
+              canEdit: true,
+              canRespond: false,
+              ownerId: 'u-alice',
+              participants: [{ id: 'u-bob', fullName: 'Bob Ops' }],
+            },
+            {
+              id: 'e-approved',
+              kind: 'availability_request',
+              title: 'Approved standup',
+              body: '',
+              startAt: localIsoAt(14, 0),
+              endAt: localIsoAt(14, 30),
+              status: 'accepted',
+              canEdit: true,
+              canRespond: false,
+              ownerId: 'u-alice',
+              participants: [{ id: 'u-bob', fullName: 'Bob Ops' }],
             },
           ],
         };
@@ -49,7 +86,7 @@ describe('CalendarTodo', () => {
         };
       }
       if (path === '/calendar/summary') {
-        return { data: { openTasks: 1, pendingRequests: 0, badge: 1 } };
+        return { data: { openTasks: 1, pendingRequests: 1, badge: 2 } };
       }
       if (path === '/calendar/events' && method === 'POST') {
         return {
@@ -60,13 +97,19 @@ describe('CalendarTodo', () => {
             body: options.body?.body,
             startAt: options.body?.startAt,
             endAt: options.body?.endAt,
-            status: 'open',
+            status: options.body?.kind === 'availability_request' ? 'pending' : 'open',
             canEdit: true,
             canRespond: false,
             ownerId: 'u-alice',
             participants: options.body?.peerUserId ? [{ id: options.body.peerUserId, fullName: 'Bob Ops' }] : [],
           },
         };
+      }
+      if (String(path).includes('/accept') && method === 'POST') {
+        return { data: { id: 'e-pending', status: 'accepted' } };
+      }
+      if (String(path).includes('/decline') && method === 'POST') {
+        return { data: { id: 'e-pending', status: 'declined' } };
       }
       throw new Error(`Unexpected path: ${method} ${path}`);
     });
@@ -77,13 +120,13 @@ describe('CalendarTodo', () => {
     vi.clearAllMocks();
   });
 
-  it('shows the current month and creates a timed task', async () => {
+  it('shows the current month and creates a colleague invite as availability_request', async () => {
     const user = userEvent.setup();
     const onBadgeChange = vi.fn();
     render(<CalendarTodo onBadgeChange={onBadgeChange} />);
 
     expect(await screen.findByRole('grid', {}, { timeout: 10000 })).toBeTruthy();
-    await waitFor(() => expect(onBadgeChange).toHaveBeenCalledWith(1));
+    await waitFor(() => expect(onBadgeChange).toHaveBeenCalledWith(2));
 
     expect(screen.getByRole('button', { name: 'Go to today' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Refresh' })).toBeNull();
@@ -97,6 +140,9 @@ describe('CalendarTodo', () => {
 
     await user.type(screen.getByRole('textbox', { name: 'What needs to happen?' }), 'Call vendor');
     await user.selectOptions(screen.getByLabelText('Colleague'), 'u-bob');
+    expect(
+      screen.getByText(/Booked on both calendars only after they accept/i),
+    ).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => {
@@ -105,7 +151,7 @@ describe('CalendarTodo', () => {
         expect.objectContaining({
           method: 'POST',
           body: expect.objectContaining({
-            kind: 'task',
+            kind: 'availability_request',
             title: 'Call vendor',
             peerUserId: 'u-bob',
           }),
@@ -114,15 +160,42 @@ describe('CalendarTodo', () => {
     });
   }, 20000);
 
-  it('opens add-entry from the Add button, not from a date click', async () => {
+  it('opens day peek one-liners with Pending and Approved status on a highlighted date', async () => {
+    const user = userEvent.setup();
+    render(<CalendarTodo />);
+
+    expect(await screen.findByRole('grid')).toBeTruthy();
+    expect(await screen.findByText('Pending')).toBeTruthy();
+    expect(screen.getByText('Approved')).toBeTruthy();
+
+    const dayCell = screen.getByRole('button', { name: dayButtonNameForToday() });
+    expect(dayCell.className).toMatch(/has-events/);
+    await user.click(dayCell);
+
+    const peek = await screen.findByRole('dialog', { name: /Events on/i });
+    expect(within(peek).getByText('Sync with Bob')).toBeTruthy();
+    expect(within(peek).getByText('Approved standup')).toBeTruthy();
+    expect(within(peek).getByText('Prep HCW list')).toBeTruthy();
+    expect(within(peek).getAllByText('Pending').length).toBeGreaterThan(0);
+    expect(within(peek).getAllByText('Approved').length).toBeGreaterThan(0);
+    expect(within(peek).getAllByText(/Bob Ops/).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('dialog', { name: 'Create calendar item' })).toBeNull();
+  }, 15000);
+
+  it('opens add-entry from the Add button, not from an empty date click', async () => {
     const user = userEvent.setup();
     render(<CalendarTodo compact />);
 
     expect(await screen.findByRole('grid')).toBeTruthy();
-    // Use day 15 of the currently rendered month (label is e.g. "Tue, 15 Dec").
-    const dayCell = screen.getByRole('button', { name: /,\s*15\s/i });
-    await user.click(dayCell);
+    const emptyDay = Array.from(screen.getAllByRole('button')).find(
+      (btn) =>
+        /,\s*\d+\s/i.test(btn.getAttribute('aria-label') || '') &&
+        !/\d+\s+item/i.test(btn.getAttribute('aria-label') || ''),
+    );
+    expect(emptyDay).toBeTruthy();
+    await user.click(emptyDay);
     expect(screen.queryByRole('dialog', { name: 'Create calendar item' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: /Events on/i })).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Add' }));
     expect(await screen.findByRole('dialog', { name: 'Create calendar item' })).toBeTruthy();

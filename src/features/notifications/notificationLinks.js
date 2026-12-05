@@ -44,6 +44,8 @@ export function notificationEntityPath(n) {
       return financeVendorBillPath(id);
     case 'PicklistSuggestion':
       return `${MODULE_PATH.MASTER_ONE}?scope=document&entity=picklist-approvals`;
+    case 'CalendarEvent':
+      return `${MODULE_PATH.DASHBOARD}?tab=todo&eventId=${encodeURIComponent(id)}`;
     default:
       return null;
   }

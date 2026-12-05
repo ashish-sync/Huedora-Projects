@@ -70,6 +70,43 @@ function firstName(name = '') {
   return parts[0] || 'Colleague';
 }
 
+function eventStatusKey(item = {}) {
+  return String(item.status || '').toLowerCase();
+}
+
+/** User-facing invite / booking labels. */
+function eventStatusLabel(item = {}) {
+  const status = eventStatusKey(item);
+  if (status === 'pending') return 'Pending';
+  if (status === 'accepted') return 'Approved';
+  if (status === 'declined') return 'Declined';
+  if (status === 'suggested') return 'Suggested';
+  if (status === 'confirmed') return 'Confirmed';
+  if (status === 'done') return 'Done';
+  if (status === 'cancelled') return 'Cancelled';
+  return '';
+}
+
+function participantsLine(item = {}, selfId = '') {
+  const names = Array.isArray(item.participants)
+    ? item.participants.map((p) => personLabel(p)).filter(Boolean)
+    : [];
+  if (names.length) return names.join(', ');
+  if (item.owner && item.ownerId !== selfId) return personLabel(item.owner);
+  return '';
+}
+
+function eventChipClass(item = {}) {
+  const kind = item.kind || 'task';
+  const status = eventStatusKey(item);
+  return [
+    'tylo-cal-chip',
+    `tylo-cal-chip--${kind}`,
+    status ? `tylo-cal-status--${status}` : '',
+    status === 'done' ? 'is-done' : '',
+  ].filter(Boolean).join(' ');
+}
+
 function buildMonthCells(cursor) {
   const first = startOfMonth(cursor);
   const startPad = first.getDay();
@@ -190,6 +227,7 @@ export default function CalendarTodo({ compact = false, onBadgeChange }) {
   const [error, setError] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState(() => emptyForm(new Date()));
+  const [dayPeekOpen, setDayPeekOpen] = useState(false);
   const [suggestFor, setSuggestFor] = useState(null);
   const [suggestForm, setSuggestForm] = useState({ date: '', time: '11:00', endTime: '12:00', note: '' });
 
@@ -232,13 +270,15 @@ export default function CalendarTodo({ compact = false, onBadgeChange }) {
   }, [refresh]);
 
   useEffect(() => {
-    if (!formOpen) return undefined;
+    if (!formOpen && !dayPeekOpen) return undefined;
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') setFormOpen(false);
+      if (event.key !== 'Escape') return;
+      if (formOpen) setFormOpen(false);
+      else setDayPeekOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [formOpen]);
+  }, [formOpen, dayPeekOpen]);
 
   const eventsByDay = useMemo(() => {
     const map = new Map();
@@ -259,6 +299,7 @@ export default function CalendarTodo({ compact = false, onBadgeChange }) {
   const today = new Date();
 
   const openCreate = (date = selectedDate) => {
+    setDayPeekOpen(false);
     setSelectedDate(date);
     setCursor(startOfMonth(date));
     setForm(emptyForm(date));
@@ -267,6 +308,10 @@ export default function CalendarTodo({ compact = false, onBadgeChange }) {
 
   const handleDayClick = (day) => {
     setSelectedDate(day);
+    const key = toDateInputValue(day);
+    const count = (eventsByDay.get(key) || []).length;
+    // Highlighted days open a one-liner peek (does not open create).
+    setDayPeekOpen(count > 0);
   };
 
   const handleCreate = async (event) => {
@@ -277,18 +322,22 @@ export default function CalendarTodo({ compact = false, onBadgeChange }) {
     try {
       const startAt = combineDateAndTime(form.date, form.time);
       const endAt = combineDateAndTime(form.date, addOneHour(form.time));
-      const reminderAt = new Date(new Date(startAt).getTime() - 5 * 60 * 1000).toISOString();
+      const withColleague = Boolean(form.peerUserId);
+      // Colleague events require Accept before they are booked on either calendar.
+      const body = {
+        kind: withColleague ? 'availability_request' : 'task',
+        title: form.title.trim(),
+        body: form.note.trim(),
+        startAt,
+        endAt,
+        peerUserId: form.peerUserId || undefined,
+      };
+      if (!withColleague) {
+        body.reminderAt = new Date(new Date(startAt).getTime() - 5 * 60 * 1000).toISOString();
+      }
       await api('/calendar/events', {
         method: 'POST',
-        body: {
-          kind: 'task',
-          title: form.title.trim(),
-          body: form.note.trim(),
-          startAt,
-          endAt,
-          reminderAt,
-          peerUserId: form.peerUserId || undefined,
-        },
+        body,
       });
       setFormOpen(false);
       setForm(emptyForm(selectedDate));
@@ -444,8 +493,8 @@ export default function CalendarTodo({ compact = false, onBadgeChange }) {
                     {visibleItems.map((item) => (
                       <span
                         key={item.id}
-                        className={'tylo-cal-chip tylo-cal-chip--' + (item.kind || 'task') + (item.status === 'done' ? ' is-done' : '')}
-                        title={item.title}
+                        className={eventChipClass(item)}
+                        title={`${item.title}${eventStatusLabel(item) ? ` · ${eventStatusLabel(item)}` : ''}`}
                       >
                         {formatTime(item.startAt) ? `${formatTime(item.startAt)} ` : ''}
                         {item.title}
@@ -481,68 +530,148 @@ export default function CalendarTodo({ compact = false, onBadgeChange }) {
             ) : null}
 
             <ul className="tylo-cal-event-list">
-              {dayEvents.map((item) => (
-                <li key={item.id} className={'tylo-cal-event tylo-cal-event--' + item.kind + (item.status === 'done' ? ' is-done' : '')}>
-                  <div className="tylo-cal-event-main">
-                    {item.kind === 'task' && item.canEdit ? (
-                      <label className="tylo-cal-check">
-                        <input
-                          type="checkbox"
-                          checked={item.status === 'done'}
-                          onChange={() => toggleTaskDone(item)}
-                        />
-                        <span className="sr-only">Mark done</span>
-                      </label>
-                    ) : null}
-                    <div className="tylo-cal-event-copy">
-                      <strong>{item.title}</strong>
-                      <small>
-                        {formatTime(item.startAt)}
-                        {item.participants?.length
-                          ? ` · ${item.participants.map((p) => personLabel(p)).join(', ')}`
-                          : item.owner && item.ownerId !== selfId
-                            ? ` · from ${personLabel(item.owner)}`
-                            : ''}
-                      </small>
-                      {item.body ? <p>{item.body}</p> : null}
+              {dayEvents.map((item) => {
+                const statusLabel = eventStatusLabel(item);
+                const who = participantsLine(item, selfId);
+                return (
+                  <li
+                    key={item.id}
+                    className={
+                      'tylo-cal-event tylo-cal-event--' +
+                      (item.kind || 'task') +
+                      (eventStatusKey(item) ? ` tylo-cal-status--${eventStatusKey(item)}` : '') +
+                      (item.status === 'done' ? ' is-done' : '')
+                    }
+                  >
+                    <div className="tylo-cal-event-main">
+                      {item.kind === 'task' && item.canEdit ? (
+                        <label className="tylo-cal-check">
+                          <input
+                            type="checkbox"
+                            checked={item.status === 'done'}
+                            onChange={() => toggleTaskDone(item)}
+                          />
+                          <span className="sr-only">Mark done</span>
+                        </label>
+                      ) : null}
+                      <div className="tylo-cal-event-copy">
+                        <div className="tylo-cal-event-title-row">
+                          <strong>{item.title}</strong>
+                          {statusLabel ? (
+                            <span className={`tylo-cal-status-pill tylo-cal-status--${eventStatusKey(item)}`}>
+                              {statusLabel}
+                            </span>
+                          ) : null}
+                        </div>
+                        <small>
+                          {formatTime(item.startAt)}
+                          {who ? ` · ${who}` : ''}
+                        </small>
+                        {item.body ? <p>{item.body}</p> : null}
+                      </div>
                     </div>
-                  </div>
 
-                  {item.canRespond ? (
-                    <div className="tylo-cal-actions">
-                      <button type="button" className="tylo-cal-accept" onClick={() => respond(item, 'accept')}>
-                        Accept
-                      </button>
-                      <button type="button" className="tylo-cal-decline" onClick={() => respond(item, 'decline')}>
-                        Decline
-                      </button>
-                      <button
-                        type="button"
-                        className="tylo-cal-suggest"
-                        onClick={() => {
-                          setSuggestFor(item);
-                          setSuggestForm({
-                            date: selectedKey,
-                            time: '11:00',
-                            endTime: '12:00',
-                            note: '',
-                          });
-                        }}
-                      >
-                        Suggest alternative
-                      </button>
-                    </div>
-                  ) : null}
-                </li>
-              ))}
+                    {item.canRespond ? (
+                      <div className="tylo-cal-actions">
+                        <button type="button" className="tylo-cal-accept" onClick={() => respond(item, 'accept')}>
+                          Accept
+                        </button>
+                        <button type="button" className="tylo-cal-decline" onClick={() => respond(item, 'decline')}>
+                          Decline
+                        </button>
+                        <button
+                          type="button"
+                          className="tylo-cal-suggest"
+                          onClick={() => {
+                            setSuggestFor(item);
+                            setSuggestForm({
+                              date: selectedKey,
+                              time: '11:00',
+                              endTime: '12:00',
+                              note: '',
+                            });
+                          }}
+                        >
+                          Suggest alternative
+                        </button>
+                      </div>
+                    ) : null}
+                  </li>
+                );
+              })}
             </ul>
 
             {pendingForMe.length ? (
-              <p className="tylo-cal-hint">{pendingForMe.length} availability request{pendingForMe.length === 1 ? '' : 's'} waiting for you</p>
+              <p className="tylo-cal-hint">{pendingForMe.length} event{pendingForMe.length === 1 ? '' : 's'} waiting for your approval</p>
             ) : null}
           </div>
         ) : null}
       </div>
+
+      {dayPeekOpen ? (
+        <div
+          className="tylo-cal-modal tylo-cal-day-peek"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Events on ${formatDayHeading(selectedDate)}`}
+          onClick={() => setDayPeekOpen(false)}
+        >
+          <div className="tylo-cal-modal-card tylo-cal-day-peek-card" onClick={(e) => e.stopPropagation()}>
+            <div className="tylo-cal-day-peek-head">
+              <div>
+                <h4>{formatDayHeading(selectedDate)}</h4>
+                <p>{dayEvents.length} event{dayEvents.length === 1 ? '' : 's'}</p>
+              </div>
+              <button type="button" className="tylo-cal-text-btn" onClick={() => setDayPeekOpen(false)}>
+                Close
+              </button>
+            </div>
+            <ul className="tylo-cal-day-peek-list">
+              {dayEvents.map((item) => {
+                const statusLabel = eventStatusLabel(item);
+                const who = participantsLine(item, selfId);
+                return (
+                  <li
+                    key={item.id}
+                    className={
+                      'tylo-cal-day-peek-row' +
+                      (eventStatusKey(item) ? ` tylo-cal-status--${eventStatusKey(item)}` : '')
+                    }
+                  >
+                    <span className="tylo-cal-day-peek-time">{formatTime(item.startAt) || '—'}</span>
+                    <span className="tylo-cal-day-peek-title">{item.title}</span>
+                    {who ? <span className="tylo-cal-day-peek-who">{who}</span> : null}
+                    {statusLabel ? (
+                      <span className={`tylo-cal-status-pill tylo-cal-status--${eventStatusKey(item)}`}>
+                        {statusLabel}
+                      </span>
+                    ) : null}
+                    {item.canRespond ? (
+                      <span className="tylo-cal-day-peek-actions">
+                        <button type="button" className="tylo-cal-accept" onClick={() => respond(item, 'accept')}>
+                          Accept
+                        </button>
+                        <button type="button" className="tylo-cal-decline" onClick={() => respond(item, 'decline')}>
+                          Decline
+                        </button>
+                      </span>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="tylo-cal-day-peek-foot">
+              <button
+                type="button"
+                className="tylo-cal-primary-btn"
+                onClick={() => openCreate(selectedDate)}
+              >
+                Add event
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {formOpen ? (
         <div
@@ -654,6 +783,11 @@ export default function CalendarTodo({ compact = false, onBadgeChange }) {
                       <FieldChevronIcon />
                     </span>
                   </span>
+                  {form.peerUserId ? (
+                    <span className="tylo-cal-field-hint">
+                      Sends Accept / Decline. Booked on both calendars only after they accept.
+                    </span>
+                  ) : null}
                 </label>
                 <button
                   type="submit"

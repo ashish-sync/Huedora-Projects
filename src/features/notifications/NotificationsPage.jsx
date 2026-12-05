@@ -498,7 +498,9 @@ export default function NotificationsPage({ embedded = false } = {}) {
                       disabled={Boolean(busyId)}
                       onClick={() => decide(n, 'approve')}
                     >
-                      {busyId === `${n._id}:approve` ? 'Approving…' : 'Approve'}
+                      {busyId === `${n._id}:approve`
+                        ? (decision.approveLabel === 'Accept' ? 'Accepting…' : 'Approving…')
+                        : (decision.approveLabel || 'Approve')}
                     </button>
                     <button
                       type="button"

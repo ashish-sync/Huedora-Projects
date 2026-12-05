@@ -46,6 +46,14 @@ export function inboxDecisionFor(n = {}) {
       rejectLabel: 'Refuse',
     };
   }
+  if (type === 'CALENDAR_AVAILABILITY_REQUEST') {
+    return {
+      approvePath: `/calendar/events/${entityId}/accept`,
+      rejectPath: `/calendar/events/${entityId}/decline`,
+      approveLabel: 'Accept',
+      rejectLabel: 'Decline',
+    };
+  }
   return null;
 }
 

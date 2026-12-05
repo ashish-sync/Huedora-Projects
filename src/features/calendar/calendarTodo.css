@@ -633,31 +633,37 @@
 }
 
 .tylo-cal-day-peek-card {
-  width: min(440px, 100%);
+  width: min(420px, 100%);
   max-height: min(70vh, 520px);
   display: flex;
   flex-direction: column;
   gap: 0;
-  padding: 12px 14px 14px;
+  padding: 14px 14px 12px;
+  background: var(--bg-tier-3, var(--cal-surface));
+  border: 1px solid var(--border-strong, var(--cal-border));
+  box-shadow: 0 12px 28px color-mix(in srgb, #0f172a 14%, transparent);
 }
 
 .tylo-cal-day-peek-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 10px;
+  margin-bottom: 10px;
 }
 
 .tylo-cal-day-peek-head h4 {
   margin: 0;
   font-size: 14px;
   font-weight: 700;
+  line-height: 1.2;
+  color: var(--cal-text);
 }
 
 .tylo-cal-day-peek-head p {
   margin: 2px 0 0;
   font-size: 11px;
+  line-height: 1.2;
   color: var(--cal-secondary);
 }
 
@@ -668,82 +674,120 @@
   overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   flex: 1 1 auto;
   min-height: 0;
 }
 
 .tylo-cal-day-peek-row {
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) auto;
-  grid-template-areas:
-    'time title status'
-    'time who actions';
-  column-gap: 8px;
-  row-gap: 2px;
+  display: flex;
   align-items: center;
-  padding: 7px 8px;
+  gap: 10px;
+  min-height: 36px;
+  padding: 8px 10px;
   border: 1px solid var(--cal-border);
   border-radius: 8px;
-  background: var(--cal-surface);
+  background: var(--bg-tier-2, var(--cal-surface));
+}
+
+.tylo-cal-day-peek-row.is-done {
+  opacity: 0.62;
+}
+
+.tylo-cal-day-peek-row.is-done .tylo-cal-day-peek-title {
+  text-decoration: line-through;
 }
 
 .tylo-cal-day-peek-row.tylo-cal-status--pending {
-  border-color: color-mix(in srgb, var(--status-warning-dot, #f59e0b) 35%, var(--cal-border));
+  border-color: color-mix(in srgb, var(--status-warning-dot, #f59e0b) 40%, var(--cal-border));
+  background: color-mix(in srgb, var(--status-warning-dot, #f59e0b) 6%, var(--bg-tier-2, var(--cal-surface)));
 }
 
 .tylo-cal-day-peek-row.tylo-cal-status--accepted {
-  border-color: color-mix(in srgb, var(--status-success-dot) 35%, var(--cal-border));
+  border-color: color-mix(in srgb, var(--status-success-dot) 40%, var(--cal-border));
+  background: color-mix(in srgb, var(--status-success-dot) 6%, var(--bg-tier-2, var(--cal-surface)));
 }
 
 .tylo-cal-day-peek-row.tylo-cal-status--declined {
-  border-color: color-mix(in srgb, var(--status-danger-dot, #ef4444) 35%, var(--cal-border));
-  opacity: 0.8;
+  border-color: color-mix(in srgb, var(--status-danger-dot, #ef4444) 40%, var(--cal-border));
+  background: color-mix(in srgb, var(--status-danger-dot, #ef4444) 5%, var(--bg-tier-2, var(--cal-surface)));
+  opacity: 0.85;
 }
 
 .tylo-cal-day-peek-time {
-  grid-area: time;
+  flex: 0 0 64px;
+  width: 64px;
   font-size: 11px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--cal-secondary);
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.tylo-cal-day-peek-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  overflow: hidden;
   white-space: nowrap;
 }
 
 .tylo-cal-day-peek-title {
-  grid-area: title;
+  flex: 0 1 auto;
+  min-width: 0;
   font-size: 12px;
   font-weight: 650;
   color: var(--cal-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  line-height: 1.25;
+}
+
+.tylo-cal-day-peek-sep {
+  flex: 0 0 auto;
+  color: var(--cal-secondary);
+  font-size: 11px;
+  line-height: 1;
 }
 
 .tylo-cal-day-peek-who {
-  grid-area: who;
-  font-size: 10px;
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 11px;
   color: var(--cal-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  line-height: 1.25;
 }
 
 .tylo-cal-day-peek-row > .tylo-cal-status-pill {
-  grid-area: status;
-  justify-self: end;
+  flex: 0 0 auto;
+  margin-left: auto;
 }
 
 .tylo-cal-day-peek-actions {
-  grid-area: actions;
   display: flex;
+  align-items: center;
   gap: 4px;
-  justify-self: end;
+  flex: 0 0 auto;
+  margin-left: auto;
 }
 
 .tylo-cal-day-peek-foot {
-  margin-top: 10px;
+  margin-top: 12px;
   display: flex;
   justify-content: flex-end;
+}
+
+.tylo-cal-day-peek-foot .tylo-cal-primary-btn {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 12px;
 }
 
 .tylo-cal-modal {

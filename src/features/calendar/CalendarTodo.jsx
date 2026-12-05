@@ -74,7 +74,7 @@ function eventStatusKey(item = {}) {
   return String(item.status || '').toLowerCase();
 }
 
-/** User-facing invite / booking labels. */
+/** User-facing invite / booking labels (approval workflow). */
 function eventStatusLabel(item = {}) {
   const status = eventStatusKey(item);
   if (status === 'pending') return 'Pending';
@@ -82,7 +82,6 @@ function eventStatusLabel(item = {}) {
   if (status === 'declined') return 'Declined';
   if (status === 'suggested') return 'Suggested';
   if (status === 'confirmed') return 'Confirmed';
-  if (status === 'done') return 'Done';
   if (status === 'cancelled') return 'Cancelled';
   return '';
 }
@@ -630,17 +629,26 @@ export default function CalendarTodo({ compact = false, onBadgeChange }) {
               {dayEvents.map((item) => {
                 const statusLabel = eventStatusLabel(item);
                 const who = participantsLine(item, selfId);
+                const isDone = eventStatusKey(item) === 'done';
                 return (
                   <li
                     key={item.id}
                     className={
                       'tylo-cal-day-peek-row' +
-                      (eventStatusKey(item) ? ` tylo-cal-status--${eventStatusKey(item)}` : '')
+                      (statusLabel ? ` tylo-cal-status--${eventStatusKey(item)}` : '') +
+                      (isDone ? ' is-done' : '')
                     }
                   >
                     <span className="tylo-cal-day-peek-time">{formatTime(item.startAt) || '—'}</span>
-                    <span className="tylo-cal-day-peek-title">{item.title}</span>
-                    {who ? <span className="tylo-cal-day-peek-who">{who}</span> : null}
+                    <span className="tylo-cal-day-peek-main">
+                      <span className="tylo-cal-day-peek-title">{item.title}</span>
+                      {who ? (
+                        <>
+                          <span className="tylo-cal-day-peek-sep" aria-hidden="true">·</span>
+                          <span className="tylo-cal-day-peek-who">{who}</span>
+                        </>
+                      ) : null}
+                    </span>
                     {statusLabel ? (
                       <span className={`tylo-cal-status-pill tylo-cal-status--${eventStatusKey(item)}`}>
                         {statusLabel}

@@ -66,6 +66,7 @@ const empty = {
   educationalQualificationUrl: '',
   resumeUrl: '',
   educationalQie: null,
+  tyloCertified: false,
   stateId: '',
   districtId: '',
   cityId: '',
@@ -503,6 +504,7 @@ export default function ContactDirectoryDrawer({
       educationalQualificationUrl: contact.educationalQualificationUrl || '',
       resumeUrl: contact.resumeUrl || '',
       educationalQie: contact.educationalQie || null,
+      tyloCertified: Boolean(contact.tyloCertified),
       providerEmployees: Array.isArray(contact.providerEmployees)
         ? hydrateProviderEmployeesForForm(contact.providerEmployees, current.campAmount)
         : current.providerEmployees,
@@ -598,6 +600,7 @@ export default function ContactDirectoryDrawer({
               <QieIndicator
                 url={url}
                 summary={qieSummary || form.educationalQie}
+                tyloCertified={Boolean(form.tyloCertified)}
                 onOpen={setQieReportId}
               />
             ) : null}
@@ -693,6 +696,7 @@ export default function ContactDirectoryDrawer({
       educationalQualificationUrl: c.educationalQualificationUrl || '',
       resumeUrl: c.resumeUrl || '',
       educationalQie: c.educationalQie || null,
+      tyloCertified: Boolean(c.tyloCertified),
       stateId: c.stateId || '',
       districtId: c.districtId || '',
       cityId: c.cityId || '',
@@ -980,7 +984,9 @@ export default function ContactDirectoryDrawer({
                         value={form}
                         onChange={(loc) => setForm((f) => ({ ...f, ...loc }))}
                         showDistrict={false}
-                        showPin={false}
+                        showPin={showBankAndAddress}
+                        pinFirst={showBankAndAddress}
+                        pinInputOnly={showBankAndAddress}
                         labels={{ state: 'State', city: 'City / District' }}
                       />
                     </div>

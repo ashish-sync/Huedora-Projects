@@ -1,0 +1,16 @@
+.sab-theek-root {
+  min-height: 100%;
+}
+
+.sab-theek-shell {
+  gap: 10px;
+}
+
+.sab-theek-shell .topbar {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.sab-theek-shell .topbar-copy {
+  gap: 0;
+}

@@ -66,6 +66,7 @@ describe('CampOpsLayout return context', () => {
   it('exposes Deleted Camps as a third section switcher tab', async () => {
     renderLayout('/camp-one/manage');
     expect(await screen.findByText('Manage body')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Sab Theek?' })).toBeNull();
     const recovery = screen.getByRole('link', { name: 'Deleted Camps' });
     expect(recovery.getAttribute('href')).toBe('/camp-one/recovery');
     expect(screen.getByRole('link', { name: 'Create Camps' })).toBeTruthy();

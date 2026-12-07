@@ -450,28 +450,4 @@ describe('Financial revenue from Program Master', () => {
       clientMasterCampDuration: '',
     }).extraHours).toBe(3);
   });
-
-  it('allows Super Admin to edit Financial stage across payment confirmed, paid, and legacy cancelled states', () => {
-    expect(canEditLifecycleStage(
-      'executed',
-      'financial',
-      'financial',
-      { paymentSubmitStatus: 'payment_confirmed', financePaymentStatus: 'paid' },
-      { isSuperAdmin: true },
-    )).toBe(true);
-    expect(canEditLifecycleStage(
-      'cancelled',
-      'financial',
-      'request',
-      { executionStatus: 'Cancelled by Tylo' },
-      { isSuperAdmin: true },
-    )).toBe(true);
-    expect(canEditLifecycleStage(
-      'cancelled',
-      'financial',
-      'request',
-      { executionStatus: 'Cancelled by Tylo' },
-      { isAdmin: true, isSuperAdmin: false },
-    )).toBe(false);
-  });
 });

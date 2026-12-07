@@ -7,6 +7,7 @@ import { useAuth } from '../shared/auth.jsx';
 import { useTheme } from '../shared/theme.jsx';
 import { MODULE } from '../shared/labels.js';
 import { resolveUserAvatarSrc } from '../shared/userAvatar.js';
+import HeaderPulseIndicator from './HeaderPulseIndicator.jsx';
 import {
   NOTIFICATION_POLL_MS,
   shouldSkipNotificationPoll,
@@ -360,7 +361,7 @@ export default function Layout({ children }) {
               type="search"
               value={headerSearch}
               onChange={(e) => setHeaderSearch(e.target.value)}
-              placeholder="Search across TYLO ONE (camps, clients, assets, documents…)"
+              placeholder="Search camps, clients, assets, documents…"
               aria-label="Search across TYLO ONE"
               autoComplete="off"
             />
@@ -368,6 +369,7 @@ export default function Layout({ children }) {
           </form>
 
           <div className="header-actions">
+            <HeaderPulseIndicator />
             <button
               type="button"
               className="header-icon-btn header-theme-toggle"

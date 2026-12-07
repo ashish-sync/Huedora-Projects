@@ -1,0 +1,457 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import Button from '../../../components/ui/Button.jsx';
+import { EmptyState } from '../../../components/ui/PageShell.jsx';
+import { NAV } from '../../../shared/labels.js';
+import { CAMP_PATH, campManageEditPath } from '../../../shared/moduleRoutes.js';
+import { formatTime } from '../utils/dateFormat.js';
+import { monitoringApi } from '../campOpsApi.js';
+import './monitoring.css';
+
+const EMPTY_FILTERS = {
+  client: '',
+  programme: '',
+  city: '',
+  hcw: '',
+  attendance: 'all',
+  selfie: 'all',
+};
+
+const ATTENDANCE_OPTIONS = [
+  { value: 'all', label: 'All Attendance' },
+  { value: 'on_time', label: 'On Time' },
+  { value: 'awaiting', label: 'Awaiting' },
+  { value: 'late', label: 'Late' },
+  { value: 'investigate', label: 'Investigate' },
+];
+
+const SELFIE_OPTIONS = [
+  { value: 'all', label: 'All Selfie Status' },
+  { value: 'uploaded', label: 'Uploaded' },
+  { value: 'awaiting', label: 'Awaiting' },
+  { value: 'missing', label: 'Missing' },
+];
+
+const POLL_MS = 45000;
+
+function toApiParams(filters) {
+  const params = {};
+  if (filters.client.trim()) params.client = filters.client.trim();
+  if (filters.programme.trim()) params.programme = filters.programme.trim();
+  if (filters.city.trim()) params.city = filters.city.trim();
+  if (filters.hcw.trim()) params.hcw = filters.hcw.trim();
+  if (filters.attendance && filters.attendance !== 'all') params.attendance = filters.attendance;
+  if (filters.selfie && filters.selfie !== 'all') params.selfie = filters.selfie;
+  return params;
+}
+
+function formatScheduled(value) {
+  if (!value) return '—';
+  const formatted = formatTime(value);
+  return formatted || value;
+}
+
+function attendanceClass(status) {
+  if (status === 'on_time') return 'cm-pill cm-pill--ok';
+  if (status === 'awaiting') return 'cm-pill cm-pill--await';
+  if (status === 'late') return 'cm-pill cm-pill--late';
+  if (status === 'investigate') return 'cm-pill cm-pill--alert';
+  return 'cm-pill cm-pill--muted';
+}
+
+function locationClass(status) {
+  if (status === 'matched') return 'cm-loc cm-loc--ok';
+  if (status === 'mismatch') return 'cm-loc cm-loc--bad';
+  if (status === 'unavailable') return 'cm-loc cm-loc--warn';
+  return 'cm-loc cm-loc--muted';
+}
+
+function formatDistance(meters) {
+  const value = Number(meters);
+  if (!Number.isFinite(value)) return '';
+  if (value >= 1000) return `${(value / 1000).toFixed(1)} km`;
+  return `${Math.round(value)} m`;
+}
+
+function locationDisplay(row) {
+  if (row.locationStatus === 'matched') {
+    const dist = formatDistance(row.distanceMeters);
+    return dist ? `Matched (${dist})` : 'Matched';
+  }
+  if (row.locationStatus === 'mismatch') {
+    const dist = formatDistance(row.distanceMeters);
+    return dist ? `Mismatch (${dist})` : 'Mismatch';
+  }
+  if (row.locationStatus === 'unavailable') return 'GPS unavailable';
+  if (row.locationStatus === 'pending') return '—';
+  return row.locationLabel || '—';
+}
+
+function LocationPin({ className }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10Z" strokeLinejoin="round" />
+      <circle cx="12" cy="11" r="2.2" />
+    </svg>
+  );
+}
+
+function RowMenu({ row, onViewSelfie }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+  const editTo = row._id ? campManageEditPath(row._id) : CAMP_PATH.MANAGE;
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointer = (event) => {
+      if (!rootRef.current?.contains(event.target)) setOpen(false);
+    };
+    const onKey = (event) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  return (
+    <div className="cm-row-menu" ref={rootRef}>
+      <button
+        type="button"
+        className="cm-row-menu__btn"
+        aria-label={`Actions for ${row.campId || 'camp'}`}
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+          <circle cx="12" cy="5" r="1.6" />
+          <circle cx="12" cy="12" r="1.6" />
+          <circle cx="12" cy="19" r="1.6" />
+        </svg>
+      </button>
+      {open ? (
+        <div className="cm-row-menu__panel" role="menu">
+          <Link
+            to={editTo}
+            className="cm-row-menu__item"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+          >
+            Open camp
+          </Link>
+          {row.inTimeSelfieUrl ? (
+            <button
+              type="button"
+              className="cm-row-menu__item"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                onViewSelfie(row.inTimeSelfieUrl);
+              }}
+            >
+              View selfie
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export default function CampMonitoringPage() {
+  const [draftFilters, setDraftFilters] = useState(EMPTY_FILTERS);
+  const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS);
+  const [rows, setRows] = useState([]);
+  const [summary, setSummary] = useState(null);
+  const [dateLabel, setDateLabel] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [sortAsc, setSortAsc] = useState(true);
+
+  const load = useCallback(async (filters, { silent = false } = {}) => {
+    if (!silent) setLoading(true);
+    setError('');
+    try {
+      const res = await monitoringApi.today(toApiParams(filters));
+      const payload = res?.data?.data || res?.data || {};
+      setRows(Array.isArray(payload.rows) ? payload.rows : []);
+      setSummary(payload.summary || null);
+      setDateLabel(payload.date || '');
+    } catch (err) {
+      setError(err?.message || 'Failed to load camp monitoring');
+      setRows([]);
+      setSummary(null);
+    } finally {
+      if (!silent) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load(appliedFilters);
+  }, [appliedFilters, load]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      load(appliedFilters, { silent: true });
+    }, POLL_MS);
+    return () => window.clearInterval(id);
+  }, [appliedFilters, load]);
+
+  const sortedRows = useMemo(() => {
+    const next = [...rows];
+    next.sort((a, b) => {
+      const av = String(a.scheduledStartTime || '');
+      const bv = String(b.scheduledStartTime || '');
+      const cmp = av.localeCompare(bv);
+      return sortAsc ? cmp : -cmp;
+    });
+    return next;
+  }, [rows, sortAsc]);
+
+  const totalCount = summary?.total ?? rows.length;
+
+  function updateDraft(key, value) {
+    setDraftFilters((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function handleApply(e) {
+    e?.preventDefault?.();
+    setAppliedFilters({ ...draftFilters });
+  }
+
+  function handleReset() {
+    setDraftFilters(EMPTY_FILTERS);
+    setAppliedFilters(EMPTY_FILTERS);
+  }
+
+  return (
+    <div className="camp-monitoring">
+      <form className="cm-filterbar" onSubmit={handleApply}>
+        <div className="cm-filterbar__fields">
+          <input
+            className="cm-filter"
+            value={draftFilters.client}
+            onChange={(e) => updateDraft('client', e.target.value)}
+            placeholder="All Clients"
+            aria-label="Filter by client"
+          />
+          <input
+            className="cm-filter"
+            value={draftFilters.programme}
+            onChange={(e) => updateDraft('programme', e.target.value)}
+            placeholder="All Program Names"
+            aria-label="Filter by program name"
+          />
+          <input
+            className="cm-filter"
+            value={draftFilters.city}
+            onChange={(e) => updateDraft('city', e.target.value)}
+            placeholder="All Cities"
+            aria-label="Filter by city"
+          />
+          <input
+            className="cm-filter"
+            value={draftFilters.hcw}
+            onChange={(e) => updateDraft('hcw', e.target.value)}
+            placeholder="All HCWs"
+            aria-label="Filter by HCW"
+          />
+          <select
+            className="cm-filter cm-filter--select"
+            value={draftFilters.attendance}
+            onChange={(e) => updateDraft('attendance', e.target.value)}
+            aria-label="Filter by attendance"
+          >
+            {ATTENDANCE_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>{opt.label}</option>
+            ))}
+          </select>
+          <select
+            className="cm-filter cm-filter--select"
+            value={draftFilters.selfie}
+            onChange={(e) => updateDraft('selfie', e.target.value)}
+            aria-label="Filter by selfie status"
+          >
+            {SELFIE_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>{opt.label}</option>
+            ))}
+          </select>
+        </div>
+        <div className="cm-filterbar__actions">
+          <button type="button" className="cm-link-btn" onClick={handleReset}>
+            Reset
+          </button>
+          <Button type="submit" variant="success" size="compact">Apply</Button>
+        </div>
+      </form>
+
+      <section className="cm-main" aria-label="Camp-wise monitoring">
+          <div className="cm-main__head">
+            <div>
+              <h2 className="cm-main__title">
+                Camp-wise Monitoring
+                <span className="cm-main__count">({totalCount})</span>
+              </h2>
+              <p className="cm-main__meta muted">
+                {dateLabel ? `IST ${dateLabel}` : 'Same-day IST'}
+              </p>
+            </div>
+            <div className="cm-main__tools">
+              <button
+                type="button"
+                className="cm-sort"
+                onClick={() => setSortAsc((v) => !v)}
+                aria-label="Toggle scheduled time sort"
+              >
+                Sort: Scheduled Time {sortAsc ? '↑' : '↓'}
+              </button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="compact"
+                onClick={() => load(appliedFilters)}
+                disabled={loading}
+              >
+                Refresh
+              </Button>
+            </div>
+          </div>
+
+          {error ? (
+            <EmptyState title="Could not load monitoring" description={error} />
+          ) : loading ? (
+            <EmptyState title="Loading…" description="Fetching today’s camp monitoring register." />
+          ) : sortedRows.length === 0 ? (
+            <EmptyState
+              title="No camps in today’s monitoring cohort"
+              description="Same-day assigned camps (not cancelled) appear here once scheduled for IST today."
+              action={(
+                <Link to={CAMP_PATH.MANAGE} className="btn secondary">
+                  Open {NAV.CAMP_MANAGE}
+                </Link>
+              )}
+            />
+          ) : (
+            <div className="cm-table-wrap">
+              <table className="cm-table">
+                <thead>
+                  <tr>
+                    <th>Camp ID</th>
+                    <th>Program Name / Division</th>
+                    <th>HCW</th>
+                    <th>Scheduled</th>
+                    <th>Selfie Upload</th>
+                    <th>Location</th>
+                    <th>Attendance</th>
+                    <th>Selfie</th>
+                    <th className="cm-table__actions">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedRows.map((row) => {
+                    const editTo = row._id ? campManageEditPath(row._id) : CAMP_PATH.MANAGE;
+                    const selfieAt = row.selfieUploadedAt
+                      ? (formatTime(row.selfieUploadedAt) || '—')
+                      : '—';
+                    const hasSelfie = Boolean(row.inTimeSelfieUrl || row.selfieStatus === 'uploaded');
+                    const locText = locationDisplay(row);
+                    const showLocPin = row.locationStatus === 'matched' || row.locationStatus === 'mismatch';
+                    return (
+                      <tr key={row._id || row.campId} className={row.attentionRequired ? 'is-attention' : ''}>
+                        <td>
+                          <Link to={editTo} className="cm-camp-link">
+                            {row.campId || '—'}
+                          </Link>
+                        </td>
+                        <td>
+                          <div className="cm-program">
+                            <span className="cm-program__name">{row.programName || '—'}</span>
+                            <span className="cm-program__division muted">{row.division || '—'}</span>
+                          </div>
+                        </td>
+                        <td>
+                          <div className="cm-hcw__copy">
+                            <span className="cm-hcw__name">{row.hcwName || '—'}</span>
+                            {row.hcwCategory ? (
+                              <span className="cm-hcw__role muted">{row.hcwCategory}</span>
+                            ) : null}
+                          </div>
+                        </td>
+                        <td className="cm-mono">{formatScheduled(row.scheduledStartTime)}</td>
+                        <td>
+                          {hasSelfie && selfieAt !== '—' ? (
+                            <span className="cm-selfie-time">
+                              <span className="cm-check" aria-hidden="true">✓</span>
+                              {selfieAt}
+                            </span>
+                          ) : (
+                            <span className="muted">—</span>
+                          )}
+                        </td>
+                        <td>
+                          {locText === '—' ? (
+                            <span className="muted">—</span>
+                          ) : (
+                            <span className={locationClass(row.locationStatus)}>
+                              {showLocPin ? <LocationPin className="cm-loc__pin" /> : null}
+                              {locText}
+                            </span>
+                          )}
+                        </td>
+                        <td>
+                          <span className={attendanceClass(row.attendanceStatus)}>
+                            {row.attendanceLabel || '—'}
+                          </span>
+                        </td>
+                        <td>
+                          {row.inTimeSelfieUrl ? (
+                            <button
+                              type="button"
+                              className="cm-thumb-btn"
+                              onClick={() => setPreviewUrl(row.inTimeSelfieUrl)}
+                              aria-label={`View selfie for ${row.campId || 'camp'}`}
+                            >
+                              <img src={row.inTimeSelfieUrl} alt="" className="cm-thumb" />
+                            </button>
+                          ) : (
+                            <span className="muted">—</span>
+                          )}
+                        </td>
+                        <td className="cm-table__actions">
+                          <RowMenu row={row} onViewSelfie={setPreviewUrl} />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+      </section>
+
+      {previewUrl ? (
+        <div
+          className="cm-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label="In selfie preview"
+          onClick={() => setPreviewUrl('')}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setPreviewUrl('');
+          }}
+        >
+          <div className="cm-lightbox__panel" onClick={(e) => e.stopPropagation()}>
+            <img src={previewUrl} alt="In selfie" className="cm-lightbox__img" />
+            <Button type="button" variant="secondary" size="compact" onClick={() => setPreviewUrl('')}>
+              Close
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

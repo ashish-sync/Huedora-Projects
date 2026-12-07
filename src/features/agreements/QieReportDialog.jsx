@@ -4,24 +4,6 @@ import { useAuth } from '../../shared/auth.jsx';
 import FeedbackBanner from '../../components/ui/FeedbackBanner.jsx';
 import { qieIndicatorGlyph } from './qieIndicators.js';
 
-export function isQieAdminUser(auth) {
-  if (!auth) return false;
-  if (typeof auth.isAdmin === 'function' && auth.isAdmin()) return true;
-  if (typeof auth.isSuperAdmin === 'function' && auth.isSuperAdmin()) return true;
-  const user = auth.user;
-  if (!user) return false;
-  const sysRole = String(user.systemRole || '')
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, ' ');
-  if (sysRole === 'admin' || sysRole === 'super admin') return true;
-  if (Array.isArray(user.permissions) && user.permissions.includes('*')) return true;
-  if (Array.isArray(user.roles) && user.roles.some((r) => String(r?.name || r || '').trim().toLowerCase() === 'admin')) {
-    return true;
-  }
-  return false;
-}
-
 const HR_ACTIONS = [
   { id: 'approve', label: 'Approve', variant: 'primary' },
   { id: 'hold', label: 'Hold', variant: 'secondary' },
@@ -231,13 +213,7 @@ function hrDecisionCopy(report) {
   const action = String(report?.hrDecision?.action || '').toLowerCase();
   const status = String(report?.status || '').toLowerCase();
   if (action === 'approve' || status === 'verified') {
-    return {
-      label: 'Approved',
-      tone: 'green',
-      detail: report?.hrDecision?.adminOverride
-        ? 'An Admin has approved this certificate after human review.'
-        : 'HR has accepted this certificate.',
-    };
+    return { label: 'Approved', tone: 'green', detail: 'HR has accepted this certificate.' };
   }
   if (action === 'reject' || status === 'rejected') {
     return { label: 'Rejected', tone: 'red', detail: 'HR has rejected this certificate.' };
@@ -286,6 +262,18 @@ function RegionPreview({ regions = [] }) {
   );
 }
 
+function isQieAdminUser(auth = {}) {
+  if (typeof auth.isAdmin === 'function' && auth.isAdmin()) return true;
+  if (typeof auth.isSuperAdmin === 'function' && auth.isSuperAdmin()) return true;
+  const systemRole = String(auth.user?.systemRole || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+  if (systemRole === 'admin' || systemRole === 'super admin') return true;
+  const roles = Array.isArray(auth.user?.roles) ? auth.user.roles : [];
+  return roles.some((role) => String(role?.name || '').trim().toLowerCase() === 'admin');
+}
+
 export default function QieReportDialog({
   verificationId = '',
   open = false,
@@ -293,9 +281,7 @@ export default function QieReportDialog({
   onClose,
   onUpdated,
 }) {
-  const auth = useAuth();
-  const isAdminUser = isQieAdminUser(auth);
-  const canOpenReviewActions = Boolean(canReview) || isAdminUser;
+  const auth = useAuth() || {};
   const [report, setReport] = useState(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -349,10 +335,14 @@ export default function QieReportDialog({
 
   const indicator = report?.indicator || 'amber';
   const credentialPassed = Boolean(report?.credentialVerification?.passed);
-  const history = Array.isArray(report?.history) ? [...report.history].reverse() : [];
   const assessmentKey = String(report?.risk?.assessmentOutcome || '').toLowerCase();
-  const isReviewRequired = assessmentKey === 'review_required';
-  const canApproveDocument = credentialPassed || (isAdminUser && isReviewRequired);
+  const isAdminActor = isQieAdminUser(auth);
+  // Admin may manually approve Review Required when credential gate failed; high_risk stays blocked.
+  const canAdminOverrideApprove = Boolean(
+    isAdminActor && !credentialPassed && assessmentKey !== 'high_risk',
+  );
+  const approveBlocked = Boolean(report && !credentialPassed && !canAdminOverrideApprove);
+  const history = Array.isArray(report?.history) ? [...report.history].reverse() : [];
   const assessment = ASSESSMENT_COPY[assessmentKey] || {
     label: assessmentKey ? humanizeKey(assessmentKey) : 'Assessment pending',
     summary: 'Automated checks finished. Please review the details below.',
@@ -530,14 +520,7 @@ export default function QieReportDialog({
                         || 'Issuer/registry confirmation is separate from OCR and forensic scanning.'}
                     </p>
                     <p className="qie-status-card__meta">
-                      Overall credential gate:{' '}
-                      {credentialPassed
-                        ? 'Ready for HR approve path'
-                        : report?.hrDecision?.adminOverride
-                          ? 'Approved via Admin override'
-                          : isReviewRequired && isAdminUser
-                            ? 'Not passed — Admin review approval available'
-                            : 'Not passed — manual review required'}
+                      Overall credential gate: {credentialPassed ? 'Ready for HR approve path' : 'Not passed — manual review required'}
                     </p>
                   </article>
 
@@ -735,7 +718,7 @@ export default function QieReportDialog({
         </div>
 
         <div className="qie-report-footer">
-          {canOpenReviewActions ? (
+          {canReview ? (
             <>
               <div className="field qie-report-notes">
                 <label htmlFor="qie-hr-notes">Decision notes</label>
@@ -762,12 +745,14 @@ export default function QieReportDialog({
                     key={action.id}
                     type="button"
                     className={`btn btn-compact${action.variant === 'secondary' ? ' secondary' : ''}${action.variant === 'danger' ? ' danger' : ''}`}
-                    disabled={Boolean(busy) || (action.id === 'approve' && report && !canApproveDocument)}
+                    disabled={Boolean(busy) || (action.id === 'approve' && approveBlocked)}
                     title={
-                      action.id === 'approve' && report && !canApproveDocument
-                        ? 'Identity verification must pass before approve'
-                        : action.id === 'approve' && report && !credentialPassed && isReviewRequired && isAdminUser
-                          ? 'Approve this Review Required document as Admin'
+                      action.id === 'approve' && approveBlocked
+                        ? assessmentKey === 'high_risk'
+                          ? 'High-risk documents cannot be approved while credential verification failed'
+                          : 'Identity verification must pass before approve'
+                        : action.id === 'approve' && canAdminOverrideApprove
+                          ? 'Admin manual approve (credential gate overridden)'
                           : undefined
                     }
                     onClick={() => runHr(action.id)}

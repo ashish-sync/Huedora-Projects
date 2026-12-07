@@ -4077,13 +4077,22 @@ export default function AssetRequestsPage() {
                         required={!!field.required}
                         value={form.masterPayload?.[field.name] || ''}
                         onChange={(e) =>
-                          setForm((prev) => ({
-                            ...prev,
-                            masterPayload: {
+                          setForm((prev) => {
+                            const nextValue = e.target.value;
+                            const masterPayload = {
                               ...(prev.masterPayload || {}),
-                              [field.name]: e.target.value,
-                            },
-                          }))
+                              [field.name]: nextValue,
+                            };
+                            // Client contacts never store PIN; drop any tagged value on switch.
+                            if (
+                              form.masterEntity === 'contacts'
+                              && field.name === 'contactCategory'
+                              && nextValue === 'Client'
+                            ) {
+                              masterPayload.pinCode = '';
+                            }
+                            return { ...prev, masterPayload };
+                          })
                         }
                       >
                         <option value="">Select…</option>
@@ -4178,12 +4187,21 @@ export default function AssetRequestsPage() {
                     )}
                   </div>
                 ))}
-                {form.masterEntity === 'contacts' && (
+                {form.masterEntity === 'contacts' && (() => {
+                  // Match Contact Directory: PIN-first tags State + City/District from Pin Master.
+                  // Clients do not store PIN (server clears it); keep State/City only for them.
+                  const contactCategory = String(form.masterPayload?.contactCategory || '');
+                  const tagPin = contactCategory !== 'Client' && Boolean(contactCategory);
+                  return (
                   <div className="field arq-span">
                     <LocationCascade
                       required={false}
-                      showPin
+                      showDistrict={false}
+                      showPin={tagPin}
+                      pinFirst={tagPin}
+                      pinInputOnly={tagPin}
                       pinRequired={false}
+                      labels={{ state: 'State', city: 'City / District' }}
                       value={{
                         stateId: form.masterPayload?.stateId || '',
                         districtId: form.masterPayload?.districtId || '',
@@ -4191,7 +4209,7 @@ export default function AssetRequestsPage() {
                         state: form.masterPayload?.state || '',
                         district: form.masterPayload?.district || '',
                         city: form.masterPayload?.city || '',
-                        pinCode: form.masterPayload?.pinCode || '',
+                        pinCode: tagPin ? form.masterPayload?.pinCode || '' : '',
                       }}
                       onChange={(loc) =>
                         setForm((prev) => ({
@@ -4204,13 +4222,14 @@ export default function AssetRequestsPage() {
                             state: loc.state || '',
                             district: loc.district || '',
                             city: loc.city || '',
-                            pinCode: loc.pinCode || '',
+                            pinCode: tagPin ? loc.pinCode || '' : '',
                           },
                         }))
                       }
                     />
                   </div>
-                )}
+                  );
+                })()}
                 {form.masterEntity === 'pin-codes' && (
                   <div className="field arq-span">
                     <LocationCascade

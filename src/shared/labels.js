@@ -14,6 +14,7 @@ export const MODULE = {
   ASSET_MASTER: 'Asset One',
   ASSET_VERIFICATION: 'Verification One',
   CAMP_MANAGEMENT: 'Camp One',
+  SAB_THEEK: 'Sab Theek?',
   CLIENT_ONE: 'Client One',
   ASSET_REQUESTS: 'Request One',
   LOGISTICS: 'Movement One',
@@ -66,6 +67,7 @@ export const NAV = {
   CAMP_CREATE_UPLOAD: 'Camp Upload',
   CAMP_CREATE_DOWNLOAD: 'Camp Download',
   CAMP_MANAGE: 'Manage Camps',
+  CAMP_MONITORING: 'Sab Theek?',
   CAMP_RECOVERY: 'Deleted Camps',
   CAMP_REQUESTS: 'Requests',
   CAMP_SCHEDULE: 'Schedule',
@@ -79,6 +81,7 @@ export const MODULE_BLURB = {
   DOCUMENT_HUB: 'Create, send, and track contracts.',
   ASSET_VERIFICATION: 'Photo and GPS checks with audit history.',
   CAMP_MANAGEMENT: 'Camp operations across all lifecycle stages.',
+  SAB_THEEK: 'Same-day camp GPS selfie and punctuality monitoring register.',
   CLIENT_ONE: 'Client portal preview and programme access configuration.',
   ASSET_REQUESTS:
     'Repair & Service, Goods Issuance, Training, Finance One, Hiring, Master One, and Other requests.',

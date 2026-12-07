@@ -41,6 +41,7 @@ const EmailCentrePage = lazy(() => import('../features/notifications/EmailCentre
 const CampOpsLayout = lazy(() => import('../features/camps/CampOpsLayout.jsx'));
 const CampManagePage = lazy(() => import('../features/camps/CampManagePage.jsx'));
 const CampRecoveryPage = lazy(() => import('../features/camps/CampRecoveryPage.jsx'));
+const SabTheekPage = lazy(() => import('../features/sabTheek/SabTheekPage.jsx'));
 const CampFormPage = lazy(() => import('../features/camps/CampFormPage.jsx'));
 const ClientMasterFormRoute = lazy(() => import('../features/camps/ClientMasterFormRoute.jsx'));
 const CampImportPage = lazy(() => import('../features/camps/CampImportPage.jsx'));
@@ -251,6 +252,13 @@ export default function App() {
                   </RequirePermission>
                 } />
 
+                {/* Sab Theek? — same-day camp monitoring */}
+                <Route path={MODULE_PATH.SAB_THEEK} element={
+                  <RequirePermission anyOf={['camps:read', 'camps:request', 'camps:approve']}>
+                    <SabTheekPage />
+                  </RequirePermission>
+                } />
+
                 {/* Camp One */}
                 <Route path={MODULE_PATH.CAMP_ONE} element={
                   <RequirePermission anyOf={['camps:read', 'camps:request', 'camps:approve']}>
@@ -261,6 +269,7 @@ export default function App() {
                   <Route path="manage" element={<CampManagePage />} />
                   <Route path="manage/new" element={<CampFormPage />} />
                   <Route path="manage/:id/edit" element={<CampFormPage />} />
+                  <Route path="monitoring" element={<Navigate to={MODULE_PATH.SAB_THEEK} replace />} />
                   <Route path="recovery" element={<CampRecoveryPage />} />
                   <Route
                     path="operations"

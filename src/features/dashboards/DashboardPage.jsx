@@ -195,7 +195,14 @@ function makeUrlQuickItem({ title, to }) {
   };
 }
 
+const KNOWN_QUICK_ACCESS_TITLES = Object.freeze({
+  '/sab-theek': 'Sab Theek?',
+  '/camp-one/monitoring': 'Sab Theek?',
+});
+
 function titleFromPath(pathname = '/') {
+  const known = KNOWN_QUICK_ACCESS_TITLES[pathname];
+  if (known) return known;
   const parts = String(pathname || '/')
     .split('/')
     .map((part) => part.trim())

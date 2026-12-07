@@ -224,7 +224,6 @@ export function CampLifecycleForm({
   financialActionBusy = false,
   canSetHistoricalCampDates: _canSetHistoricalCampDates = false,
   isAdmin = false,
-  isSuperAdmin = false,
   /** Opens Cancelled by Tylo/Client closure modal from Execution Status. */
   canCancelExecution = false,
   onExecutionCancellationPick = null,
@@ -289,7 +288,6 @@ export function CampLifecycleForm({
 
   useEffect(() => {
     if (!clientMasterPricing || !updateFields || !derived.revenueAutoCalculated) return;
-    if (form.superAdminFinanceOverride) return;
 
     const afterCutover = isOnOrAfterCampOpsRulesCutover(form);
     const isPartial = afterCutover && isCampPartialChargeable(form);
@@ -315,9 +313,8 @@ export function CampLifecycleForm({
       + Number(formula.otherRevenue || 0)
     ) * 100) / 100;
 
-    // On/after cutover: Non-Chargeable → force all revenue to 0 (unless Super Admin is overriding in Financial).
-    const allowSuperAdminRevenueEdit = isSuperAdmin && activeStage === 'financial';
-    const forceZeroFinancialUnits = afterCutover && isCampNonChargeable(form) && !allowSuperAdminRevenueEdit;
+    // On/after cutover: Non-Chargeable → force all revenue to 0.
+    const forceZeroFinancialUnits = afterCutover && isCampNonChargeable(form);
     if (forceZeroFinancialUnits) {
       updateFields({
         campRevenue: 0,
@@ -373,9 +370,6 @@ export function CampLifecycleForm({
     form.executionStatus,
     form.assignmentRefusalReason,
     form.cancelledBy,
-    form.superAdminFinanceOverride,
-    isSuperAdmin,
-    activeStage,
     derived.totalHours,
     updateFields,
   ]);
@@ -1174,7 +1168,7 @@ export function CampLifecycleForm({
     const paymentActionsDisabled = financialActionBusy;
     const submitted = Boolean(form.submittedToFinanceAt);
     const showHcwBlockers = !submitted && hcwFinanceBlockers.length > 0;
-    const lockStandardPayouts = !isSuperAdmin && isExecutionCancellationForFinance({ status: campStatus, ...form });
+    const lockStandardPayouts = isExecutionCancellationForFinance({ status: campStatus, ...form });
 
     function updateFinanceAmount(field, raw) {
       if (lockStandardPayouts && (CANCELLATION_LOCKED_PAYOUT_FIELDS.includes(field) || field === 'totalPayout')) return;

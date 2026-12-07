@@ -1,25 +1,31 @@
 import {
+  qieIndicatorClass,
   qieIndicatorGlyph,
   qieIndicatorLabel,
-  resolveQieIndicator,
+  resolveQieDisplay,
+  QIE_DISPLAY,
 } from './qieIndicators.js';
 
 export default function QieIndicator({
   url = '',
   summary = null,
+  tyloCertified = false,
   onOpen,
   className = '',
   disabled = false,
 }) {
-  const indicator = resolveQieIndicator({ url, summary });
-  const label = qieIndicatorLabel(indicator);
-  const glyph = qieIndicatorGlyph(indicator);
+  const display = resolveQieDisplay({ url, summary, tyloCertified });
+  if (display === QIE_DISPLAY.NONE) return null;
+
+  const label = qieIndicatorLabel(display);
+  const glyph = qieIndicatorGlyph(display);
+  const tone = qieIndicatorClass(display);
   const canOpen = Boolean(summary?.verificationId) && typeof onOpen === 'function';
 
   return (
     <button
       type="button"
-      className={`qie-indicator qie-indicator--${indicator}${className ? ` ${className}` : ''}`}
+      className={`qie-indicator qie-indicator--${tone}${className ? ` ${className}` : ''}`}
       title={label}
       aria-label={label}
       disabled={disabled || !canOpen}

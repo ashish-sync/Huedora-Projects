@@ -11472,7 +11472,7 @@
 
   .camp-ops-root .ops-board-hero,
   .camp-ops-root .ops-board-hero__filters {
-    flex-direction: column;
+  flex-direction: column;
     align-items: stretch;
   }
 
@@ -11488,7 +11488,7 @@
   }
 
   .camp-ops-root .ops-board-hero__meta {
-    align-items: flex-start;
+  align-items: flex-start;
     width: 100%;
   }
 }

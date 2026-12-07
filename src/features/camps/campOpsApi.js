@@ -156,6 +156,11 @@ export const dashboardApi = {
   clients: () => get(`${BASE}/dashboard/clients`),
 };
 
+/** Camp Monitoring (Sab Theek?) — same-day IST register */
+export const monitoringApi = {
+  today: (params) => get(`${BASE}/monitoring/today`, params),
+};
+
 export const campApi = {
   list: (params) => get(`${BASE}/camps`, params),
   get: (id) => get(`${BASE}/camps/${id}`),

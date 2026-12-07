@@ -15,6 +15,7 @@ import { masterExcelFor } from '../masters/masterExcelConfig.js';
 import PageShell from '../../components/ui/PageShell.jsx';
 import PaginationBar from '../../components/ui/PaginationBar.jsx';
 import QieIndicator from './QieIndicator.jsx';
+import QieTickLegend from './QieTickLegend.jsx';
 import QieReportDialog from './QieReportDialog.jsx';
 import { isServiceProviderContact } from './contactPicklists.js';
 import ContactDirectoryDrawer from './ContactDirectoryDrawer.jsx';
@@ -187,6 +188,7 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
                   compact
                 />
               ) : null}
+              <QieTickLegend />
               <button
                 className="btn secondary btn-compact"
                 type="button"
@@ -288,6 +290,7 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
                             <QieIndicator
                               url={c.educationalQualificationUrl}
                               summary={c.educationalQie}
+                              tyloCertified={Boolean(c.tyloCertified)}
                               onOpen={setQieReportId}
                             />
                           </div>

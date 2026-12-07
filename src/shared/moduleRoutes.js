@@ -10,6 +10,7 @@ export const MODULE_PATH = {
   DOCUMENT_ONE: '/document-one',
   VERIFICATION_ONE: '/verification-one',
   CAMP_ONE: '/camp-one',
+  SAB_THEEK: '/sab-theek',
   CLIENT_ONE: '/client-one/hub',
   REQUEST_ONE: '/request-one',
   MASTER_ONE: '/master-one',
@@ -44,6 +45,8 @@ export const CAMP_PATH = {
   ROOT: MODULE_PATH.CAMP_ONE,
   MANAGE: `${MODULE_PATH.CAMP_ONE}/manage`,
   MANAGE_NEW: `${MODULE_PATH.CAMP_ONE}/manage/new`,
+  /** @deprecated Prefer MODULE_PATH.SAB_THEEK — kept for legacy links */
+  MONITORING: MODULE_PATH.SAB_THEEK,
   RECOVERY: `${MODULE_PATH.CAMP_ONE}/recovery`,
   COMMUNICATIONS: `${MODULE_PATH.CAMP_ONE}/communications`,
   PASTE: `${MODULE_PATH.CAMP_ONE}/communications/paste`,

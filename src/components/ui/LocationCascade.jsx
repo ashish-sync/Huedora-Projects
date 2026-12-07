@@ -229,12 +229,16 @@ export default function LocationCascade({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- lookup once per PIN value
   }, [v.pinCode, showPin]);
 
+  // Cascade resets clear PIN only when the PIN control is visible and not PIN-first.
+  // Preserve PIN when showPin is false (e.g. address autocomplete filled it) or pinFirst.
+  const pinReset = showPin && !pinFirst ? { pinCode: '' } : {};
+
   const onState = (stateId) => {
     const st = states.find((s) => String(s._id) === String(stateId));
     const stateName = st?.name || '';
     // When city UI is hidden (e.g. Service Provider), never clear persisted city —
     // there is no control to restore it after a state touch.
-    const cityReset = showCity ? { cityId: '', city: '', pinCode: '' } : {};
+    const cityReset = showCity ? { cityId: '', city: '', ...pinReset } : {};
     emit({
       stateId: stateId || '',
       state: stateName,
@@ -247,7 +251,7 @@ export default function LocationCascade({
 
   const onDistrict = (districtId) => {
     const d = districts.find((x) => String(x._id) === String(districtId));
-    const cityReset = showCity ? { cityId: '', city: '', pinCode: '' } : {};
+    const cityReset = showCity ? { cityId: '', city: '', ...pinReset } : {};
     emit({
       districtId: districtId || '',
       district: d?.name || '',
@@ -260,8 +264,7 @@ export default function LocationCascade({
     emit({
       cityId: cityId || '',
       city: c?.name || '',
-      // PIN-first flows keep the typed PIN; cascade-style flows clear PIN when city changes.
-      ...(pinFirst ? {} : { pinCode: '' }),
+      ...pinReset,
       // keep district if city carries one
       districtId: c?.districtId || v.districtId || '',
       district:

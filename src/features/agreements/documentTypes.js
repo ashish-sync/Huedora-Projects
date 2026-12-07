@@ -8,6 +8,7 @@ export const DOCUMENT_TYPES = Object.freeze([
   { value: 'TEMPORARY_OWNERSHIP', label: 'Temporary ownership' },
   { value: 'LETTER', label: 'Letter' },
   { value: 'OTHER', label: 'Other' },
+  { value: 'TYLO_TRAINING_CERTIFICATE', label: 'TYLO Training Certificate' },
 ]);
 
 export const DOCUMENT_TYPE_VALUES = Object.freeze(DOCUMENT_TYPES.map((d) => d.value));

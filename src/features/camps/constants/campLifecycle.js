@@ -617,17 +617,35 @@ export function isPaymentConfirmedCamp(campOrContext = {}) {
     || submit === 'validation_completed';
 }
 
-export function canEditLifecycleStage(campStatus, stage, reachedStage = stage, campContext = {}, { isAdmin = false } = {}) {
+export function canEditLifecycleStage(
+  campStatus,
+  stage,
+  reachedStage = stage,
+  campContext = {},
+  { isAdmin = false, isSuperAdmin = false } = {},
+) {
   const context = { status: campStatus, ...campContext };
   const reached = normalizeLifecycleStage(reachedStage, 'request');
+  const elevated = Boolean(isAdmin || isSuperAdmin);
   // Payment Confirmed / Validation Completed: only Admin / Super Admin may modify.
-  if (isPaymentConfirmedCamp(context) && !isAdmin) return false;
+  if (isPaymentConfirmedCamp(context) && !elevated) return false;
 
   const paymentDone = String(context.financePaymentStatus || '').trim() === 'paid';
-  if (paymentDone && !isAdmin) return false;
+  if (paymentDone && !elevated) return false;
+
+  // Super Admin override: Financial stage stays editable across any payment/settlement/cancellation status.
+  if (isSuperAdmin && stage === 'financial') {
+    if (
+      reached === 'financial'
+      || campStatus === 'cancelled'
+      || isExecutionCancellationForFinance(context)
+    ) {
+      return true;
+    }
+  }
 
   // Admin super-access: any reached stage stays editable (HCW, dates, patients, etc.).
-  if (isAdmin) {
+  if (elevated) {
     if (stage === 'financial') return reached === 'financial';
     return hasReachedLifecycleStage(reached, stage);
   }
@@ -912,6 +930,7 @@ export function campToForm(camp) {
     overtimeExpense: camp.overtimeExpense ?? 0,
     otherExpenses: camp.otherExpenses ?? 0,
     totalPayout: camp.totalPayout ?? 0,
+    superAdminFinanceOverride: Boolean(camp.superAdminFinanceOverride),
     paidAmount: camp.paidAmount ?? 0,
     balance: camp.balance ?? 0,
     transactionId: camp.transactionId || '',

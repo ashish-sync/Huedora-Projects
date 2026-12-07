@@ -127,7 +127,8 @@ export default function CampFormPage() {
     canHoldPayment,
     canUnholdPayment,
   } = useAuth();
-  const isCampAdmin = Boolean(isPaymentConfirmedAdmin?.() || isSuperAdmin?.());
+  const isCampSuperAdmin = Boolean(isSuperAdmin?.());
+  const isCampAdmin = Boolean(isPaymentConfirmedAdmin?.() || isCampSuperAdmin);
   const isEdit = Boolean(id);
   const navigate = useNavigate();
   const { workingStage } = useCampWorkingStage();
@@ -245,7 +246,10 @@ export default function CampFormPage() {
     campMeta?.paymentSubmitStatus,
   ]);
 
-  const lifecycleEditOpts = useMemo(() => ({ isAdmin: isCampAdmin }), [isCampAdmin]);
+  const lifecycleEditOpts = useMemo(
+    () => ({ isAdmin: isCampAdmin, isSuperAdmin: isCampSuperAdmin }),
+    [isCampAdmin, isCampSuperAdmin],
+  );
 
   const reachedLifecycleStage = useMemo(() => {
     const raw = normalizeLifecycleStage(campMeta?.lifecycleStage || form.lifecycleStage, 'request');
@@ -1950,6 +1954,7 @@ export default function CampFormPage() {
         clientMasterRecords={clientMasterRecords}
         canSetHistoricalCampDates={canSetHistoricalCampDates()}
         isAdmin={isCampAdmin}
+        isSuperAdmin={isCampSuperAdmin}
         canCancelExecution={canCancelExecution}
         onExecutionCancellationPick={canCancelExecution ? handleExecutionCancellationPick : null}
         addressLookup={addressLookup}

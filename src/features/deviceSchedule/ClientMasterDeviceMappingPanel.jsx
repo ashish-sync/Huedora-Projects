@@ -1,10 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../../shared/api.js';
-import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
+import { HealthcareWorkerMultiSelect } from '../camps/components/HealthcareWorkerMultiSelect.jsx';
 import '../camps/components/programConfigPanels.css';
 
+function typeLabel(type) {
+  if (!type) return '';
+  return String(type.label || '').trim()
+    || (type.code ? `${type.name} (${type.code})` : type.name)
+    || String(type._id || '');
+}
+
 /**
- * Programme device needs — type + qty (inline Program Configuration field).
+ * Programme device needs — device names only (Healthcare Worker–style multi-select).
+ * Qty is not collected in Program Configuration; API rows keep qty=1 for compatibility.
  */
 export default function ClientMasterDeviceMappingPanel({
   clientId,
@@ -13,24 +21,41 @@ export default function ClientMasterDeviceMappingPanel({
 }) {
   const [deviceTypes, setDeviceTypes] = useState([]);
   const [requirements, setRequirements] = useState([]);
-  const [reqTypeId, setReqTypeId] = useState('');
-  const [reqQty, setReqQty] = useState('1');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const typeNameById = useMemo(() => {
+  const typeById = useMemo(() => {
     const map = new Map();
     for (const type of deviceTypes || []) {
-      map.set(String(type._id), type.name || String(type._id));
+      map.set(String(type._id), type);
     }
     return map;
   }, [deviceTypes]);
 
-  const availableTypes = useMemo(() => {
-    const taken = new Set(requirements.map((row) => String(row.deviceMasterId)));
-    return (deviceTypes || []).filter((type) => !taken.has(String(type._id)));
-  }, [deviceTypes, requirements]);
+  const idByLabel = useMemo(() => {
+    const map = new Map();
+    for (const type of deviceTypes || []) {
+      const label = typeLabel(type);
+      if (!label) continue;
+      map.set(label.toLowerCase(), String(type._id));
+    }
+    return map;
+  }, [deviceTypes]);
+
+  const optionLabels = useMemo(
+    () => (deviceTypes || []).map(typeLabel).filter(Boolean),
+    [deviceTypes],
+  );
+
+  const selectedLabels = useMemo(() => {
+    return (requirements || []).map((row) => {
+      const type = typeById.get(String(row.deviceMasterId));
+      return typeLabel(type)
+        || String(row.deviceMasterName || '').trim()
+        || String(row.deviceMasterId);
+    }).filter(Boolean);
+  }, [requirements, typeById]);
 
   const load = useCallback(async () => {
     if (!clientId) return;
@@ -47,13 +72,14 @@ export default function ClientMasterDeviceMappingPanel({
         clientMasterId
           ? (reqRes?.data || []).map((row) => ({
             deviceMasterId: String(row.deviceMasterId),
-            qty: Math.max(1, Number(row.qty) || 1),
+            deviceMasterName: String(row.deviceMasterName || '').trim(),
+            qty: 1,
             mandatory: row.mandatory !== false,
           }))
           : [],
       );
     } catch (err) {
-      setError(err.message || 'Failed to load device requirements');
+      setError(err.message || 'Failed to load device types');
     } finally {
       setLoading(false);
     }
@@ -81,135 +107,59 @@ export default function ClientMasterDeviceMappingPanel({
     }
   }, [clientId, clientMasterId, disabled, load]);
 
-  const addRequirement = async () => {
-    if (!reqTypeId) {
-      setError('Select a device type.');
-      return;
-    }
-    if (requirements.some((row) => String(row.deviceMasterId) === String(reqTypeId))) {
-      setError('Device type already added.');
-      return;
-    }
-    const next = [
-      ...requirements,
-      {
-        deviceMasterId: String(reqTypeId),
-        qty: Math.max(1, Number(reqQty) || 1),
+  const handleChange = async (nextLabels) => {
+    const next = [];
+    const seen = new Set();
+    for (const label of nextLabels || []) {
+      const key = String(label || '').trim().toLowerCase();
+      if (!key || seen.has(key)) continue;
+      const deviceMasterId = idByLabel.get(key);
+      if (!deviceMasterId) continue;
+      seen.add(key);
+      next.push({
+        deviceMasterId,
+        deviceMasterName: String(label).trim(),
+        qty: 1,
         mandatory: true,
-      },
-    ];
-    setReqTypeId('');
-    setReqQty('1');
-    setError('');
+      });
+    }
     await persist(next);
   };
 
-  const removeRequirement = async (deviceMasterId) => {
-    const next = requirements.filter(
-      (item) => String(item.deviceMasterId) !== String(deviceMasterId),
+  const locked = disabled || saving || loading || !clientMasterId;
+
+  if (!clientId) {
+    return (
+      <div className="cm-device-req cm-device-req--field" aria-label="Device type">
+        <span className="cm-device-req__label">Device type</span>
+        <p className="meta-text">Save Client Information first.</p>
+      </div>
     );
-    await persist(next);
-  };
+  }
 
-  const updateQty = async (deviceMasterId, qty) => {
-    const next = requirements.map((item) => (
-      String(item.deviceMasterId) === String(deviceMasterId)
-        ? { ...item, qty }
-        : item
-    ));
-    setRequirements(next);
-    await persist(next);
-  };
-
-  const locked = disabled || saving;
+  if (!clientMasterId) {
+    return (
+      <div className="cm-device-req cm-device-req--field" aria-label="Device type">
+        <span className="cm-device-req__label">Device type</span>
+        <p className="meta-text">Save Program Configuration first.</p>
+      </div>
+    );
+  }
 
   return (
-    <div className="cm-device-req cm-device-req--field" aria-label="Device type">
-      <span className="cm-device-req__label">Device type</span>
-
-      {!clientId ? (
-        <p className="meta-text">Save Client Information first.</p>
-      ) : !clientMasterId ? (
-        <p className="meta-text">Save Program Configuration first.</p>
-      ) : (
-        <>
-          {loading ? <p className="meta-text">Loading…</p> : null}
-          {error ? <p className="form-error">{error}</p> : null}
-
-          <div className="cm-device-req__rows">
-            {requirements.map((row) => {
-              const name = typeNameById.get(String(row.deviceMasterId)) || row.deviceMasterId;
-              return (
-                <div key={row.deviceMasterId} className="cm-device-req__row">
-                  <span className="cm-device-req__value" title={name}>{name}</span>
-                  <input
-                    className="field-input cm-device-req__qty"
-                    inputMode="numeric"
-                    aria-label={`Quantity for ${name}`}
-                    value={String(row.qty)}
-                    disabled={locked}
-                    onChange={(e) => {
-                      const qty = Math.max(1, Number(String(e.target.value).replace(/\D/g, '')) || 1);
-                      setRequirements((prev) => prev.map((item) => (
-                        String(item.deviceMasterId) === String(row.deviceMasterId)
-                          ? { ...item, qty }
-                          : item
-                      )));
-                    }}
-                    onBlur={(e) => {
-                      const qty = Math.max(1, Number(String(e.target.value).replace(/\D/g, '')) || 1);
-                      updateQty(row.deviceMasterId, qty);
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="btn secondary btn-compact cm-device-req__action"
-                    disabled={locked}
-                    aria-label={`Remove ${name}`}
-                    title="Remove"
-                    onClick={() => removeRequirement(row.deviceMasterId)}
-                  >
-                    ×
-                  </button>
-                </div>
-              );
-            })}
-
-            <div className="cm-device-req__row">
-              <AdaptiveSelect
-                className="cm-device-req__type"
-                name="reqDeviceType"
-                value={reqTypeId}
-                disabled={locked || availableTypes.length === 0}
-                onChange={(e) => setReqTypeId(e.target.value)}
-                aria-label="Device type"
-                placeholder="Select type…"
-              >
-                <option value="">Select type…</option>
-                {availableTypes.map((type) => (
-                  <option key={type._id} value={type._id}>{type.name}</option>
-                ))}
-              </AdaptiveSelect>
-              <input
-                className="field-input cm-device-req__qty"
-                inputMode="numeric"
-                aria-label="Quantity"
-                value={reqQty}
-                disabled={locked}
-                onChange={(e) => setReqQty(e.target.value.replace(/\D/g, '') || '1')}
-              />
-              <button
-                type="button"
-                className="btn secondary btn-compact cm-device-req__action"
-                disabled={locked || !reqTypeId}
-                onClick={addRequirement}
-              >
-                Add
-              </button>
-            </div>
-          </div>
-        </>
-      )}
+    <div className="cm-device-req cm-device-req--field cm-device-req--multi" aria-label="Device type">
+      <HealthcareWorkerMultiSelect
+        id="client-master-device-type-select"
+        label="Device type"
+        options={optionLabels}
+        value={selectedLabels}
+        disabled={locked}
+        error={error}
+        placeholder="Select device…"
+        searchPlaceholder="Search devices..."
+        emptyMessage="No matching devices"
+        onChange={handleChange}
+      />
     </div>
   );
 }

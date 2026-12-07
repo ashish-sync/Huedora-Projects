@@ -52,6 +52,51 @@ function toneTitle(tone) {
   }
 }
 
+function StatusBadge({ tone }) {
+  if (tone === 'ok') {
+    return (
+      <span className="header-pulse__badge header-pulse__badge--ok" aria-hidden="true">
+        <svg viewBox="0 0 12 12" fill="none">
+          <path
+            d="M2.5 6.2 4.8 8.5 9.5 3.5"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </span>
+    );
+  }
+  if (tone === 'degraded') {
+    return (
+      <span className="header-pulse__badge header-pulse__badge--degraded" aria-hidden="true">
+        <svg viewBox="0 0 12 12" fill="none">
+          <path d="M6 2.5v4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          <circle cx="6" cy="9.2" r="0.9" fill="currentColor" />
+        </svg>
+      </span>
+    );
+  }
+  if (tone === 'down') {
+    return (
+      <span className="header-pulse__badge header-pulse__badge--down" aria-hidden="true">
+        <svg viewBox="0 0 12 12" fill="none">
+          <path
+            d="M3.5 3.5 8.5 8.5M8.5 3.5 3.5 8.5"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+        </svg>
+      </span>
+    );
+  }
+  return (
+    <span className="header-pulse__badge header-pulse__badge--checking" aria-hidden="true" />
+  );
+}
+
 /**
  * Header entry for Sab Theek? (camp monitoring).
  * Keeps a live/ready pulse tone on the chip; primary click opens /sab-theek.
@@ -118,17 +163,20 @@ export default function HeaderPulseIndicator() {
           else refresh();
         }}
       >
-        <span className={`header-pulse__glyph header-pulse__glyph--${tone}`} aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
-            <path
-              d="M3 12h3.2l2.1-4.5 3.4 9 2.3-4.5H21"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+        <span className="header-pulse__glyph-wrap" aria-hidden="true">
+          <span className={`header-pulse__glyph header-pulse__glyph--${tone}`}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85">
+              <path
+                d="M3 12h3.2l2.1-4.5 3.4 9 2.3-4.5H21"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+          <StatusBadge tone={tone} />
         </span>
+        <span className="header-pulse__divider" aria-hidden="true" />
         <span className="header-pulse__label">Sab Theek ?</span>
-        <span className={`header-pulse__dot header-pulse__dot--${tone}`} aria-hidden="true" />
       </button>
     </div>
   );

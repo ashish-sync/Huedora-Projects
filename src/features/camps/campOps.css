@@ -2749,8 +2749,9 @@
   margin: 0;
 }
 
-/* Healthcare Worker — chip trigger + searchable checkbox multi-select */
-.camp-ops-root .client-master-program-row > .hcw-multi-select {
+/* Healthcare Worker / Device type — chip trigger + searchable checkbox multi-select */
+.camp-ops-root .client-master-program-row > .hcw-multi-select,
+.camp-ops-root .client-master-program-device .hcw-multi-select {
   display: flex;
   flex-direction: column;
   gap: 6px;

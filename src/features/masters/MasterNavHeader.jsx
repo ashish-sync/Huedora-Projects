@@ -56,11 +56,6 @@ export const MASTER_ENTITY_META = {
     badge: 'Geography',
     keywords: ['locations', 'pincode', 'postal', 'regions', 'districts', 'states'],
   },
-  'hq-masters': {
-    description: 'Device / HCW Base locations with covering cities (not Client Territory)',
-    badge: 'Devices',
-    keywords: ['hq', 'device base', 'hcw', 'covering cities', 'devices', 'scheduling', 'geo'],
-  },
 };
 
 function matchesSearchTerm(text, query) {

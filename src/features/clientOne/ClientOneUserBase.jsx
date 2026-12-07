@@ -1446,7 +1446,7 @@ export default function ClientOneUserBase() {
 
                 <div className="field">
                   <span className="field__label" id="c1-ub-password-label">
-                    Password (optional)
+                    Password
                   </span>
                   <Input
                     name="password"
@@ -1464,63 +1464,6 @@ export default function ClientOneUserBase() {
                     autoComplete="new-password"
                   />
                   {fieldErrors.password ? <span className="c1-field-error">{fieldErrors.password}</span> : null}
-                  <p className="meta-text" style={{ marginTop: 4 }}>
-                    Clients can sign in with mobile/email + PIN, or mobile/email + this password.
-                  </p>
-                </div>
-
-                {/* ROW 2: State | City */}
-                <div className="field">
-                  <span className="field__label" id="c1-ub-states-label">State</span>
-                  <AdaptiveSelect
-                    multiple
-                    className="c1-org-form__geo-select"
-                    name="states"
-                    placeholder={availableStates.length ? 'Select state(s)' : 'Loading states…'}
-                    value={form.states}
-                    onChange={(e) => onStatesChange(e.target.value)}
-                    aria-label="State"
-                    aria-labelledby="c1-ub-states-label"
-                  >
-                    {availableStates.map((st) => (
-                      <option key={st.name || st} value={st.name || st}>
-                        {st.name || st}
-                      </option>
-                    ))}
-                  </AdaptiveSelect>
-                </div>
-
-                <div className="field">
-                  <span className="field__label" id="c1-ub-cities-label">City</span>
-                  <AdaptiveSelect
-                    multiple
-                    className="c1-org-form__geo-select"
-                    name="cities"
-                    placeholder={
-                      !form.states.length
-                        ? 'Select state first'
-                        : loadingCities
-                          ? 'Loading cities…'
-                          : availableCities.length
-                            ? 'Select city/cities'
-                            : 'No cities found'
-                    }
-                    disabled={!form.states.length}
-                    value={form.cities}
-                    onChange={(e) => setForm((p) => ({
-                      ...p,
-                      cities: Array.isArray(e.target.value) ? e.target.value : [],
-                    }))}
-                    aria-label="City"
-                    aria-labelledby="c1-ub-cities-label"
-                  >
-                    {availableCities.map((ct) => (
-                      <option key={`${ct.stateName || ''}-${ct.name || ct}`} value={ct.name || ct}>
-                        {ct.name || ct}
-                        {form.states.length > 1 && ct.stateName ? ` (${ct.stateName})` : ''}
-                      </option>
-                    ))}
-                  </AdaptiveSelect>
                 </div>
 
                 {/* ROW 3: Designation | Reporting To — native tylo-select only
@@ -1583,50 +1526,60 @@ export default function ClientOneUserBase() {
                   )}
                 </div>
 
-                <div className="field" style={{ gridColumn: '1 / -1' }}>
-                  <span className="field__label" id="c1-ub-client-hq-label">Client Territory</span>
+                {/* ROW 4: State | City */}
+                <div className="field">
+                  <span className="field__label" id="c1-ub-states-label">State</span>
                   <AdaptiveSelect
                     multiple
                     className="c1-org-form__geo-select"
-                    name="clientHqIds"
-                    placeholder={
-                      clientHqOptions.length
-                        ? 'Select territory(ies) for device booking geo'
-                        : 'No Client Territories configured yet'
-                    }
-                    value={form.clientHqIds}
-                    onChange={(e) => setForm((p) => ({
-                      ...p,
-                      clientHqIds: Array.isArray(e.target.value) ? e.target.value : [],
-                    }))}
-                    aria-label="Client Territory"
-                    aria-labelledby="c1-ub-client-hq-label"
+                    name="states"
+                    placeholder={availableStates.length ? 'Select state(s)' : 'Loading states…'}
+                    value={form.states}
+                    onChange={(e) => onStatesChange(e.target.value)}
+                    aria-label="State"
+                    aria-labelledby="c1-ub-states-label"
                   >
-                    {clientHqOptions.map((hq) => (
-                      <option key={hq.id} value={hq.id}>
-                        {hq.code} — {hq.name}
+                    {availableStates.map((st) => (
+                      <option key={st.name || st} value={st.name || st}>
+                        {st.name || st}
                       </option>
                     ))}
                   </AdaptiveSelect>
-                  <p className="meta-text" style={{ marginTop: 4 }}>
-                    Users map to territories only. Device eligibility uses coverage overlap with Device / HCW Base.
-                  </p>
                 </div>
 
-                {formMode === 'edit' ? (
-                  <div className="field">
-                    <span className="field__label" id="c1-ub-status-label">Account Status</span>
-                    <select
-                      className="tylo-select"
-                      value={form.status}
-                      onChange={(e) => setForm((p) => ({ ...p, status: e.target.value }))}
-                      aria-labelledby="c1-ub-status-label"
-                    >
-                      <option value="active">Active</option>
-                      <option value="inactive">Inactive</option>
-                    </select>
-                  </div>
-                ) : null}
+                <div className="field">
+                  <span className="field__label" id="c1-ub-cities-label">City</span>
+                  <AdaptiveSelect
+                    multiple
+                    className="c1-org-form__geo-select"
+                    name="cities"
+                    placeholder={
+                      !form.states.length
+                        ? 'Select state first'
+                        : loadingCities
+                          ? 'Loading cities…'
+                          : availableCities.length
+                            ? 'Select city/cities'
+                            : 'No cities found'
+                    }
+                    disabled={!form.states.length}
+                    value={form.cities}
+                    onChange={(e) => setForm((p) => ({
+                      ...p,
+                      cities: Array.isArray(e.target.value) ? e.target.value : [],
+                    }))}
+                    aria-label="City"
+                    aria-labelledby="c1-ub-cities-label"
+                  >
+                    {availableCities.map((ct) => (
+                      <option key={`${ct.stateName || ''}-${ct.name || ct}`} value={ct.name || ct}>
+                        {ct.name || ct}
+                        {form.states.length > 1 && ct.stateName ? ` (${ct.stateName})` : ''}
+                      </option>
+                    ))}
+                  </AdaptiveSelect>
+                </div>
+
               </div>
 
               <p className="c1-org-form__note" role="note">

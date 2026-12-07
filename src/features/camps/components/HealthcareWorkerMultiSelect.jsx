@@ -63,6 +63,7 @@ export function HealthcareWorkerMultiSelect({
   error = '',
   placeholder = 'Select profession / role…',
   searchPlaceholder = 'Search roles...',
+  emptyMessage = 'No matching roles',
   maxVisibleChips = MAX_VISIBLE_CHIPS,
 }) {
   const autoId = useId();
@@ -297,7 +298,7 @@ export function HealthcareWorkerMultiSelect({
                   );
                 })
               ) : (
-                <li className="hcw-multi-select__empty">No matching roles</li>
+                <li className="hcw-multi-select__empty">{emptyMessage}</li>
               )}
             </ul>
 

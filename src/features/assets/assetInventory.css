@@ -416,9 +416,14 @@ html[data-theme='dark'] .asset-inventory-shell .asset-form-card {
 }
 
 .asset-detail-audit {
+  grid-column: 1 / -1;
   min-width: 0;
   display: flex;
   flex-direction: column;
+}
+
+.asset-detail-grid > .asset-booking-card {
+  min-width: 0;
 }
 
 .asset-detail-card-title {
@@ -584,7 +589,14 @@ html[data-theme='dark'] .asset-detail-card {
 .asset-booking-card__form {
   display: flex;
   flex-direction: column;
+  gap: 14px;
+}
+
+.asset-booking-card__geo-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   gap: 12px;
+  align-items: start;
 }
 
 .asset-booking-card__field {
@@ -595,17 +607,60 @@ html[data-theme='dark'] .asset-detail-card {
   gap: 6px;
 }
 
-.asset-booking-card__field > span {
+.asset-booking-card__field > span,
+.asset-booking-card__sublabel {
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--color-text-secondary, var(--muted));
 }
 
+.asset-booking-card__sublabel {
+  margin-top: 2px;
+}
+
 .asset-booking-card__field .tylo-select,
+.asset-booking-card__field .adaptive-select-host,
 .asset-booking-card__field .adaptive-select,
 .asset-booking-card__select {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.asset-booking-card__field .adaptive-select-host .adaptive-select,
+.asset-booking-card__field .adaptive-select-host .adaptive-select__control {
+  width: 100%;
+  min-width: 0;
+}
+
+.asset-booking-card__field .adaptive-select--multi .adaptive-select__control {
   min-height: var(--control-h, 36px);
+  max-height: 6.5rem;
+  overflow-y: auto !important;
+  align-items: flex-start !important;
+}
+
+.asset-booking-card__field .adaptive-select--multi .adaptive-select__value-container {
+  max-height: 6rem;
+  overflow-y: auto !important;
+}
+
+.asset-booking-card__field .adaptive-select__multi-value {
+  max-width: min(100%, 16rem);
+}
+
+.asset-booking-card__field .adaptive-select__multi-value__label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .asset-booking-card__geo-row {
+    grid-template-columns: 1fr;
+  }
 }
 
 .asset-booking-card__seg {

@@ -1,10 +1,10 @@
 import {
   qieIndicatorClass,
-  qieIndicatorGlyph,
   qieIndicatorLabel,
   resolveQieDisplay,
   QIE_DISPLAY,
 } from './qieIndicators.js';
+import QieIndicatorMark from './QieIndicatorMark.jsx';
 
 export default function QieIndicator({
   url = '',
@@ -18,14 +18,13 @@ export default function QieIndicator({
   if (display === QIE_DISPLAY.NONE) return null;
 
   const label = qieIndicatorLabel(display);
-  const glyph = qieIndicatorGlyph(display);
   const tone = qieIndicatorClass(display);
   const canOpen = Boolean(summary?.verificationId) && typeof onOpen === 'function';
 
   return (
     <button
       type="button"
-      className={`qie-indicator qie-indicator--${tone}${className ? ` ${className}` : ''}`}
+      className={`qie-indicator qie-indicator--${tone}${display === QIE_DISPLAY.CERTIFIED ? ' qie-indicator--certified' : ''}${className ? ` ${className}` : ''}`}
       title={label}
       aria-label={label}
       disabled={disabled || !canOpen}
@@ -35,7 +34,7 @@ export default function QieIndicator({
         if (canOpen) onOpen(summary.verificationId);
       }}
     >
-      <span className="qie-indicator__glyph" aria-hidden="true">{glyph}</span>
+      <QieIndicatorMark display={display} className="qie-indicator__mark" />
     </button>
   );
 }

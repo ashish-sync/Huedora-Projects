@@ -298,6 +298,18 @@ html[data-theme='dark'] .program-config-panel {
 }
 
 /* Programme device requirements — inline field in Program Configuration */
+.cm-device-req--multi {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+}
+
+.cm-device-req--multi .hcw-multi-select {
+  width: 100%;
+  min-width: 0;
+}
+
 .cm-device-req--field {
   display: flex;
   flex-direction: column;

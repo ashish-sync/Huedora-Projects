@@ -38,7 +38,6 @@ const PicklistApprovalsPage = lazy(() => import('../masters/PicklistApprovalsPag
 const SystemConfigurationPage = lazy(() => import('../masters/SystemConfigurationPage.jsx'));
 const LocationMasterPage = lazy(() => import('../locations/LocationMasterPage.jsx'));
 const ClientMasterEmbeddedPage = lazy(() => import('../camps/ClientMasterEmbeddedPage.jsx'));
-const HqMasterPage = lazy(() => import('../deviceSchedule/HqMasterPage.jsx'));
 
 const MASTER_GROUPS = [
   {
@@ -129,7 +128,6 @@ const MASTER_GROUPS = [
         fields: [],
       },
       { id: 'pin-codes', label: 'PIN Geography', embedded: 'pin-codes', fields: [] },
-      { id: 'hq-masters', label: 'Device / HCW Base', embedded: 'hq-masters', fields: [] },
     ],
   },
 ];
@@ -143,7 +141,6 @@ function EmbeddedMaster({ kind }) {
   if (kind === 'picklist-approvals') return <PicklistApprovalsPage embedded />;
   if (kind === 'system-config') return <SystemConfigurationPage embedded />;
   if (kind === 'client-masters') return <ClientMasterEmbeddedPage />;
-  if (kind === 'hq-masters') return <HqMasterPage embedded />;
   return null;
 }
 

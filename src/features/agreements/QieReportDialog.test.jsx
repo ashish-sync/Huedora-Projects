@@ -67,7 +67,7 @@ describe('QieReportDialog Admin approval for Review Required documents', () => {
 
     const approveBtn = await screen.findByRole('button', { name: 'Approve' });
     expect(approveBtn.disabled).toBe(true);
-    expect(screen.getByText('Review required')).toBeTruthy();
+    expect(screen.getByText('Needs a quick check')).toBeTruthy();
   });
 
   it('enables Approve and submits hr-decision approve when user has Admin role on Review Required document', async () => {

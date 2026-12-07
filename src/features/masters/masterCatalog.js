@@ -254,17 +254,6 @@ export const MASTER_ENTITIES = [
     ],
   },
   {
-    id: 'hq-masters',
-    label: 'Device / HCW Base',
-    module: 'camp',
-    apiPath: '/hq-masters',
-    embedded: 'hq-masters',
-    fields: [
-      { name: 'code', label: 'Code', required: true },
-      { name: 'name', label: 'Name', required: true },
-    ],
-  },
-  {
     id: 'picklist-approvals',
     label: 'Picklist approvals',
     module: 'document',
@@ -306,7 +295,7 @@ export const MASTER_HUB_GROUPS = [
     id: 'camp-masters',
     label: 'Camp One',
     scope: 'camp',
-    entityIds: ['client-masters', 'pin-codes', 'hq-masters'],
+    entityIds: ['client-masters', 'pin-codes'],
   },
 ];
 

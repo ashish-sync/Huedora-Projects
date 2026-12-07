@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { QIE_TICK_LEGEND } from './qieIndicators.js';
+import QieIndicatorMark from './QieIndicatorMark.jsx';
 
 /** Info popover explaining Single tick (Verified) vs Double tick (TYLO Certified). */
 export default function QieTickLegend({ className = '' }) {
@@ -48,7 +49,9 @@ export default function QieTickLegend({ className = '' }) {
               key={row.id}
               className={`qie-tick-legend__row${index > 0 ? ' qie-tick-legend__row--divided' : ''}`}
             >
-              <span className="qie-tick-legend__glyph" aria-hidden="true">{row.glyph}</span>
+              <span className="qie-tick-legend__glyph" aria-hidden="true">
+                <QieIndicatorMark display={row.id === 'certified' ? 'certified' : 'verified'} />
+              </span>
               <div className="qie-tick-legend__copy">
                 <strong className="qie-tick-legend__title">{row.title}</strong>
                 <p className="qie-tick-legend__desc">{row.description}</p>

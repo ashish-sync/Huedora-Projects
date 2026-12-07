@@ -38,8 +38,17 @@ function programmeIdsForClientIds(clientIds, catalogue) {
     .map((row) => String(row.clientMasterId));
 }
 
+function stateIdsFromAsset(asset) {
+  if (Array.isArray(asset?.operationalStateIds) && asset.operationalStateIds.length) {
+    return asset.operationalStateIds.map(String);
+  }
+  if (asset?.operationalStateId) return [String(asset.operationalStateId)];
+  return [];
+}
+
 /**
- * Asset One — Device base + booking allocation.
+ * Asset One — booking allocation + State / Covering Districts (geo master).
+ * State and Covering Districts are both multi-select.
  */
 export default function AssetDeviceSchedulingCard({ asset, onAssetUpdated }) {
   const auth = useAuth();
@@ -57,27 +66,104 @@ export default function AssetDeviceSchedulingCard({ asset, onAssetUpdated }) {
 
   const deviceMasterId = deviceMasterIdOf(asset);
 
-  const [hqOptions, setHqOptions] = useState([]);
+  const [states, setStates] = useState([]);
+  const [districts, setDistricts] = useState([]);
   const [programmeOptions, setProgrammeOptions] = useState([]);
-  const [hqId, setHqId] = useState(asset?.operationalHqId || '');
+  const [stateIds, setStateIds] = useState(() => stateIdsFromAsset(asset));
+  const [districtIds, setDistrictIds] = useState(
+    Array.isArray(asset?.operationalDistrictIds)
+      ? asset.operationalDistrictIds.map(String)
+      : [],
+  );
   const [allocationType, setAllocationType] = useState(asset?.bookingAllocationType || 'general');
   const [programmeIds, setProgrammeIds] = useState([]);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [loadingProgrammes, setLoadingProgrammes] = useState(false);
+  const [loadingDistricts, setLoadingDistricts] = useState(false);
 
-  const selectedHq = useMemo(
-    () => hqOptions.find((h) => String(h._id) === String(hqId)) || null,
-    [hqOptions, hqId],
-  );
+  const selectedStateNames = useMemo(() => {
+    const byId = new Map(
+      (states || []).map((row) => [String(row._id), String(row.name || '').trim()]),
+    );
+    return (stateIds || [])
+      .map((id) => byId.get(String(id)) || '')
+      .filter(Boolean);
+  }, [states, stateIds]);
+
+  const stateNameById = useMemo(() => {
+    const map = new Map(
+      (states || []).map((row) => [String(row._id), String(row.name || '').trim()]),
+    );
+    return map;
+  }, [states]);
+
+  const districtOptions = useMemo(() => {
+    const multiState = stateIds.length > 1;
+    return (districts || []).map((row) => {
+      const name = String(row.name || '').trim() || String(row._id);
+      const stateName = stateNameById.get(String(row.stateId)) || String(row.stateName || '').trim();
+      return {
+        ...row,
+        label: multiState && stateName ? `${name} (${stateName})` : name,
+      };
+    });
+  }, [districts, stateIds.length, stateNameById]);
+
+  const selectedDistrictNames = useMemo(() => {
+    const byId = new Map(
+      (districtOptions || []).map((row) => [String(row._id), String(row.label || row.name || '').trim()]),
+    );
+    return (districtIds || [])
+      .map((id) => byId.get(String(id)) || '')
+      .filter(Boolean);
+  }, [districtOptions, districtIds]);
+
+  const isMultiSelect = allocationType === 'general' || allocationType === 'shared';
 
   useEffect(() => {
     if (!canRead) return;
-    api('/hq-masters?limit=200&isActive=true')
-      .then((r) => setHqOptions(r.data || []))
-      .catch(() => setHqOptions([]));
+    api('/geo/states')
+      .then((r) => setStates(r.data || []))
+      .catch(() => setStates([]));
   }, [canRead]);
+
+  useEffect(() => {
+    if (!canRead || !stateIds.length) {
+      setDistricts([]);
+      return undefined;
+    }
+    let cancelled = false;
+    setLoadingDistricts(true);
+    Promise.all(
+      stateIds.map((id) => api(`/geo/districts?stateId=${encodeURIComponent(id)}`)),
+    )
+      .then((responses) => {
+        if (cancelled) return;
+        const byId = new Map();
+        for (const res of responses) {
+          for (const row of res.data || []) {
+            byId.set(String(row._id), row);
+          }
+        }
+        const rows = [...byId.values()].sort((a, b) => (
+          String(a.name || '').localeCompare(String(b.name || ''))
+        ));
+        setDistricts(rows);
+        const valid = new Set(rows.map((row) => String(row._id)));
+        setDistrictIds((prev) => prev.filter((id) => valid.has(String(id))));
+      })
+      .catch(() => {
+        if (!cancelled) setDistricts([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingDistricts(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [canRead, stateIds]);
 
   useEffect(() => {
     if (!canRead || !deviceMasterId) {
@@ -111,9 +197,19 @@ export default function AssetDeviceSchedulingCard({ asset, onAssetUpdated }) {
   }, [canRead, deviceMasterId, asset?.bookingClientIds]);
 
   useEffect(() => {
-    setHqId(asset?.operationalHqId || '');
+    setStateIds(stateIdsFromAsset(asset));
+    setDistrictIds(
+      Array.isArray(asset?.operationalDistrictIds)
+        ? asset.operationalDistrictIds.map(String)
+        : [],
+    );
     setAllocationType(asset?.bookingAllocationType || 'general');
-  }, [asset?.operationalHqId, asset?.bookingAllocationType]);
+  }, [
+    asset?.operationalStateId,
+    asset?.operationalStateIds,
+    asset?.operationalDistrictIds,
+    asset?.bookingAllocationType,
+  ]);
 
   const selectOptions = useMemo(() => {
     const byId = new Map(
@@ -139,9 +235,7 @@ export default function AssetDeviceSchedulingCard({ asset, onAssetUpdated }) {
     setAllocationType(next);
     setError('');
     setMsg('');
-    if (next === 'general') {
-      setProgrammeIds([]);
-    } else if (next === 'dedicated' && programmeIds.length > 1) {
+    if (next === 'dedicated' && programmeIds.length > 1) {
       setProgrammeIds(programmeIds.slice(0, 1));
     }
   };
@@ -157,22 +251,38 @@ export default function AssetDeviceSchedulingCard({ asset, onAssetUpdated }) {
     setProgrammeIds(list.map(String).filter(Boolean));
   };
 
+  const onStateChange = (e) => {
+    const raw = e?.target?.value;
+    const list = Array.isArray(raw) ? raw : (raw ? [raw] : []);
+    setStateIds(list.map(String).filter(Boolean));
+    setError('');
+    setMsg('');
+  };
+
+  const onDistrictChange = (e) => {
+    const raw = e?.target?.value;
+    const list = Array.isArray(raw) ? raw : (raw ? [raw] : []);
+    setDistrictIds(list.map(String).filter(Boolean));
+  };
+
   const save = async () => {
     setError('');
     setMsg('');
-    if (!hqId) {
-      setError('Select a Device / HCW Base.');
+    if (!stateIds.length) {
+      setError('Select at least one State.');
+      return;
+    }
+    if (!districtIds.length) {
+      setError('Select at least one Covering District.');
       return;
     }
     if (allocationType === 'dedicated' && programmeIds.length !== 1) {
-      setError('Dedicated requires one Division / Therapy.');
+      setError('Dedicated requires one client / programme.');
       return;
     }
-    const bookingClientIds = allocationType === 'general'
-      ? []
-      : uniqueClientIdsFromProgrammes(programmeIds, selectOptions);
-    if (allocationType !== 'general' && programmeIds.length > 0 && bookingClientIds.length === 0) {
-      setError('Could not map Division / Therapy. Re-select and try again.');
+    const bookingClientIds = uniqueClientIdsFromProgrammes(programmeIds, selectOptions);
+    if (programmeIds.length > 0 && bookingClientIds.length === 0) {
+      setError('Could not map selection. Re-select and try again.');
       return;
     }
     setBusy(true);
@@ -180,7 +290,12 @@ export default function AssetDeviceSchedulingCard({ asset, onAssetUpdated }) {
       await api(`/device-booking/assets/${asset._id}/booking-config`, {
         method: 'PUT',
         body: {
-          operationalHqId: hqId,
+          operationalStateIds: stateIds,
+          operationalStateNames: selectedStateNames,
+          operationalStateId: stateIds[0] || null,
+          operationalStateName: selectedStateNames[0] || '',
+          operationalDistrictIds: districtIds,
+          operationalDistrictNames: selectedDistrictNames,
           bookingAllocationType: allocationType,
           bookingClientIds,
         },
@@ -201,6 +316,18 @@ export default function AssetDeviceSchedulingCard({ asset, onAssetUpdated }) {
   const allocationLabel = ALLOCATION_OPTIONS.find((o) => o.value === allocationType)?.label
     || allocationType;
 
+  const selectedLabels = selectOptions
+    .filter((row) => programmeIds.includes(String(row.clientMasterId)))
+    .map((row) => row.label);
+
+  const savedStateNames = Array.isArray(asset?.operationalStateNames)
+    && asset.operationalStateNames.length
+    ? asset.operationalStateNames.filter(Boolean)
+    : (asset?.operationalStateName ? [asset.operationalStateName] : []);
+  const savedDistrictNames = Array.isArray(asset?.operationalDistrictNames)
+    ? asset.operationalDistrictNames.filter(Boolean)
+    : [];
+
   return (
     <section className="card asset-detail-card asset-booking-card">
       <div className="asset-booking-card__title-row">
@@ -217,22 +344,6 @@ export default function AssetDeviceSchedulingCard({ asset, onAssetUpdated }) {
 
       {canWrite ? (
         <div className="asset-booking-card__form">
-          <label className="field asset-booking-card__field">
-            <span>Device / HCW Base</span>
-            <select
-              className="tylo-select"
-              value={hqId || ''}
-              onChange={(e) => setHqId(e.target.value)}
-            >
-              <option value="">Select…</option>
-              {hqOptions.map((hq) => (
-                <option key={hq._id} value={hq._id}>
-                  {hq.code} — {hq.name}
-                </option>
-              ))}
-            </select>
-          </label>
-
           <div className="asset-booking-card__field">
             <span>Allocation</span>
             <div
@@ -258,71 +369,112 @@ export default function AssetDeviceSchedulingCard({ asset, onAssetUpdated }) {
                 );
               })}
             </div>
+
+            <span className="asset-booking-card__sublabel">Clients / programmes</span>
+            {!deviceMasterId ? (
+              <p className="meta-text">Assign Asset Name first.</p>
+            ) : loadingProgrammes ? (
+              <p className="meta-text">Loading…</p>
+            ) : programmeOptions.length === 0 && programmeIds.length === 0 ? (
+              <p className="meta-text">None in Program Config for this device.</p>
+            ) : (
+              <AdaptiveSelect
+                multiple={isMultiSelect}
+                className="asset-booking-card__select"
+                name="bookingProgrammeIds"
+                placeholder="Select…"
+                value={programmeSelectValue}
+                onChange={onProgrammeChange}
+                aria-label="Allocation clients"
+              >
+                {allocationType === 'dedicated' ? (
+                  <option value="">Select…</option>
+                ) : null}
+                {selectOptions.map((row) => (
+                  <option key={row.clientMasterId} value={row.clientMasterId}>
+                    {row.label}
+                  </option>
+                ))}
+              </AdaptiveSelect>
+            )}
           </div>
 
-          {allocationType !== 'general' ? (
-            <label className="field asset-booking-card__field">
-              <span>Division / Therapy</span>
-              {!deviceMasterId ? (
-                <p className="meta-text">Assign Asset Name first.</p>
-              ) : loadingProgrammes ? (
-                <p className="meta-text">Loading…</p>
-              ) : programmeOptions.length === 0 && programmeIds.length === 0 ? (
-                <p className="meta-text">None in Program Config for this device.</p>
+          <div className="asset-booking-card__geo-row">
+            <div className="asset-booking-card__field">
+              <span>State</span>
+              <AdaptiveSelect
+                multiple
+                className="asset-booking-card__select"
+                name="operationalStateIds"
+                placeholder="Select state(s)…"
+                value={stateIds}
+                onChange={onStateChange}
+                aria-label="State"
+              >
+                {states.map((row) => (
+                  <option key={row._id} value={row._id}>
+                    {row.name}
+                  </option>
+                ))}
+              </AdaptiveSelect>
+            </div>
+
+            <div className="asset-booking-card__field">
+              <span>Covering Districts</span>
+              {!stateIds.length ? (
+                <p className="meta-text">Select a State first.</p>
+              ) : loadingDistricts ? (
+                <p className="meta-text">Loading districts…</p>
+              ) : districtOptions.length === 0 ? (
+                <p className="meta-text">No districts found for the selected state(s).</p>
               ) : (
                 <AdaptiveSelect
-                  multiple={allocationType === 'shared'}
+                  multiple
                   className="asset-booking-card__select"
-                  name="bookingProgrammeIds"
-                  placeholder="Select…"
-                  value={programmeSelectValue}
-                  onChange={onProgrammeChange}
-                  aria-label="Division / Therapy"
+                  name="coveringDistrictIds"
+                  placeholder="Select district(s)…"
+                  value={districtIds}
+                  onChange={onDistrictChange}
+                  aria-label="Covering Districts"
                 >
-                  {allocationType === 'dedicated' ? (
-                    <option value="">Select…</option>
-                  ) : null}
-                  {selectOptions.map((row) => (
-                    <option key={row.clientMasterId} value={row.clientMasterId}>
+                  {districtOptions.map((row) => (
+                    <option key={row._id} value={row._id}>
                       {row.label}
                     </option>
                   ))}
                 </AdaptiveSelect>
               )}
-            </label>
-          ) : null}
-
-          {hqOptions.length === 0 ? (
-            <p className="meta-text">No Device bases yet. Add under Master One → Device / HCW Base.</p>
-          ) : null}
+            </div>
+          </div>
         </div>
       ) : (
         <div className="asset-detail-facts" role="list">
           <div className="asset-detail-fact" role="listitem">
-            <span className="asset-detail-fact-label">Device base</span>
-            <span className="asset-detail-fact-value">
-              {selectedHq
-                ? `${selectedHq.code} — ${selectedHq.name}`
-                : (asset.operationalHqId || '—')}
-            </span>
-          </div>
-          <div className="asset-detail-fact" role="listitem">
             <span className="asset-detail-fact-label">Allocation</span>
             <span className="asset-detail-fact-value">{allocationLabel}</span>
           </div>
-          {allocationType !== 'general' ? (
-            <div className="asset-detail-fact" role="listitem">
-              <span className="asset-detail-fact-label">Division / Therapy</span>
-              <span className="asset-detail-fact-value">
-                {programmeIds.length
-                  ? selectOptions
-                    .filter((row) => programmeIds.includes(String(row.clientMasterId)))
-                    .map((row) => row.label)
-                    .join(', ')
-                  : '—'}
-              </span>
-            </div>
-          ) : null}
+          <div className="asset-detail-fact" role="listitem">
+            <span className="asset-detail-fact-label">Clients</span>
+            <span className="asset-detail-fact-value">
+              {selectedLabels.length ? selectedLabels.join(', ') : '—'}
+            </span>
+          </div>
+          <div className="asset-detail-fact" role="listitem">
+            <span className="asset-detail-fact-label">State</span>
+            <span className="asset-detail-fact-value">
+              {(selectedStateNames.length ? selectedStateNames : savedStateNames).length
+                ? (selectedStateNames.length ? selectedStateNames : savedStateNames).join(', ')
+                : '—'}
+            </span>
+          </div>
+          <div className="asset-detail-fact" role="listitem">
+            <span className="asset-detail-fact-label">Covering Districts</span>
+            <span className="asset-detail-fact-value">
+              {(selectedDistrictNames.length ? selectedDistrictNames : savedDistrictNames).length
+                ? (selectedDistrictNames.length ? selectedDistrictNames : savedDistrictNames).join(', ')
+                : '—'}
+            </span>
+          </div>
         </div>
       )}
     </section>

@@ -8,7 +8,7 @@ export const ASSIGN_HCW_SEARCH_LIMIT = 75;
 
 /**
  * States / cities that exist in Contact Directory for Assignment filters.
- * Used so empty geo states (e.g. Andaman with no HCWs) never appear.
+ * Used so empty geo states (no HCWs) never appear.
  */
 export async function fetchAssignContactFacets({
   resourceType = '',

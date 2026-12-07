@@ -164,9 +164,10 @@ export default function ClientOneDeviceBooking({ canBookCamps = true }) {
       fromDate: month.from,
       toDate: month.to,
       campCityId: form.cityId || undefined,
+      campDistrictId: form.districtId || undefined,
     });
     setDays(data?.days || []);
-  }, [primaryTypeId, month.from, month.to, form.cityId]);
+  }, [primaryTypeId, month.from, month.to, form.cityId, form.districtId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -377,6 +378,7 @@ export default function ClientOneDeviceBooking({ canBookCamps = true }) {
         startTime,
         endTime,
         campCityId: form.cityId || undefined,
+        campDistrictId: form.districtId || undefined,
         requirements: requirements.map((row) => ({
           deviceMasterId: row.deviceMasterId,
           quantity: row.qty,

@@ -323,12 +323,13 @@ export const clientOneApi = {
     return authedFetch('/client-one/device-booking/requirements').then((r) => r.data || []);
   },
 
-  deviceBookingCalendar({ deviceMasterId, fromDate, toDate, campCityId } = {}) {
+  deviceBookingCalendar({ deviceMasterId, fromDate, toDate, campCityId, campDistrictId } = {}) {
     const params = new URLSearchParams();
     if (deviceMasterId) params.set('deviceMasterId', deviceMasterId);
     if (fromDate) params.set('fromDate', fromDate);
     if (toDate) params.set('toDate', toDate);
     if (campCityId) params.set('campCityId', campCityId);
+    if (campDistrictId) params.set('campDistrictId', campDistrictId);
     return authedFetch(`/client-one/device-booking/availability/calendar?${params}`).then((r) => r.data);
   },
 

@@ -1045,19 +1045,16 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
         </AdaptiveSelect>
       </MasterFilterShell>
 
-      <section className="inv-catalog card card--flush">
-        <div className="inv-table-wrap">
-          <table className="inv-table">
+      <section className="inv-catalog card card--flush asset-one-register">
+        <div className="inv-table-wrap asset-one-table-wrap">
+          <table className="inv-table asset-one-table">
             <thead>
               <tr>
-                <th>{FIELD.ASSET_TYPE}</th>
                 <th>{FIELD.ASSET_NAME}</th>
-                <th>{FIELD.OWNERSHIP_TYPE}</th>
                 <th>Serial No.</th>
                 <th>{FIELD.ASSET_STATUS}</th>
                 <th>{FIELD.ASSET_CUSTODY}</th>
-                <th>{FIELD.CUSTODIAN_NAME}</th>
-                <th>{FIELD.CUSTODIAN_CITY}</th>
+                <th>{FIELD.CUSTODIAN}</th>
                 <th className="inv-col-actions">Actions</th>
               </tr>
             </thead>
@@ -1065,28 +1062,28 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
               {loading && !rows.length ? (
                 Array.from({ length: 5 }).map((_, r) => (
                   <tr key={`skeleton-${r}`}>
-                    <td style={{ padding: '12px 14px' }}><Skeleton width="65%" height="14px" /></td>
-                    <td style={{ padding: '12px 14px' }}><Skeleton width="85%" height="15px" /></td>
-                    <td style={{ padding: '12px 14px' }}><Skeleton width="70%" height="14px" /></td>
+                    <td style={{ padding: '12px 14px' }}><Skeleton width="85%" height="28px" /></td>
                     <td style={{ padding: '12px 14px' }}><Skeleton width="75%" height="14px" /></td>
                     <td style={{ padding: '12px 14px' }}><Skeleton width="90px" height="22px" borderRadius="999px" /></td>
                     <td style={{ padding: '12px 14px' }}><Skeleton width="60%" height="14px" /></td>
-                    <td style={{ padding: '12px 14px' }}><Skeleton width="70%" height="14px" /></td>
-                    <td style={{ padding: '12px 14px' }}><Skeleton width="55%" height="14px" /></td>
+                    <td style={{ padding: '12px 14px' }}><Skeleton width="70%" height="28px" /></td>
                     <td style={{ padding: '12px 14px' }}><Skeleton width="32px" height="28px" /></td>
                   </tr>
                 ))
               ) : (
-                rows.map((a) => (
+                rows.map((a) => {
+                  const ownership = formatOwnershipType(a.assetType || a.deviceMasterId?.assetType) || '';
+                  const typeLabel = assetClassificationLabel(a.productType || 'Medical Device');
+                  const city = custodianCity(a);
+                  return (
                 <tr key={a._id}>
-                  <td className="inv-muted-cell">
-                    {assetClassificationLabel(a.productType || 'Medical Device')}
-                  </td>
                   <td>
-                    <strong className="inv-device">{a.deviceNameSnapshot || '-'}</strong>
-                  </td>
-                  <td className="inv-muted-cell">
-                    {formatOwnershipType(a.assetType || a.deviceMasterId?.assetType) || '-'}
+                    <div className="asset-one-cell-stack">
+                      <strong className="inv-device">{a.deviceNameSnapshot || '-'}</strong>
+                      <span className="asset-one-cell-meta">
+                        {[typeLabel, ownership].filter(Boolean).join(' · ') || '—'}
+                      </span>
+                    </div>
                   </td>
                   <td className="mono-sm">{a.serialNumber || '-'}</td>
                   <td>
@@ -1095,8 +1092,14 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
                     </span>
                   </td>
                   <td className="inv-muted-cell">{a.custody || '-'}</td>
-                  <td>{custodianName(a)}</td>
-                  <td>{custodianCity(a)}</td>
+                  <td>
+                    <div className="asset-one-cell-stack">
+                      <span>{custodianName(a)}</span>
+                      {city && city !== '-' ? (
+                        <span className="asset-one-cell-meta">{city}</span>
+                      ) : null}
+                    </div>
+                  </td>
                   <td className="inv-col-actions">
                     <AssetRowActionsMenu
                       canWrite={canWrite}
@@ -1106,11 +1109,12 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
                     />
                   </td>
                 </tr>
-              ))
+                  );
+                })
               )}
               {!loading && !rows.length && (
                 <tr>
-                  <td colSpan={9}>
+                  <td colSpan={6}>
                     <div className="inv-empty">
                       <strong>No assets found</strong>
                       <p className="muted">

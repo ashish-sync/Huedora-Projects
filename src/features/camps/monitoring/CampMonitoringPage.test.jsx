@@ -34,6 +34,7 @@ describe('CampMonitoringPage', () => {
               clientName: 'Acme',
               programName: 'Demo Screening Program',
               division: 'Screening',
+              clientCode: 'ACME',
               city: 'Mumbai',
               hcwName: 'Anita',
               hcwCategory: 'Dietician',
@@ -63,9 +64,9 @@ describe('CampMonitoringPage', () => {
     renderPage();
     expect(await screen.findByText('Camp-wise Monitoring')).toBeTruthy();
     expect(screen.getByRole('link', { name: '26-12-0001' }).getAttribute('href')).toBe('/camp-one/manage/c1/edit');
-    expect(screen.getByText('Program Name / Division')).toBeTruthy();
-    expect(screen.getByText('Demo Screening Program')).toBeTruthy();
+    expect(screen.getByText('Division / Client Code')).toBeTruthy();
     expect(screen.getByText('Screening')).toBeTruthy();
+    expect(screen.getByText('ACME')).toBeTruthy();
     expect(screen.getByText('Anita')).toBeTruthy();
     expect(screen.getByText('Matched (40 m)')).toBeTruthy();
     expect(screen.queryByText('Attention Required')).toBeNull();
@@ -76,7 +77,7 @@ describe('CampMonitoringPage', () => {
     await screen.findByText('26-12-0001');
 
     fireEvent.change(screen.getByLabelText('Filter by client'), { target: { value: 'Acme' } });
-    fireEvent.change(screen.getByLabelText('Filter by program name'), { target: { value: 'Demo' } });
+    fireEvent.change(screen.getByLabelText('Filter by division or client code'), { target: { value: 'Demo' } });
     fireEvent.change(screen.getByLabelText('Filter by attendance'), { target: { value: 'late' } });
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
 

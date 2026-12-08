@@ -1,7 +1,7 @@
 /**
  * Shrink GPS selfie in the browser before upload so Render free-tier
  * does not need a heavy Sharp convert under memory pressure.
- * Optionally burns camp ID / lat-lng / date watermark onto the image.
+ * Optionally burns a GPS verification card (camp / lat-lng / IST time) onto the image.
  * Falls back to the original File on any failure (unless watermark is required).
  */
 
@@ -99,7 +99,8 @@ function formatWatermarkDate(value) {
   const d = value instanceof Date ? value : new Date(value || Date.now());
   if (Number.isNaN(d.getTime())) return String(value || '');
   try {
-    return new Intl.DateTimeFormat(undefined, {
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Kolkata',
       day: '2-digit',
       month: 'short',
       year: 'numeric',
@@ -125,44 +126,294 @@ export function buildGpsSelfieWatermarkLines(meta = {}) {
   const when = formatWatermarkDate(meta.capturedAt || Date.now());
   return [
     `Camp: ${campId}`,
-    `Lat: ${lat}  Lng: ${lng}`,
-    when,
+    `Lat: ${lat}° Long: ${lng}°`,
+    `${when} (IST)`,
   ];
 }
 
+function roundRectPath(ctx, x, y, w, h, r) {
+  const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
+function drawPinIcon(ctx, cx, cy, size, color, { filled = true } = {}) {
+  const s = size;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.beginPath();
+  ctx.moveTo(0, s * 0.55);
+  ctx.bezierCurveTo(-s * 0.55, s * 0.05, -s * 0.45, -s * 0.55, 0, -s * 0.55);
+  ctx.bezierCurveTo(s * 0.45, -s * 0.55, s * 0.55, s * 0.05, 0, s * 0.55);
+  ctx.closePath();
+  if (filled) {
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.fillStyle = 'rgba(8, 24, 48, 0.92)';
+    ctx.beginPath();
+    ctx.arc(0, -s * 0.18, s * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(1.1, size * 0.12);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, -s * 0.18, s * 0.14, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawCalendarIcon(ctx, cx, cy, size, color) {
+  const w = size * 0.92;
+  const h = size * 0.88;
+  ctx.save();
+  ctx.translate(cx - w / 2, cy - h / 2);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(1.15, size * 0.11);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  roundRectPath(ctx, 0.5, h * 0.22, w - 1, h * 0.72, size * 0.1);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(0.5, h * 0.42);
+  ctx.lineTo(w - 0.5, h * 0.42);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(w * 0.28, h * 0.06);
+  ctx.lineTo(w * 0.28, h * 0.3);
+  ctx.moveTo(w * 0.72, h * 0.06);
+  ctx.lineTo(w * 0.72, h * 0.3);
+  ctx.stroke();
+  // Day dots so it reads as a calendar, not a bin.
+  ctx.fillStyle = color;
+  const dot = Math.max(0.9, size * 0.07);
+  for (const [dx, dy] of [[0.3, 0.58], [0.5, 0.58], [0.7, 0.58], [0.3, 0.74], [0.5, 0.74]]) {
+    ctx.beginPath();
+    ctx.arc(w * dx, h * dy, dot, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawClockIcon(ctx, cx, cy, size, color) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(1.15, size * 0.12);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(0, 0, size * 0.42, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(0, -size * 0.22);
+  ctx.moveTo(0, 0);
+  ctx.lineTo(size * 0.18, size * 0.1);
+  ctx.stroke();
+  ctx.restore();
+}
+
 /**
- * Draw a bottom overlay with camp / GPS / date lines.
+ * Premium circular emblem matching the GPS mock (red disc + white cross + cyan rings).
+ * Drawn vector-style — flat wordmark PNGs looked dull in the badge.
+ */
+function drawTyloEmblem(ctx, cx, cy, radius) {
+  const outer = ctx.createLinearGradient(cx - radius, cy - radius, cx + radius, cy + radius);
+  outer.addColorStop(0, '#9aecff');
+  outer.addColorStop(0.35, '#2a8fd4');
+  outer.addColorStop(0.7, '#1a5fa8');
+  outer.addColorStop(1, '#7ad8ff');
+
+  // Soft cyan glow behind badge
+  ctx.save();
+  ctx.shadowColor = 'rgba(80, 210, 255, 0.65)';
+  ctx.shadowBlur = Math.max(5, radius * 0.4);
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fillStyle = '#061422';
+  ctx.fill();
+  ctx.restore();
+
+  // Metallic outer ring
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius * 0.97, 0, Math.PI * 2);
+  ctx.strokeStyle = outer;
+  ctx.lineWidth = Math.max(2.8, radius * 0.16);
+  ctx.stroke();
+
+  // Mid navy fill
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius * 0.86, 0, Math.PI * 2);
+  ctx.fillStyle = '#0a2744';
+  ctx.fill();
+
+  // Concentric rings (mock depth)
+  const rings = [
+    [0.78, 'rgba(180, 230, 255, 0.7)', 0.05],
+    [0.68, 'rgba(90, 180, 240, 0.45)', 0.04],
+    [0.58, 'rgba(255, 255, 255, 0.9)', 0.055],
+  ];
+  for (const [r, color, lw] of rings) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius * r, 0, Math.PI * 2);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(1, radius * lw);
+    ctx.stroke();
+  }
+
+  // Red medical disc + white cross
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius * 0.42, 0, Math.PI * 2);
+  ctx.fillStyle = '#e53935';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+  ctx.lineWidth = Math.max(1, radius * 0.03);
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  const arm = radius * 0.24;
+  const thick = radius * 0.14;
+  const rr = Math.max(1, thick * 0.32);
+  roundRectPath(ctx, cx - thick / 2, cy - arm, thick, arm * 2, rr);
+  ctx.fill();
+  roundRectPath(ctx, cx - arm, cy - thick / 2, arm * 2, thick, rr);
+  ctx.fill();
+}
+
+/**
+ * Draw a bottom-left GPS verification card (logo + structured metadata).
  * @param {CanvasRenderingContext2D} ctx
  * @param {number} width
  * @param {number} height
  * @param {string[]} lines
+ * @param {{ logo?: CanvasImageSource|null }} [options]
  */
-export function drawGpsSelfieWatermark(ctx, width, height, lines) {
+export function drawGpsSelfieWatermark(ctx, width, height, lines, options = {}) {
+  void options;
   const safeLines = (Array.isArray(lines) ? lines : []).map((l) => String(l || '').trim()).filter(Boolean);
   if (!safeLines.length || !ctx || !width || !height) return;
 
-  const padX = Math.max(10, Math.round(width * 0.03));
-  const padY = Math.max(8, Math.round(height * 0.02));
-  const fontSize = Math.max(14, Math.min(28, Math.round(width * 0.032)));
-  const lineHeight = Math.round(fontSize * 1.28);
-  const barHeight = padY * 2 + lineHeight * safeLines.length;
+  const scale = Math.max(0.78, Math.min(1.4, width / 900));
+  const pad = Math.round(10 * scale);
+  const logoSize = Math.round(68 * scale);
+  const headerSize = Math.round(12.5 * scale);
+  const bodySize = Math.round(11.5 * scale);
+  const rowGap = Math.round(5.5 * scale);
+  const iconSize = Math.round(11 * scale);
+  const dividerGap = Math.round(10 * scale);
+  const radius = Math.round(10 * scale);
+
+  const campLine = safeLines[0] || '';
+  const coordLine = safeLines[1] || '';
+  const timeLine = safeLines[2] || '';
 
   ctx.save();
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
-  ctx.fillRect(0, height - barHeight, width, barHeight);
+  ctx.font = `700 ${headerSize}px "Plus Jakarta Sans", Inter, system-ui, sans-serif`;
+  const headerW = ctx.measureText('GPS VERIFICATION').width + iconSize + Math.round(8 * scale);
+  ctx.font = `500 ${bodySize}px "Plus Jakarta Sans", Inter, system-ui, sans-serif`;
+  const bodyW = Math.max(
+    ctx.measureText(campLine).width,
+    ctx.measureText(coordLine).width,
+    ctx.measureText(timeLine).width,
+  ) + iconSize + Math.round(10 * scale);
 
-  ctx.font = `600 ${fontSize}px "Plus Jakarta Sans", Inter, system-ui, sans-serif`;
+  const textColW = Math.max(headerW, bodyW);
+  const contentH = headerSize
+    + Math.round(9 * scale)
+    + bodySize * 3
+    + rowGap * 2
+    + Math.round(2 * scale);
+  const cardW = Math.min(
+    width - pad * 2,
+    Math.round(logoSize + dividerGap * 2 + textColW + pad * 2.2),
+  );
+  const cardH = Math.max(logoSize + pad * 1.5, contentH + pad * 1.6);
+  const cardX = pad;
+  const cardY = height - cardH - pad;
+
+  // Soft drop shadow
+  ctx.shadowColor = 'rgba(0, 10, 28, 0.55)';
+  ctx.shadowBlur = Math.round(12 * scale);
+  ctx.shadowOffsetY = Math.round(2 * scale);
+
+  const bg = ctx.createLinearGradient(cardX, cardY, cardX, cardY + cardH);
+  bg.addColorStop(0, 'rgba(8, 28, 58, 0.96)');
+  bg.addColorStop(1, 'rgba(5, 18, 40, 0.97)');
+  roundRectPath(ctx, cardX, cardY, cardW, cardH, radius);
+  ctx.fillStyle = bg;
+  ctx.fill();
+
+  ctx.shadowColor = 'transparent';
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+
+  // Thin cyan neon border (desired mock)
+  ctx.strokeStyle = 'rgba(70, 210, 255, 0.35)';
+  ctx.lineWidth = Math.max(3, 3.5 * scale);
+  roundRectPath(ctx, cardX - 0.5, cardY - 0.5, cardW + 1, cardH + 1, radius + 0.5);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(110, 225, 255, 0.95)';
+  ctx.lineWidth = Math.max(1.2, 1.45 * scale);
+  roundRectPath(ctx, cardX + 0.6, cardY + 0.6, cardW - 1.2, cardH - 1.2, radius - 0.5);
+  ctx.stroke();
+
+  const logoCx = cardX + pad + logoSize / 2;
+  const logoCy = cardY + cardH / 2;
+  drawTyloEmblem(ctx, logoCx, logoCy, logoSize / 2);
+
+  const dividerX = cardX + pad + logoSize + dividerGap * 0.5;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+  ctx.lineWidth = Math.max(1, scale);
+  ctx.beginPath();
+  ctx.moveTo(dividerX, cardY + pad * 0.85);
+  ctx.lineTo(dividerX, cardY + cardH - pad * 0.85);
+  ctx.stroke();
+
+  const textX = dividerX + dividerGap * 0.85;
+  const textBlockH = contentH;
+  let textY = cardY + (cardH - textBlockH) / 2;
+
+  // Header — cyan pin + bold title + cyan underline
+  drawPinIcon(ctx, textX + iconSize / 2, textY + headerSize * 0.42, iconSize * 0.95, '#5ad4ff', { filled: true });
+  ctx.font = `700 ${headerSize}px "Plus Jakarta Sans", Inter, system-ui, sans-serif`;
   ctx.fillStyle = '#ffffff';
   ctx.textBaseline = 'top';
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
-  ctx.shadowBlur = 2;
-  ctx.shadowOffsetY = 1;
+  ctx.fillText('GPS VERIFICATION', textX + iconSize + Math.round(7 * scale), textY);
+  const underlineY = textY + headerSize + Math.round(3 * scale);
+  ctx.strokeStyle = 'rgba(90, 215, 255, 0.95)';
+  ctx.lineWidth = Math.max(1.15, 1.4 * scale);
+  ctx.beginPath();
+  ctx.moveTo(textX, underlineY);
+  ctx.lineTo(textX + Math.min(textColW, headerW + Math.round(4 * scale)), underlineY);
+  ctx.stroke();
 
-  let y = height - barHeight + padY;
-  for (const line of safeLines) {
-    ctx.fillText(line, padX, y, width - padX * 2);
-    y += lineHeight;
+  textY = underlineY + Math.round(7 * scale);
+  const rows = [
+    { text: campLine, icon: 'calendar' },
+    { text: coordLine, icon: 'pin' },
+    { text: timeLine, icon: 'clock' },
+  ];
+  const muted = 'rgba(230, 240, 250, 0.95)';
+  for (const row of rows) {
+    const iconCx = textX + iconSize / 2;
+    const iconCy = textY + bodySize * 0.48;
+    if (row.icon === 'calendar') drawCalendarIcon(ctx, iconCx, iconCy, iconSize, muted);
+    else if (row.icon === 'pin') drawPinIcon(ctx, iconCx, iconCy, iconSize * 0.85, muted, { filled: false });
+    else drawClockIcon(ctx, iconCx, iconCy, iconSize, muted);
+
+    ctx.font = `500 ${bodySize}px "Plus Jakarta Sans", Inter, system-ui, sans-serif`;
+    ctx.fillStyle = '#ffffff';
+    ctx.textBaseline = 'top';
+    ctx.fillText(row.text, textX + iconSize + Math.round(8 * scale), textY, cardW - (textX - cardX) - pad);
+    textY += bodySize + rowGap;
   }
+
   ctx.restore();
 }
 
@@ -198,6 +449,7 @@ export async function prepareGpsSelfieForUpload(file, options = {}) {
     if (!ctx) return file;
     ctx.drawImage(img, 0, 0, width, height);
     if (needsWatermark) {
+      // Emblem is drawn vector-style to match the GPS verification mock.
       drawGpsSelfieWatermark(ctx, width, height, watermarkLines);
     }
 

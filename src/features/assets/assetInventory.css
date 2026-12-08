@@ -730,3 +730,153 @@ html[data-theme='dark'] .asset-booking-card__seg-item.is-selected {
     border-bottom: none;
   }
 }
+
+/* Asset One register — fit all columns in the page (no horizontal scroll) */
+.asset-inventory-shell,
+.asset-inventory-shell .page-shell,
+.asset-inventory-shell .page-shell__body {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.asset-inventory-shell .asset-one-table-wrap,
+.asset-inventory-shell .inv-table-wrap.asset-one-table-wrap {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+.asset-inventory-shell .asset-one-table.inv-table,
+.asset-inventory-shell .inv-table.asset-one-table {
+  width: 100%;
+  min-width: 0 !important;
+  table-layout: fixed;
+}
+
+.asset-inventory-shell .asset-one-table th,
+.asset-inventory-shell .asset-one-table td {
+  padding: 0.55rem 0.65rem;
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.asset-inventory-shell .asset-one-table th {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.asset-inventory-shell .asset-one-table th:nth-child(1),
+.asset-inventory-shell .asset-one-table td:nth-child(1) {
+  width: 28%;
+}
+
+.asset-inventory-shell .asset-one-table th:nth-child(2),
+.asset-inventory-shell .asset-one-table td:nth-child(2) {
+  width: 14%;
+}
+
+.asset-inventory-shell .asset-one-table th:nth-child(3),
+.asset-inventory-shell .asset-one-table td:nth-child(3) {
+  width: 16%;
+}
+
+.asset-inventory-shell .asset-one-table th:nth-child(4),
+.asset-inventory-shell .asset-one-table td:nth-child(4) {
+  width: 14%;
+}
+
+.asset-inventory-shell .asset-one-table th:nth-child(5),
+.asset-inventory-shell .asset-one-table td:nth-child(5) {
+  width: 20%;
+}
+
+.asset-inventory-shell .asset-one-table .inv-col-actions {
+  width: 3rem;
+  min-width: 3rem;
+  max-width: 3rem;
+  padding-right: 0.5rem;
+}
+
+.asset-inventory-shell .asset-one-table .inv-device {
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.asset-inventory-shell .asset-one-table .inv-muted-cell,
+.asset-inventory-shell .asset-one-table .mono-sm {
+  max-width: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.asset-one-cell-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.asset-one-cell-meta {
+  font-size: 0.75rem;
+  line-height: 1.25;
+  color: var(--ink-soft, var(--color-text-secondary, var(--muted)));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asset-inventory-shell .master-filter-shell {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.asset-inventory-shell .master-filter-main {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+/* Detail page — keep facts + audit inside the viewport width */
+.asset-inventory-shell .asset-detail-page,
+.asset-inventory-shell .asset-detail-grid {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.asset-inventory-shell .asset-detail-audit-wrap {
+  overflow-x: hidden;
+  margin: 0;
+  padding: 0;
+}
+
+.asset-inventory-shell .asset-detail-audit-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.asset-inventory-shell .asset-detail-audit-table th,
+.asset-inventory-shell .asset-detail-audit-table td {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+@media (max-width: 960px) {
+  .asset-inventory-shell .asset-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .asset-inventory-shell .asset-one-table th:nth-child(4),
+  .asset-inventory-shell .asset-one-table td:nth-child(4) {
+    display: none;
+  }
+}

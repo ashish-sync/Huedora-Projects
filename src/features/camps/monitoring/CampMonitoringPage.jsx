@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import Button from '../../../components/ui/Button.jsx';
 import { EmptyState } from '../../../components/ui/PageShell.jsx';
@@ -8,6 +9,9 @@ import { CAMP_PATH, campManageEditPath } from '../../../shared/moduleRoutes.js';
 import { formatTime } from '../utils/dateFormat.js';
 import { monitoringApi } from '../campOpsApi.js';
 import './monitoring.css';
+
+const CM_MENU_WIDTH = 168;
+const CM_MENU_GAP = 6;
 
 /** Signed selfie paths must hit the API host (tylo.systems does not proxy /api). */
 function resolveSelfieViewUrl(url = '') {
@@ -42,7 +46,8 @@ const SELFIE_OPTIONS = [
   { value: 'missing', label: 'Missing' },
 ];
 
-const POLL_MS = 45000;
+/** Soft refresh cadence — keep light so Render free-tier is not hammered. */
+const POLL_MS = 90000;
 
 function toApiParams(filters) {
   const params = {};
@@ -108,13 +113,49 @@ function LocationPin({ className }) {
 
 function RowMenu({ row, onViewSelfie }) {
   const [open, setOpen] = useState(false);
-  const rootRef = useRef(null);
+  const [coords, setCoords] = useState({ top: 0, left: 0 });
+  const triggerRef = useRef(null);
+  const panelRef = useRef(null);
   const editTo = row._id ? campManageEditPath(row._id) : CAMP_PATH.MANAGE;
+  const hasSelfie = Boolean(row.inTimeSelfieUrl);
+
+  const placeMenu = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const panelHeight = panelRef.current?.offsetHeight || (hasSelfie ? 96 : 52);
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUp = spaceBelow < panelHeight + CM_MENU_GAP && rect.top > spaceBelow;
+    const top = openUp
+      ? Math.max(8, rect.top - panelHeight - CM_MENU_GAP)
+      : Math.min(window.innerHeight - panelHeight - 8, rect.bottom + CM_MENU_GAP);
+    const left = Math.min(
+      window.innerWidth - CM_MENU_WIDTH - 8,
+      Math.max(8, rect.right - CM_MENU_WIDTH),
+    );
+    setCoords({ top, left });
+  }, [hasSelfie]);
+
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    placeMenu();
+    const raf = window.requestAnimationFrame(() => placeMenu());
+    const onReposition = () => placeMenu();
+    window.addEventListener('resize', onReposition);
+    window.addEventListener('scroll', onReposition, true);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener('resize', onReposition);
+      window.removeEventListener('scroll', onReposition, true);
+    };
+  }, [open, placeMenu, hasSelfie]);
 
   useEffect(() => {
     if (!open) return undefined;
     const onPointer = (event) => {
-      if (!rootRef.current?.contains(event.target)) setOpen(false);
+      const target = event.target;
+      if (triggerRef.current?.contains(target) || panelRef.current?.contains(target)) return;
+      setOpen(false);
     };
     const onKey = (event) => {
       if (event.key === 'Escape') setOpen(false);
@@ -127,23 +168,14 @@ function RowMenu({ row, onViewSelfie }) {
     };
   }, [open]);
 
-  return (
-    <div className="cm-row-menu" ref={rootRef}>
-      <button
-        type="button"
-        className="cm-row-menu__btn"
-        aria-label={`Actions for ${row.campId || 'camp'}`}
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-      >
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-          <circle cx="12" cy="5" r="1.6" />
-          <circle cx="12" cy="12" r="1.6" />
-          <circle cx="12" cy="19" r="1.6" />
-        </svg>
-      </button>
-      {open ? (
-        <div className="cm-row-menu__panel" role="menu">
+  const menu = open
+    ? createPortal(
+        <div
+          ref={panelRef}
+          className="cm-row-menu__panel cm-row-menu__panel--portal"
+          role="menu"
+          style={{ top: coords.top, left: coords.left, width: CM_MENU_WIDTH }}
+        >
           <Link
             to={editTo}
             className="cm-row-menu__item"
@@ -152,7 +184,7 @@ function RowMenu({ row, onViewSelfie }) {
           >
             Open camp
           </Link>
-          {row.inTimeSelfieUrl ? (
+          {hasSelfie ? (
             <button
               type="button"
               className="cm-row-menu__item"
@@ -165,8 +197,29 @@ function RowMenu({ row, onViewSelfie }) {
               View selfie
             </button>
           ) : null}
-        </div>
-      ) : null}
+        </div>,
+        document.body,
+      )
+    : null;
+
+  return (
+    <div className="cm-row-menu">
+      <button
+        ref={triggerRef}
+        type="button"
+        className="cm-row-menu__btn"
+        aria-label={`Actions for ${row.campId || 'camp'}`}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => setOpen((v) => !v)}
+      >
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+          <circle cx="12" cy="5" r="1.6" />
+          <circle cx="12" cy="12" r="1.6" />
+          <circle cx="12" cy="19" r="1.6" />
+        </svg>
+      </button>
+      {menu}
     </div>
   );
 }
@@ -181,22 +234,39 @@ export default function CampMonitoringPage() {
   const [error, setError] = useState('');
   const [previewUrl, setPreviewUrl] = useState('');
   const [sortAsc, setSortAsc] = useState(true);
+  const [pollError, setPollError] = useState('');
+  const loadSeqRef = useRef(0);
 
   const load = useCallback(async (filters, { silent = false } = {}) => {
-    if (!silent) setLoading(true);
-    setError('');
+    const seq = ++loadSeqRef.current;
+    if (!silent) {
+      setLoading(true);
+      setError('');
+      setPollError('');
+    }
     try {
       const res = await monitoringApi.today(toApiParams(filters));
+      if (seq !== loadSeqRef.current) return;
       const payload = res?.data?.data || res?.data || {};
       setRows(Array.isArray(payload.rows) ? payload.rows : []);
       setSummary(payload.summary || null);
       setDateLabel(payload.date || '');
+      setError('');
+      setPollError('');
     } catch (err) {
-      setError(err?.message || 'Failed to load camp monitoring');
-      setRows([]);
-      setSummary(null);
+      if (seq !== loadSeqRef.current) return;
+      if (err?.name === 'AbortError') return;
+      const message = err?.message || 'Failed to load camp monitoring';
+      if (silent) {
+        // Keep last good rows — silent poll must not wipe the table on blips.
+        setPollError(message);
+      } else {
+        setError(message);
+        setRows([]);
+        setSummary(null);
+      }
     } finally {
-      if (!silent) setLoading(false);
+      if (!silent && seq === loadSeqRef.current) setLoading(false);
     }
   }, []);
 
@@ -205,10 +275,22 @@ export default function CampMonitoringPage() {
   }, [appliedFilters, load]);
 
   useEffect(() => {
-    const id = window.setInterval(() => {
-      load(appliedFilters, { silent: true });
-    }, POLL_MS);
-    return () => window.clearInterval(id);
+    let cancelled = false;
+    let timer = null;
+    const tick = async () => {
+      if (cancelled) return;
+      if (typeof document !== 'undefined' && document.hidden) {
+        timer = window.setTimeout(tick, POLL_MS);
+        return;
+      }
+      await load(appliedFilters, { silent: true });
+      if (!cancelled) timer = window.setTimeout(tick, POLL_MS);
+    };
+    timer = window.setTimeout(tick, POLL_MS);
+    return () => {
+      cancelled = true;
+      if (timer) window.clearTimeout(timer);
+    };
   }, [appliedFilters, load]);
 
   const sortedRows = useMemo(() => {
@@ -253,8 +335,8 @@ export default function CampMonitoringPage() {
             className="cm-filter"
             value={draftFilters.programme}
             onChange={(e) => updateDraft('programme', e.target.value)}
-            placeholder="All Program Names"
-            aria-label="Filter by program name"
+            placeholder="All Divisions / Client Codes"
+            aria-label="Filter by division or client code"
           />
           <input
             className="cm-filter"
@@ -335,7 +417,18 @@ export default function CampMonitoringPage() {
             <EmptyState title="Could not load monitoring" description={error} />
           ) : loading ? (
             <EmptyState title="Loading…" description="Fetching today’s camp monitoring register." />
-          ) : sortedRows.length === 0 ? (
+          ) : (
+            <>
+          {pollError ? (
+            <p className="cm-poll-warning" role="status">
+              Live refresh paused briefly: {pollError}
+              {' '}
+              <button type="button" className="cm-link-btn" onClick={() => load(appliedFilters, { silent: true })}>
+                Retry
+              </button>
+            </p>
+          ) : null}
+          {sortedRows.length === 0 ? (
             <EmptyState
               title="No camps in today’s monitoring cohort"
               description="Same-day assigned camps (not cancelled) appear here once scheduled for IST today."
@@ -351,7 +444,7 @@ export default function CampMonitoringPage() {
                 <thead>
                   <tr>
                     <th>Camp ID</th>
-                    <th>Program Name / Division</th>
+                    <th>Division / Client Code</th>
                     <th>HCW</th>
                     <th>Scheduled</th>
                     <th>Selfie Upload</th>
@@ -379,8 +472,8 @@ export default function CampMonitoringPage() {
                         </td>
                         <td>
                           <div className="cm-program">
-                            <span className="cm-program__name">{row.programName || '—'}</span>
-                            <span className="cm-program__division muted">{row.division || '—'}</span>
+                            <span className="cm-program__name">{row.division || '—'}</span>
+                            <span className="cm-program__division muted">{row.clientCode || '—'}</span>
                           </div>
                         </td>
                         <td>
@@ -444,6 +537,8 @@ export default function CampMonitoringPage() {
                 </tbody>
               </table>
             </div>
+          )}
+            </>
           )}
       </section>
 

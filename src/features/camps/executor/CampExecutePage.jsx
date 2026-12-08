@@ -37,12 +37,17 @@ function hasEnteredConsumable(row) {
   return Boolean(String(row?.itemName || '').trim() || String(row?.productId || '').trim());
 }
 
-function resolveExecuteDocViewUrl(doc) {
+function resolveExecuteDocViewUrl(doc, { cacheBust } = {}) {
   const raw = String(doc?.url || '').trim();
   if (!raw) return '';
-  if (/^https?:\/\//i.test(raw) || raw.startsWith('blob:')) return raw;
-  if (raw.startsWith('/api/') || raw.startsWith('/uploads')) return apiUrl(raw);
-  return apiUrl(raw.startsWith('/') ? raw : `/${raw}`);
+  let resolved = raw;
+  if (!/^https?:\/\//i.test(raw) && !raw.startsWith('blob:')) {
+    if (raw.startsWith('/api/') || raw.startsWith('/uploads')) resolved = apiUrl(raw);
+    else resolved = apiUrl(raw.startsWith('/') ? raw : `/${raw}`);
+  }
+  if (!resolved || !cacheBust) return resolved;
+  const join = resolved.includes('?') ? '&' : '?';
+  return `${resolved}${join}v=${encodeURIComponent(String(cacheBust))}`;
 }
 
 function readGeolocation() {
@@ -132,6 +137,37 @@ function docForType(documents, type) {
   return (documents || []).find((d) => d.docType === type) || null;
 }
 
+function sameExecutionDoc(a, b) {
+  if (!a || !b) return false;
+  const keys = ['fileId', 'id', 'storedName', 'url'];
+  for (const key of keys) {
+    const left = String(a[key] || '').trim();
+    const right = String(b[key] || '').trim();
+    if (left && right && left === right) return true;
+  }
+  return false;
+}
+
+/** Drop a doc from executor context so GPS selfie can return to Capture UI. */
+function contextWithoutDoc(data, doc) {
+  if (!data || !doc) return data;
+  const documents = (data.documents || []).filter((item) => !sameExecutionDoc(item, doc));
+  const docType = String(doc.docType || '');
+  const stillHasType = documents.some((item) => item.docType === docType);
+  const documentStatus = {
+    ...(data.documentStatus || {}),
+    ...(docType ? {
+      [docType]: stillHasType
+        ? 'uploaded'
+        : (docType === GPS_OUT ? 'optional' : 'required'),
+    } : {}),
+  };
+  const form = { ...(data.form || {}) };
+  if (docType === GPS_IN && !stillHasType) form.executorGps = null;
+  if (docType === GPS_OUT && !stillHasType) form.executorGpsOut = null;
+  return { ...data, documents, documentStatus, form };
+}
+
 export default function CampExecutePage() {
   const { token } = useParams();
   const [loading, setLoading] = useState(true);
@@ -147,10 +183,43 @@ export default function CampExecutePage() {
   const [consumables, setConsumables] = useState([]);
   const [consumablesOn, setConsumablesOn] = useState(false);
   const [gpsCaptureKind, setGpsCaptureKind] = useState('');
+  /** Local blob previews so delete/recapture never shows a broken remote img. */
+  const [selfieLocalPreview, setSelfieLocalPreview] = useState({});
+  const [selfieRemoteBroken, setSelfieRemoteBroken] = useState({});
+  const [selfieCacheBust, setSelfieCacheBust] = useState({});
+  const selfieLocalPreviewRef = useRef({});
   const fileRefs = useRef({});
 
   const locked = Boolean(context?.invite?.locked);
   const camp = context?.camp;
+
+  function revokeLocalSelfiePreview(kind) {
+    const prev = selfieLocalPreviewRef.current[kind];
+    if (prev) URL.revokeObjectURL(prev);
+    delete selfieLocalPreviewRef.current[kind];
+    setSelfieLocalPreview((state) => {
+      if (!state[kind]) return state;
+      const next = { ...state };
+      delete next[kind];
+      return next;
+    });
+  }
+
+  function rememberLocalSelfiePreview(kind, file) {
+    if (!kind || !file) return;
+    const prev = selfieLocalPreviewRef.current[kind];
+    if (prev) URL.revokeObjectURL(prev);
+    const url = URL.createObjectURL(file);
+    selfieLocalPreviewRef.current[kind] = url;
+    setSelfieLocalPreview((state) => ({ ...state, [kind]: url }));
+    setSelfieRemoteBroken((state) => {
+      if (!state[kind]) return state;
+      const next = { ...state };
+      delete next[kind];
+      return next;
+    });
+    setSelfieCacheBust((state) => ({ ...state, [kind]: Date.now() }));
+  }
 
   useEffect(() => {
     let active = true;
@@ -168,7 +237,13 @@ export default function CampExecutePage() {
       .finally(() => {
         if (active) setLoading(false);
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+      Object.values(selfieLocalPreviewRef.current).forEach((url) => {
+        try { URL.revokeObjectURL(url); } catch { /* ignore */ }
+      });
+      selfieLocalPreviewRef.current = {};
+    };
   }, [token]);
 
   const draftBody = useMemo(() => {
@@ -191,8 +266,20 @@ export default function CampExecutePage() {
 
   const detailsReady = Boolean(patients !== '' && productCount !== '');
 
-  const gpsReady = context?.documentStatus?.[GPS_IN] === 'uploaded';
-  const gpsOutReady = context?.documentStatus?.[GPS_OUT] === 'uploaded';
+  const gpsInDoc = docForType(context?.documents, GPS_IN);
+  const gpsOutDoc = docForType(context?.documents, GPS_OUT);
+  const gpsInPreview = Boolean(
+    selfieLocalPreview[GPS_IN]
+    || (!selfieRemoteBroken[GPS_IN] && resolveExecuteDocViewUrl(gpsInDoc)),
+  );
+  const gpsOutPreview = Boolean(
+    selfieLocalPreview[GPS_OUT]
+    || (!selfieRemoteBroken[GPS_OUT] && resolveExecuteDocViewUrl(gpsOutDoc)),
+  );
+  const gpsReady = (context?.documentStatus?.[GPS_IN] === 'uploaded' && gpsInPreview)
+    || Boolean(selfieLocalPreview[GPS_IN]);
+  const gpsOutReady = (context?.documentStatus?.[GPS_OUT] === 'uploaded' && gpsOutPreview)
+    || Boolean(selfieLocalPreview[GPS_OUT]);
   const paperDocsReady = ['doctor_form', 'patient_form']
     .every((type) => context?.documentStatus?.[type] === 'uploaded');
   const docsReady = paperDocsReady && gpsReady;
@@ -270,6 +357,8 @@ export default function CampExecutePage() {
             capturedAt,
           },
         });
+        // Show the watermarked capture immediately — don't wait on a remote signed URL.
+        rememberLocalSelfiePreview(docType, uploadFile);
       }
       await saveDraft({
         silent: true,
@@ -296,6 +385,7 @@ export default function CampExecutePage() {
         setNotice(`${DOC_LABELS[docType]} uploaded`);
       }
     } catch (err) {
+      if (docType === GPS_IN || docType === GPS_OUT) revokeLocalSelfiePreview(docType);
       setError(err.message || 'Upload failed');
     } finally {
       setBusy(false);
@@ -304,15 +394,42 @@ export default function CampExecutePage() {
 
   async function onDeleteDoc(doc) {
     if (!doc || locked) return;
+    const isGps = doc.docType === GPS_IN || doc.docType === GPS_OUT;
+    const fileId = String(doc.fileId || doc.id || doc.storedName || '').trim();
     setBusy(true);
     setError('');
     try {
-      const data = await campExecuteApi.deleteDocument(token, doc.fileId || doc.id);
-      applyContext(data, {
+      if (isGps) {
+        revokeLocalSelfiePreview(doc.docType);
+        setSelfieRemoteBroken((state) => {
+          if (!state[doc.docType]) return state;
+          const next = { ...state };
+          delete next[doc.docType];
+          return next;
+        });
+      }
+      // Local-only preview (upload still in flight / remote missing).
+      if (!fileId || fileId.startsWith('local:')) {
+        if (isGps) {
+          setContext((prev) => contextWithoutDoc(prev, doc));
+          setGpsCaptureKind('');
+        }
+        return;
+      }
+      const data = await campExecuteApi.deleteDocument(token, fileId);
+      applyContext(contextWithoutDoc(data, doc), {
         setContext, setInTime, setOutTime, setPatients, setProductCount, setConsumables, setConsumablesOn,
       });
+      if (isGps) setGpsCaptureKind('');
     } catch (err) {
-      setError(err.message || 'Could not remove document');
+      // Stale / already-removed selfie: clear local preview so Capture is available again.
+      if (isGps && (err?.status === 404 || err?.code === 'NOT_FOUND')) {
+        setContext((prev) => contextWithoutDoc(prev, doc));
+        setGpsCaptureKind('');
+        setError('');
+      } else {
+        setError(err.message || 'Could not remove document');
+      }
     } finally {
       setBusy(false);
     }
@@ -386,29 +503,48 @@ export default function CampExecutePage() {
   function renderGpsSelfiePanel(kind) {
     const isOut = kind === GPS_OUT;
     const uploaded = docForType(context.documents, kind);
+    const localPreview = selfieLocalPreview[kind] || '';
+    const remotePreview = selfieRemoteBroken[kind]
+      ? ''
+      : resolveExecuteDocViewUrl(uploaded, { cacheBust: selfieCacheBust[kind] });
+    // Prefer the local watermarked blob after capture/recapture; remote can 404 briefly.
+    const previewUrl = localPreview || remotePreview;
+    const hasPreview = Boolean(previewUrl);
     const gps = isOut ? context.form?.executorGpsOut : context.form?.executorGps;
     const captureOpen = gpsCaptureKind === kind;
     const alt = isOut ? 'Check-out selfie' : 'Check-in selfie';
     const removeLabel = isOut ? 'Remove out GPS selfie' : 'Remove GPS selfie';
+    const removeTarget = uploaded || {
+      docType: kind,
+      fileId: `local:${kind}`,
+    };
     return (
       <div className="camp-execute__selfie">
-        {uploaded ? (
+        {hasPreview ? (
           <div className="camp-execute__selfie-result">
             <div className="camp-execute__selfie-photo-wrap">
-              {uploaded.url ? (
-                <img className="camp-execute__selfie-photo" src={uploaded.url} alt={alt} />
-              ) : (
-                <div className="camp-execute__selfie-photo camp-execute__selfie-photo--empty">
-                  <Camera size={28} aria-hidden="true" />
-                </div>
-              )}
+              <img
+                className="camp-execute__selfie-photo"
+                src={previewUrl}
+                alt={alt}
+                onError={() => {
+                  // Prefer falling back to remote before treating the capture as gone.
+                  if (localPreview && previewUrl === localPreview) {
+                    revokeLocalSelfiePreview(kind);
+                    return;
+                  }
+                  if (remotePreview) {
+                    setSelfieRemoteBroken((state) => ({ ...state, [kind]: true }));
+                  }
+                }}
+              />
               {!locked ? (
                 <button
                   type="button"
                   className="camp-execute__selfie-remove"
                   aria-label={removeLabel}
                   disabled={busy}
-                  onClick={() => onDeleteDoc(uploaded)}
+                  onClick={() => onDeleteDoc(removeTarget)}
                 >
                   <Trash2 size={16} />
                 </button>
@@ -441,7 +577,7 @@ export default function CampExecutePage() {
               <Camera size={18} aria-hidden="true" />
               Capture GPS Selfie
             </button>
-            {renderGpsLocation(gps)}
+            {renderGpsLocation(hasPreview ? gps : null)}
           </>
         )}
       </div>

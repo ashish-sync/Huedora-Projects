@@ -124,12 +124,14 @@ describe('CampExecutePage activity form layout', () => {
     campExecuteApi.load.mockReset();
     campExecuteApi.saveDraft.mockReset();
     campExecuteApi.uploadDocument.mockReset();
+    campExecuteApi.deleteDocument.mockReset();
     campExecuteApi.submit.mockReset();
     campExecuteApi.saveDraft.mockImplementation(async (_token, body) => makeContext({
       gpsUploaded: true,
       inTime: body?.inTime || '',
       outTime: body?.outTime || '',
     }));
+    campExecuteApi.deleteDocument.mockImplementation(async () => makeContext({ gpsUploaded: false }));
     Object.defineProperty(global.navigator, 'geolocation', {
       configurable: true,
       value: {
@@ -171,6 +173,37 @@ describe('CampExecutePage activity form layout', () => {
     expect(screen.queryByText(/Capture a live check-in photo/)).toBeNull();
     expect(screen.queryByText('selfie.webp')).toBeNull();
     expect(screen.queryByText(/Clinic GPS not set/)).toBeNull();
+  });
+
+  it('returns to Capture GPS Selfie after removing the check-in photo', async () => {
+    campExecuteApi.load.mockResolvedValue(makeContext({
+      gpsUploaded: true,
+      capturedAt: istWallClockDate(2026, 11, 8, 11, 27),
+    }));
+    renderPage();
+
+    await screen.findByText('26-10-0019');
+    expect(screen.getByRole('img', { name: 'Check-in selfie' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove GPS selfie' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Capture GPS Selfie' })).toBeTruthy();
+    });
+    expect(screen.queryByText('Captured')).toBeNull();
+    expect(screen.queryByRole('img', { name: 'Check-in selfie' })).toBeNull();
+    expect(campExecuteApi.deleteDocument).toHaveBeenCalledWith('tok', 'f1');
+  });
+
+  it('offers Capture again when a selfie exists without a usable preview URL', async () => {
+    const ctx = makeContext({ gpsUploaded: true });
+    ctx.documents = [{ docType: 'gps_selfie', fileName: 'selfie.webp', url: '', fileId: 'f1' }];
+    campExecuteApi.load.mockResolvedValue(ctx);
+    renderPage();
+
+    await screen.findByText('26-10-0019');
+    expect(screen.getByRole('button', { name: 'Capture GPS Selfie' })).toBeTruthy();
+    expect(screen.queryByText('Captured')).toBeNull();
+    expect(screen.queryByRole('img', { name: 'Check-in selfie' })).toBeNull();
   });
 
   it('requires GPS selfie before leaving page 1', async () => {

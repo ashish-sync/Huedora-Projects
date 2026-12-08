@@ -3,10 +3,20 @@ import { Link } from 'react-router-dom';
 import Button from '../../../components/ui/Button.jsx';
 import { EmptyState } from '../../../components/ui/PageShell.jsx';
 import { NAV } from '../../../shared/labels.js';
+import { apiUrl } from '../../../shared/config.js';
 import { CAMP_PATH, campManageEditPath } from '../../../shared/moduleRoutes.js';
 import { formatTime } from '../utils/dateFormat.js';
 import { monitoringApi } from '../campOpsApi.js';
 import './monitoring.css';
+
+/** Signed selfie paths must hit the API host (tylo.systems does not proxy /api). */
+function resolveSelfieViewUrl(url = '') {
+  const raw = String(url || '').trim();
+  if (!raw) return '';
+  if (/^https?:\/\//i.test(raw) || raw.startsWith('blob:')) return raw;
+  if (raw.startsWith('/api/') || raw.startsWith('/uploads')) return apiUrl(raw);
+  return apiUrl(raw.startsWith('/') ? raw : `/${raw}`);
+}
 
 const EMPTY_FILTERS = {
   client: '',
@@ -149,7 +159,7 @@ function RowMenu({ row, onViewSelfie }) {
               role="menuitem"
               onClick={() => {
                 setOpen(false);
-                onViewSelfie(row.inTimeSelfieUrl);
+                onViewSelfie(resolveSelfieViewUrl(row.inTimeSelfieUrl));
               }}
             >
               View selfie
@@ -412,10 +422,14 @@ export default function CampMonitoringPage() {
                             <button
                               type="button"
                               className="cm-thumb-btn"
-                              onClick={() => setPreviewUrl(row.inTimeSelfieUrl)}
+                              onClick={() => setPreviewUrl(resolveSelfieViewUrl(row.inTimeSelfieUrl))}
                               aria-label={`View selfie for ${row.campId || 'camp'}`}
                             >
-                              <img src={row.inTimeSelfieUrl} alt="" className="cm-thumb" />
+                              <img
+                                src={resolveSelfieViewUrl(row.inTimeSelfieUrl)}
+                                alt=""
+                                className="cm-thumb"
+                              />
                             </button>
                           ) : (
                             <span className="muted">—</span>

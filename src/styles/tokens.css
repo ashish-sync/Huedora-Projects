@@ -5,7 +5,7 @@
  *   Color   --color-*          (aliases: --ink, --brand, --line, --muted)
  *   Type    --font-family-* / --text-*-size|weight|leading
  *   Space   --space-0…10       (aliases: --pad, --stack*)
- *   Control --control-h (44) / --control-h-sm (36)
+ *   Control --control-h (38) / --control-h-sm (32); touch target --touch-target-min (44)
  *   Radius  --radius-xs|sm|md|lg|full  (--radius-button, --radius-card)
  *   Shadow  --shadow-xs|sm|md|lg       (alias: --shadow → sm)
  *   Z       --z-dropdown|sticky|header|sidebar|drawer(-backdrop)|modal(-nested)|popover|menu|toast

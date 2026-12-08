@@ -143,9 +143,13 @@ describe('ClientOneUserBase', () => {
 
     await user.click(screen.getByRole('button', { name: /West Regional/ }));
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'User actions' })).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Add Area' })).toBeTruthy();
     });
+    await user.click(screen.getByRole('button', { name: 'User actions' }));
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Deactivate' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Rotate PIN' })).toBeTruthy();
   });
 
   it('opens Add user modal with two fields per row', async () => {
@@ -320,7 +324,8 @@ describe('ClientOneUserBase', () => {
     });
 
     await user.click(screen.getByRole('button', { name: /West Regional/ }));
-    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByRole('button', { name: 'User actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Edit' }));
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Edit user' })).toBeTruthy();

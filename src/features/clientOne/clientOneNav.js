@@ -3,7 +3,7 @@ export const CLIENT_ONE_NAV = [
   { id: 'dashboard', label: 'Overview', feature: 'dashboard' },
   {
     id: 'camps',
-    label: 'Camps',
+    label: 'Camps & Booking',
     /** Visible if any camps-hub capability is on. */
     featuresAny: ['campTracker', 'deviceBooking', 'mis'],
   },
@@ -12,10 +12,10 @@ export const CLIENT_ONE_NAV = [
   { id: 'purchase-orders', label: 'Outgoing Docs', feature: 'poUpload' },
 ];
 
-/** Inner tabs under Camps (Register · Device booking). Reports folded into Register + Export. */
+/** Inner tabs under Camps & Booking (Camps · Booking). */
 export const CAMPS_HUB_TABS = [
-  { id: 'register', label: 'Register', featuresAny: ['campTracker', 'mis'] },
-  { id: 'booking', label: 'Device booking', feature: 'deviceBooking' },
+  { id: 'register', label: 'Camps', featuresAny: ['campTracker', 'mis'] },
+  { id: 'booking', label: 'Booking', feature: 'deviceBooking' },
 ];
 
 /** Legacy top-level tab ids → Camps hub. */
@@ -38,6 +38,7 @@ export const DEFAULT_FEATURES = Object.freeze({
   poUpload: true,
   deviceBooking: false,
   deviceBookingManage: false,
+  clinicInsights: true,
 });
 
 function featureOn(features, key) {

@@ -155,19 +155,46 @@ export default function ClientOneDeviceBooking({ canBookCamps = true }) {
   }, []);
 
   const loadCalendar = useCallback(async () => {
-    if (!primaryTypeId) {
+    if (!requirements.length) {
       setDays([]);
       return;
     }
-    const data = await clientOneApi.deviceBookingCalendar({
-      deviceMasterId: primaryTypeId,
-      fromDate: month.from,
-      toDate: month.to,
-      campCityId: form.cityId || undefined,
-      campDistrictId: form.districtId || undefined,
+    const calendars = await Promise.all(requirements.map((row) => (
+      clientOneApi.deviceBookingCalendar({
+        deviceMasterId: row.deviceMasterId,
+        fromDate: month.from,
+        toDate: month.to,
+        campCityId: form.cityId || undefined,
+        campDistrictId: form.districtId || undefined,
+      })
+    )));
+    const byDate = new Map();
+    requirements.forEach((row, index) => {
+      const qty = Math.max(1, Number(row.qty) || 1);
+      for (const cell of calendars[index]?.days || []) {
+        const current = byDate.get(cell.date) || {
+          date: cell.date,
+          total: 0,
+          available: Number.POSITIVE_INFINITY,
+          booked: 0,
+          short: false,
+        };
+        const available = Number(cell.available) || 0;
+        current.total += Number(cell.total) || 0;
+        current.booked += Number(cell.booked) || 0;
+        current.available = Math.min(current.available, available);
+        if (available < qty || !cell.total) current.short = true;
+        byDate.set(cell.date, current);
+      }
     });
-    setDays(data?.days || []);
-  }, [primaryTypeId, month.from, month.to, form.cityId, form.districtId]);
+    setDays([...byDate.values()].map((cell) => ({
+      date: cell.date,
+      total: cell.total,
+      available: Number.isFinite(cell.available) ? cell.available : 0,
+      booked: cell.booked,
+      tone: cell.short || !cell.total ? (cell.total ? 'full' : 'none') : (cell.booked ? 'partial' : 'open'),
+    })));
+  }, [requirements, month.from, month.to, form.cityId, form.districtId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -435,7 +462,7 @@ export default function ClientOneDeviceBooking({ canBookCamps = true }) {
 
   if (!canBookCamps) {
     return (
-      <section className="c1-book" aria-label="Device booking">
+      <section className="c1-book" aria-label="Booking">
         <div className="client-one-card c1-book__empty">
           <p className="c1-book__empty-title">Booking not available</p>
           <p className="meta-text">
@@ -449,38 +476,40 @@ export default function ClientOneDeviceBooking({ canBookCamps = true }) {
   const formLocked = busy || Boolean(hold);
 
   return (
-    <section className="c1-book" aria-label="Device booking">
+    <section className="c1-book" aria-label="Booking">
       {error ? <p className="error-text c1-book__banner c1-book__banner--error" role="alert">{error}</p> : null}
       {msg ? <p className="ok-text c1-book__banner c1-book__banner--ok">{msg}</p> : null}
 
       <div className="c1-book__layout">
         <div className="client-one-card c1-book__calendar">
-          <div className="c1-book-cal-head">
-            <button
-              type="button"
-              className="c1-book-cal-nav"
-              onClick={() => shiftMonth(-1)}
-              aria-label="Previous month"
-            >
-              <ChevronLeft size={18} strokeWidth={2} aria-hidden="true" />
-            </button>
-            <strong className="c1-book-cal-head__label">
-              {month.anchor.toLocaleString(undefined, { month: 'long', year: 'numeric' })}
-            </strong>
-            <button
-              type="button"
-              className="c1-book-cal-nav"
-              onClick={() => shiftMonth(1)}
-              aria-label="Next month"
-            >
-              <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
-            </button>
-          </div>
+          <div className="c1-book-cal-toolbar">
+            <div className="c1-book-cal-head">
+              <button
+                type="button"
+                className="c1-book-cal-nav"
+                onClick={() => shiftMonth(-1)}
+                aria-label="Previous month"
+              >
+                <ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+              <strong className="c1-book-cal-head__label">
+                {month.anchor.toLocaleString(undefined, { month: 'long', year: 'numeric' })}
+              </strong>
+              <button
+                type="button"
+                className="c1-book-cal-nav"
+                onClick={() => shiftMonth(1)}
+                aria-label="Next month"
+              >
+                <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            </div>
 
-          <div className="c1-book-legend" aria-hidden="true">
-            <span className="c1-book-legend__item c1-book-legend__item--open">Open</span>
-            <span className="c1-book-legend__item c1-book-legend__item--partial">Partial</span>
-            <span className="c1-book-legend__item c1-book-legend__item--full">Full</span>
+            <div className="c1-book-legend" aria-hidden="true">
+              <span className="c1-book-legend__item c1-book-legend__item--open">Open</span>
+              <span className="c1-book-legend__item c1-book-legend__item--partial">Partial</span>
+              <span className="c1-book-legend__item c1-book-legend__item--full">Full</span>
+            </div>
           </div>
 
           {!primaryTypeId ? (
@@ -529,6 +558,7 @@ export default function ClientOneDeviceBooking({ canBookCamps = true }) {
           <h3 className="c1-book__section-title">Book camp</h3>
 
           <div className="c1-book-form">
+            <p className="c1-book-group__title">Clinic</p>
             <Input
               label="Doctor Name"
               value={form.doctorName}
@@ -592,6 +622,7 @@ export default function ClientOneDeviceBooking({ canBookCamps = true }) {
               </select>
             </label>
 
+            <p className="c1-book-group__title">Place</p>
             <label className="field c1-book-form__full">
               <span className="field__label">Camp / Clinic Address</span>
               <textarea
@@ -649,6 +680,7 @@ export default function ClientOneDeviceBooking({ canBookCamps = true }) {
               </AdaptiveSelect>
             </div>
 
+            <p className="c1-book-group__title">Contact</p>
             <div className="field">
               <span className="field__label">Contact Person Level</span>
               <select
@@ -712,7 +744,6 @@ export default function ClientOneDeviceBooking({ canBookCamps = true }) {
               onChange={(e) => patchForm({ remarks: e.target.value })}
               required
               disabled={formLocked}
-              containerClassName="c1-book-form__full"
             />
           </div>
 

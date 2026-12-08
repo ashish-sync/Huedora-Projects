@@ -39,6 +39,7 @@ describe('CLIENT_MASTER_SECTIONS', () => {
   it('does not expose Billing & Tax or portal brand on program form', async () => {
     const { CLIENT_MASTER_SECTIONS } = await import('./clientMasterSections.js');
     expect(CLIENT_MASTER_SECTIONS.some((s) => s.id === 'billing')).toBe(false);
+    expect(CLIENT_MASTER_SECTIONS.some((s) => s.id === 'territories')).toBe(false);
     const clientInfo = CLIENT_MASTER_SECTIONS.find((s) => s.id === 'clientInfo');
     expect(clientInfo.fields).toContain('billerOrgProfileId');
     expect(clientInfo.fields).not.toContain('portalBrandImage');

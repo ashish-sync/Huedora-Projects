@@ -557,10 +557,16 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
   const [chhupaRustam, setChhupaRustam] = useState(false);
   const chhupaRustamRef = useRef(false);
   const composerSessionRef = useRef('');
+  const wasOpenRef = useRef(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const isEditing = Boolean(editPost?.id);
   const pollHasVotes = Number(editPost?.poll?.voterCount || 0) > 0;
+  const editPostId = editPost?.id || '';
+  const editIsAnonymous = Boolean(editPost?.isAnonymous);
+  const editAllowMultiple = Boolean(editPost?.poll?.allowMultiple);
+  const editClosesAt = editPost?.poll?.closesAt || '';
+  const editBody = editPost?.id ? String(editPost.body || '') : '';
 
   function setAnonymousMode(next) {
     const value = Boolean(next);
@@ -568,7 +574,9 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
     setChhupaRustam(value);
   }
 
-  function toggleAnonymousMode() {
+  function toggleAnonymousMode(event) {
+    event?.preventDefault?.();
+    event?.stopPropagation?.();
     setChhupaRustam((prev) => {
       const next = !prev;
       chhupaRustamRef.current = next;
@@ -579,12 +587,15 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
   useEffect(() => {
     if (!open) {
       composerSessionRef.current = '';
+      wasOpenRef.current = false;
       return;
     }
-    // Initialize once per open session so later dependency churn cannot wipe the
-    // Chhupa Rustam toggle (and other draft fields) after the user interacts.
-    const sessionKey = editPost?.id ? `edit:${editPost.id}:${mode}` : `create:${mode}`;
-    if (composerSessionRef.current === sessionKey) return;
+    // Initialize on open edge (and when create/edit session identity changes).
+    // Do not re-init on unrelated parent re-renders — that wiped Chhupa in CI.
+    const sessionKey = editPostId ? `edit:${editPostId}:${mode}` : `create:${mode}`;
+    const justOpened = !wasOpenRef.current;
+    wasOpenRef.current = true;
+    if (!justOpened && composerSessionRef.current === sessionKey) return;
     composerSessionRef.current = sessionKey;
 
     setPendingImages((prev) => {
@@ -593,16 +604,16 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
       });
       return [];
     });
-    if (editPost?.id) {
-      setBody(String(editPost.body || ''));
-      const pollOpts = Array.isArray(editPost.poll?.options) ? editPost.poll.options : [];
+    if (editPostId) {
+      setBody(editBody);
+      const pollOpts = Array.isArray(editPost?.poll?.options) ? editPost.poll.options : [];
       setOptions(pollOpts.length ? pollOpts.map((o) => o.text || '') : ['', '']);
-      setPollMode(editPost.poll?.allowMultiple ? 'multiple' : 'single');
-      const split = splitClosesAt(editPost.poll?.closesAt);
+      setPollMode(editAllowMultiple ? 'multiple' : 'single');
+      const split = splitClosesAt(editClosesAt);
       setClosesDate(split.date);
       setClosesTime(split.time);
-      setExistingAttachments(Array.isArray(editPost.attachments) ? editPost.attachments : []);
-      setAnonymousMode(Boolean(editPost.isAnonymous));
+      setExistingAttachments(Array.isArray(editPost?.attachments) ? editPost.attachments : []);
+      setAnonymousMode(editIsAnonymous);
     } else {
       setBody('');
       setOptions(['', '']);
@@ -617,7 +628,16 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
     setError('');
     setSaving(false);
     if (fileInputRef.current) fileInputRef.current.value = '';
-  }, [open, mode, editPost]);
+  }, [
+    open,
+    mode,
+    editPostId,
+    editBody,
+    editIsAnonymous,
+    editAllowMultiple,
+    editClosesAt,
+    editPost,
+  ]);
 
   useEffect(() => () => {
     pendingImages.forEach((row) => {
@@ -934,6 +954,7 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
                 aria-pressed={chhupaRustam ? 'true' : 'false'}
                 aria-label="Chhupa Rustam"
                 title={chhupaRustam ? 'Posting as Chhupa Rustam (anonymous)' : 'Post as Chhupa Rustam (anonymous)'}
+                onMouseDown={(event) => event.stopPropagation()}
                 onClick={toggleAnonymousMode}
                 disabled={saving}
               >

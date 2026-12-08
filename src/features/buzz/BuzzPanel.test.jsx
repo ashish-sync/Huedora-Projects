@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { __resetOverlayStackForTests } from '../../components/ui/overlayStack.js';
 import BuzzPanel from './BuzzPanel.jsx';
 
 const { apiMock, authState } = vi.hoisted(() => ({
@@ -202,6 +203,7 @@ describe('BuzzPanel', () => {
 
   afterEach(() => {
     cleanup();
+    __resetOverlayStackForTests();
     vi.clearAllMocks();
   });
 

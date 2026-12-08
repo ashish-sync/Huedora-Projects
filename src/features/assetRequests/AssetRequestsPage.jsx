@@ -497,13 +497,13 @@ function requestDetailFields(r) {
       'Client',
       [r.clientName || r.clientCode, r.divisionTherapy, r.hiringMethod].filter(Boolean).join(' · ')
     );
-    const logisticsProducts = Array.isArray(r.logisticsProducts) ? r.logisticsProducts : [];
+  const logisticsProducts = Array.isArray(r.logisticsProducts) ? r.logisticsProducts : [];
     if (logisticsProducts.length) {
       pushDetail(
         rows,
         'Products',
         logisticsProducts
-          .map((item) => `${item.productName || item.productType || 'Product'} ×${item.qty || 0}`)
+        .map((item) => `${item.productName || item.productType || 'Product'} ×${item.qty || 0}`)
           .join(', ')
       );
     }
@@ -614,8 +614,8 @@ function requestDetailFields(r) {
                 emp?.educationalQualificationFileName
                   ? `cert: ${emp.educationalQualificationFileName}`
                   : '',
-              ].filter(Boolean);
-              return bits.join(' · ');
+  ].filter(Boolean);
+  return bits.join(' · ');
             })
             .join('; '),
         );
@@ -2340,8 +2340,8 @@ export default function AssetRequestsPage() {
         if (!processRemark) {
           setError('Remark is required.');
           setProcessBusy(false);
-          return;
-        }
+      return;
+    }
         await api(`/asset-requests/${processTarget._id}/approve`, {
           method: 'POST',
           body: { processRemark },
@@ -2357,14 +2357,14 @@ export default function AssetRequestsPage() {
           if (!body.processReference) {
             setError('UTR is required.');
             setProcessBusy(false);
-            return;
-          }
+      return;
+    }
           const paid = Number(body.processAmount);
           if (!Number.isFinite(paid) || paid <= 0) {
             setError('Exact payment amount is required and must be greater than zero.');
             setProcessBusy(false);
-            return;
-          }
+      return;
+    }
         } else if (type === 'TRAINING') {
           body.scheduledAt = String(processForm.scheduledAt || '').trim();
           body.scheduleVenue = String(processForm.scheduleVenue || '').trim();
@@ -2764,7 +2764,7 @@ export default function AssetRequestsPage() {
                     </dd>
                   </div>
                 </dl>
-                <div className="field">
+            <div className="field">
                   <label htmlFor="arq-process-remark">Remark *</label>
                   <textarea
                     id="arq-process-remark"
@@ -2791,39 +2791,39 @@ export default function AssetRequestsPage() {
                 ) : null}
                 <div className="field">
                   <label htmlFor="arq-process-amount">Exact amount paid *</label>
-                  <input
+              <input
                     id="arq-process-amount"
                     className="field-input"
-                    required
+                required
                     type="number"
                     min="0.01"
                     step="0.01"
                     inputMode="decimal"
                     value={processForm.processAmount}
                     disabled={processBusy}
-                    onChange={(e) =>
+                onChange={(e) =>
                       setProcessForm((prev) => ({ ...prev, processAmount: e.target.value }))
-                    }
+                }
                     placeholder="Confirm amount actually paid"
-                  />
-                </div>
-                <div className="field">
+              />
+            </div>
+            <div className="field">
                   <label htmlFor="arq-process-ref">UTR *</label>
-                  <input
+              <input
                     id="arq-process-ref"
                     className="field-input"
-                    required
+                required
                     value={processForm.processReference}
                     disabled={processBusy}
-                    onChange={(e) =>
+                onChange={(e) =>
                       setProcessForm((prev) => ({ ...prev, processReference: e.target.value }))
-                    }
+                }
                     placeholder="Enter UTR number"
-                  />
-                </div>
-                <div className="field">
+              />
+            </div>
+            <div className="field">
                   <label htmlFor="arq-process-remark">Remark</label>
-                  <input
+              <input
                     id="arq-process-remark"
                     className="field-input"
                     value={processForm.processRemark}
@@ -2843,15 +2843,15 @@ export default function AssetRequestsPage() {
                   <input
                     id="arq-process-schedule"
                     className="field-input"
-                    required
+                required
                     type="datetime-local"
                     value={processForm.scheduledAt}
                     disabled={processBusy}
-                    onChange={(e) =>
+                onChange={(e) =>
                       setProcessForm((prev) => ({ ...prev, scheduledAt: e.target.value }))
-                    }
-                  />
-                </div>
+                }
+              />
+            </div>
                 <div className="field">
                   <label htmlFor="arq-process-venue">Venue / trainer *</label>
                   <input
@@ -2864,7 +2864,7 @@ export default function AssetRequestsPage() {
                       setProcessForm((prev) => ({ ...prev, scheduleVenue: e.target.value }))
                     }
                   />
-                </div>
+            </div>
                 <div className="field">
                   <label htmlFor="arq-process-remark">Remark</label>
                   <input
@@ -2876,7 +2876,7 @@ export default function AssetRequestsPage() {
                       setProcessForm((prev) => ({ ...prev, processRemark: e.target.value }))
                     }
                   />
-                </div>
+        </div>
               </>
             ) : null}
 
@@ -3912,46 +3912,46 @@ export default function AssetRequestsPage() {
                   )}
                 </div>
                 <div className="arq-finance-meta-row arq-span">
-                  <div className="field">
-                    <label>Raised For *</label>
-                    <AdaptiveSelect
-                      required
-                      value={form.raisedFor}
-                      onChange={(e) => {
-                        const raisedFor = e.target.value === 'OTHER' ? 'OTHER' : 'SELF';
-                        setForm((prev) => ({
-                          ...prev,
-                          raisedFor,
-                          raisedForContactId: raisedFor === 'SELF' ? '' : prev.raisedForContactId,
-                          payeeName: raisedFor === 'SELF' ? '' : prev.payeeName,
-                        }));
-                      }}
-                    >
-                      <option value="SELF">Self</option>
-                      <option value="OTHER">Another person</option>
-                    </AdaptiveSelect>
-                  </div>
-                  <div className="field">
-                    <label>Associate this expense with a Client?</label>
-                    <AdaptiveSelect
-                      value={form.associateWithClient}
-                      onChange={(e) => {
-                        const associateWithClient = e.target.value === 'YES' ? 'YES' : 'NO';
-                        setForm((prev) => ({
-                          ...prev,
-                          associateWithClient,
-                          clientMasterId: associateWithClient === 'NO' ? '' : prev.clientMasterId,
-                          clientId: associateWithClient === 'NO' ? '' : prev.clientId,
-                          clientName: associateWithClient === 'NO' ? '' : prev.clientName,
-                          clientCode: associateWithClient === 'NO' ? '' : prev.clientCode,
-                          divisionTherapy: associateWithClient === 'NO' ? '' : prev.divisionTherapy,
-                        }));
-                      }}
-                    >
-                      <option value="NO">No</option>
-                      <option value="YES">Yes</option>
-                    </AdaptiveSelect>
-                  </div>
+                <div className="field">
+                  <label>Raised For *</label>
+                  <AdaptiveSelect
+                    required
+                    value={form.raisedFor}
+                    onChange={(e) => {
+                      const raisedFor = e.target.value === 'OTHER' ? 'OTHER' : 'SELF';
+                      setForm((prev) => ({
+                        ...prev,
+                        raisedFor,
+                        raisedForContactId: raisedFor === 'SELF' ? '' : prev.raisedForContactId,
+                        payeeName: raisedFor === 'SELF' ? '' : prev.payeeName,
+                      }));
+                    }}
+                  >
+                    <option value="SELF">Self</option>
+                    <option value="OTHER">Another person</option>
+                  </AdaptiveSelect>
+                </div>
+                <div className="field">
+                  <label>Associate this expense with a Client?</label>
+                  <AdaptiveSelect
+                    value={form.associateWithClient}
+                    onChange={(e) => {
+                      const associateWithClient = e.target.value === 'YES' ? 'YES' : 'NO';
+                      setForm((prev) => ({
+                        ...prev,
+                        associateWithClient,
+                        clientMasterId: associateWithClient === 'NO' ? '' : prev.clientMasterId,
+                        clientId: associateWithClient === 'NO' ? '' : prev.clientId,
+                        clientName: associateWithClient === 'NO' ? '' : prev.clientName,
+                        clientCode: associateWithClient === 'NO' ? '' : prev.clientCode,
+                        divisionTherapy: associateWithClient === 'NO' ? '' : prev.divisionTherapy,
+                      }));
+                    }}
+                  >
+                    <option value="NO">No</option>
+                    <option value="YES">Yes</option>
+                  </AdaptiveSelect>
+                </div>
                   <div className="field">
                     <label htmlFor="reimbursement-remarks">Remarks</label>
                     <input
@@ -4651,7 +4651,7 @@ export default function AssetRequestsPage() {
           }}
         >
           <option value="">All types</option>
-          {REQUEST_TYPES.map((t) => (
+        {REQUEST_TYPES.map((t) => (
             <option key={t.value} value={t.value}>
               {t.label}
             </option>
@@ -4664,9 +4664,9 @@ export default function AssetRequestsPage() {
           value={statusFilter}
           onChange={(e) => {
             setStatusFilter(e.target.value);
-            setPage(1);
-          }}
-        >
+              setPage(1);
+            }}
+          >
           {REQUEST_STATUS_FILTERS.map((s) => (
             <option key={s.value || 'all'} value={s.value}>
               {s.label}
@@ -4725,7 +4725,7 @@ export default function AssetRequestsPage() {
           <Button variant="secondary" size="compact" disabled={bulkBusy || rejectBusy} onClick={clearSelection}>
             Clear
           </Button>
-        </div>
+      </div>
       ) : null}
 
       <section className="inv-catalog card card--flush table-wrap arq-table-wrap">
@@ -4825,30 +4825,30 @@ export default function AssetRequestsPage() {
                           ) : null}
                           <div className="arq-actions-primary">
                             {mayAssignHiring && ['REQUESTED', 'APPROVED'].includes(r.status) ? (
-                              <button
-                                type="button"
+                                <button
+                                  type="button"
                                 className="arq-icon-btn arq-icon-btn--approve"
                                 title="Assign"
                                 aria-label="Assign"
-                                onClick={() => openFulfill(r)}
-                              >
+                                  onClick={() => openFulfill(r)}
+                                >
                                 <UserCheck size={16} strokeWidth={2.25} aria-hidden="true" />
-                              </button>
+                                </button>
                             ) : null}
                             {mayRefuse ? (
-                              <button
-                                type="button"
+                                  <button
+                                    type="button"
                                 className="arq-icon-btn arq-icon-btn--reject"
                                 title="Refuse"
                                 aria-label="Refuse"
                                 onClick={() => openReject(r, refuseMode)}
                               >
                                 <Ban size={16} strokeWidth={2.25} aria-hidden="true" />
-                              </button>
+                                  </button>
                             ) : null}
                             {mayViewInfo ? (
-                              <button
-                                type="button"
+                            <button
+                              type="button"
                                 className={`arq-icon-btn${
                                   hiringNeedsReply && isMine ? ' arq-icon-btn--attention' : ''
                                 }`}
@@ -4863,18 +4863,18 @@ export default function AssetRequestsPage() {
                                 onClick={() => openHiringLog(r)}
                               >
                                 <Info size={16} strokeWidth={2.25} aria-hidden="true" />
-                              </button>
+                            </button>
                             ) : null}
                             {r.jdAttachment ? (
-                              <button
-                                type="button"
+                            <button
+                              type="button"
                                 className="arq-icon-btn"
                                 title="View JD"
                                 aria-label="View JD"
-                                onClick={() => openJd(r)}
-                              >
+                              onClick={() => openJd(r)}
+                            >
                                 <FileText size={16} strokeWidth={2.25} aria-hidden="true" />
-                              </button>
+                            </button>
                             ) : null}
                             {!r.jdAttachment && isActive && mayMutateAttachments ? (
                               <button
@@ -4919,7 +4919,7 @@ export default function AssetRequestsPage() {
                           ) : null}
                           <div className="arq-actions-primary">
                             {mayApprove &&
-                            r.status === 'REQUESTED' &&
+                        r.status === 'REQUESTED' &&
                             r.requestType !== 'MASTER_ADD' ? (
                               <button
                                 type="button"
@@ -4929,39 +4929,39 @@ export default function AssetRequestsPage() {
                                 onClick={() => act(r._id, 'approve')}
                               >
                                 <Check size={16} strokeWidth={2.25} aria-hidden="true" />
-                              </button>
+                          </button>
                             ) : null}
                             {canShowProcessAction(r, { mayApprove, mayProcess })
                               ? (() => {
                                   const action = processActionForType(r.requestType);
                                   const Icon = processActionIcon(r.requestType);
                                   return (
-                                    <button
-                                      type="button"
+                          <button
+                            type="button"
                                       className="arq-icon-btn arq-icon-btn--approve"
                                       title={action.label}
                                       aria-label={action.label}
                                       onClick={() => openProcess(r)}
                                     >
                                       <Icon size={16} strokeWidth={2.25} aria-hidden="true" />
-                                    </button>
+                          </button>
                                   );
                                 })()
                               : null}
                             {mayRefuse ? (
-                              <button
-                                type="button"
+                        <button
+                          type="button"
                                 className="arq-icon-btn arq-icon-btn--reject"
                                 title="Refuse"
                                 aria-label="Refuse"
                                 onClick={() => openReject(r, refuseMode)}
                               >
                                 <Ban size={16} strokeWidth={2.25} aria-hidden="true" />
-                              </button>
+                        </button>
                             ) : null}
                             {mayViewInfo ? (
-                              <button
-                                type="button"
+                          <button
+                            type="button"
                                 className={`arq-icon-btn${
                                   hiringNeedsReply && isMine ? ' arq-icon-btn--attention' : ''
                                 }`}
@@ -4974,42 +4974,42 @@ export default function AssetRequestsPage() {
                                 onClick={() => openHiringLog(r)}
                               >
                                 <Info size={16} strokeWidth={2.25} aria-hidden="true" />
-                              </button>
+                          </button>
                             ) : null}
                             {r.requestType === 'REIMBURSEMENT' && r.billAttachment ? (
-                              <button
-                                type="button"
+                        <button
+                          type="button"
                                 className="arq-icon-btn"
                                 title="View bill"
                                 aria-label="View bill"
-                                onClick={() => openBill(r)}
-                              >
+                          onClick={() => openBill(r)}
+                        >
                                 <FileText size={16} strokeWidth={2.25} aria-hidden="true" />
-                              </button>
+                        </button>
                             ) : null}
-                            {(r.requestType === 'OTHER' || r.requestType === 'MASTER_ADD') &&
+                      {(r.requestType === 'OTHER' || r.requestType === 'MASTER_ADD') &&
                             r.requestAttachment ? (
-                              <button
-                                type="button"
+                        <button
+                          type="button"
                                 className="arq-icon-btn"
                                 title="View attachment"
                                 aria-label="View attachment"
-                                onClick={() => openRequestAttachment(r)}
-                              >
+                          onClick={() => openRequestAttachment(r)}
+                        >
                                 <FileText size={16} strokeWidth={2.25} aria-hidden="true" />
-                              </button>
+                        </button>
                             ) : null}
                             {isServiceRequest && isActive && mayMutateAttachments ? (
-                              <button
-                                type="button"
+                          <button
+                            type="button"
                                 className="arq-icon-btn"
                                 title="Generate image link"
                                 aria-label="Generate image link"
-                                disabled={linkBusyId === r._id}
-                                onClick={() => generateImageLink(r)}
-                              >
+                            disabled={linkBusyId === r._id}
+                            onClick={() => generateImageLink(r)}
+                          >
                                 <Link2 size={16} strokeWidth={2.25} aria-hidden="true" />
-                              </button>
+                          </button>
                             ) : null}
                             {isServiceRequest && generatedLinks[r._id] ? (
                               <button
@@ -5042,7 +5042,7 @@ export default function AssetRequestsPage() {
                                 <Trash2 size={16} strokeWidth={2.25} aria-hidden="true" />
                               </button>
                             ) : null}
-                          </div>
+                            </div>
                         </>
                       )}
                     </div>
@@ -5134,8 +5134,8 @@ export default function AssetRequestsPage() {
               disabled={cancelBusy}
               onChange={(e) => setCancelReason(e.target.value)}
               placeholder="Why is this request being cancelled?"
-            />
-          </div>
+        />
+      </div>
         ) : null}
       </ConfirmDialog>
       <ModalShell
@@ -5531,6 +5531,6 @@ export default function AssetRequestsPage() {
           if (!deleteBusy) setDeleteConfirmTarget(null);
         }}
       />
-</PageShell>
+    </PageShell>
   );
 }

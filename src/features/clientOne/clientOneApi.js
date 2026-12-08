@@ -142,8 +142,30 @@ export const clientOneApi = {
     }).then((r) => r.data);
   },
 
+  changePassword({ currentPassword, newPassword } = {}) {
+    return authedFetch('/client-one/account/password', {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword, newPassword }),
+    }).then((r) => r.data);
+  },
+
   dashboard({ from, to } = {}) {
     return authedFetch(withRange('/client-one/dashboard', { from, to })).then((r) => r.data);
+  },
+
+  async loadAllCamps({ from, to } = {}) {
+    const rows = [];
+    let page = 1;
+    let pages = 1;
+    while (page <= pages && page <= 20) {
+      const batch = await this.camps({ from, to, page, limit: 2000 });
+      const list = batch.data || [];
+      rows.push(...list);
+      pages = Number(batch.meta?.pages) || 1;
+      if (!list.length) break;
+      page += 1;
+    }
+    return rows;
   },
 
   camps({ from, to, page = 1, limit = 100 } = {}) {
@@ -352,5 +374,20 @@ export const clientOneApi = {
       method: 'DELETE',
       body: JSON.stringify({ reason }),
     }).then((r) => r.data);
+  },
+
+  clinicInsightsToday(params = {}) {
+    const qs = new URLSearchParams();
+    if (params.city) qs.set('city', params.city);
+    if (params.hcw) qs.set('hcw', params.hcw);
+    if (params.attendance && params.attendance !== 'all') qs.set('attendance', params.attendance);
+    if (params.selfie && params.selfie !== 'all') qs.set('selfie', params.selfie);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return authedFetch(`/client-one/clinic-insights/today${suffix}`).then((r) => r.data || {
+      date: '',
+      summary: null,
+      rows: [],
+      scope: { mode: 'programme' },
+    });
   },
 };

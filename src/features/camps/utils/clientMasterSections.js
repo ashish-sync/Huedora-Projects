@@ -61,12 +61,6 @@ export const CLIENT_MASTER_SECTIONS = [
     ],
   },
   {
-    id: 'territories',
-    title: 'Client Territories',
-    description: 'Named coverage areas (districts and/or cities) for device booking',
-    fields: [],
-  },
-  {
     id: 'campTerms',
     title: 'Camp Terms',
     description: 'PO, agreement, or approval-based commercial terms',

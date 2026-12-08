@@ -111,7 +111,12 @@ export default function ModalShell({
     <div
       className={overlayClassName}
       role="presentation"
-      onClick={closeOnOverlayClick ? onClose : undefined}
+      onClick={(event) => {
+        // Only the backdrop itself — never a bubbled child click (toggle/buttons).
+        if (!closeOnOverlayClick) return;
+        if (event.target !== event.currentTarget) return;
+        onCloseRef.current?.();
+      }}
     >
       <div
         ref={panelRef}

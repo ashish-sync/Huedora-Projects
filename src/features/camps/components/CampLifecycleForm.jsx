@@ -148,7 +148,7 @@ function ExecutionStatusField({
   // Admin always edits; cancel-capable users need the Cancelled by Tylo/Client choices.
   // Render as a direct grid child (no wrapper) so row baselines stay aligned.
   if (isAdmin || canCancel) {
-    return (
+  return (
       <SelectField
         label="Execution Status"
         value={executionStatusAdminValue(storedStatus || effectiveStatus)}
@@ -160,7 +160,7 @@ function ExecutionStatusField({
     );
   }
   return (
-    <ReadOnlyField label="Execution Status" value={executionStatusLabel(effectiveStatus)} />
+      <ReadOnlyField label="Execution Status" value={executionStatusLabel(effectiveStatus)} />
   );
 }
 
@@ -414,53 +414,53 @@ export function CampLifecycleForm({
         <div className="form-grid camp-request-grid">
           {lockProgramFields ? null : (
             <>
-              <div className="camp-request-source-client-row full">
-                <SelectField
-                  label="Source of Request"
-                  value={form.source}
-                  onChange={(v) => updateField('source', v)}
-                  options={CAMP_SOURCE_OPTIONS}
-                  disabled={disabled}
-                  required
-                />
-                <CampClientTypeahead
-                  value={form.clientId}
-                  selectedLabel={form.clientName || clients.find((c) => String(c._id) === String(form.clientId))?.name || ''}
-                  onChange={(clientId, client) => {
-                    updateFields?.({
-                      clientId,
-                      clientName: client?.name || '',
-                    });
-                  }}
-                  disabled={disabled}
-                  required
-                />
-              </div>
-              <div className="camp-request-division-method-row full">
-                <label>
-                  Division / Therapy
-                  <select
-                    value={form.campaignType}
-                    onChange={(e) => updateField('campaignType', e.target.value)}
-                    disabled={disabled || programsLoading || !form.clientId || !divisionOptions.length || singleDivisionOption}
-                    required
-                  >
-                    <option value="">{programsLoading ? 'Loading…' : singleDivisionOption ? form.campaignType : 'Select division / therapy'}</option>
-                    {divisionOptions.map((d) => <option key={d} value={d}>{d}</option>)}
-                  </select>
-                </label>
-                <label>
-                  Method
-                  <CampNameSelect
-                    value={form.campaignName}
-                    onChange={(v) => updateField('campaignName', v)}
-                    disabled={disabled || programsLoading || !form.clientId || !form.campaignType || !campNameOptions.length || singleMethodOption}
-                    required
-                    options={campNameOptions}
-                    emptyLabel={!form.clientId ? 'Select Client first' : !form.campaignType ? 'Select division first' : singleMethodOption ? form.campaignName : 'Select method'}
-                  />
-                </label>
-              </div>
+          <div className="camp-request-source-client-row full">
+            <SelectField
+              label="Source of Request"
+              value={form.source}
+              onChange={(v) => updateField('source', v)}
+              options={CAMP_SOURCE_OPTIONS}
+              disabled={disabled}
+              required
+            />
+            <CampClientTypeahead
+              value={form.clientId}
+              selectedLabel={form.clientName || clients.find((c) => String(c._id) === String(form.clientId))?.name || ''}
+              onChange={(clientId, client) => {
+                updateFields?.({
+                  clientId,
+                  clientName: client?.name || '',
+                });
+              }}
+              disabled={disabled}
+              required
+            />
+          </div>
+          <div className="camp-request-division-method-row full">
+            <label>
+              Division / Therapy
+              <select
+                value={form.campaignType}
+                onChange={(e) => updateField('campaignType', e.target.value)}
+                disabled={disabled || programsLoading || !form.clientId || !divisionOptions.length || singleDivisionOption}
+                required
+              >
+                <option value="">{programsLoading ? 'Loading…' : singleDivisionOption ? form.campaignType : 'Select division / therapy'}</option>
+                {divisionOptions.map((d) => <option key={d} value={d}>{d}</option>)}
+              </select>
+            </label>
+            <label>
+              Method
+              <CampNameSelect
+                value={form.campaignName}
+                onChange={(v) => updateField('campaignName', v)}
+                disabled={disabled || programsLoading || !form.clientId || !form.campaignType || !campNameOptions.length || singleMethodOption}
+                required
+                options={campNameOptions}
+                emptyLabel={!form.clientId ? 'Select Client first' : !form.campaignType ? 'Select division first' : singleMethodOption ? form.campaignName : 'Select method'}
+              />
+            </label>
+          </div>
             </>
           )}
           {lockProgramFields ? (
@@ -497,17 +497,17 @@ export function CampLifecycleForm({
                     required
                   />
                 </label>
-                <label>
-                  Camp Date
-                  <DateInput
-                    hideLabel
-                    value={form.campDate}
-                    onChange={(v) => updateField('campDate', v)}
-                    disabled={disabled}
-                    required
+            <label>
+              Camp Date
+              <DateInput
+                hideLabel
+                value={form.campDate}
+                onChange={(v) => updateField('campDate', v)}
+                disabled={disabled}
+                required
                     min={minCampDate || undefined}
-                  />
-                </label>
+              />
+            </label>
               </div>
               {campDateNeedsApproval ? (
                 <p className="meta-text full camp-request-date-warning">
@@ -551,13 +551,13 @@ export function CampLifecycleForm({
           ) : (
             <>
               <div className="camp-request-dates-row full">
-                <label>
-                  Request Date
-                  <DateInput
-                    hideLabel
-                    value={form.requestDate}
-                    onChange={(v) => updateField('requestDate', v)}
-                    disabled={disabled}
+            <label>
+              Request Date
+              <DateInput
+                hideLabel
+                value={form.requestDate}
+                onChange={(v) => updateField('requestDate', v)}
+                disabled={disabled}
                     max={todayIso}
                   />
                 </label>
@@ -570,21 +570,21 @@ export function CampLifecycleForm({
                     disabled={disabled}
                     required
                     min={minCampDate || undefined}
-                  />
-                </label>
-              </div>
+              />
+            </label>
+          </div>
               {requestDateFuture ? (
-                <p className="meta-text full camp-request-date-warning camp-request-date-warning--error">
+            <p className="meta-text full camp-request-date-warning camp-request-date-warning--error">
                   Request date cannot be in the future.
-                </p>
-              ) : null}
+            </p>
+          ) : null}
               {requestDateNeedsApproval ? (
                 <p className="meta-text full camp-request-date-warning">
                   Request date is more than 2 days before today and needs Reporting Manager approval.
-                </p>
-              ) : null}
+            </p>
+          ) : null}
               {campDateNeedsApproval ? (
-                <p className="meta-text full camp-request-date-warning">
+            <p className="meta-text full camp-request-date-warning">
                   Camp date is more than 2 days before today and needs Reporting Manager approval.
                 </p>
               ) : null}
@@ -595,11 +595,11 @@ export function CampLifecycleForm({
               ) : advanceBookingHint ? (
                 <p className="meta-text full camp-request-date-hint" role="status">
                   {advanceBookingHint}
-                </p>
-              ) : null}
-              <div className="camp-request-times full">
-                <label>
-                  Camp Start Time
+            </p>
+          ) : null}
+          <div className="camp-request-times full">
+            <label>
+              Camp Start Time
                   <TimeInput
                     hideLabel
                     label="Camp Start Time"
@@ -608,9 +608,9 @@ export function CampLifecycleForm({
                     disabled={disabled}
                     required
                   />
-                </label>
-                <label>
-                  Camp End Time
+            </label>
+            <label>
+              Camp End Time
                   <TimeInput
                     hideLabel
                     label="Camp End Time"
@@ -619,39 +619,39 @@ export function CampLifecycleForm({
                     disabled={disabled}
                     required
                   />
-                </label>
+            </label>
                 <ReadOnlyField label="Camp Duration" value={programCampDurationLabel} />
-                <ReadOnlyField label="Camp Slot" value={derived.campSlot} />
-              </div>
-              <div className="camp-request-doctor-row full">
-                <label>
-                  Doctor Name
-                  <CampFormInput
-                    value={form.doctorName}
+            <ReadOnlyField label="Camp Slot" value={derived.campSlot} />
+          </div>
+          <div className="camp-request-doctor-row full">
+            <label>
+              Doctor Name
+              <CampFormInput
+                value={form.doctorName}
                     onChange={(e) => updateField('doctorName', formatDoctorNameLive(e.target.value))}
-                    onBlur={(e) => updateField('doctorName', formatDoctorName(e.target.value))}
-                    disabled={disabled}
-                    required
-                  />
-                </label>
-                <label>
+                onBlur={(e) => updateField('doctorName', formatDoctorName(e.target.value))}
+                disabled={disabled}
+                required
+              />
+            </label>
+            <label>
                   Legacy Code
-                  <CampFormInput value={form.doctorCode} onChange={(e) => updateField('doctorCode', e.target.value)} disabled={disabled} required />
-                </label>
-                <label>
-                  Doctor Type / Specialty
-                  <OtherAwareSelect
-                    options={specialtyOptions}
-                    value={form.speciality}
-                    onChange={(e) => updateField('speciality', e.target.value)}
-                    picklistKey="camp.doctorSpecialty"
-                    otherLabel="Other (Specify Others)"
-                    source="camp.request"
-                    disabled={disabled}
+              <CampFormInput value={form.doctorCode} onChange={(e) => updateField('doctorCode', e.target.value)} disabled={disabled} required />
+            </label>
+            <label>
+              Doctor Type / Specialty
+              <OtherAwareSelect
+                options={specialtyOptions}
+                value={form.speciality}
+                onChange={(e) => updateField('speciality', e.target.value)}
+                picklistKey="camp.doctorSpecialty"
+                otherLabel="Other (Specify Others)"
+                source="camp.request"
+                disabled={disabled}
                     required
-                  />
-                </label>
-              </div>
+              />
+            </label>
+          </div>
             </>
           )}
           <div className="full field camp-address-field-block">
@@ -711,35 +711,35 @@ export function CampLifecycleForm({
               }}
             />
           ) : (
-            <div className="camp-request-location-row full">
-              <CampLocationFields
-                disabled={disabled}
-                required
-                value={{
-                  city: form.city || '',
-                  cityId: form.cityId || '',
-                  state: form.state || '',
-                  district: form.district || '',
-                  pincode: form.pincode || '',
-                  zone: form.zone || '',
-                  stateId: form.stateId || '',
-                  districtId: form.districtId || '',
-                }}
-                onChange={(loc) => {
-                  updateFields?.({
-                    city: loc.city || '',
-                    cityId: loc.cityId || '',
-                    state: loc.state || '',
-                    district: loc.district || '',
-                    pincode: loc.pincode || '',
-                    zone: loc.zone || '',
-                    stateId: loc.stateId || '',
-                    districtId: loc.districtId || '',
-                    ...(form.hqManuallyEdited ? {} : { hq: loc.city || '' }),
-                  });
-                }}
-              />
-            </div>
+          <div className="camp-request-location-row full">
+            <CampLocationFields
+              disabled={disabled}
+              required
+              value={{
+                city: form.city || '',
+                cityId: form.cityId || '',
+                state: form.state || '',
+                district: form.district || '',
+                pincode: form.pincode || '',
+                zone: form.zone || '',
+                stateId: form.stateId || '',
+                districtId: form.districtId || '',
+              }}
+              onChange={(loc) => {
+                updateFields?.({
+                  city: loc.city || '',
+                  cityId: loc.cityId || '',
+                  state: loc.state || '',
+                  district: loc.district || '',
+                  pincode: loc.pincode || '',
+                  zone: loc.zone || '',
+                  stateId: loc.stateId || '',
+                  districtId: loc.districtId || '',
+                  ...(form.hqManuallyEdited ? {} : { hq: loc.city || '' }),
+                });
+              }}
+            />
+          </div>
           )}
           {lockProgramFields ? (
             <>
@@ -857,103 +857,103 @@ export function CampLifecycleForm({
             </>
           ) : (
             <>
-              <div className="camp-request-contacts full">
-                {contactPersons.map((contact, index) => (
-                  <div className="camp-request-contact-row" key={`contact-${index}`}>
-                    <label>
-                      <span className="camp-request-contact-label">
-                        Contact Person Level
-                        {index === 0 ? (
-                          <button
-                            type="button"
-                            className="camp-contact-add-btn"
-                            onClick={addContactPerson}
-                            disabled={disabled}
-                            aria-label="Add another contact person"
-                            title="Add contact person"
-                          >
-                            +
-                          </button>
-                        ) : null}
-                      </span>
-                      <select
-                        {...bindAutofillBlockSelect()}
-                        value={contact.level || DEFAULT_CONTACT_PERSON_LEVEL}
-                        onChange={(e) => updateContactPerson(index, { level: e.target.value })}
-                        disabled={disabled}
-                        required
-                      >
-                        <option value="">Select…</option>
-                        {CONTACT_PERSON_LEVEL_OPTIONS.map((opt) => (
-                          <option key={opt.value} value={opt.value}>{opt.label}</option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Contact Person Name
-                      <CampFormInput
-                        value={contact.name || ''}
-                        onChange={(e) => updateContactPerson(index, { name: e.target.value })}
-                        onBlur={(e) => updateContactPerson(index, { name: formatContactPersonName(e.target.value) })}
-                        disabled={disabled}
-                        required
-                      />
-                    </label>
-                    <PhoneField
-                      label="Contact Person Number"
-                      value={contact.phone || ''}
-                      onChange={(value) => updateContactPerson(index, { phone: value })}
-                      required
-                      disabled={disabled}
-                    />
-                    {index > 0 ? (
+          <div className="camp-request-contacts full">
+            {contactPersons.map((contact, index) => (
+              <div className="camp-request-contact-row" key={`contact-${index}`}>
+                <label>
+                  <span className="camp-request-contact-label">
+                    Contact Person Level
+                    {index === 0 ? (
                       <button
                         type="button"
-                        className="camp-contact-remove-btn"
-                        onClick={() => removeContactPerson(index)}
+                        className="camp-contact-add-btn"
+                        onClick={addContactPerson}
                         disabled={disabled}
-                        aria-label={`Remove contact person ${index + 1}`}
-                        title="Remove contact person"
+                        aria-label="Add another contact person"
+                        title="Add contact person"
                       >
-                        ×
+                        +
                       </button>
                     ) : null}
-                  </div>
-                ))}
+                  </span>
+                  <select
+                    {...bindAutofillBlockSelect()}
+                    value={contact.level || DEFAULT_CONTACT_PERSON_LEVEL}
+                    onChange={(e) => updateContactPerson(index, { level: e.target.value })}
+                    disabled={disabled}
+                    required
+                  >
+                    <option value="">Select…</option>
+                    {CONTACT_PERSON_LEVEL_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Contact Person Name
+                  <CampFormInput
+                    value={contact.name || ''}
+                    onChange={(e) => updateContactPerson(index, { name: e.target.value })}
+                    onBlur={(e) => updateContactPerson(index, { name: formatContactPersonName(e.target.value) })}
+                    disabled={disabled}
+                    required
+                  />
+                </label>
+                <PhoneField
+                  label="Contact Person Number"
+                  value={contact.phone || ''}
+                  onChange={(value) => updateContactPerson(index, { phone: value })}
+                  required
+                  disabled={disabled}
+                />
+                {index > 0 ? (
+                  <button
+                    type="button"
+                    className="camp-contact-remove-btn"
+                    onClick={() => removeContactPerson(index)}
+                    disabled={disabled}
+                    aria-label={`Remove contact person ${index + 1}`}
+                    title="Remove contact person"
+                  >
+                    ×
+                  </button>
+                ) : null}
               </div>
-              <div className="camp-request-footer-row full">
-                <label>
-                  HQ
-                  <CampFormInput
-                    value={form.hq}
-                    onChange={(e) => updateFields?.({ hq: e.target.value, hqManuallyEdited: true })}
-                    disabled={disabled}
-                    required
-                  />
-                </label>
-                <label>
-                  Expected Patients
-                  <CampFormInput
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    value={form.expectedPatients === '' || form.expectedPatients == null ? '' : String(form.expectedPatients)}
-                    onChange={(e) => updateField('expectedPatients', e.target.value.replace(/[^\d]/g, ''))}
-                    disabled={disabled}
-                    required
-                  />
-                </label>
-                <label>
-                  Remarks
-                  <CampFormInput
-                    type="text"
-                    value={form.remarks}
-                    onChange={(e) => updateField('remarks', e.target.value)}
-                    disabled={disabled}
+            ))}
+          </div>
+          <div className="camp-request-footer-row full">
+            <label>
+              HQ
+              <CampFormInput
+                value={form.hq}
+                onChange={(e) => updateFields?.({ hq: e.target.value, hqManuallyEdited: true })}
+                disabled={disabled}
+                required
+              />
+            </label>
+            <label>
+              Expected Patients
+              <CampFormInput
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={form.expectedPatients === '' || form.expectedPatients == null ? '' : String(form.expectedPatients)}
+                onChange={(e) => updateField('expectedPatients', e.target.value.replace(/[^\d]/g, ''))}
+                disabled={disabled}
+                required
+              />
+            </label>
+            <label>
+              Remarks
+              <CampFormInput
+                type="text"
+                value={form.remarks}
+                onChange={(e) => updateField('remarks', e.target.value)}
+                disabled={disabled}
                     required={Boolean(requestOnly)}
-                  />
-                </label>
-              </div>
+              />
+            </label>
+          </div>
             </>
           )}
         </div>
@@ -1048,7 +1048,7 @@ export function CampLifecycleForm({
             onChange={(v) => updateField('anyEscalation', v)}
             options={ANY_ESCALATION_OPTIONS}
             allowBlank={false}
-            disabled={disabled}
+                disabled={disabled}
           />
           <label>
             In Time
@@ -1360,28 +1360,28 @@ export function CampLifecycleForm({
                   />
                 </label>
                 <div className="camp-finance-payment-actions__buttons">
-                  <button
-                    type="button"
+              <button
+                type="button"
                     className="btn secondary"
                     disabled={paymentActionsDisabled || !onReleaseHold}
                     onClick={() => onReleaseHold?.(form.paymentRemark)}
                   >
                     Unhold
-                  </button>
+              </button>
                 </div>
               </div>
             ) : (
               <div className="camp-finance-payment-actions__group">
                 {(form.paymentSubmitStatus === 'payment_not_checked' || !form.paymentSubmitStatus) ? (
                   <div className="camp-finance-payment-actions__buttons">
-                    <button
-                      type="button"
+              <button
+                type="button"
                       className="btn"
                       disabled={paymentActionsDisabled || !onConfirmPayment}
                       onClick={() => onConfirmPayment?.()}
                     >
                       Confirm Payment
-                    </button>
+              </button>
                   </div>
                 ) : null}
 
@@ -1395,14 +1395,14 @@ export function CampLifecycleForm({
                   />
                 </label>
                 <div className="camp-finance-payment-actions__buttons">
-                  <button
-                    type="button"
+                <button
+                  type="button"
                     className="btn secondary"
                     disabled={paymentActionsDisabled || !onHoldPayment}
-                    onClick={() => onHoldPayment?.(form.paymentRemark)}
-                  >
-                    Hold
-                  </button>
+                  onClick={() => onHoldPayment?.(form.paymentRemark)}
+                >
+                  Hold
+                </button>
                   {showFinanceSubmit ? (
                     <button
                       type="button"
@@ -1468,25 +1468,25 @@ export function CampLifecycleForm({
   return (
     <div className="camp-lifecycle-form">
       {requestOnly || hideStepper ? null : (
-        <CampLifecycleStepper
-          activeStage={resolvedActiveStage}
-          campStatus={campStatus}
-          reachedLifecycleStage={normalizeLifecycleStage(reachedLifecycleStage, 'request')}
-          onSelect={(stage) => {
-            const nextStage = normalizeLifecycleStage(stage, resolvedActiveStage);
-            if (!canVisitLifecycleStage(reachedLifecycleStage, nextStage)) {
-              onValidationError?.('Complete earlier stages before opening this section.');
+      <CampLifecycleStepper
+        activeStage={resolvedActiveStage}
+        campStatus={campStatus}
+        reachedLifecycleStage={normalizeLifecycleStage(reachedLifecycleStage, 'request')}
+        onSelect={(stage) => {
+          const nextStage = normalizeLifecycleStage(stage, resolvedActiveStage);
+          if (!canVisitLifecycleStage(reachedLifecycleStage, nextStage)) {
+            onValidationError?.('Complete earlier stages before opening this section.');
+            return;
+          }
+          const movingForward = lifecycleStageIndex(nextStage) > lifecycleStageIndex(resolvedActiveStage);
+          if (movingForward && resolvedActiveStage === 'request') {
+            const requestErrors = validateRequestStageForm(form);
+            if (requestErrors.length) {
+              onValidationError?.(requestErrors[0]);
               return;
             }
-            const movingForward = lifecycleStageIndex(nextStage) > lifecycleStageIndex(resolvedActiveStage);
-            if (movingForward && resolvedActiveStage === 'request') {
-              const requestErrors = validateRequestStageForm(form);
-              if (requestErrors.length) {
-                onValidationError?.(requestErrors[0]);
-                return;
-              }
-            }
-            onStageChange(nextStage);
+          }
+          onStageChange(nextStage);
           }}
         />
       )}

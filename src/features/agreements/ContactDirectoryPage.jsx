@@ -168,36 +168,36 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
         <FeedbackBanner variant="info">{importMsg}</FeedbackBanner>
       )}
       <div className={`cd-workspace${embedded ? ' cd-workspace--embedded' : ''}`}>
-        <MasterFilterShell
+      <MasterFilterShell
           className="cd-filter-shell"
-          actions={
+        actions={
             <div className="cd-top-actions">
-              {excelConfig ? (
-                <MasterExcelToolbar
-                  {...excelConfig}
-                  canImport={canWriteContacts}
-                  onImportComplete={(data) => {
-                    setImportMsg(
-                      `Imported: ${data.created} created · ${data.updated} updated · ${data.errorRows} errors`
-                    );
-                    invalidateContactsCaches();
-                    load();
-                  }}
-                  onError={(message) => setError(message)}
-                  compact
-                />
-              ) : null}
-              <button
-                className="btn secondary btn-compact"
-                type="button"
-                onClick={() => {
-                  setPage(1);
+            {excelConfig ? (
+              <MasterExcelToolbar
+                {...excelConfig}
+                canImport={canWriteContacts}
+                onImportComplete={(data) => {
+                  setImportMsg(
+                    `Imported: ${data.created} created · ${data.updated} updated · ${data.errorRows} errors`
+                  );
+                  invalidateContactsCaches();
                   load();
                 }}
+                onError={(message) => setError(message)}
+                compact
+              />
+            ) : null}
+            <button
+              className="btn secondary btn-compact"
+              type="button"
+              onClick={() => {
+                setPage(1);
+                load();
+              }}
                 title="Refresh contacts"
-              >
-                Refresh
-              </button>
+            >
+              Refresh
+            </button>
               {canWriteContacts && (
                 <button
                   type="button"
@@ -235,9 +235,9 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
                 );
               })}
             </div>
-            <MasterSearchField
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
+        <MasterSearchField
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   setPage(1);
@@ -248,7 +248,7 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
               aria-label="Search contacts by name, number, or email"
             />
           </div>
-        </MasterFilterShell>
+      </MasterFilterShell>
 
         {/* Full-Width Master Data Table */}
         <div className={`cd-table-card card card--flush${listLoading && rows.length ? ' is-loading' : ''}`}>
@@ -346,14 +346,14 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
                         ) : (
                           '-'
                         )}
-                      </td>
+                    </td>
                     <td className="inv-col-actions">
                         <div className="cd-row-actions">
                           {canWriteContacts ? (
-                            <button
-                              type="button"
+                        <button
+                          type="button"
                               className="esign-icon-btn"
-                              onClick={() => startEdit(c)}
+                          onClick={() => startEdit(c)}
                               title={`Edit ${c.name}`}
                               aria-label={`Edit ${c.name}`}
                             >
@@ -369,7 +369,7 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
                               aria-label={`Delete ${c.name}`}
                             >
                               <Trash2 size={16} strokeWidth={2.25} aria-hidden="true" />
-                            </button>
+                        </button>
                           ) : null}
                         </div>
                       </td>

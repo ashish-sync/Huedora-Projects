@@ -27,11 +27,24 @@ export default function ClientOneHubPage() {
     let cancelled = false;
     setBusy(true);
     setError('');
-    clientMasterApi.list({ page: 1, limit: 200, isActive: true })
-      .then((res) => {
+    (async () => {
+      const collected = [];
+      let page = 1;
+      let pages = 1;
+      while (page <= pages && page <= 30) {
+        const res = await clientMasterApi.list({ page, limit: 100 });
+        const body = res?.data || {};
+        const list = Array.isArray(body.data) ? body.data : (Array.isArray(body) ? body : []);
+        collected.push(...list);
+        pages = Number(body.pagination?.pages || body.meta?.pages || 1);
+        if (!list.length) break;
+        page += 1;
+      }
+      return collected;
+    })()
+      .then((list) => {
         if (cancelled) return;
-        const list = res?.data?.data || res?.data || [];
-        setRows(Array.isArray(list) ? list : []);
+        setRows(list);
       })
       .catch((err) => {
         if (!cancelled) setError(err?.message || 'Could not load programmes');

@@ -110,11 +110,15 @@ export default function ClientMasterDeviceMappingPanel({
   const handleChange = async (nextLabels) => {
     const next = [];
     const seen = new Set();
+    const unmatched = [];
     for (const label of nextLabels || []) {
       const key = String(label || '').trim().toLowerCase();
       if (!key || seen.has(key)) continue;
       const deviceMasterId = idByLabel.get(key);
-      if (!deviceMasterId) continue;
+      if (!deviceMasterId) {
+        unmatched.push(String(label).trim());
+        continue;
+      }
       seen.add(key);
       next.push({
         deviceMasterId,
@@ -122,6 +126,10 @@ export default function ClientMasterDeviceMappingPanel({
         qty: 1,
         mandatory: true,
       });
+    }
+    if (unmatched.length) {
+      setError(`Could not match device type: ${unmatched.join(', ')}`);
+      return;
     }
     await persist(next);
   };
@@ -158,6 +166,7 @@ export default function ClientMasterDeviceMappingPanel({
         placeholder="Select device…"
         searchPlaceholder="Search devices..."
         emptyMessage="No matching devices"
+        applyOnOutsideClick
         onChange={handleChange}
       />
     </div>

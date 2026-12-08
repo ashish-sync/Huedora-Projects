@@ -25,6 +25,10 @@ vi.mock('./clientOneApi.js', () => ({
     login: (...args) => login(...args),
     dashboard: (...args) => dashboard(...args),
     camps: (...args) => camps(...args),
+    loadAllCamps: async (...args) => {
+      const batch = await camps(...args);
+      return batch?.data || [];
+    },
     camp: (...args) => camp(...args),
     logout: (...args) => logout(...args),
     hcw: (...args) => hcw(...args),
@@ -128,7 +132,7 @@ describe('ClientOneApp', () => {
         accessId: '',
       });
       expect(screen.getByRole('button', { name: 'Overview' })).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'Camps' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Camps & Booking' })).toBeTruthy();
       expect(screen.getByRole('heading', { name: 'Operations Overview' })).toBeTruthy();
       expect(screen.queryByText('OPERATIONS')).toBeNull();
       expect(screen.queryByText(/Health Camp Operations/i)).toBeNull();

@@ -4,7 +4,7 @@
  * Spacing: --space-0…10 (4px grid). Prefer --space-* in new CSS.
  *   --pad / --stack / --stack-sm / --stack-lg are aliases only.
  *
- * Controls: --control-h 44px · --control-h-sm 36px.
+ * Controls: --control-h 38px · --control-h-sm 32px. Touch minimum stays 44px.
  * Filter toolbar: --filter-toolbar-gap / --filter-control-* come from here —
  * do not redefine in component CSS.
  *

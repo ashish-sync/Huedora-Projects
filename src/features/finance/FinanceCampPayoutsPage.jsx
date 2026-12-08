@@ -489,9 +489,9 @@ export default function FinanceCampPayoutsPage() {
           <div className="finance-docs-head finance-docs-head--embedded">
             <h3 className="finance-docs-title">{NAV.PAYOUT_QUEUE}</h3>
             <div className="finance-camp-payouts-head-actions">
-              <Link to="/camp-one/manage" className="btn secondary btn-compact">
-                Open {MODULE.CAMP_MANAGEMENT}
-              </Link>
+            <Link to="/camp-one/manage" className="btn secondary btn-compact">
+              Open {MODULE.CAMP_MANAGEMENT}
+            </Link>
               <a
                 href="https://my.idfcfirst.bank.in/login"
                 className="finance-bank-login-link"

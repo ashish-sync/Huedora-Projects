@@ -248,14 +248,14 @@ export default function CampExecutePage() {
 
   const draftBody = useMemo(() => {
     const body = {
-      patientsScreened: patients === '' ? '' : Number(patients),
-      productCount: productCount === '' ? '' : Number(productCount),
+    patientsScreened: patients === '' ? '' : Number(patients),
+    productCount: productCount === '' ? '' : Number(productCount),
       consumablesUsed: consumablesOn
         ? consumables
           .filter(hasEnteredConsumable)
-          .map((row) => ({
-            ...row,
-            productId: row.productId || `free:${String(row.itemName || '').trim().toLowerCase()}`,
+      .map((row) => ({
+        ...row,
+        productId: row.productId || `free:${String(row.itemName || '').trim().toLowerCase()}`,
           }))
         : [],
     };
@@ -428,7 +428,7 @@ export default function CampExecutePage() {
         setGpsCaptureKind('');
         setError('');
       } else {
-        setError(err.message || 'Could not remove document');
+      setError(err.message || 'Could not remove document');
       }
     } finally {
       setBusy(false);
@@ -728,13 +728,13 @@ export default function CampExecutePage() {
               </div>
             </section>
 
-            <section className="camp-execute__card">
+          <section className="camp-execute__card">
               <label className="camp-execute__check">
-                <input
+                      <input
                   type="checkbox"
                   checked={consumablesOn}
                   disabled={locked || busy}
-                  onChange={(e) => {
+                        onChange={(e) => {
                     const checked = e.target.checked;
                     setConsumablesOn(checked);
                     if (checked && !consumables.length) setConsumables([emptyConsRow()]);
@@ -744,54 +744,54 @@ export default function CampExecutePage() {
               </label>
               {consumablesOn ? (
                 <>
-                  <div className="camp-execute__cons-list">
-                    {consumables.map((row, index) => {
-                      const unitLabel = String(row.unit || '').trim();
-                      return (
-                        <article className="camp-execute__cons-card" key={`${row.productId || 'row'}-${index}`}>
+            <div className="camp-execute__cons-list">
+              {consumables.map((row, index) => {
+                const unitLabel = String(row.unit || '').trim();
+                return (
+                  <article className="camp-execute__cons-card" key={`${row.productId || 'row'}-${index}`}>
                           <div className="camp-execute__cons-item-row">
-                            <label className="camp-execute__cons-field">
+                    <label className="camp-execute__cons-field">
                               <span>Item name</span>
-                              {context.consumableOptions?.length ? (
-                                <select
-                                  value={row.productId || ''}
-                                  disabled={locked || busy}
-                                  onChange={(e) => {
-                                    const opt = context.consumableOptions.find((o) => o.productId === e.target.value);
-                                    setConsumables((rows) => rows.map((r, i) => (
-                                      i === index
-                                        ? {
-                                          ...r,
-                                          productId: opt?.productId || '',
-                                          itemName: opt?.itemName || '',
-                                          unit: opt?.unit || '',
-                                          uomId: opt?.uomId || '',
-                                        }
-                                        : r
-                                    )));
-                                  }}
-                                >
-                                  <option value="">Select item</option>
-                                  {context.consumableOptions.map((opt) => (
-                                    <option key={opt.productId} value={opt.productId}>{opt.itemName}</option>
-                                  ))}
-                                </select>
-                              ) : (
-                                <input
-                                  value={row.itemName || ''}
-                                  disabled={locked || busy}
-                                  placeholder="Item name"
-                                  onChange={(e) => {
-                                    const name = e.target.value;
-                                    setConsumables((rows) => rows.map((r, i) => (
-                                      i === index
-                                        ? { ...r, itemName: name, productId: name ? `free:${name.trim().toLowerCase()}` : '' }
-                                        : r
-                                    )));
-                                  }}
-                                />
-                              )}
-                            </label>
+                      {context.consumableOptions?.length ? (
+                        <select
+                          value={row.productId || ''}
+                          disabled={locked || busy}
+                          onChange={(e) => {
+                            const opt = context.consumableOptions.find((o) => o.productId === e.target.value);
+                            setConsumables((rows) => rows.map((r, i) => (
+                              i === index
+                                ? {
+                                  ...r,
+                                  productId: opt?.productId || '',
+                                  itemName: opt?.itemName || '',
+                                  unit: opt?.unit || '',
+                                  uomId: opt?.uomId || '',
+                                }
+                                : r
+                            )));
+                          }}
+                        >
+                          <option value="">Select item</option>
+                          {context.consumableOptions.map((opt) => (
+                            <option key={opt.productId} value={opt.productId}>{opt.itemName}</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          value={row.itemName || ''}
+                          disabled={locked || busy}
+                          placeholder="Item name"
+                          onChange={(e) => {
+                            const name = e.target.value;
+                            setConsumables((rows) => rows.map((r, i) => (
+                              i === index
+                                ? { ...r, itemName: name, productId: name ? `free:${name.trim().toLowerCase()}` : '' }
+                                : r
+                            )));
+                          }}
+                        />
+                      )}
+                    </label>
                             {!locked ? (
                               <button
                                 type="button"
@@ -808,57 +808,57 @@ export default function CampExecutePage() {
                             ) : null}
                           </div>
 
-                          <div className="camp-execute__cons-qty-row">
-                            <label className="camp-execute__cons-field">
-                              <span>
-                                Used
-                                {unitLabel ? ` (${unitLabel})` : ''}
-                              </span>
-                              <input
-                                type="number"
-                                min="0"
-                                inputMode="numeric"
-                                value={row.quantityUsed}
-                                disabled={locked || busy}
-                                placeholder="0"
-                                onChange={(e) => {
-                                  const value = e.target.value;
-                                  setConsumables((rows) => rows.map((r, i) => (
-                                    i === index ? { ...r, quantityUsed: value } : r
-                                  )));
-                                }}
-                              />
-                            </label>
-                            <label className="camp-execute__cons-field">
-                              <span>
-                                Wastage
-                                {unitLabel ? ` (${unitLabel})` : ''}
-                              </span>
-                              <input
-                                type="number"
-                                min="0"
-                                inputMode="numeric"
-                                value={row.wastage}
-                                disabled={locked || busy}
-                                placeholder="0"
-                                onChange={(e) => {
-                                  const value = e.target.value;
-                                  setConsumables((rows) => rows.map((r, i) => (
-                                    i === index ? { ...r, wastage: value } : r
-                                  )));
-                                }}
-                              />
-                            </label>
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                  {!locked ? (
-                    <button
-                      type="button"
-                      className="camp-execute__add-btn"
-                      disabled={busy}
+                    <div className="camp-execute__cons-qty-row">
+                      <label className="camp-execute__cons-field">
+                        <span>
+                          Used
+                          {unitLabel ? ` (${unitLabel})` : ''}
+                        </span>
+                        <input
+                          type="number"
+                          min="0"
+                          inputMode="numeric"
+                          value={row.quantityUsed}
+                          disabled={locked || busy}
+                          placeholder="0"
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            setConsumables((rows) => rows.map((r, i) => (
+                              i === index ? { ...r, quantityUsed: value } : r
+                            )));
+                          }}
+                        />
+                      </label>
+                      <label className="camp-execute__cons-field">
+                        <span>
+                          Wastage
+                          {unitLabel ? ` (${unitLabel})` : ''}
+                        </span>
+                        <input
+                          type="number"
+                          min="0"
+                          inputMode="numeric"
+                          value={row.wastage}
+                          disabled={locked || busy}
+                          placeholder="0"
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            setConsumables((rows) => rows.map((r, i) => (
+                              i === index ? { ...r, wastage: value } : r
+                            )));
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+            {!locked ? (
+              <button
+                type="button"
+                className="camp-execute__add-btn"
+                disabled={busy}
                       onClick={() => setConsumables((rows) => [...rows, emptyConsRow()])}
                     >
                       + Add another row
@@ -938,7 +938,7 @@ export default function CampExecutePage() {
                           onClick={() => fileRefs.current[type]?.click()}
                         >
                           <Upload size={22} strokeWidth={2.25} aria-hidden="true" />
-                        </button>
+              </button>
                       </>
                     )}
                   </div>

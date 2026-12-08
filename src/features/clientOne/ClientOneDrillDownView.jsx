@@ -10,7 +10,6 @@ import {
   Filter,
   Layers,
   MapPin,
-  Search,
   Stethoscope,
   Tent,
   Timer,
@@ -19,6 +18,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { formatDurationHhMm } from '../../shared/dateFormat.js';
 
@@ -84,17 +84,35 @@ function getExecutionHours(camp = {}) {
   return null;
 }
 
+function analyticsOf(camp = {}) {
+  return camp.analytics && typeof camp.analytics === 'object' ? camp.analytics : null;
+}
+
+/** Chart chips use a short label; camp analytics keep the server bucket name. */
+function requestTimelineBucket(label) {
+  const raw = String(label || '').trim();
+  if (raw === '< 5 Days' || /^less than 5 days$/i.test(raw)) return 'Less than 5 Days';
+  if (
+    raw === '≥ 5 Days'
+    || raw === '>= 5 Days'
+    || /^5 or more days$/i.test(raw)
+  ) return '5 or more Days';
+  return raw;
+}
+
 export function filterDrillDownCamps(camps = [], drillDown = {}) {
   if (!drillDown) return camps;
   const { source, key, label } = drillDown;
 
   return camps.filter((camp) => {
+    const analytics = analyticsOf(camp);
     // 1. Hero KPIs
     if (source === 'hero') {
       if (key === 'camps') {
         if (!label || label === 'total' || label === 'All' || label === 'Total Camps' || label === 'Camp Count') {
           return true;
         }
+        if (analytics?.hero) return analytics.hero === label;
         const status = String(camp.status || '').toLowerCase();
         const execStatus = String(camp.executionStatus || camp.effectiveExecutionStatus || '').toLowerCase();
         if (label === 'Executed') {
@@ -119,6 +137,33 @@ export function filterDrillDownCamps(camps = [], drillDown = {}) {
 
     // 2. Camp Operations Analysis (Charts)
     if (source === 'chart') {
+      if (analytics) {
+        if (key === 'requestTimeline') {
+          if (!label || label === 'All') return Boolean(analytics.requestTimeline);
+          return analytics.requestTimeline === requestTimelineBucket(label);
+        }
+        if (key === 'extraHours') {
+          if (!label || label === 'All') return Boolean(analytics.extraHours);
+          return analytics.extraHours === label;
+        }
+        if (key === 'finalBilling') {
+          if (!label || label === 'All') return true;
+          return analytics.billing === label;
+        }
+        if (key === 'executedClinics') {
+          if (!label || label === 'All') return true;
+          return analytics.clinic === label;
+        }
+        if (key === 'punctuality') {
+          if (!label || label === 'All') return true;
+          return analytics.punctuality === label;
+        }
+        if (key === 'tyloCancellation') {
+          if (!analytics.tyloReason) return false;
+          if (!label || label === 'All') return true;
+          return analytics.tyloReason === label;
+        }
+      }
       if (!label || label === 'All') {
         if (key === 'extraHours') {
           const status = String(camp.status || '').toLowerCase();
@@ -338,10 +383,11 @@ export default function ClientOneDrillDownView({
 
     if (metricKey === 'extraHours') {
       const hrs = getExecutionHours(camp);
+      const windowLabel = camp.inTime && camp.outTime ? `${camp.inTime}–${camp.outTime}` : '';
       return (
-        <span className="c1-table-text">
-          {hrs != null ? formatDurationHhMm(hrs) : 'Standard'}
-          {camp.inTime && camp.outTime ? ` (${camp.inTime}–${camp.outTime})` : ''}
+        <span className="c1-duration">
+          <span className="c1-duration__value">{hrs != null ? formatDurationHhMm(hrs) : 'Standard'}</span>
+          {windowLabel ? <span className="c1-duration__window">{windowLabel}</span> : null}
         </span>
       );
     }
@@ -392,15 +438,17 @@ export default function ClientOneDrillDownView({
       {/* ── Top Navigation & Back Action ── */}
       <header className="c1-drilldown-header">
         <div className="c1-drilldown-header__left">
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="compact"
             className="c1-drilldown-back-btn"
+            icon={<ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />}
             onClick={onBack}
             aria-label="Back to dashboard"
           >
-            <ArrowLeft size={16} aria-hidden="true" />
-            <span>Back to Dashboard</span>
-          </button>
+            Back to Dashboard
+          </Button>
 
           <div className="c1-drilldown-breadcrumbs">
             <span className="c1-drilldown-crumb">Dashboard</span>
@@ -424,12 +472,13 @@ export default function ClientOneDrillDownView({
             type="button"
             variant="secondary"
             size="compact"
+            className="c1-drilldown-export-btn"
+            icon={<Download size={14} strokeWidth={1.75} aria-hidden="true" />}
             onClick={() => exportCampsToCsv(filteredCamps, `drilldown-${metricKey || 'records'}.csv`)}
             disabled={!filteredCamps.length}
             title="Export filtered records to CSV"
           >
-            <Download size={14} aria-hidden="true" />
-            <span>Export CSV</span>
+            Export CSV
           </Button>
 
           <button
@@ -439,7 +488,7 @@ export default function ClientOneDrillDownView({
             aria-label="Close drill-down"
             title="Close drill-down"
           >
-            <X size={18} aria-hidden="true" />
+            <X size={14} strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
       </header>
@@ -483,15 +532,13 @@ export default function ClientOneDrillDownView({
 
       {/* ── Filter Search Control ── */}
       <div className="c1-drilldown-toolbar">
-        <div className="c1-drilldown-search-wrap">
-          <Search size={14} className="c1-drilldown-search-icon" aria-hidden="true" />
-          <input
+        <div className={`c1-drilldown-search-wrap${searchTerm ? ' has-clear' : ''}`}>
+          <MasterSearchField
             id={searchInputId}
-            type="text"
-            placeholder="Search records by ID, Doctor, MR, or City..."
+            className="c1-drilldown-master-search"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="c1-drilldown-search-input"
+            placeholder="Search records by ID, Doctor, MR, or City..."
             aria-label="Filter drill-down records"
           />
           {searchTerm ? (
@@ -514,17 +561,28 @@ export default function ClientOneDrillDownView({
       {/* ── Records Table ── */}
       <div className="c1-drilldown-table-wrap">
         <table className="c1-drilldown-table" aria-label="Drill-down records">
+          <colgroup>
+            <col className="c1-col-idx" />
+            <col className="c1-col-id" />
+            <col className="c1-col-date" />
+            <col className="c1-col-person" />
+            <col className="c1-col-person" />
+            <col className="c1-col-place" />
+            <col className="c1-col-metric" />
+            <col className="c1-col-status" />
+            <col className="c1-col-action" />
+          </colgroup>
           <thead>
             <tr>
-              <th scope="col" style={{ width: '44px' }}>#</th>
-              <th scope="col" style={{ width: '130px' }}>Camp ID</th>
-              <th scope="col" style={{ width: '115px' }}>Date</th>
-              <th scope="col">Doctor</th>
-              <th scope="col">MR / Field Rep</th>
-              <th scope="col">Location</th>
-              <th scope="col">{getMetricColumnHeader()}</th>
-              <th scope="col" style={{ width: '110px' }}>Status</th>
-              <th scope="col" style={{ width: '80px', textAlign: 'center' }}>Action</th>
+              <th scope="col" className="c1-col-idx">#</th>
+              <th scope="col" className="c1-col-id">Camp ID</th>
+              <th scope="col" className="c1-col-date">Date</th>
+              <th scope="col" className="c1-col-person">Doctor</th>
+              <th scope="col" className="c1-col-person">MR / Field Rep</th>
+              <th scope="col" className="c1-col-place">Location</th>
+              <th scope="col" className="c1-col-metric">{getMetricColumnHeader()}</th>
+              <th scope="col" className="c1-col-status">Status</th>
+              <th scope="col" className="c1-col-action">Action</th>
             </tr>
           </thead>
           <tbody>
@@ -539,7 +597,6 @@ export default function ClientOneDrillDownView({
                   key={camp._id || `row-${idx}`}
                   className={`c1-drilldown-row${isSelected ? ' is-selected' : ''}`}
                   onClick={() => onSelectCamp?.(camp._id)}
-                  style={{ cursor: 'pointer' }}
                   title="Click to view full camp details"
                 >
                   <td className="c1-drilldown-idx">{idx + 1}</td>
@@ -570,7 +627,7 @@ export default function ClientOneDrillDownView({
                       {formatStatus(camp.status || 'Pending')}
                     </span>
                   </td>
-                  <td style={{ textAlign: 'center' }}>
+                  <td className="c1-col-action">
                     <button
                       type="button"
                       className="c1-row-action-btn"
@@ -614,8 +671,15 @@ export default function ClientOneDrillDownView({
         <span className="c1-drilldown-footer-info">
           Showing {filteredCamps.length} records matching <strong>{metricContextTitle}</strong>
         </span>
-        <Button type="button" variant="secondary" size="compact" onClick={onBack}>
-          <ArrowLeft size={14} aria-hidden="true" />
+        <Button
+          type="button"
+          variant="secondary"
+          size="compact"
+          className="c1-drilldown-back-btn"
+          icon={<ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />}
+          onClick={onBack}
+        >
+          Back to Dashboard
           <span>Back to Dashboard</span>
         </Button>
       </footer>

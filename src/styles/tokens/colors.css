@@ -35,8 +35,6 @@ html[data-theme='light'] {
   --bg-tier-1: var(--bg-workspace);
   --bg-tier-2: var(--bg-card);
   --bg-tier-3: var(--bg-nested);
-  --bg-input: var(--bg-input);
-  --bg-hover: var(--bg-hover);
   --bg-muted: var(--bg-nested);
   --border-default: var(--border-board);
   --border-strong: var(--border-major);

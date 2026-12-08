@@ -11,15 +11,16 @@ import {
   FolderTree,
   KeyRound,
   MapPin,
+  MoreHorizontal,
   Phone,
   Plus,
-  Search,
   ShieldCheck,
   Upload,
   UserRound,
   UserX,
   X,
 } from 'lucide-react';
+import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import Button from '../../components/ui/Button.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
@@ -30,6 +31,18 @@ import { parseCsvTable, readCsvFileText } from '../../shared/csvParse.js';
 import { clientOneApi } from './clientOneApi.js';
 
 export const DESIGNATIONS = Object.freeze(['Zonal', 'Regional', 'Area', 'Territory']);
+
+export function designationsActorMayWrite(capabilities = {}) {
+  const role = capabilities.role;
+  if (!capabilities.canManage) return [];
+  if (role === 'regional') return ['Area', 'Territory'];
+  if (role === 'area') return ['Territory'];
+  return [...DESIGNATIONS];
+}
+
+export function actorMayWriteDesignation(capabilities = {}, designation = '') {
+  return designationsActorMayWrite(capabilities).includes(designation);
+}
 
 export const DESIGNATION_TO_LEVEL = Object.freeze({
   Zonal: 'zonal',
@@ -123,7 +136,6 @@ function emptyForm(overrides = {}) {
     password: '',
     states: [],
     cities: [],
-    clientHqIds: [],
     designation: 'Zonal',
     parentId: '',
     status: 'active',
@@ -213,6 +225,8 @@ export default function ClientOneUserBase() {
   const [members, setMembers] = useState([]);
   const [capabilities, setCapabilities] = useState({ canManage: false });
   const [selectedId, setSelectedId] = useState(null);
+  const [memberMenuOpen, setMemberMenuOpen] = useState(false);
+  const memberMenuRef = useRef(null);
   const [formOpen, setFormOpen] = useState(false);
   const [formMode, setFormMode] = useState('create');
   const [form, setForm] = useState(emptyForm());
@@ -243,7 +257,6 @@ export default function ClientOneUserBase() {
   /** States already fetched (or in-flight) — keeps city load effect from looping. */
   const cityFetchKeysRef = useRef(new Set());
   const statesKey = (form.states || []).join('|');
-  const [clientHqOptions, setClientHqOptions] = useState([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -262,13 +275,6 @@ export default function ClientOneUserBase() {
           setMasterStates(fallbackStates);
         }
       });
-    clientOneApi.listClientHqs()
-      .then((data) => {
-        if (!cancelled) setClientHqOptions(Array.isArray(data) ? data : []);
-      })
-      .catch(() => {
-        if (!cancelled) setClientHqOptions([]);
-      });
     return () => {
       cancelled = true;
     };
@@ -280,6 +286,26 @@ export default function ClientOneUserBase() {
       new Set(CAMP_ZONE_DEFINITIONS.flatMap((z) => z.states))
     ).sort().map((name) => ({ name }));
   }, [masterStates]);
+
+  useEffect(() => {
+    setMemberMenuOpen(false);
+  }, [selectedId]);
+
+  useEffect(() => {
+    if (!memberMenuOpen) return undefined;
+    const onPointerDown = (event) => {
+      if (!memberMenuRef.current?.contains(event.target)) setMemberMenuOpen(false);
+    };
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setMemberMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [memberMenuOpen]);
 
   const selected = useMemo(
     () => members.find((m) => m.id === selectedId) || null,
@@ -471,7 +497,10 @@ export default function ClientOneUserBase() {
     setFormError('');
     setFieldErrors({});
     setRevealedPin(null);
-    const initialDes = overrides.designation || 'Zonal';
+    const allowed = designationsActorMayWrite(capabilities);
+    const initialDes = allowed.includes(overrides.designation)
+      ? overrides.designation
+      : (allowed[0] || 'Territory');
     setForm(emptyForm({
       designation: initialDes,
       parentId: overrides.parentId || '',
@@ -587,7 +616,6 @@ export default function ClientOneUserBase() {
       parentId: member.parentId || '',
       states: Array.isArray(member.regions) ? member.regions : [],
       cities: Array.isArray(member.locations) ? member.locations : [],
-      clientHqIds: Array.isArray(member.clientHqIds) ? member.clientHqIds.map(String) : [],
       status: member.status || 'active',
     }));
     setFormOpen(true);
@@ -717,7 +745,6 @@ export default function ClientOneUserBase() {
         parentId: form.designation === 'Zonal' ? null : (form.parentId || null),
         regions: form.states,
         locations: form.cities,
-        clientHqIds: Array.isArray(form.clientHqIds) ? form.clientHqIds : [],
         status: form.status || 'active',
       };
       if (passwordTrim) payload.password = passwordTrim;
@@ -852,13 +879,17 @@ export default function ClientOneUserBase() {
             <Button
               type="button"
               size="compact"
+              icon={<Upload size={14} strokeWidth={1.75} aria-hidden="true" />}
               onClick={openImportModal}
             >
-              <Upload size={14} aria-hidden="true" />
               Import
             </Button>
-            <Button type="button" size="compact" onClick={() => openCreate()}>
-              <Plus size={14} aria-hidden="true" />
+            <Button
+              type="button"
+              size="compact"
+              icon={<Plus size={14} strokeWidth={1.75} aria-hidden="true" />}
+              onClick={() => openCreate()}
+            >
               Add user
             </Button>
           </div>
@@ -928,14 +959,12 @@ export default function ClientOneUserBase() {
       </div>
 
       <div className="c1-org-toolbar" role="search" aria-label="Search and filter users">
-        <div className="c1-org-toolbar__search">
-          <Search size={14} className="c1-org-toolbar__icon" aria-hidden="true" />
-          <input
-            type="search"
-            className="c1-org-search-input"
-            placeholder="Search by name, mobile, designation, state, or city…"
+        <div className={`c1-org-toolbar__search${searchQuery ? ' has-clear' : ''}`}>
+          <MasterSearchField
+            className="c1-org-master-search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by name, mobile, designation, state, or city…"
             aria-label="Search users"
           />
           {searchQuery ? (
@@ -1046,9 +1075,13 @@ export default function ClientOneUserBase() {
                     ? 'Try a different search or designation filter.'
                     : 'Add a Zonal user to start the organogram.'}
                 </p>
-                {capabilities.canManage && !searchQuery && levelFilter === 'all' ? (
-                  <Button type="button" size="compact" onClick={() => openCreate()}>
-                    <Plus size={14} aria-hidden="true" />
+                {designationsActorMayWrite(capabilities).length > 0 && !searchQuery && levelFilter === 'all' ? (
+                  <Button
+                    type="button"
+                    size="compact"
+                    icon={<Plus size={14} strokeWidth={1.75} aria-hidden="true" />}
+                    onClick={() => openCreate()}
+                  >
                     Add first user
                   </Button>
                 ) : null}
@@ -1071,12 +1104,6 @@ export default function ClientOneUserBase() {
           ) : (
             <div className="c1-org-detail-content">
               <div className="c1-org-detail__hero">
-                <div
-                  className={`c1-org-detail__avatar c1-org-detail__avatar--${selectedDes.toLowerCase()}`}
-                  aria-hidden="true"
-                >
-                  {getInitials(selected.fullName)}
-                </div>
                 <div className="c1-org-detail__hero-text">
                   <div className="c1-org-detail__hero-title-row">
                     <h3>{selected.fullName}</h3>
@@ -1094,6 +1121,109 @@ export default function ClientOneUserBase() {
                     </span>
                   </div>
                 </div>
+                {actorMayWriteDesignation(capabilities, selectedDes) ? (
+                  <div className="c1-org-detail__hero-actions">
+                    <div className="c1-org-detail__menu" ref={memberMenuRef}>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="compact"
+                        className="c1-org-detail__menu-btn"
+                        aria-label="User actions"
+                        aria-haspopup="menu"
+                        aria-expanded={memberMenuOpen}
+                        icon={<MoreHorizontal size={16} strokeWidth={1.75} aria-hidden="true" />}
+                        onClick={() => setMemberMenuOpen((open) => !open)}
+                      />
+                      {memberMenuOpen ? (
+                        <div className="c1-org-detail__menu-panel" role="menu" aria-label="User actions">
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="c1-org-detail__menu-item"
+                            onClick={() => { setMemberMenuOpen(false); openEdit(selected); }}
+                          >
+                            Edit
+                          </button>
+                          {selected.status === 'active' ? (
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="c1-org-detail__menu-item c1-org-detail__menu-item--danger"
+                              onClick={() => { setMemberMenuOpen(false); setConfirmAction('deactivate'); }}
+                            >
+                              Deactivate
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="c1-org-detail__menu-item"
+                              onClick={() => { setMemberMenuOpen(false); setConfirmAction('activate'); }}
+                            >
+                              Activate
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="c1-org-detail__menu-item"
+                            onClick={() => { setMemberMenuOpen(false); setConfirmAction('rotate'); }}
+                          >
+                            Rotate PIN
+                          </button>
+                        </div>
+                      ) : null}
+                    </div>
+
+                    {selectedDes === 'Zonal' && actorMayWriteDesignation(capabilities, 'Regional') ? (
+                      <Button
+                        type="button"
+                        size="compact"
+                        icon={<Plus size={14} strokeWidth={1.75} aria-hidden="true" />}
+                        onClick={() => openCreate({
+                          designation: 'Regional',
+                          parentId: selected.id,
+                          states: selected.regions,
+                        })}
+                      >
+                        Add Regional
+                      </Button>
+                    ) : null}
+
+                    {selectedDes === 'Regional' && actorMayWriteDesignation(capabilities, 'Area') ? (
+                      <Button
+                        type="button"
+                        size="compact"
+                        icon={<Plus size={14} strokeWidth={1.75} aria-hidden="true" />}
+                        onClick={() => openCreate({
+                          designation: 'Area',
+                          parentId: selected.id,
+                          states: selected.regions,
+                          cities: selected.locations,
+                        })}
+                      >
+                        Add Area
+                      </Button>
+                    ) : null}
+
+                    {selectedDes === 'Area' && actorMayWriteDesignation(capabilities, 'Territory') ? (
+                      <Button
+                        type="button"
+                        size="compact"
+                        icon={<Plus size={14} strokeWidth={1.75} aria-hidden="true" />}
+                        onClick={() => openCreate({
+                          designation: 'Territory',
+                          parentId: selected.id,
+                          states: selected.regions,
+                          cities: selected.locations,
+                        })}
+                      >
+                        Add Territory
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
 
               <div className="c1-org-detail__section">
@@ -1102,17 +1232,15 @@ export default function ClientOneUserBase() {
                   Profile & Contact
                 </h4>
                 <dl className="c1-org-detail__grid">
-                  <div className="c1-org-detail__tile">
+                  <div className="c1-org-detail__tile c1-org-detail__tile--name">
                     <dt>Full Name</dt>
                     <dd><strong>{selected.fullName}</strong></dd>
                   </div>
-
-                  <div className="c1-org-detail__tile">
+                  <div className="c1-org-detail__tile c1-org-detail__tile--role">
                     <dt>Designation</dt>
                     <dd>{selectedDes}</dd>
                   </div>
-
-                  <div className="c1-org-detail__tile">
+                  <div className="c1-org-detail__tile c1-org-detail__tile--mobile">
                     <dt>Mobile Number</dt>
                     <dd>
                       <a href={`tel:${selected.mobile}`} className="c1-org-detail__link">
@@ -1121,8 +1249,7 @@ export default function ClientOneUserBase() {
                       </a>
                     </dd>
                   </div>
-
-                  <div className="c1-org-detail__tile">
+                  <div className="c1-org-detail__tile c1-org-detail__tile--manager">
                     <dt>Reporting Manager</dt>
                     <dd>
                       {selectedParent ? (
@@ -1142,8 +1269,7 @@ export default function ClientOneUserBase() {
                       )}
                     </dd>
                   </div>
-
-                  <div className="c1-org-detail__tile c1-org-detail__tile--full">
+                  <div className="c1-org-detail__tile c1-org-detail__tile--full c1-org-detail__tile--states">
                     <dt>
                       <MapPin size={12} aria-hidden="true" />
                       Assigned States
@@ -1160,8 +1286,7 @@ export default function ClientOneUserBase() {
                       )}
                     </dd>
                   </div>
-
-                  <div className="c1-org-detail__tile c1-org-detail__tile--full">
+                  <div className="c1-org-detail__tile c1-org-detail__tile--full c1-org-detail__tile--cities">
                     <dt>
                       <MapPin size={12} aria-hidden="true" />
                       Assigned Cities
@@ -1178,120 +1303,8 @@ export default function ClientOneUserBase() {
                       )}
                     </dd>
                   </div>
-
-                  <div className="c1-org-detail__tile c1-org-detail__tile--full">
-                    <dt>
-                      <Building2 size={12} aria-hidden="true" />
-                      Client Territory
-                    </dt>
-                    <dd>
-                      {selected.clientHqIds?.length ? (
-                        <div className="c1-org-chips">
-                          {selected.clientHqIds.map((hqId) => {
-                            const hq = clientHqOptions.find((row) => String(row.id) === String(hqId));
-                            return (
-                              <span key={hqId} className="c1-org-chip">
-                                {hq ? `${hq.code} — ${hq.name}` : hqId}
-                              </span>
-                            );
-                          })}
-                        </div>
-                      ) : (
-                        <span className="meta-text">—</span>
-                      )}
-                    </dd>
-                  </div>
                 </dl>
               </div>
-
-              {capabilities.canManage ? (
-                <div className="c1-org-detail__section c1-org-detail__section--actions">
-                  <h4 className="c1-org-detail__section-title">
-                    <KeyRound size={13} aria-hidden="true" />
-                    Access & Management Controls
-                  </h4>
-                  <div className="c1-org-detail__actions">
-                    <Button type="button" variant="secondary" size="compact" onClick={() => openEdit(selected)}>
-                      Edit
-                    </Button>
-                    {selected.status === 'active' ? (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="compact"
-                        onClick={() => setConfirmAction('deactivate')}
-                      >
-                        Deactivate
-                      </Button>
-                    ) : (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="compact"
-                        onClick={() => setConfirmAction('activate')}
-                      >
-                        Activate
-                      </Button>
-                    )}
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="compact"
-                      onClick={() => setConfirmAction('rotate')}
-                    >
-                      <KeyRound size={13} aria-hidden="true" />
-                      Rotate PIN
-                    </Button>
-
-                    {selectedDes === 'Zonal' ? (
-                      <Button
-                        type="button"
-                        size="compact"
-                        onClick={() => openCreate({
-                          designation: 'Regional',
-                          parentId: selected.id,
-                          states: selected.regions,
-                        })}
-                      >
-                        <Plus size={13} aria-hidden="true" />
-                        Add Regional
-                      </Button>
-                    ) : null}
-
-                    {selectedDes === 'Regional' ? (
-                      <Button
-                        type="button"
-                        size="compact"
-                        onClick={() => openCreate({
-                          designation: 'Area',
-                          parentId: selected.id,
-                          states: selected.regions,
-                          cities: selected.locations,
-                        })}
-                      >
-                        <Plus size={13} aria-hidden="true" />
-                        Add Area
-                      </Button>
-                    ) : null}
-
-                    {selectedDes === 'Area' ? (
-                      <Button
-                        type="button"
-                        size="compact"
-                        onClick={() => openCreate({
-                          designation: 'Territory',
-                          parentId: selected.id,
-                          states: selected.regions,
-                          cities: selected.locations,
-                        })}
-                      >
-                        <Plus size={13} aria-hidden="true" />
-                        Add Territory
-                      </Button>
-                    ) : null}
-                  </div>
-                </div>
-              ) : null}
             </div>
           )}
         </aside>
@@ -1480,7 +1493,7 @@ export default function ClientOneUserBase() {
                     aria-labelledby="c1-ub-designation-label"
                     aria-required="true"
                   >
-                    {DESIGNATIONS.map((des) => (
+                    {designationsActorMayWrite(capabilities).map((des) => (
                       <option key={des} value={des}>{des}</option>
                     ))}
                   </select>
@@ -1582,11 +1595,11 @@ export default function ClientOneUserBase() {
 
               </div>
 
-              <p className="c1-org-form__note" role="note">
-                {formMode === 'create'
-                  ? 'A secure 6-digit PIN is generated automatically and shown once after save.'
-                  : 'PIN is not shown in listings. Use Rotate PIN to issue a new one.'}
-              </p>
+              {formMode === 'create' ? (
+                <p className="c1-org-form__note" role="note">
+                  A secure 6-digit PIN is generated automatically and shown once after save.
+                </p>
+              ) : null}
 
               <div className="c1-org-form__footer">
                 <Button type="button" variant="secondary" disabled={saving} onClick={() => setFormOpen(false)}>
@@ -1744,9 +1757,9 @@ export default function ClientOneUserBase() {
                   type="button"
                   variant="secondary"
                   size="compact"
+                  icon={<Download size={14} strokeWidth={1.75} aria-hidden="true" />}
                   onClick={() => clientOneApi.downloadMemberImportSample()}
                 >
-                  <Download size={13} aria-hidden="true" />
                   Download Sample CSV
                 </Button>
               </div>

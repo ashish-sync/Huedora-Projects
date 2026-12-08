@@ -3,7 +3,7 @@
  * Loaded after design-system + select so these rules win without !important.
  *
  * Contract:
- *   height  --control-h (44)
+ *   height  --control-h (38) / --control-h-sm (32)
  *   radius  --control-radius (= --radius-button)
  *   pad-x   --control-pad-inline-start/end
  *   type    --text-label-* / --text-body-sm-*

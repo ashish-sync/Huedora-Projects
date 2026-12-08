@@ -65,6 +65,8 @@ export function HealthcareWorkerMultiSelect({
   searchPlaceholder = 'Search roles...',
   emptyMessage = 'No matching roles',
   maxVisibleChips = MAX_VISIBLE_CHIPS,
+  /** When true, a click outside the panel applies the draft (section Save) instead of discarding it. */
+  applyOnOutsideClick = false,
 }) {
   const autoId = useId();
   const fieldId = id || `hcw-multi-${autoId}`;

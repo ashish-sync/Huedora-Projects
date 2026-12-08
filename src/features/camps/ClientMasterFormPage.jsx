@@ -9,7 +9,6 @@ import { ClientMasterFormSectionFields } from './components/ClientMasterFormSect
 import { ClientMasterSectionCard } from './components/ClientMasterSectionCard.jsx';
 import { ProgramCampRequestLink } from './components/ProgramCampRequestLink.jsx';
 import { ClientOneAccessPanel } from './components/ClientOneAccessPanel.jsx';
-import ClientHqPanel from '../clientOne/ClientHqPanel.jsx';
 import { clientMasterApi } from './campOpsApi.js';
 import { clientMasterEditPath, clientMasterListPath } from './clientMasterPaths.js';
 import {
@@ -339,12 +338,11 @@ export default function ClientMasterFormPage() {
   }
 
   function sectionRequiresRecord(sectionId) {
-    return ['spoc', 'commercial', 'campTerms', 'territories'].includes(sectionId);
+    return ['spoc', 'commercial', 'campTerms'].includes(sectionId);
   }
 
   function isSectionLocked(sectionId) {
     if (activeSection && activeSection !== sectionId) return true;
-    if (sectionId === 'territories' && !form.clientId) return true;
     if (!isPersisted && sectionRequiresRecord(sectionId)) return true;
     return false;
   }
@@ -411,17 +409,6 @@ export default function ClientMasterFormPage() {
   }
 
   async function handleSectionSave(sectionId) {
-    if (sectionId === 'territories') {
-      // Territory panel persists via its own APIs; Save only closes edit mode.
-      if (!form.clientId) {
-        setError('Save Client Information first so the company exists.');
-        return;
-      }
-      setActiveSection(null);
-      setEditSnapshot(null);
-      setError('');
-      return;
-    }
     const errors = !isPersisted && sectionId === 'program'
       ? validateSectionsForCreate(form)
       : validateClientMasterSection(sectionId, form);
@@ -818,11 +805,6 @@ export default function ClientMasterFormPage() {
                 }}
                 onPoFilePreview={handlePoFilePreview}
                 onPoFileDelete={handlePoFileDelete}
-              />
-            ) : section.id === 'territories' ? (
-              <ClientHqPanel
-                clientId={form.clientId || ''}
-                disabled={sectionSaving || form.isActive === false}
               />
             ) : (
               <ClientMasterFormSectionFields

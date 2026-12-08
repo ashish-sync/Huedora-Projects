@@ -66,7 +66,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: var(--control-h, 40px);
+  min-height: var(--control-h, 38px);
   color: var(--text-main);
   font-size: var(--text-body-sm-size, 0.875rem);
   white-space: nowrap;

@@ -1253,7 +1253,7 @@ export default function CampFormPage() {
             'Camp moved to Financial. Enter Other Payouts below, then Save (Camp/Travel/OT stay locked).',
           );
         } else {
-          navigate('/camp-one/manage');
+        navigate('/camp-one/manage');
         }
       }
     } catch (err) {
@@ -1552,9 +1552,9 @@ export default function CampFormPage() {
       campLifecycleContext,
     );
     return {
-      request: readOnly || !canEditLifecycleStage(campStatus, 'request', reachedLifecycleStage, campLifecycleContext, lifecycleEditOpts),
-      assignment: readOnly || !canEditLifecycleStage(campStatus, 'assignment', reachedLifecycleStage, campLifecycleContext, lifecycleEditOpts),
-      execution: readOnly || !canEditLifecycleStage(campStatus, 'execution', reachedLifecycleStage, campLifecycleContext, lifecycleEditOpts),
+    request: readOnly || !canEditLifecycleStage(campStatus, 'request', reachedLifecycleStage, campLifecycleContext, lifecycleEditOpts),
+    assignment: readOnly || !canEditLifecycleStage(campStatus, 'assignment', reachedLifecycleStage, campLifecycleContext, lifecycleEditOpts),
+    execution: readOnly || !canEditLifecycleStage(campStatus, 'execution', reachedLifecycleStage, campLifecycleContext, lifecycleEditOpts),
       financial: readOnly || !financialUnlocked,
     };
   }, [readOnly, campStatus, reachedLifecycleStage, campLifecycleContext, lifecycleEditOpts]);
@@ -1766,8 +1766,8 @@ export default function CampFormPage() {
         ? canEditLifecycleStage(campStatus, activeStage, reachedLifecycleStage, campLifecycleContext, lifecycleEditOpts)
         : (
           campStatus !== 'cancelled'
-          && campStatus !== 'rejected'
-          && canEditLifecycleStage(campStatus, activeStage, reachedLifecycleStage, campLifecycleContext, lifecycleEditOpts)
+    && campStatus !== 'rejected'
+    && canEditLifecycleStage(campStatus, activeStage, reachedLifecycleStage, campLifecycleContext, lifecycleEditOpts)
           && (activeStage !== 'assignment' || ['approved', 'executed'].includes(campStatus))
         )
     )
@@ -1819,48 +1819,48 @@ export default function CampFormPage() {
         {isEdit && campMeta ? (
           <div className="camp-form-chrome-end">
             <span className="camp-form-chrome-divider" aria-hidden="true" />
-            <div className="camp-form-header-actions">
-              <WatchFollowButton entityType="camp_ops_camp" entityId={campMeta._id || id} />
-              {activeStage === 'execution' ? (
-                <CampRowIconButton
-                  icon={executorLinkCopied || String(form.executorFormStatus || '') === 'submitted' ? Check : Smartphone}
-                  label={
-                    executorLinkBusy
-                      ? 'Creating link…'
-                      : executorLinkCopied
-                        ? 'Secure link copied'
-                        : String(form.executorFormStatus || '') === 'submitted'
-                          ? 'Executor submitted — copy secure link'
-                          : 'Copy field executor link'
-                  }
-                  variant={executorLinkCopied || String(form.executorFormStatus || '') === 'submitted' ? 'approve' : 'neutral'}
-                  disabled={executorLinkBusy}
-                  onClick={handleMintExecutorLink}
-                />
-              ) : null}
+          <div className="camp-form-header-actions">
+            <WatchFollowButton entityType="camp_ops_camp" entityId={campMeta._id || id} />
+            {activeStage === 'execution' ? (
+              <CampRowIconButton
+                icon={executorLinkCopied || String(form.executorFormStatus || '') === 'submitted' ? Check : Smartphone}
+                label={
+                  executorLinkBusy
+                    ? 'Creating link…'
+                    : executorLinkCopied
+                      ? 'Secure link copied'
+                      : String(form.executorFormStatus || '') === 'submitted'
+                        ? 'Executor submitted — copy secure link'
+                        : 'Copy field executor link'
+                }
+                variant={executorLinkCopied || String(form.executorFormStatus || '') === 'submitted' ? 'approve' : 'neutral'}
+                disabled={executorLinkBusy}
+                onClick={handleMintExecutorLink}
+              />
+            ) : null}
               {showCancelOrRefuse ? (
-                <CampRowIconButton
+            <CampRowIconButton
                   icon={Ban}
                   label={cancelOrRefuseBtnLabel}
                   variant="refuse"
                   onClick={() => openCampActionConfirm(cancelOrRefuseAction)}
                 />
               ) : null}
-              <CampRowInfoMenu
-                camp={campMeta}
-                hasPermission={hasPermission}
-                onAction={requestCampAction}
-              />
+            <CampRowInfoMenu
+              camp={campMeta}
+              hasPermission={hasPermission}
+              onAction={requestCampAction}
+            />
               <CampRowIconButton
                 icon={X}
                 label="Close"
                 variant="neutral"
                 onClick={() => navigate('/camp-one/manage')}
               />
-            </div>
           </div>
-        ) : null}
       </div>
+        ) : null}
+        </div>
 
       <PageAlerts
         className="camp-form-alerts"

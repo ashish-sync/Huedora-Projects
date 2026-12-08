@@ -12,6 +12,7 @@ const FEATURE_LABELS = [
   ['poUpload', 'Outgoing Docs'],
   ['deviceBooking', 'Camps · Device booking'],
   ['deviceBookingManage', 'Device booking manage'],
+  ['clinicInsights', 'Clinic Insights'],
 ];
 
 const DEFAULT_FEATURES = {
@@ -23,6 +24,7 @@ const DEFAULT_FEATURES = {
   poUpload: true,
   deviceBooking: false,
   deviceBookingManage: false,
+  clinicInsights: true,
 };
 
 const CAMP_BOOKER_LABELS = [

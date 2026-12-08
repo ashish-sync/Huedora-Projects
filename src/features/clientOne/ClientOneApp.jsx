@@ -6,6 +6,7 @@ import {
   ChevronDown,
   FileInput,
   FileOutput,
+  Activity,
   LayoutDashboard,
   Link2,
   LogOut,
@@ -30,6 +31,7 @@ import {
   ClientOneHeroKpis,
 } from './ClientOneDashboardCharts.jsx';
 import ClientOneDrillDownView from './ClientOneDrillDownView.jsx';
+import ClientOneClinicInsights from './ClientOneClinicInsights.jsx';
 import ClientOneDeviceBooking from './ClientOneDeviceBooking.jsx';
 import ClientOneUserBase from './ClientOneUserBase.jsx';
 import {
@@ -41,7 +43,7 @@ import {
   visibleCampsHubTabs,
   visibleNav,
 } from './clientOneNav.js';
-import { clearClientOneSession, readClientOneSession } from './clientOneSession.js';
+import { clearClientOneSession, readClientOneSession, setClientOneSession } from './clientOneSession.js';
 import './clientOne.css';
 
 const NAV_ICONS = {
@@ -183,7 +185,7 @@ function PinGate({ accessId, onSuccess }) {
           <div className="client-one-gate__card-head">
             <h2 className="client-one-gate__card-title">Sign in</h2>
             <p className="client-one-gate__card-desc">
-              SPOC mobile or email, then your programme PIN or password.
+              SPOC mobile or email, then PIN or password.
             </p>
           </div>
 
@@ -197,7 +199,6 @@ function PinGate({ accessId, onSuccess }) {
               inputMode="email"
               value={identifier}
               onChange={(e) => { setIdentifier(e.target.value); setError(''); }}
-              placeholder="9876543210 or name@company.com"
               required
             />
 
@@ -279,6 +280,103 @@ function PinGate({ accessId, onSuccess }) {
   );
 }
 
+function PasswordResetGate({ onDone, onSignOut }) {
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const canSubmit = !busy
+    && currentPassword.length >= 8
+    && newPassword.length >= 8
+    && newPassword === confirmPassword
+    && newPassword !== '87654321';
+
+  async function submit(e) {
+    e?.preventDefault?.();
+    if (newPassword !== confirmPassword) {
+      setError('New password and confirmation do not match');
+      return;
+    }
+    if (newPassword === '87654321') {
+      setError('Choose a password other than the starting password');
+      return;
+    }
+    if (!canSubmit) return;
+    setBusy(true);
+    setError('');
+    try {
+      const data = await clientOneApi.changePassword({ currentPassword, newPassword });
+      onDone?.(data);
+    } catch (err) {
+      setError(err?.message || 'Could not change password');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="client-one client-one--gate">
+      <div className="client-one-gate">
+        <form className="client-one-gate__card" onSubmit={submit} aria-label="Reset password">
+          <div className="client-one-gate__card-head">
+            <h2 className="client-one-gate__card-title">Reset password</h2>
+            <p className="client-one-gate__card-desc">
+              Set a new password before you continue. The starting password cannot be reused.
+            </p>
+          </div>
+          <div className="client-one-gate__stack">
+            <Input
+              label="Current password"
+              containerClassName="client-one-gate__field"
+              className="client-one-gate__control"
+              type="password"
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(e) => { setCurrentPassword(e.target.value); setError(''); }}
+              required
+            />
+            <Input
+              label="New password"
+              containerClassName="client-one-gate__field"
+              className="client-one-gate__control"
+              type="password"
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(e) => { setNewPassword(e.target.value); setError(''); }}
+              required
+            />
+            <Input
+              label="Confirm new password"
+              containerClassName="client-one-gate__field"
+              className="client-one-gate__control"
+              type="password"
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(e) => { setConfirmPassword(e.target.value); setError(''); }}
+              required
+            />
+            {error ? (
+              <div className="client-one-gate__error" role="alert">
+                <p className="client-one-gate__error-text">{error}</p>
+              </div>
+            ) : null}
+            <div className="client-one-gate__actions">
+              <Button type="submit" disabled={!canSubmit}>
+                {busy ? 'Saving…' : 'Save password'}
+              </Button>
+            </div>
+            <Button type="button" variant="secondary" disabled={busy} onClick={onSignOut}>
+              Sign out
+            </Button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 function EmptyState({ children }) {
   return <p className="client-one-empty">{children}</p>;
 }
@@ -335,8 +433,12 @@ export default function ClientOneApp({
   const [managePortalOpen, setManagePortalOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const managePortalRef = useRef(null);
+  const campsRangeRef = useRef('');
 
   const features = session?.features || session?.client?.features || DEFAULT_FEATURES;
+  const mustChangePassword = !isPreview && Boolean(
+    session?.member?.mustChangePassword || session?.client?.member?.mustChangePassword
+  );
   const navItems = useMemo(() => visibleNav(features), [features]);
   const campsHubTabs = useMemo(() => visibleCampsHubTabs(features), [features]);
   const showCampsExport = useMemo(() => canExportCamps(features), [features]);
@@ -389,7 +491,7 @@ export default function ClientOneApp({
   }, [tab, campsHubTabs, campsHubTab, features]);
 
   useEffect(() => {
-    if (!session?.token) return undefined;
+    if (!session?.token || mustChangePassword) return undefined;
     let cancelled = false;
     setBusy(true);
     setError('');
@@ -402,19 +504,42 @@ export default function ClientOneApp({
     if (tab === 'dashboard' || loadRegister) {
       loaders.push(
         clientOneApi.dashboard({ from: range.from, to: range.to }).then((dash) => {
-          if (!cancelled) setDashboard(dash);
+          if (cancelled || !dash) return;
+          setDashboard(dash);
+          if (dash.features) {
+            setSession((prev) => {
+              if (!prev?.token) return prev;
+              const prevFeatures = prev.features || prev.client?.features || null;
+              const sameFeatures = JSON.stringify(prevFeatures) === JSON.stringify(dash.features);
+              const sameBook = (prev.client?.canBookCamps ?? null) === (dash.client?.canBookCamps ?? null);
+              if (sameFeatures && sameBook) return prev;
+              const next = {
+                ...prev,
+                features: dash.features,
+                client: {
+                  ...(prev.client || {}),
+                  ...(dash.client || {}),
+                  features: dash.features,
+                  canBookCamps: dash.client?.canBookCamps ?? prev.client?.canBookCamps,
+                },
+              };
+              setClientOneSession(next, isPreview ? 'preview' : 'external');
+              return next;
+            });
+          }
         }),
       );
     }
-    if (loadRegister) {
-      const campPromise = clientOneApi.camps?.({ from: range.from, to: range.to, page: 1, limit: 500 });
-      if (campPromise?.then) {
-        loaders.push(
-          campPromise.then((list) => {
-            if (!cancelled && list?.data) setCamps(list.data);
-          }).catch(() => null),
-        );
-      }
+    if (tab === 'dashboard' || loadRegister) {
+      const requested = `${range.from}|${range.to}`;
+      if (campsRangeRef.current !== requested) setCamps([]);
+      loaders.push(
+        clientOneApi.loadAllCamps({ from: range.from, to: range.to }).then((rows) => {
+          if (cancelled) return;
+          campsRangeRef.current = requested;
+          setCamps(rows);
+        }),
+      );
     }
     if (tab === 'hcw') {
       loaders.push(
@@ -467,17 +592,18 @@ export default function ClientOneApp({
       });
 
     return () => { cancelled = true; };
-  }, [session?.token, tab, campsHubTab, features, range.from, range.to, calMonth.from, calMonth.to, isPreview]);
+  }, [session?.token, mustChangePassword, tab, campsHubTab, features, range.from, range.to, calMonth.from, calMonth.to, isPreview]);
 
   const ensureCampsLoaded = () => {
-    if (!camps.length && session?.token) {
-      const p = clientOneApi.camps?.({ from: range.from, to: range.to, page: 1, limit: 500 });
-      if (p?.then) {
-        p.then((res) => {
-          if (Array.isArray(res?.data)) setCamps(res.data);
-        }).catch(() => null);
-      }
-    }
+    const requested = `${range.from}|${range.to}`;
+    if (!session?.token) return;
+    if (campsRangeRef.current === requested) return;
+    clientOneApi.loadAllCamps({ from: range.from, to: range.to })
+      .then((rows) => {
+        campsRangeRef.current = requested;
+        setCamps(rows);
+      })
+      .catch((err) => setError(err?.message || 'Could not load camps'));
   };
 
   const campsRegisterActive = tab === 'camps' && campsHubTab === 'register';
@@ -529,7 +655,7 @@ export default function ClientOneApp({
   }, [brandImageUrl]);
 
   useEffect(() => {
-    if (!session?.token || isPreview || features?.campRequestLink === false) return undefined;
+    if (!session?.token || isPreview || mustChangePassword || features?.campRequestLink === false) return undefined;
     const load = clientOneApi.campRequestLink?.();
     if (!load || typeof load.then !== 'function') return undefined;
     let cancelled = false;
@@ -541,7 +667,7 @@ export default function ClientOneApp({
         if (!cancelled) setRequestLink(null);
       });
     return () => { cancelled = true; };
-  }, [session?.token, isPreview, features?.campRequestLink]);
+  }, [session?.token, isPreview, mustChangePassword, features?.campRequestLink]);
 
   if (!session?.token) {
     if (isPreview) {
@@ -566,6 +692,32 @@ export default function ClientOneApp({
           if (routeAccessId && next?.client?.accessId && routeAccessId !== next.client.accessId) {
             navigate(`/o/${next.client.accessId}`, { replace: true });
           }
+        }}
+      />
+    );
+  }
+
+  if (mustChangePassword) {
+    return (
+      <PasswordResetGate
+        onSignOut={signOut}
+        onDone={(data) => {
+          setSession((prev) => {
+            if (!prev?.token) return prev;
+            const member = data?.member || {
+              ...(prev.member || prev.client?.member || {}),
+              mustChangePassword: false,
+            };
+            const next = {
+              ...prev,
+              member,
+              client: prev.client
+                ? { ...prev.client, ...(data?.client || {}), member: data?.client?.member || member }
+                : prev.client,
+            };
+            setClientOneSession(next, 'external');
+            return next;
+          });
         }}
       />
     );
@@ -835,6 +987,18 @@ export default function ClientOneApp({
               ) : null}
             </div>
             <div className="client-one-header__utility">
+              {features?.clinicInsights !== false ? (
+                <Button
+                  type="button"
+                  variant={tab === 'clinic-insights' ? 'primary' : 'secondary'}
+                  size="compact"
+                  icon={<Activity size={14} strokeWidth={1.75} aria-hidden="true" />}
+                  onClick={() => setTab('clinic-insights')}
+                  aria-pressed={tab === 'clinic-insights'}
+                >
+                  Clinic Insights
+                </Button>
+              ) : null}
               {!isPreview ? (
                 <div className="client-one-manage-portal" ref={managePortalRef}>
                   <Button
@@ -978,37 +1142,40 @@ export default function ClientOneApp({
 
         {tab === 'camps' ? (
           <section className="client-one-section-wrap">
-            <ClientOnePageHead
-              title="Camps"
-              actions={campsHubTab === 'register' && showCampsExport ? (
-                <Button
-                  type="button"
-                  size="compact"
-                  onClick={() => clientOneApi.exportMis(range).catch((err) => setError(err.message))}
-                >
-                  Export
-                </Button>
-              ) : null}
-            >
-              {campsHubTab === 'booking' ? null : dateControls}
-            </ClientOnePageHead>
-
-            {campsHubTabs.length > 1 ? (
-              <div className="client-one-subnav" role="tablist" aria-label="Camps sections">
-                {campsHubTabs.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={campsHubTab === item.id}
-                    className={`client-one-subnav__tab${campsHubTab === item.id ? ' is-active' : ''}`}
-                    onClick={() => setCampsHubTab(item.id)}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+            <header className="c1-camps-head">
+              <div className="c1-camps-head__lead">
+                {campsHubTabs.length > 0 ? (
+                  <div className="client-one-subnav" role="tablist" aria-label="Camps sections">
+                    {campsHubTabs.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={campsHubTab === item.id}
+                        className={`client-one-subnav__tab${campsHubTab === item.id ? ' is-active' : ''}`}
+                        onClick={() => setCampsHubTab(item.id)}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
               </div>
-            ) : null}
+              {campsHubTab === 'register' ? (
+                <div className="c1-camps-head__tools">
+                  {dateControls}
+                  {showCampsExport ? (
+                    <Button
+                      type="button"
+                      size="compact"
+                      onClick={() => clientOneApi.exportMis(range).catch((err) => setError(err.message))}
+                    >
+                      Export
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+            </header>
 
             {campsHubTab === 'register' ? (
               showCampsRegister ? (
@@ -1255,6 +1422,10 @@ export default function ClientOneApp({
               </table>
             </div>
           </section>
+        ) : null}
+
+        {tab === 'clinic-insights' ? (
+          <ClientOneClinicInsights />
         ) : null}
 
         {tab === 'request-link' ? (

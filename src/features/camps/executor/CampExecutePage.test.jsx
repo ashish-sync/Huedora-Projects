@@ -328,7 +328,7 @@ describe('CampExecutePage activity form layout', () => {
     expect(campExecuteApi.saveDraft.mock.calls.at(-1)[1].outTime).toBeUndefined();
   });
 
-  it('floors early GPS In Time to camp start on/after cutover', async () => {
+  it('floors early GPS In Time to camp start', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     // 09:02 IST wall clock must floor to camp start 10:00 after cutover — never 14:32.
     const capturedAt = istWallClockDate(2026, 9, 28, 9, 2);
@@ -358,31 +358,6 @@ describe('CampExecutePage activity form layout', () => {
     expect(campExecuteApi.saveDraft.mock.calls[0][1].inTime).toBe('10:00');
   });
 
-  it('does not floor early GPS In Time before cutover', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    const capturedAt = istWallClockDate(2026, 9, 28, 9, 2);
-    vi.setSystemTime(capturedAt);
-    expect(normalizeTimeOfDay(formatTime(capturedAt))).toBe('09:02');
-    const ctx = makeContext();
-    ctx.camp.startTime = '10:00';
-    ctx.camp.campDate = '2026-11-30';
-
-    campExecuteApi.load.mockResolvedValue(ctx);
-    campExecuteApi.uploadDocument.mockImplementation(async (_token, payload) => ({
-      ...makeContext({ gpsUploaded: true, inTime: payload?.inTime || '' }),
-      camp: { ...makeContext().camp, startTime: '10:00', campDate: '2026-11-30' },
-    }));
-
-    renderPage();
-    await screen.findByText('26-10-0019');
-    fireEvent.click(screen.getByRole('button', { name: 'Capture GPS Selfie' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Capture now' }));
-
-    await waitFor(() => {
-      expect(campExecuteApi.uploadDocument).toHaveBeenCalled();
-    });
-    expect(campExecuteApi.uploadDocument.mock.calls[0][1].inTime).toBe('09:02');
-  });
 
   it('saves In Time from an existing GPS selfie capture without showing the field', async () => {
     const capturedAt = '2026-10-28T09:02:00';

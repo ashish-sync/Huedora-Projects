@@ -1,5 +1,4 @@
 import { normalizeTimeOfDay } from '../../../shared/dateFormat.js';
-import { isOnOrAfterCampOpsRulesCutover } from './campOpsRulesCutover.js';
 
 function minutesOf(clock) {
   const hhmm = normalizeTimeOfDay(clock);
@@ -10,14 +9,12 @@ function minutesOf(clock) {
 }
 
 /**
- * In Time from GPS / manual entry.
- * On/after cutover: max(actual capture clock, camp start).
- * Before cutover / missing campDate: store actual clock only (legacy).
+ * In Time from GPS / manual entry: max(actual capture clock, camp start).
+ * Third arg kept for call-site compatibility (campDate no longer gates behavior).
  */
-export function resolveCapturedInTime(actualClock, campStartTime, campDateOrCamp = null) {
+export function resolveCapturedInTime(actualClock, campStartTime, _campDateOrCamp = null) {
   const actual = normalizeTimeOfDay(actualClock);
   if (!actual) return '';
-  if (!isOnOrAfterCampOpsRulesCutover(campDateOrCamp)) return actual;
   const start = normalizeTimeOfDay(campStartTime);
   if (!start) return actual;
   const actualMins = minutesOf(actual);

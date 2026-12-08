@@ -13,15 +13,13 @@
     "test": "vitest run",
     "test:camps": "vitest run src/features/camps",
     "check:integrity": "node scripts/check-source-file-integrity.mjs",
-    "check:cutover-sunset": "node scripts/check-camp-ops-cutover-sunset.mjs",
-    "remove:cutover": "node ../scripts/remove-camp-ops-cutover.mjs",
     "backup:protected": "node scripts/backup-protected-sources.mjs",
     "watch:protected": "node scripts/watch-protected-sources.mjs",
     "restore:protected": "node scripts/restore-protected-source.mjs",
     "simulate:integrity": "node scripts/simulate-source-integrity-failures.mjs",
     "hooks:install": "node scripts/install-git-hooks.mjs",
-    "verify": "npm run check:cutover-sunset && npm run lint && npm run test",
-    "verify:camps": "npm run check:cutover-sunset && npm run lint:actions && npm run test:camps",
+    "verify": "npm run lint && npm run test",
+    "verify:camps": "npm run lint:actions && npm run test:camps",
     "preview": "vite preview"
   },
   "dependencies": {

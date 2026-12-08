@@ -201,7 +201,7 @@ describe('CampLifecycleForm execution stage', () => {
     expect(await screen.findByText('Consumables Tracking')).toBeTruthy();
   });
 
-  it('floors manual In Time earlier than camp start on/after cutover', async () => {
+  it('floors manual In Time earlier than camp start', async () => {
     const updateField = vi.fn();
     render(
       <CampLifecycleForm
@@ -231,35 +231,6 @@ describe('CampLifecycleForm execution stage', () => {
     expect(await screen.findByText('Consumables Tracking')).toBeTruthy();
   });
 
-  it('does not floor manual In Time before cutover', async () => {
-    const updateField = vi.fn();
-    render(
-      <CampLifecycleForm
-        form={{
-          ...emptyLifecycleForm(),
-          campDate: '2026-11-30',
-          startTime: '09:00',
-          endTime: '12:00',
-          durationHours: 3,
-          lifecycleStage: 'execution',
-          executionStatus: EXECUTION_STATUS.CAMP_SCHEDULED,
-          inTime: '08:15',
-          outTime: '15:00',
-          consumablesUsed: [],
-        }}
-        updateField={updateField}
-        updateFields={vi.fn()}
-        activeStage="execution"
-        onStageChange={vi.fn()}
-        campStatus="approved"
-        reachedLifecycleStage="execution"
-        campId="camp-1"
-        onUploadDocuments={vi.fn()}
-      />,
-    );
-    expect(updateField).not.toHaveBeenCalledWith('inTime', '09:00');
-    expect(await screen.findByText('Consumables Tracking')).toBeTruthy();
-  });
 
   it('locks Camp, Travel, and Overtime payouts when cancelled by Tylo or Client', () => {
     render(

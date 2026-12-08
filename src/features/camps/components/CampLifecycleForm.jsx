@@ -73,7 +73,6 @@ import {
   parseCampDurationToHours,
   resolveClientMasterPricingFromRecords,
 } from '../utils/campClientMasterPricing.js';
-import { isOnOrAfterCampOpsRulesCutover } from '../utils/campOpsRulesCutover.js';
 import { resolveCapturedInTime } from '../utils/resolveCapturedInTime.js';
 
 function ReadOnlyField({ label, value }) {
@@ -277,7 +276,7 @@ export function CampLifecycleForm({
     updateFields({ clientMasterCampDuration: next });
   }, [clientMasterPricing?.campDuration, form.clientMasterCampDuration, updateFields]);
 
-  // Manual In Time never earlier than camp start on/after cutover.
+  // Manual In Time never earlier than camp start.
   useEffect(() => {
     if (!updateField || !form.inTime) return;
     const clamped = resolveCapturedInTime(form.inTime, form.startTime, form.campDate);
@@ -289,9 +288,8 @@ export function CampLifecycleForm({
   useEffect(() => {
     if (!clientMasterPricing || !updateFields || !derived.revenueAutoCalculated) return;
 
-    const afterCutover = isOnOrAfterCampOpsRulesCutover(form);
-    const isPartial = afterCutover && isCampPartialChargeable(form);
-    // Partial (on/after cutover): Camp Revenue stays blank/manual.
+    const isPartial = isCampPartialChargeable(form);
+    // Partial: Camp Revenue stays blank/manual.
     const autoRevenueKeys = isPartial
       ? FINANCE_REVENUE_PART_FIELDS.filter((key) => key !== 'campRevenue')
       : FINANCE_REVENUE_PART_FIELDS;
@@ -313,8 +311,8 @@ export function CampLifecycleForm({
       + Number(formula.otherRevenue || 0)
     ) * 100) / 100;
 
-    // On/after cutover: Non-Chargeable → force all revenue to 0.
-    const forceZeroFinancialUnits = afterCutover && isCampNonChargeable(form);
+    // Non-Chargeable → force all revenue to 0.
+    const forceZeroFinancialUnits = isCampNonChargeable(form);
     if (forceZeroFinancialUnits) {
       updateFields({
         campRevenue: 0,
@@ -1251,9 +1249,9 @@ export function CampLifecycleForm({
           </div>
           {clientMasterPricing ? (
             <p className="meta-text">
-              {isOnOrAfterCampOpsRulesCutover(form) && isCampPartialChargeable(form)
+              {isCampPartialChargeable(form)
                 ? 'Partial — Camp Revenue is manual. '
-                : isOnOrAfterCampOpsRulesCutover(form) && isCampNonChargeable(form)
+                : isCampNonChargeable(form)
                   ? 'Non-Chargeable — all revenue is zero. '
                   : 'Defaults from Program Master — '}
               Travel (distance excess)

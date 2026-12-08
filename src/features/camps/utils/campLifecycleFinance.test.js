@@ -353,7 +353,7 @@ describe('Financial revenue from Program Master', () => {
     kmsUnit: 5,
   };
 
-  it('zeros all revenue when Non-Chargeable + Executed on/after cutover', () => {
+  it('zeros all revenue when Non-Chargeable + Executed', () => {
     const result = computeCampRevenueFromPricing({
       campDate: '2026-12-01',
       status: 'executed',
@@ -370,19 +370,8 @@ describe('Financial revenue from Program Master', () => {
     expect(result.totalRevenue).toBe(0);
   });
 
-  it('keeps OT for Non-Chargeable + Executed before cutover', () => {
-    const result = computeCampRevenueFromPricing({
-      campDate: '2026-11-30',
-      status: 'executed',
-      executionStatus: 'Camp Completed',
-      chargeableStatus: 'Non-Chargeable',
-      totalHours: 6,
-    }, pricing);
-    expect(result.campRevenue).toBe(0);
-    expect(result.overtimeRevenue).toBe(800);
-  });
 
-  it('leaves Camp Revenue blank for Partial on/after cutover', () => {
+  it('leaves Camp Revenue blank for Partial', () => {
     const result = computeCampRevenueFromPricing({
       campDate: '2026-12-01',
       status: 'executed',
@@ -398,16 +387,6 @@ describe('Financial revenue from Program Master', () => {
     expect(result.otherRevenue).toBe(100);
   });
 
-  it('uses executed camp unit for Partial before cutover', () => {
-    const result = computeCampRevenueFromPricing({
-      campDate: '2026-11-30',
-      status: 'executed',
-      executionStatus: 'Camp Completed',
-      chargeableStatus: 'Partial',
-      totalHours: 4,
-    }, pricing);
-    expect(result.campRevenue).toBe(5000);
-  });
 
   it('defaults Other Revenue from patient excess × Ext. Patient Unit', () => {
     const result = computeCampRevenueFromPricing({
@@ -423,7 +402,7 @@ describe('Financial revenue from Program Master', () => {
     expect(result.otherRevenuePatients).toBe(100);
   });
 
-  it('does not use scheduled durationHours for Extra Hours on/after cutover', () => {
+  it('does not use scheduled durationHours for Extra Hours', () => {
     expect(computeLifecycleDerived({
       campDate: '2026-12-01',
       inTime: '09:00',
@@ -431,7 +410,7 @@ describe('Financial revenue from Program Master', () => {
       durationHours: 3,
     }, { pricing: { campDuration: '4:00' } }).extraHours).toBe(2);
 
-    // Missing Program Config duration after cutover → Extra Hours 0 (no durationHours fallback).
+    // Missing Program Config duration → Extra Hours 0 (no durationHours fallback).
     expect(computeLifecycleDerived({
       campDate: '2026-12-01',
       inTime: '09:00',
@@ -441,13 +420,4 @@ describe('Financial revenue from Program Master', () => {
     }).extraHours).toBe(0);
   });
 
-  it('falls back to scheduled durationHours for Extra Hours before cutover when Program Config duration missing', () => {
-    expect(computeLifecycleDerived({
-      campDate: '2026-11-30',
-      inTime: '09:00',
-      outTime: '15:00',
-      durationHours: 3,
-      clientMasterCampDuration: '',
-    }).extraHours).toBe(3);
-  });
 });

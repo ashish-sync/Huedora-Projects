@@ -18,7 +18,12 @@ import {
   isDisplayNamePlaceholder,
   placeholderAssetField,
 } from './assetPlaceholderFields.js';
-import { isDatePlaceholder, defaultsToTodayPlaceholder, isTodayDatePlaceholder } from './datePlaceholderFields.js';
+import {
+  isDatePlaceholder,
+  isTodayDatePlaceholder,
+  isAutoCertificateIdPlaceholder,
+  applySystemPlaceholderDefaults,
+} from './datePlaceholderFields.js';
 import { applyContactSnapshotToPlaceholders } from './contactPlaceholderFields.js';
 import {
   collectLineSerialValues,
@@ -44,9 +49,22 @@ const EMPTY_ARRAY = Object.freeze([]);
 function isHiddenPlaceholderField(placeholder) {
   return (
     isTodayDatePlaceholder(placeholder) ||
+    isAutoCertificateIdPlaceholder(placeholder) ||
     isDisplayNamePlaceholder(placeholder) ||
     isHiddenLineValuePlaceholder(placeholder)
   );
+}
+
+/** Friendlier labels for certificate / merge-field tokens. */
+function displayPlaceholderLabel(placeholder = {}) {
+  const raw = String(placeholder.label || placeholder.key || '').trim();
+  const n = raw.toLowerCase().replace(/['’]/g, '');
+  if (/^name here$/i.test(raw) || n === 'name') return 'Recipient name';
+  if (/training program/i.test(n)) return 'Training program';
+  if (/trainer|training lead/i.test(n)) return 'Training lead';
+  if (/^auto$/i.test(raw) || /certificate id/i.test(n)) return 'Certificate ID';
+  if (/^today$/i.test(raw) || /issue date/i.test(n)) return 'Issue date';
+  return raw || 'Field';
 }
 
 function namedFileFromBlob(blob, fileName, mimeType) {
@@ -214,7 +232,7 @@ export default function AgreementCreatePage() {
           setSelectedContactId(String(contactId));
         }
         if (asset.deviceNameSnapshot) {
-          setTitle((prev) => prev || `Agreement: ${asset.deviceNameSnapshot}`);
+          setTitle((prev) => prev || `Document: ${asset.deviceNameSnapshot}`);
         }
       })
       .catch(() => {});
@@ -253,10 +271,7 @@ export default function AgreementCreatePage() {
       setTitle(selectedTemplate.name);
       // Prefer documentType — historical DOCX uploads may have coerced agreementType to LEASE (DOC-01)
       setType(selectedTemplate.documentType || selectedTemplate.agreementType || 'LEASE');
-      const next = {};
-      (selectedTemplate.placeholders || []).forEach((p) => {
-        next[p.key] = defaultsToTodayPlaceholder(p) ? todayISODate() : '';
-      });
+      const next = applySystemPlaceholderDefaults(selectedTemplate.placeholders || [], {});
       setPlaceholderValues(next);
       setPlaceholderTouched({});
       const nextLines = {};
@@ -276,15 +291,10 @@ export default function AgreementCreatePage() {
       return;
     }
 
-    setPlaceholderValues((prev) => {
-      const next = { ...prev };
-      (selectedTemplate.placeholders || []).forEach((p) => {
-        if (next[p.key] == null) {
-          next[p.key] = defaultsToTodayPlaceholder(p) ? todayISODate() : '';
-        }
-      });
-      return next;
-    });
+    setPlaceholderValues((prev) => applySystemPlaceholderDefaults(
+      selectedTemplate.placeholders || [],
+      prev,
+    ));
     setLineRowsByTable((prev) => {
       const next = { ...prev };
       (selectedTemplate.repeatableTables || []).forEach((table) => {
@@ -386,7 +396,7 @@ export default function AgreementCreatePage() {
     const dup = findDuplicateLineSerial(lineRowsByTable, repeatableTables);
     if (!dup) return true;
     setError(
-      `Serial number “${dup.serial}” is already used on another line in this agreement. Each serial can only appear once.`
+      `Serial number “${dup.serial}” is already used on another line in this document. Each serial can only appear once.`
     );
     return false;
   };
@@ -490,12 +500,7 @@ export default function AgreementCreatePage() {
             return;
           }
 
-          let nextValues = { ...placeholderValues };
-          docFields.forEach((p) => {
-            if (nextValues[p.key] == null || nextValues[p.key] === '') {
-              nextValues[p.key] = defaultsToTodayPlaceholder(p) ? todayISODate() : '';
-            }
-          });
+          let nextValues = applySystemPlaceholderDefaults(docFields, placeholderValues);
           nextValues = applyContactSnapshotToPlaceholders(docFields, person, nextValues, {
             skipKeys: touchedPlaceholderKeys(),
           });
@@ -555,7 +560,8 @@ export default function AgreementCreatePage() {
   const generatePreview = async () => {
     setError('');
     if (!selectedTemplateId) return;
-    const missing = visiblePlaceholders.filter((p) => !String(placeholderValues[p.key] || '').trim());
+    const withSystemDefaults = applySystemPlaceholderDefaults(placeholders, placeholderValues);
+    const missing = visiblePlaceholders.filter((p) => !String(withSystemDefaults[p.key] || '').trim());
     if (missing.length) {
       setError(`Fill all fields: ${missing.map((m) => m.label).join(', ')}`);
       return;
@@ -597,11 +603,14 @@ export default function AgreementCreatePage() {
     setTitle(builtTitle);
     setBusy(true);
     try {
-      const mergedValues = mergeLineValuesIntoPlaceholders(
-        placeholderValues,
+      const mergedValues = applySystemPlaceholderDefaults(
         placeholders,
-        repeatableTables,
-        lineRowsByTable
+        mergeLineValuesIntoPlaceholders(
+          withSystemDefaults,
+          placeholders,
+          repeatableTables,
+          lineRowsByTable
+        )
       );
       setPlaceholderValues(mergedValues);
       const { data } = await api(`/templates/${selectedTemplateId}/fill-preview`, {
@@ -796,7 +805,7 @@ export default function AgreementCreatePage() {
           <h1>Send a document</h1>
           {linkAsset ? (
             <p className="muted esign-sub">
-              Creating an agreement for{' '}
+              Creating a document for{' '}
               <strong>{linkAsset.deviceNameSnapshot || linkAsset.serialNumber || 'asset'}</strong>
               {linkAsset.serialNumber ? ` · ${linkAsset.serialNumber}` : ''}. The asset will be
               linked when you finish.
@@ -1160,12 +1169,12 @@ export default function AgreementCreatePage() {
               <label>Title *</label>
               <input value={title} onChange={(e) => setTitle(e.target.value)} required />
               <span className="muted" style={{ fontSize: 'var(--text-body-sm-size)' }}>
-                On Continue, the file is named as Recipient–Document–Date (e.g. Ashish-Service
-                Agreement-27-09-2026).
+                On Continue, the file is named as Recipient–Document–Date (e.g. Ashish-Training
+                Certificate-27-09-2026).
               </span>
             </div>
             <div className="field">
-              <label>Agreement type</label>
+              <label>Document type</label>
               <AdaptiveSelect value={type} onChange={(e) => setType(e.target.value)}>
                 <option value="LEASE">Lease</option>
                 <option value="TEMPORARY_OWNERSHIP">Temporary ownership</option>
@@ -1179,7 +1188,7 @@ export default function AgreementCreatePage() {
                 onChange={setStartDate}
               />
               <span className="muted" style={{ fontSize: 'var(--text-body-sm-size)' }}>
-                Defaults to today. Change only if the agreement starts on another day.
+                Defaults to today. Change only if the document starts on another day.
               </span>
             </div>
 
@@ -1258,12 +1267,18 @@ export default function AgreementCreatePage() {
         <div className={`card ph-step-card${hasLineTables ? ' ph-step-card--wide' : ''}`}>
           <div className="ph-step-head">
             <h3 style={{ margin: 0 }}>Fill placeholders</h3>
+            <p className="muted" style={{ margin: '0.35rem 0 0' }}>
+              Enter the values that appear on the document. System fields such as today&apos;s date
+              and certificate ID are filled automatically.
+            </p>
           </div>
 
           <div className="ph-step-fields">
-            {visiblePlaceholders.map((p) => (
+            {visiblePlaceholders.map((p) => {
+              const fieldLabel = displayPlaceholderLabel(p);
+              return (
               <div className="field ph-field" key={`${p.key}-${p.occurrence || 0}`}>
-                <label htmlFor={`ph-${p.key}`}>{p.label}</label>
+                <label htmlFor={`ph-${p.key}`}>{fieldLabel}</label>
                 {isAssetRegistryPlaceholder(p) ? (
                   <AssetRegistrySearchInput
                     id={`ph-${p.key}`}
@@ -1271,20 +1286,22 @@ export default function AgreementCreatePage() {
                     value={placeholderValues[p.key] || ''}
                     onChange={(v) => updatePlaceholderValue(p.key, v)}
                     onSelectAsset={handleAssetSelected}
-                    placeholder={`Search ${p.label} in Asset Registry…`}
+                    placeholder={`Search ${fieldLabel} in Asset Registry…`}
                   />
                 ) : isDatePlaceholder(p) ? (
                   <DateInput
                     id={`ph-${p.key}`}
                     hideLabel
                     required
-                    aria-label={p.label}
+                    aria-label={fieldLabel}
                     value={placeholderValues[p.key] || ''}
                     onChange={(v) => updatePlaceholderValue(p.key, v)}
                   />
                 ) : (
                   <input
                     id={`ph-${p.key}`}
+                    name={`ph-${p.key}`}
+                    autoComplete="off"
                     required
                     inputMode={p.type === 'number' ? 'decimal' : 'text'}
                     pattern={
@@ -1310,7 +1327,8 @@ export default function AgreementCreatePage() {
                   />
                 )}
               </div>
-            ))}
+              );
+            })}
             {!visiblePlaceholders.length && !hasLineTables && (
               <p className="muted">No placeholders on this template.</p>
             )}
@@ -1416,7 +1434,7 @@ export default function AgreementCreatePage() {
                                         usedElsewhere.includes(next.toLowerCase())
                                       ) {
                                         setError(
-                                          `Serial “${next}” is already used on another line in this agreement.`
+                                          `Serial “${next}” is already used on another line in this document.`
                                         );
                                         return;
                                       }

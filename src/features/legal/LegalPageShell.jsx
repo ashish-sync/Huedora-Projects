@@ -34,6 +34,13 @@ export default function LegalPageShell({ title, children, active = '' }) {
             >
               Support
             </Link>
+            <Link
+              to="/proof"
+              className={`legal-page__nav-link${active === 'proof' ? ' is-active' : ''}`}
+              aria-current={active === 'proof' ? 'page' : undefined}
+            >
+              PROOF
+            </Link>
             <Link to="/login" className="legal-page__nav-link legal-page__nav-link--primary">
               Sign in
             </Link>

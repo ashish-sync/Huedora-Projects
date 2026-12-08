@@ -1087,7 +1087,7 @@
 }
 
 .camp-ops-root .modal-overlay-nested {
-  z-index: 1100;
+  z-index: var(--z-modal-nested);
 }
 
 .camp-ops-root .communications-email-body {

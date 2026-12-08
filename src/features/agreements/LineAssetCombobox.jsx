@@ -370,7 +370,7 @@ export function LineSerialCombobox({
           {!loading && !error && filtered.length === 0 && (
             <div className="line-asset-combobox-empty">
               {excludeSerials?.length
-                ? 'No available serials for this device (others are already used on this agreement or locked).'
+                ? 'No available serials for this device (others are already used on this document or locked).'
                 : 'No serials for this display name. Type a serial to use it anyway.'}
             </div>
           )}

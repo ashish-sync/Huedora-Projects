@@ -5,7 +5,8 @@ import { GeoLookupContext } from '../../../shared/GeoLookupContext.jsx';
 import { CampLifecycleForm } from '../components/CampLifecycleForm.jsx';
 import { emptyLifecycleForm, todayIsoDate } from '../constants/campLifecycle.js';
 import { validateRequestStageForm } from '../utils/validateRequestStage.js';
-import { confirmCampDurationIfNeeded } from '../utils/campDurationWarning.js';
+import ConfirmDialog from '../../../components/ui/ConfirmDialog.jsx';
+import { campDurationConfirmMessage } from '../utils/campDurationWarning.js';
 import { trimFormStrings } from '../utils/trimInput.js';
 import { toApiDateValue } from '../utils/dateFormat.js';
 import { parseCampDurationToHours } from '../utils/campClientMasterPricing.js';
@@ -68,6 +69,7 @@ export default function CampProgramRequestPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [durationConfirm, setDurationConfirm] = useState('');
   const [submitted, setSubmitted] = useState(null);
 
   useEffect(() => {
@@ -174,7 +176,7 @@ export default function CampProgramRequestPage() {
     autocomplete: (input) => campRequestFormApi.autocompleteAddress(token, input),
   }), [token]);
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e, { durationConfirmed = false } = {}) {
     e?.preventDefault?.();
     if (busy || submitted) return;
     const requestErrors = validateRequestStageForm(form, {
@@ -210,8 +212,11 @@ export default function CampProgramRequestPage() {
       setError(bookingErrors[0] || ADVANCE_BOOKING_LEAD_TIME_ERROR);
       return;
     }
-    const duration = Number(form.durationHours);
-    if (!confirmCampDurationIfNeeded(duration)) return;
+    const durationMessage = campDurationConfirmMessage(Number(form.durationHours));
+    if (durationMessage && !durationConfirmed) {
+      setDurationConfirm(durationMessage);
+      return;
+    }
 
     const trimmed = trimFormStrings(form, FORM_STRING_FIELDS);
     const contactFields = syncPrimaryContactFields(normalizeContactPersons(form));
@@ -360,6 +365,18 @@ export default function CampProgramRequestPage() {
           )}
         </section>
       </main>
+      <ConfirmDialog
+        open={Boolean(durationConfirm)}
+        title="Camp duration"
+        message={durationConfirm}
+        confirmLabel="Continue"
+        confirmVariant="primary"
+        onCancel={() => setDurationConfirm('')}
+        onConfirm={() => {
+          setDurationConfirm('');
+          handleSubmit(null, { durationConfirmed: true });
+        }}
+      />
     </div>
   );
 }

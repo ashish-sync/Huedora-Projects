@@ -74,7 +74,7 @@ export default function AgreementsPage() {
       if (q) params.set('q', q);
       if (status) params.set('status', status);
       const qs = params.toString();
-      await downloadExcel(`/agreements/export${qs ? `?${qs}` : ''}`, 'Agreements.xlsx');
+      await downloadExcel(`/agreements/export${qs ? `?${qs}` : ''}`, 'Documents.xlsx');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -148,7 +148,7 @@ export default function AgreementsPage() {
           </Button>
           {can('agreements:write') ? (
             <Button variant="primary" onClick={() => navigate('/document-one/new')}>
-              New agreement
+              New document
             </Button>
           ) : null}
         </>
@@ -181,8 +181,8 @@ export default function AgreementsPage() {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && load()}
-          placeholder="Search title, party, agreement #"
-          aria-label="Search agreements"
+          placeholder="Search title, party, document #"
+          aria-label="Search documents"
         />
         <AdaptiveSelect
           className="filter-select"
@@ -293,7 +293,7 @@ export default function AgreementsPage() {
             description={
               filteredEmpty
                 ? 'Try another pipeline tab or clear the filter.'
-                : 'Create a lease or temporary-ownership agreement and send it for signature.'
+                : 'Create a document from a template and send it for signature or acknowledgement.'
             }
             action={
               filteredEmpty ? (
@@ -303,7 +303,7 @@ export default function AgreementsPage() {
               ) : (
                 can('agreements:write') && (
                   <button className="btn" type="button" onClick={() => navigate('/document-one/new')}>
-                    New agreement
+                    New document
                   </button>
                 )
               )

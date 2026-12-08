@@ -3,7 +3,13 @@
  *
  * Radius: xs 4 · sm 8 · md 12 (buttons) · lg 16 (cards) · full
  * Shadows: xs → lg (do not flatten via aliases)
- * Z: dropdown 40 · sticky/header 50 · sidebar 45 · modal 1000 · toast 1100
+ *
+ * Z scale (bottom → top):
+ *   chrome     --z-dropdown 40 · --z-sidebar 45 · --z-sticky/--z-header 50
+ *   drawers    --z-drawer-backdrop 1000 · --z-drawer 1010
+ *   modals     --z-modal 1100 · --z-modal-nested 1110
+ *   floating   --z-popover 1200 · --z-menu 1300 · --z-toast 1400
+ * Exceptions (keep local): Places autocomplete ~10000, boot gate.
  */
 
 :root {
@@ -26,8 +32,13 @@
   --z-sticky: 50;
   --z-header: 50;
   --z-sidebar: 45;
-  --z-modal: 1000;
-  --z-toast: 1100;
+  --z-drawer-backdrop: 1000;
+  --z-drawer: 1010;
+  --z-modal: 1100;
+  --z-modal-nested: 1110;
+  --z-popover: 1200;
+  --z-menu: 1300;
+  --z-toast: 1400;
 }
 
 html[data-theme='dark'] {

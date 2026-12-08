@@ -37,7 +37,7 @@ describe('buildAgreementDocumentTitle', () => {
         documentDetails: '',
         dateValue: '2026-09-27',
       })
-    ).toBe('Agreement');
+    ).toBe('Document');
   });
 });
 

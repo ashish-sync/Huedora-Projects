@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { isTopOverlay, popOverlay, pushOverlay } from './overlayStack.js';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -22,6 +23,7 @@ export default function ModalShell({
 }) {
   const panelRef = useRef(null);
   const lastFocusRef = useRef(null);
+  const overlayIdRef = useRef('');
   const reactId = useId();
   const titleId = titleIdProp || (title ? `modal-title-${reactId}` : undefined);
   const labelAttrs = labelledBy
@@ -41,8 +43,11 @@ export default function ModalShell({
     if (!open) return undefined;
 
     lastFocusRef.current = document.activeElement;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const overlayId = pushOverlay({
+      kind: 'modal',
+      onEscape: () => onCloseRef.current?.(),
+    });
+    overlayIdRef.current = overlayId;
 
     const panel = panelRef.current;
     const focusTarget =
@@ -59,6 +64,7 @@ export default function ModalShell({
 
     function handleKeyDown(event) {
       if (event.key === 'Escape') {
+        if (!isTopOverlay(overlayId)) return;
         event.stopPropagation();
         onCloseRef.current?.();
         return;
@@ -86,7 +92,8 @@ export default function ModalShell({
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = previousOverflow;
+      popOverlay(overlayId);
+      overlayIdRef.current = '';
       const prev = lastFocusRef.current;
       if (prev && typeof prev.focus === 'function') {
         try {

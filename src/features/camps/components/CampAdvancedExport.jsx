@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import ConfirmDialog from '../../../components/ui/ConfirmDialog.jsx';
+import { PageAlerts } from '../../../components/ui/FeedbackBanner.jsx';
 import { exportApi } from '../campOpsApi.js';
 import { trimString } from '../utils/trimInput';
 import { ACTION } from '../../../shared/labels.js';
@@ -66,6 +68,8 @@ export function CampAdvancedExport({ dateFrom, dateTo, format }) {
   const [sections, setSections] = useState([]);
   const [loadingSchema, setLoadingSchema] = useState(true);
   const [exportBusy, setExportBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [confirmDeleteTemplate, setConfirmDeleteTemplate] = useState(false);
   const [templateBusy, setTemplateBusy] = useState(false);
   const [templates, setTemplates] = useState([]);
   const [activePresetId, setActivePresetId] = useState('operations');
@@ -144,7 +148,7 @@ export function CampAdvancedExport({ dateFrom, dateTo, format }) {
         setActiveModuleId(nextSections[0]?.id || '');
         setSelectedColumns(columnKeysForPreset(nextSections, 'operations'));
       } catch (err) {
-        if (!cancelled) window.alert(err?.message || 'Failed to load export fields');
+        if (!cancelled) setNotice(err?.message || 'Failed to load export fields');
       } finally {
         if (!cancelled) setLoadingSchema(false);
       }
@@ -230,11 +234,11 @@ export function CampAdvancedExport({ dateFrom, dateTo, format }) {
   async function handleSaveTemplate() {
     const name = trimString(templateName);
     if (!name) {
-      window.alert('Enter a template name before saving.');
+      setNotice('Enter a template name before saving.');
       return;
     }
     if (!selectedColumns.length) {
-      window.alert('Select at least one column before saving a template.');
+      setNotice('Select at least one column before saving a template.');
       return;
     }
     setTemplateBusy(true);
@@ -252,22 +256,27 @@ export function CampAdvancedExport({ dateFrom, dateTo, format }) {
       setTemplateName('');
       setActivePresetId('');
     } catch (err) {
-      window.alert(err?.message || 'Failed to save export template');
+      setNotice(err?.message || 'Failed to save export template');
     } finally {
       setTemplateBusy(false);
     }
   }
 
-  async function handleDeleteTemplate() {
+  function handleDeleteTemplate() {
     if (!selectedTemplateId) return;
-    if (!window.confirm('Delete this saved template?')) return;
+    setConfirmDeleteTemplate(true);
+  }
+
+  async function deleteSelectedTemplate() {
+    if (!selectedTemplateId) return;
+    setConfirmDeleteTemplate(false);
     setTemplateBusy(true);
     try {
       await exportApi.deleteTemplate(selectedTemplateId);
       setTemplates((prev) => prev.filter((item) => exportTemplateId(item) !== String(selectedTemplateId)));
       setSelectedTemplateId('');
     } catch (err) {
-      window.alert(err?.message || 'Failed to delete export template');
+      setNotice(err?.message || 'Failed to delete export template');
     } finally {
       setTemplateBusy(false);
     }
@@ -285,7 +294,7 @@ export function CampAdvancedExport({ dateFrom, dateTo, format }) {
         filters: buildExportFilters(filters),
       });
     } catch (err) {
-      window.alert(err?.message || 'Failed to export camps');
+      setNotice(err?.message || 'Failed to export camps');
     } finally {
       setExportBusy(false);
     }
@@ -512,6 +521,15 @@ export function CampAdvancedExport({ dateFrom, dateTo, format }) {
         </div>
       </div>
 
+      <PageAlerts items={notice ? [{ variant: 'error', message: notice }] : []} />
+      <ConfirmDialog
+        open={confirmDeleteTemplate}
+        title="Delete template"
+        message="Delete this saved template?"
+        confirmLabel="Delete"
+        onCancel={() => setConfirmDeleteTemplate(false)}
+        onConfirm={deleteSelectedTemplate}
+      />
       <div className="camp-export-sticky-bar">
         <div className="camp-export-sticky-meta">
           <span className="camp-export-sticky-count">{selectedCount} columns selected</span>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PageAlerts } from '../../components/ui/FeedbackBanner.jsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from './useCampOpsAuth.js';
 import { useSuppressBrowserAutofill, AutofillDecoyFields } from '../../shared/suppressBrowserAutofill.js';
@@ -57,7 +58,7 @@ import {
 } from './constants/campLifecycle';
 import { useCampWorkingStage } from './CampWorkingStageContext.jsx';
 import { validateRequestStageForm } from './utils/validateRequestStage';
-import { confirmCampDurationIfNeeded } from './utils/campDurationWarning';
+import { campDurationConfirmMessage } from './utils/campDurationWarning';
 import { findHcwAssignmentGapConflict } from './utils/hcwAssignmentGap.js';
 import { HcwAssignmentGapAlert } from './components/HcwAssignmentGapAlert.jsx';
 import { syncPrimaryContactFields, normalizeContactPersons } from './utils/campContactPersons.js';
@@ -160,6 +161,7 @@ export default function CampFormPage() {
   const [payoutPayeeContact, setPayoutPayeeContact] = useState(null);
   const [payoutPayeeLoading, setPayoutPayeeLoading] = useState(false);
   const [confirmRequest, setConfirmRequest] = useState(null);
+  const [durationConfirm, setDurationConfirm] = useState('');
   const [confirmClosureDetails, setConfirmClosureDetails] = useState(null);
   const [confirmReasonDetails, setConfirmReasonDetails] = useState(null);
   const [executionStatusBeforeCancel, setExecutionStatusBeforeCancel] = useState(null);
@@ -1265,7 +1267,7 @@ export default function CampFormPage() {
     openCampActionConfirm(action);
   }
 
-  async function handleSubmit(e, { acknowledgeGapOverride = false } = {}) {
+  async function handleSubmit(e, { acknowledgeGapOverride = false, durationConfirmed = false } = {}) {
     if (e?.preventDefault) e.preventDefault();
     const cancelledOtherPayoutsSave = canSaveCancelledOtherPayouts(
       campStatus,
@@ -1302,8 +1304,11 @@ export default function CampFormPage() {
         setError(requestErrors[0]);
         return;
       }
-      const duration = Number(form.durationHours);
-      if (!confirmCampDurationIfNeeded(duration)) return;
+      const durationMessage = campDurationConfirmMessage(Number(form.durationHours));
+      if (durationMessage && !durationConfirmed) {
+        setDurationConfirm(durationMessage);
+        return;
+      }
       if (!divisionOptions.length) {
         setError(NO_DIVISION_MESSAGE);
         return;
@@ -1983,6 +1988,18 @@ export default function CampFormPage() {
         onConfirm={executeCampActionConfirm}
         onCancel={closeCampActionConfirm}
         loading={confirmLoading}
+      />
+      <ConfirmDialog
+        open={Boolean(durationConfirm)}
+        title="Camp duration"
+        message={durationConfirm}
+        confirmLabel="Continue"
+        confirmVariant="primary"
+        onCancel={() => setDurationConfirm('')}
+        onConfirm={() => {
+          setDurationConfirm('');
+          handleSubmit(null, { durationConfirmed: true });
+        }}
       />
     </form>
   );

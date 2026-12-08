@@ -44,6 +44,9 @@ export default function ServiceProviderProfile({
   editId = '',
   kycUploadBusy = '',
   onUploadEmployeeCertificate,
+  /** When true (e.g. Master One Request), allow picking a cert before the contact exists. */
+  allowPendingUploads = false,
+  onPickEmployeeCertificate,
   onViewDocument,
   onOpenQieReport,
   uploadAccept = '',
@@ -82,6 +85,11 @@ export default function ServiceProviderProfile({
           {employees.map((emp, index) => {
             const busyKey = `employee_educational_qualification:${emp.id}`;
             const uploading = kycUploadBusy === busyKey;
+            const pendingName = String(emp.educationalQualificationFileName || '').trim();
+            const hasStoredCert = Boolean(emp.educationalQualificationUrl);
+            const canUploadStored = Boolean(editId && emp.id);
+            const canPickPending = Boolean(allowPendingUploads && emp.id);
+            const showPicker = canUploadStored || canPickPending;
             return (
               <li key={emp.id || index} className="cd-employee-card">
                 <div className="cd-employee-card-head">
@@ -149,7 +157,7 @@ export default function ServiceProviderProfile({
                           summary={emp.educationalQie}
                           onOpen={onOpenQieReport}
                         />
-                        {editId && emp.id && emp.educationalQualificationUrl ? (
+                        {canUploadStored && hasStoredCert ? (
                           <button
                             type="button"
                             className="cd-doc-view"
@@ -163,9 +171,9 @@ export default function ServiceProviderProfile({
                         ) : null}
                       </div>
                     </div>
-                    {editId && emp.id ? (
+                    {showPicker ? (
                       <div
-                        className={`cd-doc-slot${emp.educationalQualificationUrl ? ' is-attached' : ''}`}
+                        className={`cd-doc-slot${hasStoredCert || pendingName ? ' is-attached' : ''}`}
                         title={uploadHint || undefined}
                       >
                         <FilePicker
@@ -175,17 +183,27 @@ export default function ServiceProviderProfile({
                           buttonLabel={
                             uploading
                               ? 'Uploading…'
-                              : emp.educationalQualificationUrl
+                              : hasStoredCert || pendingName
                                 ? 'Replace'
                                 : 'Upload'
                           }
                           emptyLabel={
-                            emp.educationalQualificationUrl ? 'File on record' : 'Choose file'
+                            hasStoredCert
+                              ? 'File on record'
+                              : pendingName
+                                ? pendingName
+                                : 'Choose file'
                           }
                           onChange={(e) => {
                             const file = e.target.files?.[0];
-                            if (file && onUploadEmployeeCertificate) {
+                            if (!file) return;
+                            if (canUploadStored && onUploadEmployeeCertificate) {
                               onUploadEmployeeCertificate(emp.id, file);
+                            } else if (canPickPending) {
+                              updateEmployee(index, {
+                                educationalQualificationFileName: file.name,
+                              });
+                              onPickEmployeeCertificate?.(emp.id, file);
                             }
                             e.target.value = '';
                           }}

@@ -1,146 +1,333 @@
-.email-centre-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 16px;
+/* Email Centre — professional tabbed ops shell */
+
+.email-centre-page {
+  min-width: 0;
 }
 
-.email-centre-grid--two {
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-}
-
-.email-centre-grid--three {
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-}
-
-.email-centre-card {
-  display: grid;
-  gap: 16px;
-}
-
-.email-centre-card__header {
+.ec-tabs {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: var(--space-4, 16px);
+  background: var(--bg-tier-2, var(--surface));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md, 8px);
 }
 
-.email-centre-card__header h2 {
-  margin: 0;
-  font-size: 18px;
-}
-
-.email-centre-kv {
-  display: grid;
-  gap: 10px;
-}
-
-.email-centre-kv div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.email-centre-kv dt,
-.email-centre-kv dd {
-  margin: 0;
-}
-
-.email-centre-kv dt {
-  color: var(--text-muted);
-}
-
-.email-centre-kv dd {
-  text-align: right;
+.ec-tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
   font-weight: 600;
+  font-size: 0.875rem;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm, 6px);
+  cursor: pointer;
+  transition: background var(--duration, 0.15s) ease, color var(--duration, 0.15s) ease;
 }
 
-.email-centre-inline,
-.email-centre-actions,
-.email-centre-row__actions {
+.ec-tab:hover {
+  color: var(--ink);
+  background: var(--bg-hover, var(--bg-muted));
+}
+
+.ec-tab.is-active {
+  color: var(--brand, var(--color-brand-primary));
+  background: color-mix(in srgb, var(--brand, var(--color-brand-primary)) 12%, transparent);
+}
+
+.ec-panel {
+  display: grid;
+  gap: var(--space-4, 16px);
+}
+
+.ec-grid {
+  display: grid;
+  gap: var(--space-4, 16px);
+}
+
+.ec-grid--two {
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+.ec-grid--three {
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+
+.ec-card {
+  display: grid;
+  gap: var(--space-3, 12px);
+  background: var(--bg-tier-2, var(--surface));
+  border: 1px solid var(--line);
+}
+
+.ec-card__header {
   display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 12px;
-  align-items: center;
   flex-wrap: wrap;
 }
 
-.email-centre-form {
+.ec-card__header h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.ec-card__lede {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.ec-health-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ec-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+}
+
+.ec-stat {
+  padding: 14px 16px;
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-muted, var(--bg-tier-1));
+  border: 1px solid var(--line);
+}
+
+.ec-stat strong {
+  display: block;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.ec-stat span {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.ec-kv {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+
+.ec-kv div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.ec-kv div:last-child {
+  border-bottom: 0;
+}
+
+.ec-kv dt,
+.ec-kv dd {
+  margin: 0;
+}
+
+.ec-kv dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.ec-kv dd {
+  text-align: right;
+  font-weight: 600;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.ec-inline,
+.ec-actions {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.ec-inline--end {
+  align-items: center;
+  margin-left: auto;
+}
+
+.ec-inline .field {
+  flex: 1 1 220px;
+  min-width: 0;
+  margin: 0;
+}
+
+.ec-form {
   display: grid;
   gap: 14px;
 }
 
-.email-centre-form label {
-  display: grid;
-  gap: 6px;
+.ec-form .field {
+  margin: 0;
 }
 
-.email-centre-check {
+.ec-check {
   display: flex !important;
   align-items: center;
   gap: 10px !important;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink);
 }
 
-.email-centre-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 12px;
+.ec-check--compact {
+  gap: 6px !important;
+  font-size: 0.8rem;
 }
 
-.email-centre-stats div {
-  padding: 12px;
-  border-radius: 12px;
-  background: var(--bg-muted);
-  border: 1px solid var(--border-subtle);
+.ec-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
 }
 
-.email-centre-stats strong {
-  display: block;
-  font-size: 22px;
+.ec-table th,
+.ec-table td {
+  padding: 12px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
 }
 
-.email-centre-stats span {
-  color: var(--text-muted);
-  font-size: 13px;
-}
-
-.email-centre-list {
-  display: grid;
-  gap: 12px;
-}
-
-.email-centre-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 14px 0;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.email-centre-row:first-child {
-  border-top: 0;
-  padding-top: 0;
-}
-
-.email-centre-row p {
-  margin: 4px 0 0;
-}
-
-.email-centre-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: var(--bg-muted);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-muted);
-  font-size: 12px;
+.ec-table th {
+  background: var(--bg-muted, var(--bg-tier-1));
+  color: var(--muted);
   font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 
-.email-centre-pill.is-active {
-  color: var(--accent-strong);
-  border-color: var(--accent-soft);
-  background: color-mix(in srgb, var(--accent-soft) 18%, var(--bg-tier-2));
+.ec-table tbody tr:hover td {
+  background: var(--bg-hover, transparent);
+}
+
+.ec-cell-sub {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.ec-templates {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  gap: var(--space-4, 16px);
+  align-items: start;
+}
+
+.ec-templates__list,
+.ec-templates__editor {
+  min-width: 0;
+}
+
+.ec-template-nav {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: min(70vh, 640px);
+  overflow: auto;
+}
+
+.ec-template-nav__item {
+  width: 100%;
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--bg-tier-2, var(--surface));
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.ec-template-nav__item:hover {
+  background: var(--bg-hover, var(--bg-muted));
+}
+
+.ec-template-nav__item.is-active {
+  border-color: color-mix(in srgb, var(--brand, var(--color-brand-primary)) 40%, var(--line));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand, var(--color-brand-primary)) 25%, transparent);
+}
+
+.ec-template-nav__name {
+  font-weight: 650;
+}
+
+.ec-code-area {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  resize: vertical;
+  min-height: 120px;
+}
+
+.ec-preview {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px dashed var(--line);
+  background: var(--bg-muted, var(--bg-tier-1));
+}
+
+.ec-preview h3 {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+}
+
+.ec-preview__text {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--ink-soft, var(--ink));
+}
+
+@media (max-width: 900px) {
+  .ec-templates {
+    grid-template-columns: 1fr;
+  }
+
+  .ec-template-nav {
+    max-height: 220px;
+  }
+}
+
+@media (max-width: 560px) {
+  .ec-tab {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+
+  .ec-inline {
+    align-items: stretch;
+  }
+
+  .ec-inline .btn,
+  .ec-inline button {
+    width: 100%;
+  }
 }

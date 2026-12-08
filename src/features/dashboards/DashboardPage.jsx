@@ -149,9 +149,9 @@ export const QUICK_ACTIONS = [
   {
     id: 'agreements',
     moduleId: 'document-one',
-    title: 'Agreements Hub',
-    hint: 'Contracts and signatures',
-    to: '/agreements',
+    title: 'Document Hub',
+    hint: 'Documents and signatures',
+    to: '/document-one',
     canShow: (can) => can('agreements:read') || can('agreements:write') || can('*'),
   },
   {

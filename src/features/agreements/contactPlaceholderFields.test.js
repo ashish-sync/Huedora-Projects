@@ -24,6 +24,16 @@ describe('placeholderContactField', () => {
     expect(placeholderContactField({ key: 'Asset Name', label: 'Asset Name' })).toBeNull();
     expect(placeholderContactField({ key: 'Serial Number', label: 'Serial Number' })).toBeNull();
   });
+
+  it('does not map training program or trainer name fields to contact name', () => {
+    expect(placeholderContactField({ key: 'Name Here', label: 'Name Here' })).toBe('name');
+    expect(
+      placeholderContactField({ key: 'Name of Training Program', label: 'Name of Training Program' }),
+    ).toBeNull();
+    expect(
+      placeholderContactField({ key: 'Name of Trainer', label: 'Name of Trainer' }),
+    ).toBeNull();
+  });
 });
 
 describe('applyContactSnapshotToPlaceholders', () => {

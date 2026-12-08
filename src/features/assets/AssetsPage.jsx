@@ -19,6 +19,7 @@ import Button from '../../components/ui/Button.jsx';
 import FormShell from '../../components/ui/FormShell.jsx';
 import { FormSection, FormGrid } from '../../components/ui/FormLayout.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
+import { isTopOverlay, popOverlay, pushOverlay } from '../../components/ui/overlayStack.js';
 import {
   OWNERSHIP_TYPE_OPTIONS,
   ASSET_STATUS_OPTIONS,
@@ -591,11 +592,21 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
 
   useEffect(() => {
     if (!viewRow) return undefined;
+    const overlayId = pushOverlay({
+      kind: 'modal',
+      onEscape: () => closeView(),
+    });
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') closeView();
+      if (event.key !== 'Escape') return;
+      if (!isTopOverlay(overlayId)) return;
+      event.stopPropagation();
+      closeView();
     };
     document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      popOverlay(overlayId);
+    };
   }, [viewRow, previewUrl]);
 
   const refreshDocs = async (assetId) => {
@@ -1148,148 +1159,151 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
         />
       </section>
 
-      {viewRow && (
-        <div className="inv-modal-backdrop" role="presentation" onClick={closeView}>
-          <div
-            className={`inv-modal inv-modal-wide inv-modal--agreement${previewUrl ? ' inv-modal--preview-open' : ''}${!viewLoading && hasSignedCopy ? ' inv-modal--signed' : ''}`}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="inv-view-title"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 id="inv-view-title" className="sr-only">
-              {MODULE.ASSET_AGREEMENT}
-              {viewRow.deviceNameSnapshot ? ` — ${viewRow.deviceNameSnapshot}` : ''}
-              {viewRow.serialNumber ? ` · ${viewRow.serialNumber}` : ''}
-            </h2>
+      {viewRow
+        ? createPortal(
+            <div className="inv-modal-backdrop" role="presentation" onClick={closeView}>
+              <div
+                className={`inv-modal inv-modal-wide inv-modal--agreement${previewUrl ? ' inv-modal--preview-open' : ''}${!viewLoading && hasSignedCopy ? ' inv-modal--signed' : ''}`}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="inv-view-title"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <h2 id="inv-view-title" className="sr-only">
+                  {MODULE.ASSET_AGREEMENT}
+                  {viewRow.deviceNameSnapshot ? ` — ${viewRow.deviceNameSnapshot}` : ''}
+                  {viewRow.serialNumber ? ` · ${viewRow.serialNumber}` : ''}
+                </h2>
 
-            {viewError && <p className="error">{viewError}</p>}
-            {viewLoading && <p className="muted">Loading agreement…</p>}
+                {viewError && <p className="error">{viewError}</p>}
+                {viewLoading && <p className="muted">Loading agreement…</p>}
 
-            {!viewLoading && hasSignedCopy && viewSignedRecord && (
-              <div className="inv-agreement-signed">
-                <div className="inv-agreement-toolbar" role="toolbar" aria-label="Agreement actions">
-                  <span className="inv-agreement-chip">
-                    {viewSignedRecord.agreement.agreementNumber || 'Agreement'}
-                  </span>
-                  {viewSignedRecord.agreement.status ? (
-                    <span className="inv-agreement-chip inv-agreement-chip--status">
-                      {viewSignedRecord.agreement.status}
-                    </span>
-                  ) : null}
-                  {canViewAgreements && (
-                    <Link
-                      className="btn secondary btn-compact"
-                      to={`/document-one/${viewSignedRecord.agreement._id}`}
-                      onClick={closeView}
-                    >
-                      Open in {MODULE.DOCUMENT_HUB}
-                    </Link>
-                  )}
-                  {canManageAgreements && (
-                    <Button
-                      variant="secondary"
-                      size="compact"
-                      disabled={docBusy}
-                      onClick={() => {
-                        setReplaceTargetId(viewSignedRecord.agreement._id);
-                        replaceDocRef.current?.click();
-                      }}
-                    >
-                      Replace file
-                    </Button>
-                  )}
-                  <Button
-                    className="inv-agreement-toolbar__close"
-                    variant="secondary"
-                    size="compact"
-                    onClick={closeView}
-                  >
-                    Close
-                  </Button>
-                </div>
-                {previewUrl ? (
-                  <div className="inv-pdf-preview">
-                    <iframe
-                      title={previewTitle || 'Signed agreement'}
-                      src={previewUrl}
-                      className="inv-pdf-frame"
-                    />
+                {!viewLoading && hasSignedCopy && viewSignedRecord && (
+                  <div className="inv-agreement-signed">
+                    <div className="inv-agreement-toolbar" role="toolbar" aria-label="Agreement actions">
+                      <span className="inv-agreement-chip">
+                        {viewSignedRecord.agreement.agreementNumber || 'Document'}
+                      </span>
+                      {viewSignedRecord.agreement.status ? (
+                        <span className="inv-agreement-chip inv-agreement-chip--status">
+                          {viewSignedRecord.agreement.status}
+                        </span>
+                      ) : null}
+                      {canViewAgreements && (
+                        <Link
+                          className="btn secondary btn-compact"
+                          to={`/document-one/${viewSignedRecord.agreement._id}`}
+                          onClick={closeView}
+                        >
+                          Open in {MODULE.DOCUMENT_HUB}
+                        </Link>
+                      )}
+                      {canManageAgreements && (
+                        <Button
+                          variant="secondary"
+                          size="compact"
+                          disabled={docBusy}
+                          onClick={() => {
+                            setReplaceTargetId(viewSignedRecord.agreement._id);
+                            replaceDocRef.current?.click();
+                          }}
+                        >
+                          Replace file
+                        </Button>
+                      )}
+                      <Button
+                        className="inv-agreement-toolbar__close"
+                        variant="secondary"
+                        size="compact"
+                        onClick={closeView}
+                      >
+                        Close
+                      </Button>
+                    </div>
+                    {previewUrl ? (
+                      <div className="inv-pdf-preview">
+                        <iframe
+                          title={previewTitle || 'Signed agreement'}
+                          src={previewUrl}
+                          className="inv-pdf-frame"
+                        />
+                      </div>
+                    ) : (
+                      <p className="muted inv-agreement-preview-hint">
+                        Signed file is available — open it again from Document One if needed.
+                      </p>
+                    )}
                   </div>
-                ) : (
-                  <p className="muted inv-agreement-preview-hint">
-                    Signed file is available — open it again from Document One if needed.
-                  </p>
                 )}
-              </div>
-            )}
 
-            {!viewLoading && !hasSignedCopy && (
-              <div className="inv-agreement-empty">
-                <div className="inv-modal-head">
-                  <div className="inv-modal-head-copy">
-                    <p className="inv-agreement-empty-title">{MODULE.ASSET_AGREEMENT}</p>
-                    <p className="muted inv-modal-sub">
-                      {viewRow.deviceNameSnapshot}
-                      {viewRow.serialNumber ? ` · ${viewRow.serialNumber}` : ''}
+                {!viewLoading && !hasSignedCopy && (
+                  <div className="inv-agreement-empty">
+                    <div className="inv-modal-head">
+                      <div className="inv-modal-head-copy">
+                        <p className="inv-agreement-empty-title">{MODULE.ASSET_AGREEMENT}</p>
+                        <p className="muted inv-modal-sub">
+                          {viewRow.deviceNameSnapshot}
+                          {viewRow.serialNumber ? ` · ${viewRow.serialNumber}` : ''}
+                        </p>
+                      </div>
+                      <Button variant="secondary" size="compact" onClick={closeView}>
+                        Close
+                      </Button>
+                    </div>
+                    <p className="muted inv-agreement-empty-desc">
+                      Start a new document in {MODULE.DOCUMENT_HUB}, or upload a signed copy if you
+                      already have one.
                     </p>
-                  </div>
-                  <Button variant="secondary" size="compact" onClick={closeView}>
-                    Close
-                  </Button>
-                </div>
-                <p className="muted inv-agreement-empty-desc">
-                  Start a new agreement in {MODULE.DOCUMENT_HUB}, or upload a signed copy if you
-                  already have one.
-                </p>
-                {canManageAgreements && (
-                  <div className="inv-agreement-actions inv-agreement-actions--center">
-                    <Link
-                      className="btn btn-compact"
-                      to={`/document-one/new?assetId=${viewRow._id}`}
-                      onClick={closeView}
-                    >
-                      New Agreement
-                    </Link>
-                    <input
-                      ref={uploadDocRef}
-                      type="file"
-                      accept=".pdf,.doc,.docx,application/pdf"
-                      hidden
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) uploadSignedAgreement(f);
-                      }}
-                    />
-                    <Button
-                      variant="secondary"
-                      size="compact"
-                      disabled={docBusy}
-                      onClick={() => uploadDocRef.current?.click()}
-                    >
-                      {docBusy ? 'Uploading…' : 'Upload signed copy'}
-                    </Button>
+                    {canManageAgreements && (
+                      <div className="inv-agreement-actions inv-agreement-actions--center">
+                        <Link
+                          className="btn btn-compact"
+                          to={`/document-one/new?assetId=${viewRow._id}`}
+                          onClick={closeView}
+                        >
+                          New document
+                        </Link>
+                        <input
+                          ref={uploadDocRef}
+                          type="file"
+                          accept=".pdf,.doc,.docx,application/pdf"
+                          hidden
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) uploadSignedAgreement(f);
+                          }}
+                        />
+                        <Button
+                          variant="secondary"
+                          size="compact"
+                          disabled={docBusy}
+                          onClick={() => uploadDocRef.current?.click()}
+                        >
+                          {docBusy ? 'Uploading…' : 'Upload signed copy'}
+                        </Button>
+                      </div>
+                    )}
+                    {!canManageAgreements && (
+                      <p className="muted">Contact an administrator to create a document.</p>
+                    )}
                   </div>
                 )}
-                {!canManageAgreements && (
-                  <p className="muted">Contact an administrator to create an agreement.</p>
-                )}
-              </div>
-            )}
 
-            <input
-              ref={replaceDocRef}
-              type="file"
-              accept=".pdf,.doc,.docx,application/pdf"
-              hidden
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f && replaceTargetId) replaceSignedAgreement(replaceTargetId, f);
-              }}
-            />
-          </div>
-        </div>
-      )}
+                <input
+                  ref={replaceDocRef}
+                  type="file"
+                  accept=".pdf,.doc,.docx,application/pdf"
+                  hidden
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f && replaceTargetId) replaceSignedAgreement(replaceTargetId, f);
+                  }}
+                />
+              </div>
+            </div>,
+            document.body
+          )
+        : null}
     </>
   );
 

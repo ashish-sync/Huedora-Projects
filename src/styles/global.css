@@ -7202,7 +7202,7 @@ html[data-theme='dark'] .file-picker__browse:hover:not(:disabled) {
 
 .adaptive-select__menu,
 .adaptive-select__menu-portal {
-  z-index: 1400 !important;
+  z-index: var(--z-menu) !important;
 }
 
 .adaptive-select__menu {
@@ -9384,8 +9384,9 @@ body:has(.login-page),
   border-radius: var(--radius);
   padding: 16px 18px;
   box-shadow: var(--shadow);
-  width: max-content;
+  width: 100%;
   max-width: 100%;
+  box-sizing: border-box;
 }
 
 .wizard-step {
@@ -9942,7 +9943,7 @@ body:has(.login-page),
   inset: 0;
   background: rgba(15, 23, 42, 0.45);
   backdrop-filter: blur(2px);
-  z-index: 900;
+  z-index: var(--z-drawer-backdrop);
   animation: cdFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -9963,7 +9964,7 @@ body:has(.login-page),
   max-height: 100dvh;
   margin: 0;
   background: var(--bg-tier-3);
-  z-index: 1050;
+  z-index: var(--z-drawer);
   box-shadow: -8px 0 32px rgba(0, 0, 0, 0.28);
   display: flex;
   flex-direction: column;
@@ -11746,12 +11747,23 @@ html[data-theme='dark'] .qie-report-scroll::-webkit-scrollbar-thumb:hover {
 }
 
 .ph-step-card {
-  max-width: min(960px, calc(100vw - 2rem));
-  margin: 0 auto;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  align-self: stretch;
+  box-sizing: border-box;
 }
 
 .ph-step-card--wide {
-  max-width: min(1280px, calc(100vw - 2rem));
+  width: 100%;
+  max-width: 100%;
+}
+
+.esign-shell > .ph-step-card {
+  width: 100%;
+  max-width: 100%;
+  margin-left: 0;
+  margin-right: 0;
 }
 
 .ph-line-table {
@@ -12048,15 +12060,10 @@ html[data-theme='dark'] .qie-report-scroll::-webkit-scrollbar-thumb:hover {
   display: grid;
   grid-template-columns: 1fr;
   gap: var(--space-3) var(--space-4);
+  align-items: start;
 }
 
-@media (min-width: 720px) {
-  .ph-step-fields {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 480px) and (max-width: 719px) {
+@media (min-width: 640px) {
   .ph-step-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -13090,7 +13097,7 @@ html[data-theme='dark'] .qie-report-scroll::-webkit-scrollbar-thumb:hover {
 
 .inv-actions-panel--portal {
   position: fixed;
-  z-index: 1200;
+  z-index: var(--z-popover);
 }
 
 .inv-actions-panel button {
@@ -18055,6 +18062,12 @@ button.vf-summary-card.is-clickable:hover,
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--surface);
+}
+
+.pm-assoc-list--selected {
+  max-height: 200px;
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+  background: color-mix(in srgb, var(--brand) 4%, var(--surface));
 }
 
 .pm-assoc-row {

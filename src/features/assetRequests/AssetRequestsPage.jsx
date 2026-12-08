@@ -96,7 +96,18 @@ import {
   pickSingleOption,
 } from '../camps/utils/clientMasterCascade.js';
 import { normalizeHealthcareWorkers } from '../camps/utils/healthcareWorkers.js';
-import { isVendorContact } from '../agreements/contactPicklists.js';
+import {
+  isVendorContact,
+  resourceTypesForCategory,
+  professionsForCategory,
+  professionPicklistKey,
+  HEALTHCARE_WORKER_PROFESSIONS,
+} from '../agreements/contactPicklists.js';
+import ServiceProviderProfile from '../agreements/ServiceProviderProfile.jsx';
+import {
+  CONTACT_KYC_ACCEPT_ATTR,
+  CONTACT_KYC_HINT,
+} from '../agreements/contactKycUpload.js';
 
 const EMPTY_ARRAY = Object.freeze([]);
 
@@ -578,6 +589,38 @@ function requestDetailFields(r) {
       getMasterEntity(r.masterEntity)?.label || r.masterEntity
     );
     pushDetail(rows, 'Created code', r.createdMasterCode);
+    const mp = r.masterPayload && typeof r.masterPayload === 'object' ? r.masterPayload : {};
+    if (r.masterEntity === 'contacts') {
+      pushDetail(rows, 'Name', mp.name);
+      pushDetail(rows, 'Contact Category', mp.contactCategory);
+      pushDetail(rows, 'Resource Type', mp.resourceType);
+      pushDetail(rows, 'Contact', mp.contact || mp.phone);
+      pushDetail(rows, 'Email', mp.email);
+      pushDetail(rows, 'Profession / Role', mp.profession);
+      pushDetail(rows, 'Organization', mp.organization);
+      pushDetail(rows, 'State', mp.state);
+      pushDetail(rows, 'City', mp.city);
+      const employees = Array.isArray(mp.providerEmployees) ? mp.providerEmployees : [];
+      if (employees.length) {
+        pushDetail(
+          rows,
+          'Employees',
+          employees
+            .map((emp, i) => {
+              const bits = [
+                emp?.name || `Employee ${i + 1}`,
+                emp?.mobile || emp?.contact,
+                emp?.profession,
+                emp?.educationalQualificationFileName
+                  ? `cert: ${emp.educationalQualificationFileName}`
+                  : '',
+              ].filter(Boolean);
+              return bits.join(' · ');
+            })
+            .join('; '),
+        );
+      }
+    }
   }
 
   if (r.requestType === 'OTHER') {
@@ -1880,7 +1923,29 @@ export default function AssetRequestsPage() {
       if (form.requestType === 'MASTER_ADD') {
         body.masterModule = form.masterModule;
         body.masterEntity = form.masterEntity;
-        body.masterPayload = form.masterPayload || {};
+        const rawMasterPayload = form.masterPayload || {};
+        // Persist Service Provider roster (name/mobile/profession/cert filename only).
+        if (
+          form.masterEntity === 'contacts'
+          && Array.isArray(rawMasterPayload.providerEmployees)
+        ) {
+          body.masterPayload = {
+            ...rawMasterPayload,
+            providerEmployees: rawMasterPayload.providerEmployees
+              .map((emp) => ({
+                id: emp?.id || undefined,
+                name: String(emp?.name || '').trim(),
+                mobile: String(emp?.mobile || emp?.contact || '').trim(),
+                profession: String(emp?.profession || '').trim(),
+                educationalQualificationFileName: String(
+                  emp?.educationalQualificationFileName || '',
+                ).trim(),
+              }))
+              .filter((emp) => emp.name || emp.mobile || emp.profession),
+          };
+        } else {
+          body.masterPayload = rawMasterPayload;
+        }
         body.reason = form.reason || `Add ${getMasterEntity(form.masterEntity)?.label || form.masterEntity} to master`;
       }
 
@@ -4062,17 +4127,86 @@ export default function AssetRequestsPage() {
                 )
                   .filter((field) => {
                     if (form.masterEntity === 'contacts') {
-                      return !['state', 'city', 'pinCode', 'district'].includes(field.name);
+                      if (['state', 'city', 'pinCode', 'district'].includes(field.name)) {
+                        return false;
+                      }
+                      const category = String(form.masterPayload?.contactCategory || '');
+                      if (field.name === 'resourceType') {
+                        return category === 'Resource' || category === 'Healthcare Worker';
+                      }
+                      if (field.name === 'organization') {
+                        return category === 'Client';
+                      }
                     }
                     return true;
                   })
-                  .map((field) => (
+                  .map((field) => {
+                  const contactCategory = String(form.masterPayload?.contactCategory || '');
+                  const isHcwProvider =
+                    form.masterEntity === 'contacts'
+                    && contactCategory === 'Healthcare Worker'
+                    && String(form.masterPayload?.resourceType || '') === 'Service Provider';
+                  const fieldLabel =
+                    form.masterEntity === 'contacts' && field.name === 'name' && isHcwProvider
+                      ? 'Agency / provider name'
+                      : field.label;
+                  const resourceTypeRequired =
+                    field.name === 'resourceType'
+                    && (contactCategory === 'Resource' || contactCategory === 'Healthcare Worker');
+                  const contactRequired = isHcwProvider && field.name === 'contact';
+                  return (
                   <div className="field" key={field.name}>
                     <label>
-                      {field.label}
-                      {field.required ? ' *' : ''}
+                      {fieldLabel}
+                      {field.required || resourceTypeRequired || contactRequired ? ' *' : ''}
                     </label>
-                    {field.type === 'select' && field.options ? (
+                    {field.type === 'select' && field.source === 'contact-resource-types' ? (
+                      <OtherAwareSelect
+                        required={resourceTypeRequired}
+                        picklistKey={
+                          contactCategory === 'Healthcare Worker'
+                            ? 'contact.hcwResourceType'
+                            : 'contact.resourceType'
+                        }
+                        source="contact-directory"
+                        options={resourceTypesForCategory(contactCategory)}
+                        value={form.masterPayload?.resourceType || ''}
+                        onChange={(e) => {
+                          const nextType = e.target.value;
+                          setForm((prev) => ({
+                            ...prev,
+                            masterPayload: {
+                              ...(prev.masterPayload || {}),
+                              resourceType: nextType,
+                              providerEmployees:
+                                contactCategory === 'Healthcare Worker'
+                                && nextType === 'Service Provider'
+                                  ? (Array.isArray(prev.masterPayload?.providerEmployees)
+                                    && prev.masterPayload.providerEmployees.length
+                                      ? prev.masterPayload.providerEmployees
+                                      : [])
+                                  : [],
+                            },
+                          }));
+                        }}
+                      />
+                    ) : field.type === 'select' && field.name === 'profession' && form.masterEntity === 'contacts' ? (
+                      <OtherAwareSelect
+                        picklistKey={professionPicklistKey(contactCategory)}
+                        source="contact-directory"
+                        options={professionsForCategory(contactCategory)}
+                        value={form.masterPayload?.profession || ''}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            masterPayload: {
+                              ...(prev.masterPayload || {}),
+                              profession: e.target.value,
+                            },
+                          }))
+                        }
+                      />
+                    ) : field.type === 'select' && field.options ? (
                       <AdaptiveSelect
                         required={!!field.required}
                         value={form.masterPayload?.[field.name] || ''}
@@ -4087,9 +4221,25 @@ export default function AssetRequestsPage() {
                             if (
                               form.masterEntity === 'contacts'
                               && field.name === 'contactCategory'
-                              && nextValue === 'Client'
                             ) {
-                              masterPayload.pinCode = '';
+                              if (nextValue === 'Client') {
+                                masterPayload.pinCode = '';
+                                masterPayload.resourceType = '';
+                                masterPayload.providerEmployees = [];
+                              } else {
+                                const nextResourceTypes = resourceTypesForCategory(nextValue);
+                                if (!nextResourceTypes.includes(String(masterPayload.resourceType || ''))) {
+                                  masterPayload.resourceType = '';
+                                }
+                                if (
+                                  !(
+                                    nextValue === 'Healthcare Worker'
+                                    && masterPayload.resourceType === 'Service Provider'
+                                  )
+                                ) {
+                                  masterPayload.providerEmployees = [];
+                                }
+                              }
                             }
                             return { ...prev, masterPayload };
                           })
@@ -4167,7 +4317,10 @@ export default function AssetRequestsPage() {
                     ) : (
                       <input
                         type="text"
-                        required={!!field.required}
+                        required={
+                          !!field.required
+                          || (isHcwProvider && field.name === 'contact')
+                        }
                         value={form.masterPayload?.[field.name] || ''}
                         onChange={(e) =>
                           setForm((prev) => ({
@@ -4181,21 +4334,28 @@ export default function AssetRequestsPage() {
                         placeholder={
                           field.type === 'textarea'
                             ? `Enter ${String(field.label || field.name).toLowerCase()}`
-                            : undefined
+                            : isHcwProvider && field.name === 'name'
+                              ? 'Agency / provider name'
+                              : undefined
                         }
                       />
                     )}
                   </div>
-                ))}
+                  );
+                  })}
                 {form.masterEntity === 'contacts' && (() => {
                   // Match Contact Directory: PIN-first tags State + City/District from Pin Master.
                   // Clients do not store PIN (server clears it); keep State/City only for them.
                   const contactCategory = String(form.masterPayload?.contactCategory || '');
+                  const isHcwProvider =
+                    contactCategory === 'Healthcare Worker'
+                    && String(form.masterPayload?.resourceType || '') === 'Service Provider';
                   const tagPin = contactCategory !== 'Client' && Boolean(contactCategory);
                   return (
+                  <>
                   <div className="field arq-span">
                     <LocationCascade
-                      required={false}
+                      required={isHcwProvider}
                       showDistrict={false}
                       showPin={tagPin}
                       pinFirst={tagPin}
@@ -4228,6 +4388,36 @@ export default function AssetRequestsPage() {
                       }
                     />
                   </div>
+                  {isHcwProvider ? (
+                    <div className="field arq-span">
+                      <label>Employee Details</label>
+                      <ServiceProviderProfile
+                        form={{
+                          providerEmployees: Array.isArray(form.masterPayload?.providerEmployees)
+                            ? form.masterPayload.providerEmployees
+                            : [],
+                        }}
+                        professionOptions={HEALTHCARE_WORKER_PROFESSIONS}
+                        allowPendingUploads
+                        uploadAccept={CONTACT_KYC_ACCEPT_ATTR}
+                        uploadHint={CONTACT_KYC_HINT}
+                        onEmployeesChange={(providerEmployees) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            masterPayload: {
+                              ...(prev.masterPayload || {}),
+                              providerEmployees,
+                            },
+                          }))
+                        }
+                      />
+                      <p className="muted" style={{ margin: '0.5rem 0 0' }}>
+                        Educational certificate file names are kept on the request. After approval,
+                        upload the files on the Service Provider in Contact Directory.
+                      </p>
+                    </div>
+                  ) : null}
+                  </>
                   );
                 })()}
                 {form.masterEntity === 'pin-codes' && (

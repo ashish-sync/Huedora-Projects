@@ -145,13 +145,8 @@ export const MASTER_ENTITIES = [
         name: 'resourceType',
         label: 'Resource Type',
         type: 'select',
-        options: [
-          'Full-Time',
-          'Contractual',
-          'Freelancer',
-          'Consultant',
-          'Other',
-        ],
+        // Options are category-aware (Resource vs Healthcare Worker incl. Service Provider).
+        source: 'contact-resource-types',
       },
       {
         name: 'profession',
@@ -342,6 +337,27 @@ export function validateMasterPayload(entityId, payload = {}) {
     if (category === 'Client' && !String(payload.organization || '').trim()) {
       return 'Organization Name is required for Client';
     }
+    if (
+      category === 'Healthcare Worker'
+      && String(payload.resourceType || '').trim() === 'Service Provider'
+    ) {
+      if (!phone) return 'Contact / mobile is required for Service Provider';
+      if (!String(payload.state || '').trim()) {
+        return 'State is required for Service Provider';
+      }
+      const employees = Array.isArray(payload.providerEmployees) ? payload.providerEmployees : [];
+      for (let i = 0; i < employees.length; i += 1) {
+        const emp = employees[i] || {};
+        const empName = String(emp.name || '').trim();
+        const empMobile = String(emp.mobile || emp.contact || '').trim();
+        const empProfession = String(emp.profession || '').trim();
+        if (!empName && !empMobile && !empProfession) continue;
+        if (!empName) return `Employee ${i + 1}: full name is required`;
+        if (!empMobile) return `Employee ${i + 1}: contact number is required`;
+        const empPhoneErr = phoneError(empMobile);
+        if (empPhoneErr) return `Employee ${i + 1}: ${empPhoneErr}`;
+      }
+    }
     if (email) {
       const err = emailError(email);
       if (err) return err;
@@ -371,6 +387,9 @@ export function emptyMasterPayload(entityId) {
     else if (f.name === 'signingType') out[f.name] = 'SIGNING';
     else if (f.name === 'roleLabel') out[f.name] = 'HR';
     else out[f.name] = '';
+  }
+  if (entityId === 'contacts') {
+    out.providerEmployees = [];
   }
   return out;
 }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import ConfirmDialog from '../../../components/ui/ConfirmDialog.jsx';
 import { campApi } from '../campOpsApi.js';
 import {
   applyDefaultUsageToRows,
@@ -100,10 +101,7 @@ function ConsumablesGrid({
                 <button
                   type="button"
                   className="camp-consumables-used-remove-btn"
-                  onClick={() => {
-                    if (!window.confirm(`Do you want to remove ${itemLabel}?`)) return;
-                    onRemoveRow(index);
-                  }}
+                  onClick={() => onRemoveRow(index)}
                   aria-label={`Remove ${itemLabel}`}
                   title={`Remove ${itemLabel}`}
                 >
@@ -126,6 +124,7 @@ export default function CampConsumablesUsed({
   patientsScreened = '',
 }) {
   const isMappedMode = Array.isArray(mappedItems) && mappedItems.length > 0;
+  const [pendingRemove, setPendingRemove] = useState(null);
   const rows = useMemo(
     () => mergeConsumablesWithTemplate(mappedItems, value, { patientsScreened }),
     [mappedItems, value, patientsScreened],
@@ -151,6 +150,18 @@ export default function CampConsumablesUsed({
 
   function addRow() {
     onChange?.([...rows, emptyConsumableRow()]);
+  }
+
+  function requestRemove(index) {
+    const row = rows[index];
+    setPendingRemove({ index, label: row?.itemName || 'Consumable' });
+  }
+
+  function confirmRemove() {
+    const index = pendingRemove?.index;
+    setPendingRemove(null);
+    if (index == null) return;
+    removeRow(index);
   }
 
   function removeRow(index) {
@@ -190,9 +201,17 @@ export default function CampConsumablesUsed({
           disabled={disabled}
           mappedMode={isMappedMode}
           onUpdateRow={updateRow}
-          onRemoveRow={removeRow}
+          onRemoveRow={requestRemove}
         />
       )}
+      <ConfirmDialog
+        open={Boolean(pendingRemove)}
+        title="Remove consumable"
+        message={pendingRemove ? `Do you want to remove ${pendingRemove.label}?` : ''}
+        confirmLabel="Remove"
+        onCancel={() => setPendingRemove(null)}
+        onConfirm={confirmRemove}
+      />
     </section>
   );
 }

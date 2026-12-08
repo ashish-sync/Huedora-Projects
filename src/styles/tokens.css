@@ -8,7 +8,7 @@
  *   Control --control-h (44) / --control-h-sm (36)
  *   Radius  --radius-xs|sm|md|lg|full  (--radius-button, --radius-card)
  *   Shadow  --shadow-xs|sm|md|lg       (alias: --shadow → sm)
- *   Z       --z-dropdown|sticky|header|sidebar|modal|toast
+ *   Z       --z-dropdown|sticky|header|sidebar|drawer(-backdrop)|modal(-nested)|popover|menu|toast
  *   Break   @media literals: 560 / 640 / 768 / 1024 / 1280 (= --bp-*)
  *
  * Load order: colors/type → elevation/motion → layout (may reference them) → aliases.

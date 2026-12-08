@@ -15,7 +15,8 @@ import {
   pickSingleOption,
   resolveCampNameOptions,
 } from './utils/clientMasterCascade';
-import { confirmPastePreviewDurations } from './utils/campDurationWarning';
+import EnterpriseConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import { pastePreviewDurationConfirmMessage } from './utils/campDurationWarning';
 import {
   refreshPastePreviewEligibility,
   withPasteCreationFlags,
@@ -143,6 +144,7 @@ export default function CommunicationsPastePage() {
   const [extracting, setExtracting] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [confirmAction, setConfirmAction] = useState(null);
+  const [durationConfirm, setDurationConfirm] = useState('');
   const [createdCamps, setCreatedCamps] = useState([]);
   const [duplicateNotice, setDuplicateNotice] = useState('');
   const [autoSavePreview, setAutoSavePreview] = useState(() => {
@@ -661,7 +663,11 @@ export default function CommunicationsPastePage() {
     setError('');
     const eligiblePreview = refreshPastePreviewEligibility(preview);
     if (eligiblePreview !== preview) setPreview(eligiblePreview);
-    if (!confirmPastePreviewDurations(eligiblePreview?.bodyPreview || [])) return;
+    const durationMessage = pastePreviewDurationConfirmMessage(eligiblePreview?.bodyPreview || []);
+    if (durationMessage) {
+      setDurationConfirm(durationMessage);
+      return;
+    }
     setConfirmAction('process');
   }
 
@@ -935,6 +941,18 @@ export default function CommunicationsPastePage() {
         }}
         onConfirm={handleConfirmAction}
         loading={actionLoading}
+      />
+      <EnterpriseConfirmDialog
+        open={Boolean(durationConfirm)}
+        title="Camp duration"
+        message={durationConfirm}
+        confirmLabel="Continue"
+        confirmVariant="primary"
+        onCancel={() => setDurationConfirm('')}
+        onConfirm={() => {
+          setDurationConfirm('');
+          setConfirmAction('process');
+        }}
       />
     </div>
   );

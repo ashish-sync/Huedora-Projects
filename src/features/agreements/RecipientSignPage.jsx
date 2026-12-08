@@ -469,7 +469,7 @@ export default function RecipientSignPage() {
               <li>
                 <span>Document type</span>
                 <strong>
-                  {doc.type === 'TEMPORARY_OWNERSHIP' ? 'Temporary ownership' : 'Lease agreement'}
+                  {doc.type === 'TEMPORARY_OWNERSHIP' ? 'Temporary ownership' : 'Lease'}
                 </strong>
               </li>
             </ul>

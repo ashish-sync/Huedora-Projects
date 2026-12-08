@@ -22,6 +22,7 @@ import {
   PRODUCT_CATEGORY_KINDS,
   applyClassificationCategoryChange,
   associatedProductTypesFor,
+  buildAssociatedProductCandidates,
   categoriesForType,
   emptyProductForm,
   formToPayload,
@@ -110,27 +111,53 @@ export default function ProductMasterPage() {
     return (id) => map[id] || '-';
   }, [uoms]);
 
-  const assocCandidates = useMemo(() => {
-    const allowed = new Set(associatedProductTypesFor(form.productType));
-    const term = assocQuery.trim().toLowerCase();
-    return catalog
-      .filter((p) => p._id !== editingId && allowed.has(resolveProductType(p.productType)))
-      .filter((p) => {
-        if (!term) return true;
-        const hay = [p.code, p.name, p.brand, p.model, p.productCategory]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase();
-        return hay.includes(term);
-      })
-      .slice(0, 40);
-  }, [catalog, form.productType, editingId, assocQuery]);
+  const { selected: assocSelectedRows, matches: assocCandidates } = useMemo(
+    () =>
+      buildAssociatedProductCandidates({
+        catalog,
+        selectedIds: form.associatedProductIds || [],
+        editingId,
+        allowedTypes: associatedProductTypesFor(form.productType),
+        query: assocQuery,
+        searchLimit: 80,
+      }),
+    [catalog, form.associatedProductIds, form.productType, editingId, assocQuery]
+  );
 
-  const loadLookups = useCallback(async () => {
+  const mergeCatalogRows = useCallback((incoming = []) => {
+    if (!incoming.length) return;
+    setCatalog((prev) => {
+      const byId = new Map(prev.map((p) => [String(p._id), p]));
+      for (const row of incoming) {
+        const id = String(row?._id || '');
+        if (!id) continue;
+        byId.set(id, { ...(byId.get(id) || {}), ...row });
+      }
+      return [...byId.values()];
+    });
+  }, []);
+
+  const resolveMissingAssociations = useCallback(
+    async (ids = []) => {
+      const wanted = [...new Set((ids || []).map((id) => String(id || '').trim()).filter(Boolean))];
+      if (!wanted.length) return;
+      try {
+        const params = new URLSearchParams({
+          ids: wanted.join(','),
+          limit: String(Math.max(wanted.length, 50)),
+        });
+        const res = await api(`/logistics/products?${params}`);
+        mergeCatalogRows(res.data || []);
+      } catch {
+        /* keep placeholders until catalog refresh */
+      }
+    },
+    [mergeCatalogRows]
+  );  const loadLookups = useCallback(async () => {
     try {
       const [uomRes, productRes] = await Promise.all([
         api('/logistics/uoms?limit=200'),
-        api('/logistics/products?limit=200&isActive=true'),
+        api('/logistics/products?limit=500&isActive=true'),
       ]);
       setUoms(uomRes.data || []);
       setCatalog(productRes.data || []);
@@ -237,11 +264,14 @@ export default function ProductMasterPage() {
     setEditingCode(row.code || '');
     setProductRecord(row);
     setPendingImages([]);
-    setForm(rowToForm(row));
+    const nextForm = rowToForm(row);
+    setForm(nextForm);
     setAssocQuery('');
     setMsg('');
     setError('');
     setMode('edit');
+    mergeCatalogRows([row]);
+    resolveMissingAssociations(nextForm.associatedProductIds || []);
   };
 
   const onProductMediaUpdated = (row) => {
@@ -768,11 +798,56 @@ export default function ProductMasterPage() {
                 <div className="pm-split-col__body">
                   {showAssoc ? (
                     <div className="pm-assoc-panel">
-                      {assocSelected > 0 ? (
-                        <div className="pm-assoc-head">
+                      <div className="pm-assoc-head">
+                        <p className="pm-assoc-desc">
+                          Linked products stay listed here so you can verify every association.
+                        </p>
+                        {assocSelected > 0 ? (
                           <span className="pm-assoc-count">{assocSelected} selected</span>
-                        </div>
-                      ) : null}
+                        ) : null}
+                      </div>
+                      {assocSelectedRows.length > 0 ? (
+                        <ul
+                          className="pm-assoc-list pm-assoc-list--selected"
+                          role="list"
+                          aria-label="Selected associated products"
+                        >
+                          {assocSelectedRows.map((p) => {
+                            const name = p.name || suggestProductName(p.brand, p.model);
+                            const typeLabel = resolveProductType(p.productType);
+                            return (
+                              <li key={`sel-${p._id}`} className="pm-assoc-row is-checked">
+                                <label className="pm-assoc-item">
+                                  <input
+                                    className="pm-assoc-check"
+                                    type="checkbox"
+                                    disabled={!canWrite}
+                                    checked
+                                    onChange={() => toggleAssoc(p._id)}
+                                  />
+                                  <span className="pm-assoc-body">
+                                    <span className="pm-assoc-primary">
+                                      {p.code ? (
+                                        <span className="pm-assoc-code mono-sm">{p.code}</span>
+                                      ) : null}
+                                      <span className="pm-assoc-name">{name || '-'}</span>
+                                    </span>
+                                    <span className="pm-assoc-meta">
+                                      {p._missing
+                                        ? 'Resolving…'
+                                        : `${typeLabel || 'Product'}${
+                                            p.productCategory ? ` · ${p.productCategory}` : ''
+                                          }`}
+                                    </span>
+                                  </span>
+                                </label>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      ) : (
+                        <p className="muted pm-assoc-empty">No associated products linked yet.</p>
+                      )}
                       <input
                         id="pm-assoc-search"
                         className="pm-assoc-search field-input"
@@ -780,22 +855,21 @@ export default function ProductMasterPage() {
                         disabled={!canWrite}
                         value={assocQuery}
                         onChange={(e) => setAssocQuery(e.target.value)}
-                        placeholder="Search product catalog…"
+                        placeholder="Search catalog to add products…"
                         aria-label="Search compatible products"
                       />
                       <ul className="pm-assoc-list" role="group" aria-label="Compatible products">
                         {assocCandidates.map((p) => {
-                          const checked = (form.associatedProductIds || []).includes(p._id);
                           const name = p.name || suggestProductName(p.brand, p.model);
                           const typeLabel = resolveProductType(p.productType);
                           return (
-                            <li key={p._id} className={`pm-assoc-row ${checked ? 'is-checked' : ''}`}>
+                            <li key={p._id} className="pm-assoc-row">
                               <label className="pm-assoc-item">
                                 <input
                                   className="pm-assoc-check"
                                   type="checkbox"
                                   disabled={!canWrite}
-                                  checked={checked}
+                                  checked={false}
                                   onChange={() => toggleAssoc(p._id)}
                                 />
                                 <span className="pm-assoc-body">

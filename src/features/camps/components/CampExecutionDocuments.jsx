@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import ConfirmDialog from '../../../components/ui/ConfirmDialog.jsx';
 import { apiUrl } from '../../../shared/config.js';
 import { EXECUTION_DOC_TYPES, isGpsSelfieDocType, normalizeExecutionDocType } from '../constants/campLifecycle.js';
 import { executionDocumentDisplayName } from '../utils/executionDocumentName.js';
@@ -50,6 +51,7 @@ export function CampExecutionDocuments({
 }) {
   const [otherSpecify, setOtherSpecify] = useState('');
   const [uploadHint, setUploadHint] = useState('');
+  const [pendingRemove, setPendingRemove] = useState(null);
   const [dragOverType, setDragOverType] = useState('');
   const inputRefs = useRef({});
 
@@ -80,9 +82,7 @@ export function CampExecutionDocuments({
   function handleRemove(docType, doc) {
     if (!canDelete || uploadBusy || !doc) return;
     const label = executionDocumentDisplayName(doc) || typeLabel(docType);
-    if (!window.confirm(`Remove ${label}? You can upload a replacement after.`)) return;
-    setUploadHint('');
-    onDeleteDocument(doc, docType);
+    setPendingRemove({ doc, docType, label });
   }
 
   function typeLabel(docType) {
@@ -257,6 +257,20 @@ export function CampExecutionDocuments({
         })}
       </div>
 
+      <ConfirmDialog
+        open={Boolean(pendingRemove)}
+        title="Remove document"
+        message={pendingRemove ? `Remove ${pendingRemove.label}? You can upload a replacement after.` : ''}
+        confirmLabel="Remove"
+        onCancel={() => setPendingRemove(null)}
+        onConfirm={() => {
+          const pending = pendingRemove;
+          setPendingRemove(null);
+          if (!pending) return;
+          setUploadHint('');
+          onDeleteDocument(pending.doc, pending.docType);
+        }}
+      />
       {uploadHint ? (
         <p className="meta-text camp-execution-doc-save-hint camp-execution-doc-hint-warn">{uploadHint}</p>
       ) : !campId ? (

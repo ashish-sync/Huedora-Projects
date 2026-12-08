@@ -110,7 +110,13 @@ export default function AdaptiveSelect({
       }),
       menuPortal: (base) => ({
         ...base,
-        zIndex: 1400,
+        zIndex:
+          Number.parseInt(
+            typeof window !== 'undefined'
+              ? getComputedStyle(document.documentElement).getPropertyValue('--z-menu')
+              : '',
+            10
+          ) || 1300,
       }),
     };
   }, [menuWidth, style]);

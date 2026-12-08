@@ -56,7 +56,7 @@ const MOCK_OVERVIEW = {
   ],
   modules: [
     { id: 'assets', label: 'Asset One', href: '/asset-inventory', primary: 42, primaryLabel: 'Assets', secondary: 5, secondaryLabel: 'Statuses', status: 'ok' },
-    { id: 'agreements', label: 'Document One', href: '/agreements', primary: 12, primaryLabel: 'Agreements', secondary: 1, secondaryLabel: 'Expiring', status: 'ok' },
+    { id: 'agreements', label: 'Document One', href: '/agreements', primary: 12, primaryLabel: 'Documents', secondary: 1, secondaryLabel: 'Expiring', status: 'ok' },
     { id: 'verifications', label: 'Verification One', href: '/verifications', primary: 30, primaryLabel: 'Records', secondary: 0, secondaryLabel: 'Exceptions', status: 'ok' },
     { id: 'camps', label: 'Camp One', href: '/camps/manage', primary: 18, primaryLabel: 'Camps', secondary: 4, secondaryLabel: 'Statuses', status: 'ok' },
     { id: 'asset-requests', label: 'Request One', href: '/asset-requests', primary: 3, primaryLabel: 'Pending', secondary: 15, secondaryLabel: 'Total', status: 'warn' },

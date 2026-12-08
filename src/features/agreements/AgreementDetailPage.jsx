@@ -399,7 +399,7 @@ export default function AgreementDetailPage() {
         ['COMPLETED', 'ACTIVE'].includes(doc.status) ||
         (sender?.status === 'SIGNED' &&
           (receiver?.status === 'SIGNED' || receiver?.status === 'ACKNOWLEDGED'));
-      const base = agreementTitleToFileBase(doc.title || doc.agreementNumber || 'agreement');
+      const base = agreementTitleToFileBase(doc.title || doc.agreementNumber || 'document');
       downloadBlobWithName(blob, `${base}${signed ? '-signed' : ''}.pdf`, 'application/pdf');
     } catch (e) {
       setError(e.message || 'Download failed');
@@ -422,7 +422,7 @@ export default function AgreementDetailPage() {
             <span className="crumb-sep" aria-hidden="true">/</span>
             <span>{doc.agreementNumber}</span>
           </p>
-          <h1>{displayAgreementDocumentName(doc.title, doc.agreementNumber || 'Agreement')}</h1>
+          <h1>{displayAgreementDocumentName(doc.title, doc.agreementNumber || 'Document')}</h1>
           <div className="row" style={{ marginTop: 'var(--space-2)' }}>
             <span className={`badge tone-${meta.tone}`}>{meta.label}</span>
             <span className={`badge ${isNonSigning ? 'tone-info' : 'tone-ok'}`}>
@@ -462,7 +462,7 @@ export default function AgreementDetailPage() {
               type="button"
               onClick={() => run(() => api(`/agreements/${id}/activate`, { method: 'POST', body: {} }))}
             >
-              Activate agreement
+              Activate document
             </button>
           )}
           {canWrite && doc.status === 'ACTIVE' && (
@@ -541,7 +541,7 @@ export default function AgreementDetailPage() {
             {pdfError && <p className="error">{pdfError}</p>}
             {!pdfLoading && pdfUrl && (
               <iframe
-                title="Agreement PDF"
+                title="Document PDF"
                 className="pdf-preview-frame esign-pdf-frame"
                 src={pdfUrl.includes('#') ? pdfUrl : `${pdfUrl}#view=FitH&navpanes=0`}
               />

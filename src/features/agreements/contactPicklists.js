@@ -1,4 +1,4 @@
-/** Shared with Contact Directory, New Agreement wizard, and Asset Register */
+/** Shared with Contact Directory, New document wizard, and Asset Register */
 
 export const CONTACT_CATEGORIES = ['Resource', 'Client', 'Vendor', 'Healthcare Worker'];
 

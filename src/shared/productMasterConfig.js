@@ -337,6 +337,74 @@ export function showReorderLevelField(productType) {
   return isConsumableType(productType);
 }
 
+/**
+ * Resolve selected association IDs against a catalog; keep selection order.
+ * Missing rows get a placeholder so the UI can still list every link.
+ */
+export function resolveAssociatedProducts(selectedIds = [], catalog = []) {
+  const byId = new Map();
+  for (const p of catalog || []) {
+    const id = String(p?._id || '').trim();
+    if (id && id !== 'undefined') byId.set(id, p);
+  }
+  return (selectedIds || [])
+    .map((id) => String(id || '').trim())
+    .filter(Boolean)
+    .map((id) => {
+      const hit = byId.get(id);
+      if (hit) return hit;
+      return {
+        _id: id,
+        code: '',
+        name: 'Unknown product',
+        productType: '',
+        productCategory: '',
+        _missing: true,
+      };
+    });
+}
+
+/**
+ * Catalog picker rows: selected first (always), then search matches up to searchLimit.
+ * Selected IDs are never dropped by the search slice.
+ */
+export function buildAssociatedProductCandidates({
+  catalog = [],
+  selectedIds = [],
+  editingId = '',
+  allowedTypes = [],
+  query = '',
+  searchLimit = 80,
+} = {}) {
+  const allowed = new Set(allowedTypes || []);
+  const selectedSet = new Set((selectedIds || []).map((id) => String(id)));
+  const editId = String(editingId || '');
+  const term = String(query || '').trim().toLowerCase();
+
+  const eligible = (catalog || []).filter((p) => {
+    const id = String(p?._id || '');
+    if (!id || id === editId) return false;
+    if (allowed.size && !allowed.has(resolveProductType(p.productType))) return false;
+    return true;
+  });
+
+  const selected = resolveAssociatedProducts(selectedIds, catalog || []);
+
+  const matches = eligible
+    .filter((p) => !selectedSet.has(String(p._id)))
+    .filter((p) => {
+      if (!term) return true;
+      const hay = [p.code, p.name, p.brand, p.model, p.productCategory]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(term);
+    })
+    .slice(0, Math.max(0, Number(searchLimit) || 80));
+
+  return { selected, matches };
+}
+
 export function associatedProductTypesFor(productType) {
   const t = resolveProductType(productType);
   if (t === 'Medical Device' || t === 'Non-Medical Device') {
@@ -350,6 +418,19 @@ export function suggestProductName(brand, model) {
   const m = String(model || '').trim();
   if (b && m) return `${b} — ${m}`;
   return m || b || '';
+}
+
+/** Semicolon-joined labels for Excel / summaries. */
+export function formatAssociatedProductLabels(products = [], field = 'code') {
+  return (products || [])
+    .map((p) => {
+      if (field === 'name') {
+        return String(p?.name || suggestProductName(p?.brand, p?.model) || '').trim();
+      }
+      return String(p?.[field] || '').trim();
+    })
+    .filter(Boolean)
+    .join('; ');
 }
 
 export function validateProductForm(form) {

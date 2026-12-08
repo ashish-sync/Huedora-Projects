@@ -48,16 +48,18 @@ export function placeholderContactField(placeholder) {
   ) {
     return 'phone';
   }
-  if (
-    haystack === 'name' ||
-    haystack.includes('signer') ||
-    haystack.includes('recipient') ||
-    haystack.includes('party name') ||
-    haystack.includes('contact name') ||
-    (haystack.includes('name') && !haystack.includes('asset') && !haystack.includes('device'))
-  ) {
-    return 'name';
-  }
+  // Only recipient / party identity — not "Name of Training Program", "Name of Trainer", etc.
+  const nameTokens = [key, label].filter(Boolean);
+  const isRecipientName = nameTokens.some((token) => (
+    token === 'name'
+    || token === 'name here'
+    || token.includes('signer')
+    || token.includes('recipient')
+    || token.includes('party name')
+    || token.includes('contact name')
+    || token.includes('full name')
+  ));
+  if (isRecipientName) return 'name';
   return null;
 }
 

@@ -15,15 +15,13 @@ export function isCampDurationOutOfRange(durationHours) {
   return Number.isFinite(durationHours) && (durationHours < 2 || durationHours > 8);
 }
 
-export function confirmCampDurationIfNeeded(durationHours, { plural = false } = {}) {
-  if (!isCampDurationOutOfRange(durationHours)) return true;
+export function campDurationConfirmMessage(durationHours, { plural = false } = {}) {
+  if (!isCampDurationOutOfRange(durationHours)) return '';
   const label = formatDurationHhMm(durationHours) || String(durationHours);
-  return window.confirm(
-    `Camp duration is ${label}. Typical camps run 02:00–08:00. Continue${plural ? ' creating camp(s)' : ''}?`,
-  );
+  return `Camp duration is ${label}. Typical camps run 02:00–08:00. Continue${plural ? ' creating camp(s)' : ''}?`;
 }
 
-export function confirmPastePreviewDurations(bodyPreview = []) {
+export function pastePreviewDurationConfirmMessage(bodyPreview = []) {
   const creatable = bodyPreview.filter(
     (entry) => (entry.creationEligible || entry.valid || entry.partial)
       && !entry.duplicateOf
@@ -32,11 +30,9 @@ export function confirmPastePreviewDurations(bodyPreview = []) {
   const outOfRange = creatable
     .map((entry) => getCampDurationHours(entry.row))
     .filter((hours) => isCampDurationOutOfRange(hours));
-  if (!outOfRange.length) return true;
+  if (!outOfRange.length) return '';
   const unique = [...new Set(outOfRange)];
   const sample = unique.slice(0, 3).map((hours) => formatDurationHhMm(hours) || String(hours)).join(', ');
   const suffix = unique.length > 3 ? '…' : '';
-  return window.confirm(
-    `${creatable.length > 1 ? 'Some camps have' : 'Camp has'} duration outside 02:00–08:00 (${sample}${suffix}). Continue creating camp(s)?`,
-  );
+  return `${creatable.length > 1 ? 'Some camps have' : 'Camp has'} duration outside 02:00–08:00 (${sample}${suffix}). Continue creating camp(s)?`;
 }

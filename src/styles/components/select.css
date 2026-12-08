@@ -370,7 +370,7 @@ select:not([multiple]):not([size]) option {
 
 .adaptive-select__menu,
 .adaptive-select__menu-portal {
-  z-index: 1400 !important;
+  z-index: var(--z-menu) !important;
 }
 
 .adaptive-select__menu {

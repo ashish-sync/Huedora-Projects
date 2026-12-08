@@ -1,0 +1,115 @@
+.proof-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.proof-page__eyebrow {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted, #64748b);
+}
+
+.proof-page__title {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--text-primary, #0f172a);
+  line-height: 1.2;
+}
+
+.proof-page__lead {
+  margin: 0;
+  max-width: 36rem;
+  color: var(--text-secondary, #475569);
+  line-height: 1.5;
+}
+
+.proof-page__form {
+  margin-top: 0.5rem;
+}
+
+.proof-page__actions {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.proof-page__error {
+  margin: 0.75rem 0 0;
+  color: var(--danger, #b91c1c);
+  font-size: 0.9rem;
+}
+
+.proof-result {
+  margin-top: 0.5rem;
+  padding: 1rem 1.15rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-strong, #cbd5e1);
+  background: var(--bg-tier-2, #fff);
+}
+
+.proof-result--verified {
+  border-color: color-mix(in srgb, var(--success, #15803d) 45%, var(--border-strong, #cbd5e1));
+}
+
+.proof-result--unable {
+  border-color: color-mix(in srgb, var(--warning, #b45309) 40%, var(--border-strong, #cbd5e1));
+}
+
+.proof-result__status {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.proof-result--verified .proof-result__status {
+  color: var(--success, #15803d);
+}
+
+.proof-result--unable .proof-result__status {
+  color: var(--warning, #b45309);
+}
+
+.proof-result__message {
+  margin: 0;
+  color: var(--text-secondary, #475569);
+  line-height: 1.5;
+}
+
+.proof-result__facts {
+  margin: 0;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.proof-result__facts > div {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.proof-result__facts dt {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted, #64748b);
+}
+
+.proof-result__facts dd {
+  margin: 0;
+  color: var(--text-primary, #0f172a);
+  font-weight: 600;
+}
+
+@media (min-width: 640px) {
+  .proof-result__facts {
+    grid-template-columns: 1fr 1fr;
+  }
+}

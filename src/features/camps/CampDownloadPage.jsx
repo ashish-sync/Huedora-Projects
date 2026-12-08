@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PageAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import { downloadExcel } from '../../shared/api.js';
 import { useCampOpsAuth } from './useCampOpsAuth.js';
 import { downloadCampExportSampleFile } from './utils/campExportSampleDownload.js';
@@ -9,6 +10,7 @@ import { CampAdvancedExport } from './components/CampAdvancedExport.jsx';
 export default function CampDownloadPage() {
   const { hasPermission } = useCampOpsAuth();
   const canDownload = hasPermission('camps:read');
+  const [notice, setNotice] = useState('');
   const [exportBusy, setExportBusy] = useState(false);
   const [sampleBusy, setSampleBusy] = useState(false);
   const [dateFrom, setDateFrom] = useState('');
@@ -20,6 +22,7 @@ export default function CampDownloadPage() {
 
   async function handleDownloadCamps() {
     if (!hasDateRange) return;
+    setNotice('');
     setExportBusy(true);
     try {
       const params = new URLSearchParams();
@@ -33,18 +36,19 @@ export default function CampDownloadPage() {
       const filename = format === 'csv' ? 'Camps_Export.csv' : 'Camps_Export.xlsx';
       await downloadExcel(path, filename);
     } catch (err) {
-      window.alert(err?.message || 'Failed to download camps');
+      setNotice(err?.message || 'Failed to download camps');
     } finally {
       setExportBusy(false);
     }
   }
 
   async function handleDownloadSample() {
+    setNotice('');
     setSampleBusy(true);
     try {
       await downloadCampExportSampleFile();
     } catch (err) {
-      window.alert(err?.message || 'Failed to download sample format');
+      setNotice(err?.message || 'Failed to download sample format');
     } finally {
       setSampleBusy(false);
     }
@@ -113,6 +117,7 @@ export default function CampDownloadPage() {
           </label>
         </div>
 
+        <PageAlerts items={notice ? [{ variant: 'error', message: notice }] : []} />
         {mode === 'quick' && (
           <div className="camp-export-actions camp-download-actions">
             <button

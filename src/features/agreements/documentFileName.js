@@ -34,7 +34,7 @@ export function primaryPartyName(value, fallback = 'Document') {
  * Drop org brand prefixes from template titles.
  * "Tylo Care - Service Agreement & NDA" → "Service Agreement & NDA"
  */
-export function shortenDocumentDetails(value, fallback = 'Agreement') {
+export function shortenDocumentDetails(value, fallback = 'Document') {
   let details = cleanPart(value, fallback);
   details = details
     .replace(/^(tylo\s*care(?:\s*private\s*limited)?|tcpl|tylo)\s*[-–—:|]\s*/i, '')
@@ -56,7 +56,7 @@ export function buildAgreementDocumentTitle({
   partyName: _partyName,
   dateValue: _dateValue,
 } = {}) {
-  return shortenDocumentDetails(documentDetails, 'Agreement');
+  return shortenDocumentDetails(documentDetails, 'Document');
 }
 
 /**
@@ -68,7 +68,7 @@ export function buildAgreementDocumentFileBase({
   dateValue,
 } = {}) {
   const name = primaryPartyName(partyName, 'Document');
-  const details = shortenDocumentDetails(documentDetails, 'Agreement');
+  const details = shortenDocumentDetails(documentDetails, 'Document');
   const date = formatNomenclatureDate(dateValue);
   return `${name}-${details}-${date}`;
 }
@@ -77,7 +77,7 @@ export function buildAgreementDocumentFileBase({
  * List/detail label from a stored title that may still include party + date.
  * "Tapas Sarkar-Tylo Care - Service Agreement & NDA-23-11-2026" → "Service Agreement & NDA"
  */
-export function displayAgreementDocumentName(title, fallback = 'Agreement') {
+export function displayAgreementDocumentName(title, fallback = 'Document') {
   let text = String(title || '').trim();
   if (!text) return fallback;
 

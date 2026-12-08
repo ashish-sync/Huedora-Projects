@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import ModalShell from './ModalShell.jsx';
+import { isTopOverlay, popOverlay, pushOverlay } from './overlayStack.js';
 
 /**
  * Four enterprise form presentations:
@@ -38,20 +39,31 @@ function DrawerChrome({
   const titleId = labelledBy || `tylo-form-title-${reactId}`;
   const panelRef = useRef(null);
 
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
     if (!open) return undefined;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const overlayId = pushOverlay({
+      kind: 'drawer',
+      onEscape: () => {
+        if (!closeDisabled) onCloseRef.current?.();
+      },
+    });
 
     function onKey(event) {
-      if (event.key === 'Escape' && !closeDisabled) onClose?.();
+      if (event.key !== 'Escape') return;
+      if (!isTopOverlay(overlayId)) return;
+      if (closeDisabled) return;
+      event.stopPropagation();
+      onCloseRef.current?.();
     }
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = previousOverflow;
+      popOverlay(overlayId);
     };
-  }, [open, onClose, closeDisabled]);
+  }, [open, closeDisabled]);
 
   if (!open) return null;
 

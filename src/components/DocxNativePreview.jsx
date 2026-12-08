@@ -76,6 +76,30 @@ function normalizeDocxPreviewFonts(styleRoot, bodyRoot) {
         --docx-majorHAnsi-font: ${LIGHT_FONT_STACK};
         font-family: ${FONT_STACK};
       }
+      /* Full-page certificate art often lands as a header/body float. Keep it
+         behind content instead of a giant empty box pushing text down. */
+      .tylo-docx section.docx {
+        position: relative;
+        overflow: hidden;
+      }
+      .tylo-docx .docx-header,
+      .tylo-docx header {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 0;
+      }
+      .tylo-docx .docx-header img,
+      .tylo-docx header img {
+        max-width: none !important;
+      }
+      .tylo-docx .docx-body,
+      .tylo-docx article {
+        position: relative;
+        z-index: 1;
+      }
     `;
   }
 }

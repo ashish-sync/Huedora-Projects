@@ -26,7 +26,9 @@ const PAGE_LINE_WIDTH = 72;
 function pdfIframeSrc(blobUrl) {
   if (!blobUrl) return '';
   if (blobUrl.includes('#')) return blobUrl;
-  return `${blobUrl}#view=FitH&navpanes=0`;
+  // Fit whole page (landscape certificates) instead of FitH, which crops/stacks oddly
+  // in the tall Document Template preview pane.
+  return `${blobUrl}#toolbar=0&navpanes=0&view=Fit`;
 }
 
 function signingLabel(s) {

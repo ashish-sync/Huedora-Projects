@@ -210,8 +210,14 @@ describe('DashboardPage homepage', () => {
     expect(screen.getByRole('region', { name: 'Buzz Box' })).toBeTruthy();
     expect(screen.getByText('Department performance')).toBeTruthy();
     expect(screen.getByText('Request One awaiting approval')).toBeTruthy();
-    expect(apiMock).toHaveBeenCalledWith('/dashboards/overview');
-    expect(apiMock).toHaveBeenCalledWith('/dashboards/camp-schedule');
+    expect(apiMock).toHaveBeenCalledWith(
+      '/dashboards/overview',
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+    expect(apiMock).toHaveBeenCalledWith(
+      '/dashboards/camp-schedule',
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
     expect(apiMock).not.toHaveBeenCalledWith('/chat/unread-count');
     expect(await screen.findByRole('region', { name: 'Camp schedule' })).toBeTruthy();
     expect(screen.getByText('Noon')).toBeTruthy();
@@ -227,7 +233,10 @@ describe('DashboardPage homepage', () => {
     expect(screen.getByRole('heading', { name: 'My View' })).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Pinned KPIs' })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Quick Access' })).toBeTruthy();
-    expect(apiMock).toHaveBeenCalledWith('/dashboards/overview');
+    expect(apiMock).toHaveBeenCalledWith(
+      '/dashboards/overview',
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
   });
 
   it('keeps staff without dashboards:read on My View and does not fetch overview', async () => {
@@ -241,7 +250,7 @@ describe('DashboardPage homepage', () => {
     await userEvent.setup().click(screen.getByRole('tab', { name: 'Quick Access' }));
     expect(await screen.findByText('Camp One')).toBeTruthy();
     expect(screen.queryByRole('link', { name: /Financial Documents/i })).toBeNull();
-    expect(apiMock).not.toHaveBeenCalledWith('/dashboards/overview');
+    expect(apiMock.mock.calls.some(([path]) => path === '/dashboards/overview')).toBe(false);
   });
 
   it('shows only authorised modules for a single-module user', async () => {

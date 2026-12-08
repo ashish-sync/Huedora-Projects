@@ -360,7 +360,13 @@ export async function api(path, options = {}, retried = false, networkAttempt = 
   } catch (err) {
     if (err?.name === 'AbortError') throw err;
     if (isTransientNetworkError(err) && networkAttempt < maxNetworkRetries(method)) {
+      if (options.signal?.aborted) throw err;
       await sleep(400 * (networkAttempt + 1));
+      if (options.signal?.aborted) {
+        const abortErr = new Error('Aborted');
+        abortErr.name = 'AbortError';
+        throw abortErr;
+      }
       return api(path, options, retried, networkAttempt + 1);
     }
     if (isTransientNetworkError(err)) throw networkUnreachableError(err);

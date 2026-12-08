@@ -13,7 +13,7 @@ function toQuery(params = {}) {
 }
 
 export const buzzApi = {
-  feed: (params = {}) => api(`${BASE}/feed${toQuery(params)}`),
+  feed: (params = {}, options) => api(`${BASE}/feed${toQuery(params)}`, options),
   create: (body) => api(`${BASE}/posts`, { method: 'POST', body }),
   update: (postId, body) => api(`${BASE}/posts/${postId}`, { method: 'PATCH', body }),
   remove: (postId, deletionReason) => api(`${BASE}/posts/${postId}`, {

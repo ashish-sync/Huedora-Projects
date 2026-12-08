@@ -236,8 +236,14 @@ export default function CampMonitoringPage() {
   const [sortAsc, setSortAsc] = useState(true);
   const [pollError, setPollError] = useState('');
   const loadSeqRef = useRef(0);
+  const abortRef = useRef(null);
+  const mountedRef = useRef(true);
 
   const load = useCallback(async (filters, { silent = false } = {}) => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const timeout = window.setTimeout(() => controller.abort(), 20000);
     const seq = ++loadSeqRef.current;
     if (!silent) {
       setLoading(true);
@@ -245,8 +251,8 @@ export default function CampMonitoringPage() {
       setPollError('');
     }
     try {
-      const res = await monitoringApi.today(toApiParams(filters));
-      if (seq !== loadSeqRef.current) return;
+      const res = await monitoringApi.today(toApiParams(filters), { signal: controller.signal });
+      if (controller.signal.aborted || seq !== loadSeqRef.current) return;
       const payload = res?.data?.data || res?.data || {};
       setRows(Array.isArray(payload.rows) ? payload.rows : []);
       setSummary(payload.summary || null);
@@ -254,8 +260,21 @@ export default function CampMonitoringPage() {
       setError('');
       setPollError('');
     } catch (err) {
+      const aborted = controller.signal.aborted || err?.name === 'AbortError';
+      if (aborted) {
+        // A newer load or unmount aborted this call. A timeout on the live
+        // request must surface, otherwise the page stays on "Loading…".
+        if (mountedRef.current && abortRef.current === controller && seq === loadSeqRef.current) {
+          const message = 'Camp monitoring took too long and was stopped so the rest of TYLO One can keep loading.';
+          if (silent) setPollError(message);
+          else {
+            setError(message);
+            setLoading(false);
+          }
+        }
+        return;
+      }
       if (seq !== loadSeqRef.current) return;
-      if (err?.name === 'AbortError') return;
       const message = err?.message || 'Failed to load camp monitoring';
       if (silent) {
         // Keep last good rows — silent poll must not wipe the table on blips.
@@ -266,13 +285,19 @@ export default function CampMonitoringPage() {
         setSummary(null);
       }
     } finally {
-      if (!silent && seq === loadSeqRef.current) setLoading(false);
+      window.clearTimeout(timeout);
+      if (!silent && seq === loadSeqRef.current && !controller.signal.aborted) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     load(appliedFilters);
   }, [appliedFilters, load]);
+
+  useEffect(() => () => {
+    mountedRef.current = false;
+    abortRef.current?.abort();
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -522,6 +547,8 @@ export default function CampMonitoringPage() {
                                 src={resolveSelfieViewUrl(row.inTimeSelfieUrl)}
                                 alt=""
                                 className="cm-thumb"
+                                loading="lazy"
+                                decoding="async"
                               />
                             </button>
                           ) : (

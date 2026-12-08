@@ -582,10 +582,11 @@ export default function DashboardPage() {
       return undefined;
     }
     let current = true;
+    const controller = new AbortController();
     setOverview(null);
     setOverviewLoading(true);
     setOverviewError('');
-    api('/dashboards/overview')
+    api('/dashboards/overview', { signal: controller.signal })
       .then((response) => {
         if (!current) return;
         if (
@@ -601,13 +602,16 @@ export default function DashboardPage() {
         setOverview(response.data);
       })
       .catch((error) => {
-        if (current) setOverviewError(error?.message || 'Unable to load operational metrics.');
+        if (current && error?.name !== 'AbortError') {
+          setOverviewError(error?.message || 'Unable to load operational metrics.');
+        }
       })
       .finally(() => {
         if (current) setOverviewLoading(false);
       });
     return () => {
       current = false;
+      controller.abort();
     };
   }, [canSeeDashboard, refreshToken, userKey]);
 
@@ -619,9 +623,10 @@ export default function DashboardPage() {
       return undefined;
     }
     let current = true;
+    const controller = new AbortController();
     setCampScheduleLoading(true);
     setCampScheduleError('');
-    api('/dashboards/camp-schedule')
+    api('/dashboards/camp-schedule', { signal: controller.signal })
       .then((response) => {
         if (!current) return;
         if (!response?.data || typeof response.data !== 'object' || !Array.isArray(response.data.rows)) {
@@ -630,7 +635,7 @@ export default function DashboardPage() {
         setCampSchedule(response.data);
       })
       .catch((error) => {
-        if (current) {
+        if (current && error?.name !== 'AbortError') {
           setCampSchedule(null);
           setCampScheduleError(error?.message || 'Unable to load camp schedule.');
         }
@@ -640,6 +645,7 @@ export default function DashboardPage() {
       });
     return () => {
       current = false;
+      controller.abort();
     };
   }, [canSeeDashboard, refreshToken, userKey]);
 

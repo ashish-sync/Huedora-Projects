@@ -248,6 +248,7 @@ export default function CampPipelinePanel({ enabled = true, user = null }) {
     }
 
     let current = true;
+    const controller = new AbortController();
     setLoading(true);
     setError('');
     const query = new URLSearchParams({
@@ -257,7 +258,7 @@ export default function CampPipelinePanel({ enabled = true, user = null }) {
     if (showAdminFilters && method) query.set('campaign', method);
     if (showAdminFilters && assignedUser) query.set('assignedUser', assignedUser);
 
-    api(`/dashboards/camp-pipeline?${query.toString()}`)
+    api(`/dashboards/camp-pipeline?${query.toString()}`, { signal: controller.signal })
       .then((response) => {
         if (!current) return;
         if (!response?.data || !Array.isArray(response.data.stages)) {
@@ -266,7 +267,7 @@ export default function CampPipelinePanel({ enabled = true, user = null }) {
         setBoard(response.data);
       })
       .catch((err) => {
-        if (!current) return;
+        if (!current || err?.name === 'AbortError') return;
         setBoard(null);
         setError(err?.message || 'Unable to load camp pipeline.');
       })
@@ -276,6 +277,7 @@ export default function CampPipelinePanel({ enabled = true, user = null }) {
 
     return () => {
       current = false;
+      controller.abort();
     };
   }, [enabled, appliedFrom, appliedTo, method, assignedUser, showAdminFilters]);
 

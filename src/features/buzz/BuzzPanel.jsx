@@ -1234,22 +1234,30 @@ export default function BuzzPanel() {
   const [busyId, setBusyId] = useState('');
   const menuRef = useRef(null);
 
+  const feedAbortRef = useRef(null);
+
   const loadFeed = useCallback(async () => {
+    feedAbortRef.current?.abort();
+    const controller = new AbortController();
+    feedAbortRef.current = controller;
     setLoading(true);
     setError('');
     try {
-      const res = await buzzApi.feed({ page: 1, limit: 30 });
+      const res = await buzzApi.feed({ page: 1, limit: 30 }, { signal: controller.signal });
+      if (controller.signal.aborted) return;
       setPosts(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
+      if (err?.name === 'AbortError' || controller.signal.aborted) return;
       setError(err?.message || 'Could not load Buzz');
       setPosts([]);
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     loadFeed();
+    return () => feedAbortRef.current?.abort();
   }, [loadFeed]);
 
   useEffect(() => {

@@ -67,6 +67,7 @@ export default function WelcomeMetrics({ enabled = true }) {
     }
 
     let current = true;
+    const controller = new AbortController();
     setLoading(true);
     setError('');
     const query = new URLSearchParams({
@@ -75,7 +76,7 @@ export default function WelcomeMetrics({ enabled = true }) {
       to: appliedTo,
     });
 
-    api(`/dashboards/camp-quality?${query.toString()}`)
+    api(`/dashboards/camp-quality?${query.toString()}`, { signal: controller.signal })
       .then((response) => {
         if (!current) return;
         if (!response?.data || !Array.isArray(response.data.buckets)) {
@@ -84,7 +85,7 @@ export default function WelcomeMetrics({ enabled = true }) {
         setPayload(response.data);
       })
       .catch((err) => {
-        if (!current) return;
+        if (!current || err?.name === 'AbortError') return;
         setPayload(null);
         setError(err?.message || 'Unable to load metric data.');
       })
@@ -94,6 +95,7 @@ export default function WelcomeMetrics({ enabled = true }) {
 
     return () => {
       current = false;
+      controller.abort();
     };
   }, [enabled, metric, appliedFrom, appliedTo]);
 

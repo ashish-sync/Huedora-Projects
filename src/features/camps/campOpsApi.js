@@ -32,8 +32,8 @@ function asAxios(body) {
   return { data: next };
 }
 
-async function get(path, params) {
-  return asAxios(await api(`${path}${toQuery(params)}`));
+async function get(path, params, options) {
+  return asAxios(await api(`${path}${toQuery(params)}`, options));
 }
 
 async function post(path, body) {
@@ -158,7 +158,7 @@ export const dashboardApi = {
 
 /** Camp Monitoring (Sab Theek?) — same-day IST register */
 export const monitoringApi = {
-  today: (params) => get(`${BASE}/monitoring/today`, params),
+  today: (params, options) => get(`${BASE}/monitoring/today`, params, options),
 };
 
 export const campApi = {

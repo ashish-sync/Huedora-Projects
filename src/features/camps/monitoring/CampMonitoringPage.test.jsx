@@ -84,7 +84,26 @@ describe('CampMonitoringPage', () => {
     await waitFor(() => {
       expect(todayMock).toHaveBeenCalledWith(
         expect.objectContaining({ client: 'Acme', programme: 'Demo', attendance: 'late' }),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
       );
     });
+  });
+
+  it('aborts the in-flight monitoring request when the page unmounts', async () => {
+    let signal;
+    todayMock.mockImplementation((_params, options) => new Promise((_resolve, reject) => {
+      signal = options?.signal;
+      const abort = () => {
+        const err = new Error('Aborted');
+        err.name = 'AbortError';
+        reject(err);
+      };
+      if (signal?.aborted) abort();
+      else signal?.addEventListener('abort', abort, { once: true });
+    }));
+    const view = renderPage();
+    await waitFor(() => expect(signal).toBeInstanceOf(AbortSignal));
+    view.unmount();
+    expect(signal.aborted).toBe(true);
   });
 });

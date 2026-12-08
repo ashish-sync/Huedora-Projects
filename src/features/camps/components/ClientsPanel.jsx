@@ -3,8 +3,8 @@
  *
  * Create / Edit open `ClientFormDrawer` (identity + billing + portal brand).
  * Biller Organisation stays on the Program Config form, not in this drawer.
- * Row Actions (Edit / Deactivate|Activate / Archive) stay on one nowrap row via
- * `.clients-panel-row-actions` in campOps.css.
+ * Row Actions (Edit / Deactivate|Activate / Archive) live in the shared
+ * `ClientMasterRowActions` ⋯ menu (same pattern as Program Configuration).
  *
  * Payload contracts are unchanged: list/search still use `clientApi`, and save
  * flows live in the drawer so this panel can stay a thin list + dialog shell.
@@ -33,6 +33,7 @@ import { DEFAULT_PAGE_SIZE } from '../constants/pagination';
 import { ClientsFilters } from './ClientsFilters';
 import { EmptyState } from '../../../components/ui/PageShell.jsx';
 import { ClientFormDrawer } from './ClientFormDrawer.jsx';
+import { ClientMasterRowActions } from './ClientMasterRowActions.jsx';
 
 export function ClientsPanel({
   initialSearch = '',
@@ -165,21 +166,30 @@ export function ClientsPanel({
         ) : (
           <div className="table-scroll">
             <table className="clients-panel-table">
+              <colgroup>
+                <col className="cm-clients-col-name" />
+                <col className="cm-clients-col-code" />
+                <col className="cm-clients-col-gstin" />
+                <col className="cm-clients-col-status" />
+                {(canUpdate || canDelete) ? <col className="cm-clients-col-actions" /> : null}
+              </colgroup>
               <thead>
                 <tr>
-                  <th>Client Name</th>
-                  <th>Code</th>
-                  <th>GSTIN</th>
-                  <th>Status</th>
-                  {(canUpdate || canDelete) && <th className="inv-col-actions">Actions</th>}
+                  <th scope="col">Client Name</th>
+                  <th scope="col">Code</th>
+                  <th scope="col">GSTIN</th>
+                  <th scope="col">Status</th>
+                  {(canUpdate || canDelete) && (
+                    <th scope="col" className="inv-col-actions">Actions</th>
+                  )}
                 </tr>
               </thead>
               <tbody>
                 {clients.map((client) => (
                   <tr key={client._id}>
-                    <td><strong>{client.name}</strong></td>
-                    <td className="mono-sm">{client.code || '—'}</td>
-                    <td className="mono-sm">{client.gstin || '—'}</td>
+                    <td title={client.name || undefined}><strong>{client.name}</strong></td>
+                    <td className="mono-sm" title={client.code || undefined}>{client.code || '—'}</td>
+                    <td className="mono-sm" title={client.gstin || undefined}>{client.gstin || '—'}</td>
                     <td>
                       <span className={`badge ${client.isActive ? 'tone-ok' : 'tone-neutral'}`}>
                         {client.isActive ? 'Active' : 'Inactive'}
@@ -187,23 +197,16 @@ export function ClientsPanel({
                     </td>
                     {(canUpdate || canDelete) && (
                       <td className="inv-col-actions">
-                        <div className="actions clients-panel-row-actions">
-                          {canUpdate && (
-                            <>
-                              <button type="button" className="btn secondary btn-compact" onClick={() => startEdit(client)}>
-                                Edit
-                              </button>
-                              <button type="button" className="btn secondary btn-compact" onClick={() => handleToggleStatus(client)}>
-                                {client.isActive ? 'Deactivate' : 'Activate'}
-                              </button>
-                            </>
-                          )}
-                          {canDelete && (
-                            <button type="button" className="btn danger btn-compact" onClick={() => setArchiveTarget(client)}>
-                              Archive
-                            </button>
-                          )}
-                        </div>
+                        <ClientMasterRowActions
+                          ariaLabel="Client actions"
+                          canEdit={canUpdate}
+                          onEdit={() => startEdit(client)}
+                          canToggleStatus={canUpdate}
+                          statusActive={Boolean(client.isActive)}
+                          onToggleStatus={() => handleToggleStatus(client)}
+                          canArchive={canDelete}
+                          onArchive={() => setArchiveTarget(client)}
+                        />
                       </td>
                     )}
                   </tr>

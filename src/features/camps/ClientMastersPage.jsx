@@ -20,6 +20,7 @@ import {
   CLIENT_MASTER_NEW_PATH,
 } from './clientMasterPaths.js';
 import { formatPoMoney } from './utils/clientMasterPo.js';
+import { ClientMasterRowActions } from './components/ClientMasterRowActions.jsx';
 
 function listPoBalanceLabel(record) {
   if (record?.poBalance == null || record.poBalance === '') return '—';
@@ -221,16 +222,26 @@ export default function ClientMastersPage({ embedded = false } = {}) {
             ) : (
               <div className="table-scroll">
                 <table className="client-masters-table">
+                  <colgroup>
+                    <col className="cm-col-client" />
+                    <col className="cm-col-division" />
+                    <col className="cm-col-method" />
+                    <col className="cm-col-spoc" />
+                    <col className="cm-col-spoc-number" />
+                    <col className="cm-col-po" />
+                    <col className="cm-col-status" />
+                    <col className="cm-col-actions" />
+                  </colgroup>
                   <thead>
                     <tr>
-                      <th>Client</th>
-                      <th>Division / Therapy</th>
-                      <th>Method</th>
-                      <th>SPOC</th>
-                      <th>SPOC Number</th>
-                      <th>PO Balance</th>
-                      <th>Status</th>
-                      <th>Actions</th>
+                      <th scope="col">Client</th>
+                      <th scope="col">Division / Therapy</th>
+                      <th scope="col">Method</th>
+                      <th scope="col">SPOC</th>
+                      <th scope="col">SPOC Number</th>
+                      <th scope="col">PO Balance</th>
+                      <th scope="col">Status</th>
+                      <th scope="col" className="inv-col-actions">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -247,17 +258,13 @@ export default function ClientMastersPage({ embedded = false } = {}) {
                             {record.isActive ? 'Active' : 'Inactive'}
                           </span>
                         </td>
-                        <td>
-                          <div className="actions">
-                            {hasPermission('client-masters:update') && (
-                              <Link to={clientMasterEditPath(record._id)} className="btn secondary btn-compact">Edit</Link>
-                            )}
-                            {isSuperAdmin() && (
-                              <button type="button" className="btn danger btn-compact" onClick={() => requestArchive(record)}>
-                                Archive
-                              </button>
-                            )}
-                          </div>
+                        <td className="inv-col-actions">
+                          <ClientMasterRowActions
+                            editTo={clientMasterEditPath(record._id)}
+                            canEdit={hasPermission('client-masters:update')}
+                            canArchive={isSuperAdmin()}
+                            onArchive={() => requestArchive(record)}
+                          />
                         </td>
                       </tr>
                     ))}

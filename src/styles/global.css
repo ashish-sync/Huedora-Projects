@@ -13122,6 +13122,15 @@ html[data-theme='dark'] .qie-report-scroll::-webkit-scrollbar-thumb:hover {
   outline: none;
 }
 
+.inv-actions-panel button.is-danger {
+  color: var(--danger, #b42318);
+}
+
+.inv-actions-panel button.is-danger:hover,
+.inv-actions-panel button.is-danger:focus-visible {
+  background: color-mix(in srgb, var(--danger, #b42318) 10%, var(--bg-sunken));
+}
+
 .inv-empty {
   text-align: center;
   padding: 24px 16px;

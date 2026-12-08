@@ -4090,13 +4090,32 @@
   margin-bottom: var(--space-4);
 }
 
-/* Client Master list Ã¢ÂÂ single-line cells; horizontal scroll for long values */
+/* Client Master list — full-width columns; ellipsis for long values */
 .camp-ops-root .client-masters-page .client-masters-table,
 .client-masters-page .client-masters-table {
-  width: max-content;
+  width: 100%;
   min-width: 100%;
-  table-layout: auto;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
 }
+
+.camp-ops-root .client-masters-page .client-masters-table .cm-col-client,
+.client-masters-page .client-masters-table .cm-col-client { width: 22%; }
+.camp-ops-root .client-masters-page .client-masters-table .cm-col-division,
+.client-masters-page .client-masters-table .cm-col-division { width: 16%; }
+.camp-ops-root .client-masters-page .client-masters-table .cm-col-method,
+.client-masters-page .client-masters-table .cm-col-method { width: 14%; }
+.camp-ops-root .client-masters-page .client-masters-table .cm-col-spoc,
+.client-masters-page .client-masters-table .cm-col-spoc { width: 12%; }
+.camp-ops-root .client-masters-page .client-masters-table .cm-col-spoc-number,
+.client-masters-page .client-masters-table .cm-col-spoc-number { width: 12%; }
+.camp-ops-root .client-masters-page .client-masters-table .cm-col-po,
+.client-masters-page .client-masters-table .cm-col-po { width: 11%; }
+.camp-ops-root .client-masters-page .client-masters-table .cm-col-status,
+.client-masters-page .client-masters-table .cm-col-status { width: 8%; }
+.camp-ops-root .client-masters-page .client-masters-table .cm-col-actions,
+.client-masters-page .client-masters-table .cm-col-actions { width: 5%; }
 
 .camp-ops-root .client-masters-page .client-masters-table th,
 .camp-ops-root .client-masters-page .client-masters-table td,
@@ -4104,6 +4123,23 @@
 .client-masters-page .client-masters-table td {
   white-space: nowrap;
   vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-inline: 0.85rem;
+}
+
+.camp-ops-root .client-masters-page .client-masters-table th,
+.client-masters-page .client-masters-table th {
+  letter-spacing: 0.04em;
+}
+
+.camp-ops-root .client-masters-page .client-masters-table .inv-col-actions,
+.client-masters-page .client-masters-table .inv-col-actions {
+  width: 3.25rem;
+  min-width: 3.25rem;
+  text-align: right;
+  padding-right: 0.75rem;
+  overflow: visible;
 }
 
 .camp-ops-root .client-masters-page .client-masters-table .actions,
@@ -11658,8 +11694,22 @@
 .camp-ops-root .client-masters-page .clients-panel-table,
 .client-masters-page .clients-panel-table {
   width: 100%;
-  table-layout: auto;
+  min-width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
 }
+
+.camp-ops-root .client-masters-page .clients-panel-table .cm-clients-col-name,
+.client-masters-page .clients-panel-table .cm-clients-col-name { width: 36%; }
+.camp-ops-root .client-masters-page .clients-panel-table .cm-clients-col-code,
+.client-masters-page .clients-panel-table .cm-clients-col-code { width: 18%; }
+.camp-ops-root .client-masters-page .clients-panel-table .cm-clients-col-gstin,
+.client-masters-page .clients-panel-table .cm-clients-col-gstin { width: 24%; }
+.camp-ops-root .client-masters-page .clients-panel-table .cm-clients-col-status,
+.client-masters-page .clients-panel-table .cm-clients-col-status { width: 14%; }
+.camp-ops-root .client-masters-page .clients-panel-table .cm-clients-col-actions,
+.client-masters-page .clients-panel-table .cm-clients-col-actions { width: 8%; }
 
 .camp-ops-root .client-masters-page .clients-panel-table th,
 .camp-ops-root .client-masters-page .clients-panel-table td,
@@ -11667,14 +11717,25 @@
 .client-masters-page .clients-panel-table td {
   white-space: nowrap;
   vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-inline: 0.85rem;
+}
+
+.camp-ops-root .client-masters-page .clients-panel-table th,
+.client-masters-page .clients-panel-table th {
+  letter-spacing: 0.04em;
 }
 
 .camp-ops-root .client-masters-page .clients-panel-table th.inv-col-actions,
 .camp-ops-root .client-masters-page .clients-panel-table td.inv-col-actions,
 .client-masters-page .clients-panel-table th.inv-col-actions,
 .client-masters-page .clients-panel-table td.inv-col-actions {
-  width: 1%;
+  width: 3.25rem;
+  min-width: 3.25rem;
   text-align: right;
+  padding-right: 0.75rem;
+  overflow: visible;
 }
 
 .camp-ops-root .client-masters-page .clients-panel-table .clients-panel-row-actions,

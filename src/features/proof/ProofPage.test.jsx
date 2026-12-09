@@ -38,14 +38,14 @@ describe('ProofPage', () => {
   });
 
   it('prefills Certificate ID from the QR query string', () => {
-    renderProof('/proof?id=TC-TRAIN-2026-00487');
-    expect(certificateIdInput().value).toBe('TC-TRAIN-2026-00487');
+    renderProof('/proof?id=CRT-000487');
+    expect(certificateIdInput().value).toBe('CRT-000487');
   });
 
   it('shows Verified details on a successful match', async () => {
     proofApi.verify.mockResolvedValue({
       outcome: 'verified',
-      certificateId: 'TC-TRAIN-2026-00487',
+      certificateId: 'CRT-000487',
       recipientName: 'Sapna Nova',
       program: 'Basic Nutrition',
       issuedAt: '03-12-2026',
@@ -54,7 +54,7 @@ describe('ProofPage', () => {
 
     renderProof();
     fireEvent.change(certificateIdInput(), {
-      target: { value: 'TC-TRAIN-2026-00487' },
+      target: { value: 'CRT-000487' },
     });
     fireEvent.change(recipientNameInput(), {
       target: { value: 'Sapna Nova' },
@@ -73,7 +73,7 @@ describe('ProofPage', () => {
 
     renderProof();
     fireEvent.change(certificateIdInput(), {
-      target: { value: 'TC-TRAIN-2026-00487' },
+      target: { value: 'CRT-000487' },
     });
     fireEvent.change(recipientNameInput(), {
       target: { value: 'Wrong Name' },

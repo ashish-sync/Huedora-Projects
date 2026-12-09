@@ -1204,17 +1204,6 @@ export default function AgreementCreatePage() {
             <div className="field">
               <label>Title *</label>
               <input value={title} onChange={(e) => setTitle(e.target.value)} required />
-              <span className="muted" style={{ fontSize: 'var(--text-body-sm-size)' }}>
-                On Continue, the file is named as Recipient–Document–Date (e.g. Ashish-Training
-                Certificate-27-09-2026).
-              </span>
-            </div>
-            <div className="field">
-              <label>Document type</label>
-              <AdaptiveSelect value={type} onChange={(e) => setType(e.target.value)}>
-                <option value="LEASE">Lease</option>
-                <option value="TEMPORARY_OWNERSHIP">Temporary ownership</option>
-              </AdaptiveSelect>
             </div>
             <div className="agr-start-date-field">
               <DateInput

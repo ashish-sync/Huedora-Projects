@@ -13,6 +13,7 @@ import {
   Pencil,
   PanelLeftClose,
   PanelLeftOpen,
+  Search,
   Settings,
   ShieldCheck,
   Users,
@@ -450,6 +451,7 @@ export default function ClientOneApp({
   const [detail, setDetail] = useState(null);
   const [rebookSeed, setRebookSeed] = useState(null);
   const [rebookBusy, setRebookBusy] = useState(false);
+  const [campsSearch, setCampsSearch] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [requestFormOpen, setRequestFormOpen] = useState(false);
@@ -489,6 +491,38 @@ export default function ClientOneApp({
   const canRebookCamps = canBookCamps
     && features?.deviceBooking !== false
     && campsHubTabs.some((item) => item.id === 'booking');
+
+  const filteredCamps = useMemo(() => {
+    const q = String(campsSearch || '').trim().toLowerCase();
+    if (!q) return camps;
+    return camps.filter((row) => {
+      const hay = [
+        row?.campId,
+        row?.campDate,
+        row?.doctorName,
+        row?.doctorCode,
+        row?.hcwName,
+        row?.hcwContact,
+        row?.city,
+        row?.state,
+        row?.pincode,
+        row?.campAddress,
+        row?.status,
+        formatCampRegisterStatus(row),
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [camps, campsSearch]);
+
+  useEffect(() => {
+    if (!selectedId) return;
+    if (filteredCamps.some((row) => String(row._id) === String(selectedId))) return;
+    setSelectedId('');
+    setDetail(null);
+  }, [filteredCamps, selectedId]);
 
   const startRebook = useCallback(async (campRef) => {
     if (!canRebookCamps || rebookBusy) return;
@@ -1244,6 +1278,26 @@ export default function ClientOneApp({
               </div>
               {campsHubTab === 'register' ? (
                 <div className="c1-camps-head__tools">
+                  <label className="c1-camps-search">
+                    <Search size={14} strokeWidth={1.85} aria-hidden="true" />
+                    <input
+                      type="search"
+                      value={campsSearch}
+                      onChange={(e) => setCampsSearch(e.target.value)}
+                      placeholder="Search doctor, date, city…"
+                      aria-label="Search camps by doctor, date, city, or camp ID"
+                    />
+                    {campsSearch ? (
+                      <button
+                        type="button"
+                        className="c1-camps-search__clear"
+                        aria-label="Clear camps search"
+                        onClick={() => setCampsSearch('')}
+                      >
+                        <X size={14} strokeWidth={1.85} aria-hidden="true" />
+                      </button>
+                    ) : null}
+                  </label>
                   {dateControls}
                   {showCampsExport ? (
                     <Button
@@ -1274,7 +1328,7 @@ export default function ClientOneApp({
                         </tr>
                       </thead>
                       <tbody>
-                        {camps.map((row) => (
+                        {filteredCamps.map((row) => (
                           <tr key={row._id} className={selectedId === row._id ? 'is-selected' : ''}>
                             <td>
                               <div className="c1-cell-stack">
@@ -1329,6 +1383,13 @@ export default function ClientOneApp({
                         ))}
                         {!camps.length && !busy ? (
                           <tr><td colSpan={6}>No camps in this period.</td></tr>
+                        ) : null}
+                        {camps.length > 0 && !filteredCamps.length && !busy ? (
+                          <tr>
+                            <td colSpan={6}>
+                              No camps match “{campsSearch.trim()}”. Try another doctor, date, or city.
+                            </td>
+                          </tr>
                         ) : null}
                       </tbody>
                     </table>

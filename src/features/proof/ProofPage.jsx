@@ -227,7 +227,7 @@ export default function ProofPage() {
                         name="certificateId"
                         autoComplete="off"
                         spellCheck={false}
-                        placeholder="e.g. TC-TRAIN-2026-00487"
+                        placeholder="e.g. CRT-000001"
                         value={form.certificateId}
                         onChange={(e) => setField('certificateId', e.target.value)}
                         leftIcon={<Hash size={15} strokeWidth={1.85} />}

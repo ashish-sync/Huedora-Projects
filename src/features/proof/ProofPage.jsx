@@ -90,8 +90,8 @@ export default function ProofPage() {
               className="proof-portal__logo"
               src={BRAND_LOGO_HD_SRC}
               alt={BRAND_LOGO_ALT}
-              width={208}
-              height={78}
+              width={280}
+              height={105}
               decoding="async"
               fetchPriority="high"
               draggable={false}
@@ -120,7 +120,7 @@ export default function ProofPage() {
           <section className="proof-card" aria-label="Verification">
             <div className="proof-card__visual" aria-hidden="true">
               <div className="proof-card__glass">
-                <ShieldCheck size={42} strokeWidth={1.5} className="proof-card__glass-icon" />
+                <ShieldCheck size={52} strokeWidth={1.75} className="proof-card__glass-icon" />
               </div>
             </div>
 

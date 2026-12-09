@@ -62,7 +62,7 @@
 }
 
 .proof-portal__top {
-  --proof-bar-h: 44px;
+  --proof-bar-h: 56px;
   --proof-control-h: 34px;
   position: relative;
   display: flex;
@@ -92,8 +92,8 @@
 .proof-portal__logo {
   display: block;
   width: auto;
-  height: 42px;
-  max-width: min(176px, 38vw);
+  height: 52px;
+  max-width: min(248px, 52vw);
   object-fit: contain;
   object-position: left center;
   user-select: none;
@@ -220,34 +220,31 @@
   justify-content: center;
   padding: 24px 16px;
   background:
-    radial-gradient(circle at 50% 45%, color-mix(in srgb, #bfdbfe 42%, transparent), transparent 64%),
-    linear-gradient(180deg, #e8f1fb 0%, #dbe7f5 100%);
-  border-right: 1px solid color-mix(in srgb, #94a3b8 12%, transparent);
+    radial-gradient(circle at 50% 45%, color-mix(in srgb, #93c5fd 28%, transparent), transparent 64%),
+    linear-gradient(180deg, #dbe8f6 0%, #c5d7ec 100%);
+  border-right: 1px solid color-mix(in srgb, #94a3b8 16%, transparent);
 }
 
 .proof-card__glass {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 92px;
-  height: 92px;
-  border-radius: 22px;
-  background:
-    linear-gradient(
-      155deg,
-      color-mix(in srgb, #fff 78%, transparent) 0%,
-      color-mix(in srgb, #bfdbfe 28%, transparent) 100%
-    );
-  border: 1px solid color-mix(in srgb, #fff 70%, #93c5fd);
+  width: 108px;
+  height: 108px;
+  border-radius: 24px;
+  background: linear-gradient(155deg, #b9d0ea 0%, #8fb4db 100%);
+  border: 1px solid color-mix(in srgb, #1e3a8a 18%, #64748b);
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #fff 85%, transparent),
-    0 10px 24px color-mix(in srgb, #2563eb 16%, transparent);
-  backdrop-filter: blur(10px);
+    inset 0 1px 0 color-mix(in srgb, #fff 55%, transparent),
+    0 12px 28px color-mix(in srgb, #1d4ed8 22%, transparent);
 }
 
 .proof-card__glass-icon {
-  color: #2563eb;
-  filter: drop-shadow(0 4px 8px color-mix(in srgb, #1d4ed8 20%, transparent));
+  width: 52px;
+  height: 52px;
+  color: #1e40af;
+  stroke-width: 1.75;
+  filter: drop-shadow(0 3px 6px color-mix(in srgb, #1e3a8a 28%, transparent));
 }
 
 .proof-card__panel {
@@ -587,8 +584,13 @@
 }
 
 @media (max-height: 700px) {
+  .proof-portal__top {
+    --proof-bar-h: 48px;
+  }
+
   .proof-portal__logo {
-    height: 34px;
+    height: 44px;
+    max-width: min(210px, 48vw);
   }
 
   .proof-card {
@@ -621,6 +623,15 @@ html[data-theme='dark'] .proof-card__panel {
 
 html[data-theme='dark'] .proof-card__visual {
   background: linear-gradient(180deg, #172554 0%, #1e3a8a 100%);
+}
+
+html[data-theme='dark'] .proof-card__glass {
+  background: linear-gradient(155deg, #1e3a8a 0%, #1d4ed8 100%);
+  border-color: color-mix(in srgb, #93c5fd 35%, #1e3a8a);
+}
+
+html[data-theme='dark'] .proof-card__glass-icon {
+  color: #dbeafe;
 }
 
 html[data-theme='dark'] .proof-card__tip {

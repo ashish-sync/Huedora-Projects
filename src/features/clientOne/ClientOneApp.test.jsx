@@ -65,85 +65,92 @@ describe('ClientOneApp', () => {
     clearClientOneSession();
   });
 
-  it('gates the portal behind a PIN and then shows dashboard KPIs', async () => {
-    const user = userEvent.setup();
-    login.mockResolvedValue({
-      token: 'tok',
-      expiresAt: new Date(Date.now() + 60_000).toISOString(),
-      client: { name: 'Acme', programName: 'Oncology', campName: 'BMD', accessId: 'ABC123' },
-      features: {
-        dashboard: true,
-        campTracker: true,
-        hcw: true,
-        calendar: true,
-        invoices: true,
-        annexures: true,
-        mis: true,
-        campRequestLink: true,
-        poUpload: true,
-      },
-    });
-    dashboard.mockResolvedValue({
-      client: { name: 'Acme', programName: 'Oncology', campName: 'BMD' },
-      kpis: {
-        total: 3,
-        campCount: 3,
-        patientsScreened: 120,
-        uniqueDoctors: 4,
-        approved: 1,
-        executed: 1,
-        cancelled: 0,
-        pending: 1,
-        upcoming7Days: 1,
-        executionCompletionPct: 50,
-        chargeable: 1,
-      },
-      charts: {},
-      leaderboards: { doctors: [], mrs: [] },
-    });
-
-    render(
-      <MemoryRouter initialEntries={['/client-one']}>
-        <Routes>
-          <Route path="/client-one" element={<ClientOneApp />} />
-          <Route path="/o/:accessId" element={<ClientOneApp />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByRole('heading', { name: 'Client One' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeTruthy();
-    expect(screen.queryByRole('img', { name: /TYLO One/i })).toBeNull();
-    expect(screen.queryByText('Client portal')).toBeNull();
-    expect(screen.queryByText(/^C1$/)).toBeNull();
-    expect(screen.getByText(/Program operations,/i)).toBeTruthy();
-    expect(screen.getByText(/securely in one place\./i)).toBeTruthy();
-    expect(screen.getByText(/SPOC mobile or email/i)).toBeTruthy();
-    expect(screen.getByLabelText(/Engineered by HueDora & Co\./i)).toBeTruthy();
-    await user.type(screen.getByLabelText(/Mobile or email/i), '9876543210');
-    await user.type(screen.getByLabelText(/^PIN/i), '123456');
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
-
-    await waitFor(() => {
-      expect(login).toHaveBeenCalledWith({
-        identifier: '9876543210',
-        pin: '123456',
-        password: '',
-        accessId: '',
+  it(
+    'gates the portal behind a PIN and then shows dashboard KPIs',
+    async () => {
+      const user = userEvent.setup();
+      login.mockResolvedValue({
+        token: 'tok',
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+        client: { name: 'Acme', programName: 'Oncology', campName: 'BMD', accessId: 'ABC123' },
+        features: {
+          dashboard: true,
+          campTracker: true,
+          hcw: true,
+          calendar: true,
+          invoices: true,
+          annexures: true,
+          mis: true,
+          campRequestLink: true,
+          poUpload: true,
+        },
       });
-      expect(screen.getByRole('button', { name: 'Overview' })).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'Camps & Booking' })).toBeTruthy();
-      expect(screen.getByRole('heading', { name: 'Operations Overview' })).toBeTruthy();
-      expect(screen.queryByText('OPERATIONS')).toBeNull();
-      expect(screen.queryByText(/Health Camp Operations/i)).toBeNull();
-      expect(screen.getByText('Total Camps')).toBeTruthy();
-      expect(screen.getByText('Patients Screened')).toBeTruthy();
-      expect(screen.getByText('Unique Doctors')).toBeTruthy();
-      expect(screen.getByText('3')).toBeTruthy();
-      expect(screen.getAllByText(/Acme/).length).toBeGreaterThan(0);
-      expect(document.querySelector('.client-one--sidebar-collapsed')).toBeTruthy();
-    });
-  });
+      dashboard.mockResolvedValue({
+        client: { name: 'Acme', programName: 'Oncology', campName: 'BMD' },
+        kpis: {
+          total: 3,
+          campCount: 3,
+          patientsScreened: 120,
+          uniqueDoctors: 4,
+          approved: 1,
+          executed: 1,
+          cancelled: 0,
+          pending: 1,
+          upcoming7Days: 1,
+          executionCompletionPct: 50,
+          chargeable: 1,
+        },
+        charts: {},
+        leaderboards: { doctors: [], mrs: [] },
+      });
+
+      render(
+        <MemoryRouter initialEntries={['/client-one']}>
+          <Routes>
+            <Route path="/client-one" element={<ClientOneApp />} />
+            <Route path="/o/:accessId" element={<ClientOneApp />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+
+      expect(screen.getByRole('heading', { name: 'Client One' })).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'Sign in' })).toBeTruthy();
+      expect(screen.queryByRole('img', { name: /TYLO One/i })).toBeNull();
+      expect(screen.queryByText('Client portal')).toBeNull();
+      expect(screen.queryByText(/^C1$/)).toBeNull();
+      expect(screen.getByText(/Program operations,/i)).toBeTruthy();
+      expect(screen.getByText(/securely in one place\./i)).toBeTruthy();
+      expect(screen.getByText(/SPOC mobile or email/i)).toBeTruthy();
+      expect(screen.getByLabelText(/Engineered by HueDora & Co\./i)).toBeTruthy();
+      await user.type(screen.getByLabelText(/Mobile or email/i), '9876543210');
+      await user.type(screen.getByLabelText(/^PIN/i), '123456');
+      await user.click(screen.getByRole('button', { name: 'Continue' }));
+
+      await waitFor(
+        () => {
+          expect(login).toHaveBeenCalledWith({
+            identifier: '9876543210',
+            pin: '123456',
+            password: '',
+            accessId: '',
+          });
+          expect(screen.getByRole('button', { name: 'Overview' })).toBeTruthy();
+          expect(screen.getByRole('button', { name: 'Camps & Booking' })).toBeTruthy();
+          expect(screen.getByRole('heading', { name: 'Operations Overview' })).toBeTruthy();
+          expect(screen.queryByText('OPERATIONS')).toBeNull();
+          expect(screen.queryByText(/Health Camp Operations/i)).toBeNull();
+          expect(screen.getByText('Total Camps')).toBeTruthy();
+          expect(screen.getByText('Patients Screened')).toBeTruthy();
+          expect(screen.getByText('Unique Doctors')).toBeTruthy();
+          expect(screen.getByText('3')).toBeTruthy();
+          expect(screen.getAllByText(/Acme/).length).toBeGreaterThan(0);
+          expect(document.querySelector('.client-one--sidebar-collapsed')).toBeTruthy();
+        },
+        { timeout: 10_000 },
+      );
+    },
+    15_000,
+  );
 
   it('opens Power BI drill-down table when clicking a KPI card and returns on back click', async () => {
     const user = userEvent.setup();

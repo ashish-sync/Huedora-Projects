@@ -62,16 +62,23 @@ export default function TemplatesPanel({
     return (
       <EmptyState
         title="No templates"
-        description="Default email templates will appear here after Email Centre initializes."
+        description="Templates show up here once Email Centre is set up."
       />
     );
   }
 
   return (
-    <div className="ec-templates">
+    <div className="ec-panel">
+      <header className="ec-section-intro">
+        <h2 className="ec-section-intro__title">Message layouts</h2>
+        <p className="muted ec-section-intro__lede">
+          Pick a template on the left, tweak the subject and body, then save. Keep it short and easy to act on.
+        </p>
+      </header>
+      <div className="ec-templates">
       <aside className="card ec-card ec-templates__list" aria-label="Templates">
         <header className="ec-card__header">
-          <h2>Templates</h2>
+          <h2>Choose a template</h2>
         </header>
         <ul className="ec-template-nav">
           {templates.map((template) => (
@@ -162,7 +169,7 @@ export default function TemplatesPanel({
             <div className="ec-preview">
               <h3>Preview</h3>
               <p>
-                <strong>Subject:</strong> {draft.subject || '—'}
+                <strong>Subject:</strong> {draft.subject || 'No subject yet'}
               </p>
               <pre className="ec-preview__text">{draft.text || '(empty text body)'}</pre>
             </div>
@@ -175,6 +182,7 @@ export default function TemplatesPanel({
           </form>
         )}
       </section>
+      </div>
     </div>
   );
 }

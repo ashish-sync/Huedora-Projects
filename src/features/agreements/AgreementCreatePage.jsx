@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Mail } from 'lucide-react';
 import { api, apiFetch } from '../../shared/api.js';
 import { directoryCategoryChoices, HCW_RESOURCE_TYPES, RESOURCE_TYPES, SUPPLY_CATEGORIES, professionsForCategory, professionPicklistKey, resourceTypesForCategory, isHcwStaffResourceType } from './contactPicklists.js';
 import { MODULE_PATH } from '../../shared/moduleRoutes.js';
@@ -7,6 +8,7 @@ import OtherAwareSelect from '../../components/ui/OtherAwareSelect.jsx';
 import { usePicklistOptions } from '../../shared/usePicklistOptions.js';
 import { MODULE } from '../../shared/labels.js';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import LocationCascade from '../../components/ui/LocationCascade.jsx';
 import DateInput from '../../components/ui/DateInput.jsx';
 import DocxNativePreview from '../../components/DocxNativePreview.jsx';
@@ -138,6 +140,7 @@ function typeLabelBadge(t) {
     TEMPORARY_OWNERSHIP: 'Temporary ownership',
     LETTER: 'Letter',
     OTHER: 'Other',
+    TYLO_TRAINING_CERTIFICATE: 'Training Certificate',
   };
   return map[t.documentType || t.agreementType] || 'Template';
 }
@@ -158,6 +161,7 @@ export default function AgreementCreatePage() {
   const [newContact, setNewContact] = useState(emptyContact);
   const [deliverEmail, setDeliverEmail] = useState(true);
   const [deliverSms, setDeliverSms] = useState(false);
+  const [emailAfterConfirmOpen, setEmailAfterConfirmOpen] = useState(false);
 
   const professionPicklistKeyValue = professionPicklistKey(newContact.contactCategory);
   const professionFallback = professionsForCategory(newContact.contactCategory);
@@ -313,6 +317,11 @@ export default function AgreementCreatePage() {
     if (recipientMode === 'directory') return selectedContact;
     return newContact.name ? newContact : null;
   }, [recipientMode, selectedContact, newContact]);
+
+  const recipientEmail = useMemo(
+    () => String(recipientPerson?.email || '').trim(),
+    [recipientPerson]
+  );
 
   const recipientReady = () => {
     if (recipientMode === 'directory') return Boolean(selectedContactId);
@@ -691,7 +700,7 @@ export default function AgreementCreatePage() {
     });
   };
 
-  const submit = async () => {
+  const submit = async ({ emailAfter = false } = {}) => {
     setError('');
     if (!documentReady()) {
       setError('Choose a template and provide a title.');
@@ -710,10 +719,16 @@ export default function AgreementCreatePage() {
       return;
     }
     if (!assertUniqueLineSerials()) return;
+    if (emailAfter && !recipientEmail) {
+      setError('Add a recipient email before sending via Email Centre.');
+      return;
+    }
     setBusy(true);
     try {
+      if (emailAfter) setDeliverEmail(true);
       const fd = new FormData();
       appendRecipientFields(fd);
+      if (emailAfter) fd.set('deliverEmail', 'true');
       fd.append('documentSource', 'TEMPLATE');
       fd.append('templateId', selectedTemplateId);
       if (previewToken) {
@@ -739,11 +754,32 @@ export default function AgreementCreatePage() {
           /* agreement created; asset link can be added from envelope detail */
         }
       }
-      navigate(`/document-one/${data._id}`);
+
+      let emailed = false;
+      if (emailAfter && recipientEmail) {
+        try {
+          const mailRes = await api(`/agreements/${data._id}/email`, { method: 'POST', body: {} });
+          emailed = Boolean(mailRes?.data?.emailDelivery?.ok);
+        } catch (mailErr) {
+          navigate(`/document-one/${data._id}`, {
+            state: {
+              emailError: mailErr.message || 'Document created, but email could not be sent.',
+            },
+          });
+          return;
+        }
+      }
+
+      navigate(`/document-one/${data._id}`, {
+        state: emailed
+          ? { emailMsg: `Document emailed to ${recipientEmail}.` }
+          : undefined,
+      });
     } catch (err) {
       setError(err.message);
     } finally {
       setBusy(false);
+      setEmailAfterConfirmOpen(false);
     }
   };
 
@@ -825,7 +861,7 @@ export default function AgreementCreatePage() {
         <div className={`wizard-step ${step === 1 ? 'is-active' : ''} ${step > 1 ? 'is-done' : ''}`}>
           <span className="wizard-num">1</span>
           <div>
-            <strong>Signer / recipient</strong>
+            <strong>Signer</strong>
             <small>Who receives and signs</small>
           </div>
         </div>
@@ -852,7 +888,7 @@ export default function AgreementCreatePage() {
               <span className="wizard-num">4</span>
               <div>
                 <strong>PDF preview</strong>
-                <small>Non-editable before send</small>
+                <small>Review before send</small>
               </div>
             </div>
           </>
@@ -1486,12 +1522,19 @@ export default function AgreementCreatePage() {
           })}
 
           <div className="wizard-actions ph-step-actions">
-            <button className="btn secondary" type="button" onClick={() => setStep(2)}>
+            <button className="btn secondary" type="button" onClick={() => setStep(2)} disabled={busy}>
               ← Back
             </button>
-            <button className="btn" type="button" disabled={busy} onClick={generatePreview}>
-              {busy ? 'Building…' : 'Continue'}
-            </button>
+            <div className="ph-step-continue">
+              <button className="btn" type="button" disabled={busy} onClick={generatePreview}>
+                {busy ? 'Building PDF…' : 'Continue'}
+              </button>
+              {busy ? (
+                <p className="muted ph-step-continue__hint">
+                  Converting the Word document to PDF, the first conversion may take slightly longer.
+                </p>
+              ) : null}
+            </div>
           </div>
         </div>
       )}
@@ -1502,18 +1545,6 @@ export default function AgreementCreatePage() {
             <div className="esign-pdf-toolbar">
               <div className="esign-pdf-toolbar-copy">
                 <strong>{title || 'Document preview'}</strong>
-                <p className="muted" style={{ margin: '2px 0 0' }}>
-                  {filledDocxBlob
-                    ? 'Word layout matches your template. Switch to PDF to review the file used for signing (signature footer on every page).'
-                    : 'Review the filled PDF. Sender (left) and Receiver (right) slots appear on every page.'}
-                  {pdfEngine === 'msword'
-                    ? ' PDF was created with Microsoft Word (same as Save as PDF).'
-                    : pdfEngine === 'libreoffice'
-                    ? ' PDF was converted from Word for layout fidelity.'
-                    : pdfEngine === 'pdfkit'
-                      ? ' PDF is a fallback rebuild. Install Microsoft Word or LibreOffice on this computer for a matching layout.'
-                      : ''}
-                </p>
               </div>
               <div className="esign-pdf-toolbar-actions">
                 {filledDocxBlob && pdfEngine === 'pdfkit' ? (
@@ -1555,7 +1586,26 @@ export default function AgreementCreatePage() {
                     Download Word
                   </button>
                 ) : null}
-                <button className="btn" type="button" disabled={busy || !previewToken} onClick={submit}>
+                <button
+                  className="btn secondary"
+                  type="button"
+                  disabled={busy || !previewToken || !recipientEmail}
+                  title={
+                    recipientEmail
+                      ? `Create draft and email ${recipientEmail}`
+                      : 'Add a recipient email on step 1 to send via Email Centre'
+                  }
+                  onClick={() => setEmailAfterConfirmOpen(true)}
+                >
+                  <Mail size={14} strokeWidth={1.75} aria-hidden="true" />
+                  {' '}Send via email
+                </button>
+                <button
+                  className="btn"
+                  type="button"
+                  disabled={busy || !previewToken}
+                  onClick={() => submit()}
+                >
                   {busy ? 'Creating…' : 'Create draft'}
                 </button>
               </div>
@@ -1579,6 +1629,22 @@ export default function AgreementCreatePage() {
           </section>
         </div>
       )}
+
+      <ConfirmDialog
+        open={emailAfterConfirmOpen}
+        title="Create and email this document?"
+        message={
+          recipientEmail
+            ? `Create the draft and send it to ${recipientEmail} using Email Centre SMTP.`
+            : 'Add a recipient email first.'
+        }
+        confirmLabel={busy ? 'Sending…' : 'Send via email'}
+        loading={busy}
+        onConfirm={() => submit({ emailAfter: true })}
+        onCancel={() => {
+          if (!busy) setEmailAfterConfirmOpen(false);
+        }}
+      />
     </div>
   );
 }

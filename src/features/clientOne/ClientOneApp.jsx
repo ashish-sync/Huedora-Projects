@@ -90,6 +90,26 @@ function formatCompactDate(ymdStr) {
   return `${String(d.getDate()).padStart(2, '0')}-${COMPACT_MONTHS[d.getMonth()]}-${String(d.getFullYear()).slice(-2)}`;
 }
 
+function dayOrdinal(day) {
+  const n = Number(day);
+  if (!Number.isFinite(n)) return String(day || '');
+  const mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+  if (n % 10 === 1) return `${n}st`;
+  if (n % 10 === 2) return `${n}nd`;
+  if (n % 10 === 3) return `${n}rd`;
+  return `${n}th`;
+}
+
+/** Camp register date: 4th Dec 2026 */
+export function formatCampRegisterDate(ymdStr) {
+  const raw = String(ymdStr || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return '—';
+  const d = new Date(`${raw}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return '—';
+  return `${dayOrdinal(d.getDate())} ${COMPACT_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+
 function formatUploadTimestamp(iso) {
   if (!iso) return '—';
   const d = new Date(iso);
@@ -99,16 +119,28 @@ function formatUploadTimestamp(iso) {
   return `${datePart} ${timePart}`;
 }
 
-/** Client-facing Camp Register status: Refused | Unassigned | Assigned | Executed | Cancelled */
-function formatCampRegisterStatus(row = {}) {
-  const status = String(row.status || '').toLowerCase().replace(/[\s-]+/g, '_');
-  const assignment = String(row.assignmentStatus || '').toLowerCase();
-  const execution = String(row.executionStatus || row.effectiveExecutionStatus || '').toLowerCase();
+/**
+ * Camp Register status = execution outcome for clients:
+ * Planned | Executed | Cancelled (Tylo or Client cancellations both show Cancelled).
+ */
+export function formatCampRegisterStatus(row = {}) {
+  const hero = String(row.analytics?.hero || '').trim();
+  if (hero === 'Executed' || hero === 'Cancelled' || hero === 'Planned') return hero;
 
-  if (status === 'rejected' || status === 'refused' || execution.includes('refus')) {
-    return 'Refused';
-  }
-  if (status === 'cancelled' || execution.includes('cancel')) {
+  const status = String(row.status || '').toLowerCase().replace(/[\s-]+/g, '_');
+  const execution = String(row.executionStatus || row.effectiveExecutionStatus || '').toLowerCase();
+  const cancelBy = String(row.cancellationBy || row.cancelledBy || '').toLowerCase();
+
+  if (
+    status === 'cancelled'
+    || status === 'rejected'
+    || status === 'refused'
+    || execution.includes('cancel')
+    || execution.includes('refus')
+    || cancelBy.includes('client')
+    || cancelBy.includes('tylo')
+    || cancelBy.includes('brand')
+  ) {
     return 'Cancelled';
   }
   if (
@@ -119,14 +151,16 @@ function formatCampRegisterStatus(row = {}) {
   ) {
     return 'Executed';
   }
-  if (
-    assignment === 'assigned'
-    || assignment === 'reassigned'
-    || Boolean(String(row.hcwName || '').trim())
-  ) {
-    return 'Assigned';
-  }
-  return 'Unassigned';
+  return 'Planned';
+}
+
+/** Chargeable Status for clients: Pending | Chargeable | Non-Chargeable */
+export function formatCampRegisterChargeability(row = {}) {
+  const value = String(row.chargeableStatus || '').trim().toLowerCase();
+  if (!value || value === 'pending' || value === 'planned') return 'Pending';
+  if (value === 'non-chargeable' || value === 'non chargeable') return 'Non-Chargeable';
+  if (value === 'chargeable' || value === 'partial') return 'Chargeable';
+  return 'Pending';
 }
 
 function PinGate({ accessId, onSuccess }) {
@@ -414,6 +448,8 @@ export default function ClientOneApp({
   const [purchaseOrders, setPurchaseOrders] = useState([]);
   const [selectedId, setSelectedId] = useState('');
   const [detail, setDetail] = useState(null);
+  const [rebookSeed, setRebookSeed] = useState(null);
+  const [rebookBusy, setRebookBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [requestFormOpen, setRequestFormOpen] = useState(false);
@@ -448,6 +484,33 @@ export default function ClientOneApp({
   const goCampsHub = useCallback((subTab) => {
     setTab('camps');
     if (subTab) setCampsHubTab(subTab);
+  }, []);
+
+  const canRebookCamps = canBookCamps
+    && features?.deviceBooking !== false
+    && campsHubTabs.some((item) => item.id === 'booking');
+
+  const startRebook = useCallback(async (campRef) => {
+    if (!canRebookCamps || rebookBusy) return;
+    const id = typeof campRef === 'object' ? (campRef?._id || campRef?.id) : campRef;
+    if (!id) return;
+    setRebookBusy(true);
+    setError('');
+    try {
+      const seed = await clientOneApi.camp(id);
+      setRebookSeed(seed || (typeof campRef === 'object' ? campRef : null));
+      setSelectedId('');
+      setDetail(null);
+      goCampsHub('booking');
+    } catch (err) {
+      setError(err?.message || 'Could not load camp for rebook');
+    } finally {
+      setRebookBusy(false);
+    }
+  }, [canRebookCamps, rebookBusy, goCampsHub]);
+
+  const clearRebookSeed = useCallback(() => {
+    setRebookSeed(null);
   }, []);
 
   useEffect(() => {
@@ -921,6 +984,7 @@ export default function ClientOneApp({
                   type="button"
                   className={`client-one-sidebar__link${active ? ' is-active' : ''}`}
                   aria-current={active ? 'page' : undefined}
+                  aria-label={item.label}
                   title={item.label}
                   onClick={() => setTab(item.id)}
                 >
@@ -995,6 +1059,8 @@ export default function ClientOneApp({
                   icon={<Activity size={14} strokeWidth={1.75} aria-hidden="true" />}
                   onClick={() => setTab('clinic-insights')}
                   aria-pressed={tab === 'clinic-insights'}
+                  aria-label="Clinic Insights"
+                  title="Clinic Insights"
                 >
                   Clinic Insights
                 </Button>
@@ -1007,6 +1073,8 @@ export default function ClientOneApp({
                     size="compact"
                     aria-haspopup="menu"
                     aria-expanded={managePortalOpen}
+                    aria-label="Manage Portal"
+                    title="Manage Portal"
                     icon={<Settings size={14} strokeWidth={1.75} />}
                     iconRight={<ChevronDown size={14} strokeWidth={1.75} />}
                     onClick={() => setManagePortalOpen((open) => !open)}
@@ -1051,6 +1119,8 @@ export default function ClientOneApp({
                 size="compact"
                 icon={<LogOut size={14} strokeWidth={1.75} />}
                 onClick={signOut}
+                aria-label={isPreview ? 'Exit preview' : 'Sign out'}
+                title={isPreview ? 'Exit preview' : 'Sign out'}
               >
                 {isPreview ? 'Exit preview' : 'Sign out'}
               </Button>
@@ -1084,27 +1154,38 @@ export default function ClientOneApp({
                   <div className="client-one-detail">
                     <div className="client-one-detail__head">
                       <h3>{detail.campId || 'Camp detail'}</h3>
-                      <button
-                        type="button"
-                        className="btn secondary btn-compact"
-                        onClick={() => {
-                          setSelectedId('');
-                          setDetail(null);
-                        }}
-                      >
-                        Close
-                      </button>
+                      <div className="c1-camp-detail-actions">
+                        {canRebookCamps ? (
+                          <button
+                            type="button"
+                            className="btn secondary btn-compact"
+                            disabled={rebookBusy}
+                            onClick={() => startRebook(detail)}
+                          >
+                            Rebook
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          className="btn secondary btn-compact"
+                          onClick={() => {
+                            setSelectedId('');
+                            setDetail(null);
+                          }}
+                        >
+                          Close
+                        </button>
+                      </div>
                     </div>
-                    <dl className="client-one-facts">
-                      <div><dt>Status</dt><dd>{formatStatus(detail.status)}</dd></div>
+                      <dl className="client-one-facts">
+                      <div><dt>Status</dt><dd>{formatCampRegisterStatus(detail)}</dd></div>
+                      <div><dt>Chargeability</dt><dd>{formatCampRegisterChargeability(detail)}</dd></div>
                       <div><dt>Schedule</dt><dd>{[detail.campDate, detail.startTime, detail.endTime].filter(Boolean).join(' · ') || '—'}</dd></div>
                       <div><dt>Assignment</dt><dd>{formatStatus(detail.assignmentStatus)}</dd></div>
-                      <div><dt>Execution</dt><dd>{formatStatus(detail.executionStatus || detail.effectiveExecutionStatus)}</dd></div>
                       <div><dt>HCW</dt><dd>{detail.hcwName || 'Unassigned'}{detail.hcwContact ? ` · ${detail.hcwContact}` : ''}</dd></div>
                       <div><dt>Category</dt><dd>{detail.hcwCategory || '—'}</dd></div>
                       <div><dt>Address</dt><dd>{detail.campAddress || [detail.city, detail.state, detail.pincode].filter(Boolean).join(', ') || '—'}</dd></div>
                       <div><dt>In / Out</dt><dd>{[detail.inTime, detail.outTime].filter(Boolean).join(' → ') || '—'}</dd></div>
-                      <div><dt>Chargeable</dt><dd>{formatStatus(detail.chargeableStatus)}</dd></div>
                       <div><dt>Punctuality</dt><dd>{formatStatus(detail.punctuality)}</dd></div>
                       <div><dt>Attire</dt><dd>{formatStatus(detail.attire)}</dd></div>
                       <div><dt>Patients</dt><dd>{detail.actualPatients ?? '—'}</dd></div>
@@ -1184,33 +1265,70 @@ export default function ClientOneApp({
                     <table className="client-one-table">
                       <thead>
                         <tr>
-                          <th>Camp Date</th>
-                          <th>Camp ID</th>
+                          <th>Camp</th>
                           <th>Status</th>
-                          <th>HCW Name</th>
-                          <th>HCW Number</th>
+                          <th>Doctor</th>
+                          <th>HCW details</th>
                           <th>Location</th>
-                          <th>View</th>
+                          <th>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
                         {camps.map((row) => (
                           <tr key={row._id} className={selectedId === row._id ? 'is-selected' : ''}>
-                            <td>{row.campDate || '—'}</td>
-                            <td>{row.campId || '—'}</td>
-                            <td>{formatCampRegisterStatus(row)}</td>
-                            <td>{row.hcwName || '—'}</td>
-                            <td>{row.hcwContact || '—'}</td>
-                            <td>{[row.city, row.state].filter(Boolean).join(', ') || '—'}</td>
                             <td>
-                              <button type="button" className="linkish" onClick={() => setSelectedId(row._id)}>
-                                View
-                              </button>
+                              <div className="c1-cell-stack">
+                                <span className="c1-cell-stack__primary">{formatCampRegisterDate(row.campDate)}</span>
+                                <span className="c1-cell-stack__secondary">{row.campId || '—'}</span>
+                              </div>
+                            </td>
+                            <td>
+                              <div className="c1-cell-stack">
+                                <span className="c1-cell-stack__primary">{formatCampRegisterStatus(row)}</span>
+                                <span className="c1-cell-stack__secondary">{formatCampRegisterChargeability(row)}</span>
+                              </div>
+                            </td>
+                            <td>
+                              <div className="c1-cell-stack">
+                                <span className="c1-cell-stack__primary">{row.doctorName || '—'}</span>
+                                <span className="c1-cell-stack__secondary">
+                                  {row.doctorCode ? `Code ${row.doctorCode}` : 'No legacy code'}
+                                </span>
+                              </div>
+                            </td>
+                            <td>
+                              <div className="c1-cell-stack">
+                                <span className="c1-cell-stack__primary">{row.hcwName || 'Unassigned'}</span>
+                                <span className="c1-cell-stack__secondary">{row.hcwContact || '—'}</span>
+                              </div>
+                            </td>
+                            <td>
+                              <div className="c1-cell-stack">
+                                <span className="c1-cell-stack__primary">{row.city || '—'}</span>
+                                <span className="c1-cell-stack__secondary">{row.state || '—'}</span>
+                              </div>
+                            </td>
+                            <td>
+                              <div className="c1-camp-row-actions">
+                                <button type="button" className="linkish" onClick={() => setSelectedId(row._id)}>
+                                  View
+                                </button>
+                                {canRebookCamps ? (
+                                  <button
+                                    type="button"
+                                    className="linkish"
+                                    disabled={rebookBusy}
+                                    onClick={() => startRebook(row)}
+                                  >
+                                    Rebook
+                                  </button>
+                                ) : null}
+                              </div>
                             </td>
                           </tr>
                         ))}
                         {!camps.length && !busy ? (
-                          <tr><td colSpan={7}>No camps in this period.</td></tr>
+                          <tr><td colSpan={6}>No camps in this period.</td></tr>
                         ) : null}
                       </tbody>
                     </table>
@@ -1220,20 +1338,31 @@ export default function ClientOneApp({
                     <div className="client-one-detail">
                       <div className="client-one-detail__head">
                         <h3>{detail.campId || 'Camp detail'}</h3>
-                        <button type="button" className="btn secondary btn-compact" onClick={() => { setSelectedId(''); setDetail(null); }}>
-                          Close
-                        </button>
+                        <div className="c1-camp-detail-actions">
+                          {canRebookCamps ? (
+                            <button
+                              type="button"
+                              className="btn secondary btn-compact"
+                              disabled={rebookBusy}
+                              onClick={() => startRebook(detail)}
+                            >
+                              Rebook
+                            </button>
+                          ) : null}
+                          <button type="button" className="btn secondary btn-compact" onClick={() => { setSelectedId(''); setDetail(null); }}>
+                            Close
+                          </button>
+                        </div>
                       </div>
                       <dl className="client-one-facts">
-                        <div><dt>Status</dt><dd>{formatStatus(detail.status)}</dd></div>
+                        <div><dt>Status</dt><dd>{formatCampRegisterStatus(detail)}</dd></div>
+                        <div><dt>Chargeability</dt><dd>{formatCampRegisterChargeability(detail)}</dd></div>
                         <div><dt>Schedule</dt><dd>{[detail.campDate, detail.startTime, detail.endTime].filter(Boolean).join(' · ') || '—'}</dd></div>
                         <div><dt>Assignment</dt><dd>{formatStatus(detail.assignmentStatus)}</dd></div>
-                        <div><dt>Execution</dt><dd>{formatStatus(detail.executionStatus || detail.effectiveExecutionStatus)}</dd></div>
                         <div><dt>HCW</dt><dd>{detail.hcwName || 'Unassigned'}{detail.hcwContact ? ` · ${detail.hcwContact}` : ''}</dd></div>
                         <div><dt>Category</dt><dd>{detail.hcwCategory || '—'}</dd></div>
                         <div><dt>Address</dt><dd>{detail.campAddress || [detail.city, detail.state, detail.pincode].filter(Boolean).join(', ') || '—'}</dd></div>
                         <div><dt>In / Out</dt><dd>{[detail.inTime, detail.outTime].filter(Boolean).join(' → ') || '—'}</dd></div>
-                        <div><dt>Chargeable</dt><dd>{formatStatus(detail.chargeableStatus)}</dd></div>
                         <div><dt>Punctuality</dt><dd>{formatStatus(detail.punctuality)}</dd></div>
                         <div><dt>Attire</dt><dd>{formatStatus(detail.attire)}</dd></div>
                         <div><dt>Patients</dt><dd>{detail.actualPatients ?? '—'}</dd></div>
@@ -1253,7 +1382,11 @@ export default function ClientOneApp({
             ) : null}
 
             {campsHubTab === 'booking' ? (
-              <ClientOneDeviceBooking canBookCamps={canBookCamps} />
+              <ClientOneDeviceBooking
+                canBookCamps={canBookCamps}
+                rebookSeed={rebookSeed}
+                onRebookConsumed={clearRebookSeed}
+              />
             ) : null}
           </section>
         ) : null}

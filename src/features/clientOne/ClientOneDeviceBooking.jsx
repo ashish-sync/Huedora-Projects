@@ -86,10 +86,46 @@ function blankRequestForm() {
   };
 }
 
+/** Prefill clinic/place/contact from a past camp; never copies schedule or identity. */
+export function formFromRebookSeed(seed = {}) {
+  const contact = Array.isArray(seed.contactPersons) && seed.contactPersons[0]
+    ? seed.contactPersons[0]
+    : emptyContactPerson();
+  const pin = String(seed.pincode || '').replace(/\D+/g, '').slice(0, 6);
+  const expected = seed.expectedPatients;
+  return {
+    doctorName: seed.doctorName || '',
+    doctorCode: seed.doctorCode || '',
+    speciality: seed.speciality || DOCTOR_SPECIALTY_OPTIONS[0] || 'General Practitioner',
+    campAddress: seed.campAddress || '',
+    pincode: pin,
+    state: seed.state || '',
+    stateId: seed.stateId || '',
+    district: seed.district || '',
+    districtId: seed.districtId || '',
+    zone: seed.zone || resolveZoneForState(seed.state || '') || '',
+    city: seed.city || '',
+    cityId: seed.cityId || '',
+    contactPersons: [{
+      level: seed.contactPersonLevel || contact.level || DEFAULT_CONTACT_PERSON_LEVEL,
+      name: contact.name || seed.fieldPersonName || '',
+      phone: contact.phone || seed.fieldPersonPhone || '',
+    }],
+    hq: seed.hq || '',
+    hqManuallyEdited: Boolean(String(seed.hq || '').trim()),
+    expectedPatients: expected == null || expected === '' ? '' : String(expected),
+    remarks: seed.remarks || '',
+  };
+}
+
 /**
  * Client One device booking — day counts, soft lock, confirm → Camp One.
  */
-export default function ClientOneDeviceBooking({ canBookCamps = true }) {
+export default function ClientOneDeviceBooking({
+  canBookCamps = true,
+  rebookSeed = null,
+  onRebookConsumed,
+}) {
   const [month, setMonth] = useState(() => monthBounds(new Date()));
   const [requirements, setRequirements] = useState([]);
   const [days, setDays] = useState([]);
@@ -105,8 +141,10 @@ export default function ClientOneDeviceBooking({ canBookCamps = true }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
+  const [rebookFromCampId, setRebookFromCampId] = useState('');
   const pollRef = useRef(null);
   const lastPinRef = useRef('');
+  const appliedRebookKeyRef = useRef('');
   const primaryTypeId = requirements[0]?.deviceMasterId || '';
 
   const dayMap = useMemo(() => {
@@ -206,6 +244,25 @@ export default function ClientOneDeviceBooking({ canBookCamps = true }) {
       cancelled = true;
     };
   }, [loadRequirements]);
+
+  useEffect(() => {
+    if (!rebookSeed || (!rebookSeed._id && !rebookSeed.campId)) return;
+    const key = String(rebookSeed._id || rebookSeed.campId);
+    if (appliedRebookKeyRef.current === key) return;
+    appliedRebookKeyRef.current = key;
+    const nextForm = formFromRebookSeed(rebookSeed);
+    setForm(nextForm);
+    setSelectedDate('');
+    setStartTime('09:00');
+    setEndTime('13:00');
+    setHold(null);
+    setError('');
+    setMsg('');
+    setRebookFromCampId(rebookSeed.campId || key);
+    const pin = String(nextForm.pincode || '');
+    lastPinRef.current = pin.length === 6 ? pin : '';
+    onRebookConsumed?.();
+  }, [rebookSeed, onRebookConsumed]);
 
   useEffect(() => {
     if (!form.stateId) {
@@ -452,6 +509,9 @@ export default function ClientOneDeviceBooking({ canBookCamps = true }) {
       setMsg(`Camp ${data.camp?.campId || ''} created — pending confirmation.`);
       setForm(blankRequestForm());
       setSelectedDate('');
+      setRebookFromCampId('');
+      appliedRebookKeyRef.current = '';
+      lastPinRef.current = '';
       await loadCalendar();
     } catch (err) {
       setError(err.message || 'Could not confirm booking');
@@ -477,6 +537,11 @@ export default function ClientOneDeviceBooking({ canBookCamps = true }) {
 
   return (
     <section className="c1-book" aria-label="Booking">
+      {rebookFromCampId ? (
+        <p className="c1-book__banner c1-book__banner--rebook" role="status">
+          Rebooking from {rebookFromCampId} — pick a new date and time. Clinic and place details are prefilled; a new camp will be created.
+        </p>
+      ) : null}
       {error ? <p className="error-text c1-book__banner c1-book__banner--error" role="alert">{error}</p> : null}
       {msg ? <p className="ok-text c1-book__banner c1-book__banner--ok">{msg}</p> : null}
 
@@ -525,7 +590,10 @@ export default function ClientOneDeviceBooking({ canBookCamps = true }) {
 
           <div className="c1-book-cal-grid" role="grid" aria-label="Availability calendar">
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((label) => (
-              <div key={label} className="c1-book-cal-dow">{label}</div>
+              <div key={label} className="c1-book-cal-dow" aria-label={label}>
+                <span className="c1-book-cal-dow__full">{label}</span>
+                <span className="c1-book-cal-dow__short" aria-hidden="true">{label.charAt(0)}</span>
+              </div>
             ))}
             {calendarCells.map((date, idx) => {
               if (!date) return <div key={`pad-${idx}`} className="c1-book-day c1-book-day--pad" />;
@@ -535,6 +603,9 @@ export default function ClientOneDeviceBooking({ canBookCamps = true }) {
               const noStock = !cell?.total;
               const blocked = past || noStock || cell?.tone === 'full';
               const meta = dayMetaLabel(cell);
+              const metaShort = cell?.tone === 'full'
+                ? 'Full'
+                : (cell?.total ? String(cell.available) : '');
               return (
                 <button
                   key={date}
@@ -547,7 +618,12 @@ export default function ClientOneDeviceBooking({ canBookCamps = true }) {
                     : 'No devices'}
                 >
                   <span className="c1-book-day__num">{Number(date.slice(8, 10))}</span>
-                  {meta ? <span className="c1-book-day__meta">{meta}</span> : null}
+                  {meta ? (
+                    <span className="c1-book-day__meta">
+                      <span className="c1-book-day__meta-full">{meta}</span>
+                      <span className="c1-book-day__meta-short" aria-hidden="true">{metaShort}</span>
+                    </span>
+                  ) : null}
                 </button>
               );
             })}

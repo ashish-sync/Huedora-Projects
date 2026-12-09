@@ -1,83 +1,76 @@
 import { EmptyState } from '../../../components/ui/PageShell.jsx';
-import { triggerLevelTone } from './tabs.js';
+import { emailModeLabel, triggerLevelLabel, triggerLevelTone } from './tabs.js';
 
 export default function TriggersPanel({ triggers = [], onRequestToggle, loading }) {
   if (!loading && !triggers.length) {
     return (
       <EmptyState
-        title="No triggers configured"
-        description="Default notification triggers appear here after Email Centre initializes."
+        title="No notification types yet"
+        description="Notification types show up here once Email Centre is set up."
       />
     );
   }
 
   return (
-    <section className="card ec-card">
-      <header className="ec-card__header">
-        <h2>Trigger controls</h2>
+    <div className="ec-panel">
+      <header className="ec-section-intro">
+        <h2 className="ec-section-intro__title">What can send email</h2>
+        <p className="muted ec-section-intro__lede">
+          Turn email on only when people need to act. Keep in-app alerts on for everything else.
+        </p>
       </header>
-      <p className="muted ec-card__lede">
-        Changes apply immediately after confirmation. Prefer email only for critical
-        action-required events.
-      </p>
-      <div className="table-wrap">
-        <table className="ec-table">
-          <thead>
-            <tr>
-              <th>Trigger</th>
-              <th>Level</th>
-              <th>Email mode</th>
-              <th>Dedupe</th>
-              <th>In-app</th>
-              <th>Email</th>
-            </tr>
-          </thead>
-          <tbody>
-            {triggers.map((trigger) => (
-              <tr key={trigger.code}>
-                <td>
-                  <strong>{trigger.name}</strong>
-                  <div className="muted ec-cell-sub">{trigger.description}</div>
-                  <div className="muted mono-sm">{trigger.code}</div>
-                </td>
-                <td>
-                  <span className={`badge tone-${triggerLevelTone(trigger.level)}`}>
-                    {trigger.level || '—'}
-                  </span>
-                </td>
-                <td>{trigger.emailMode || '—'}</td>
-                <td className="muted">{trigger.dedupeWindowMinutes || 0} min</td>
-                <td>
-                  <label className="ec-check ec-check--compact">
-                    <input
-                      type="checkbox"
-                      checked={trigger.inAppEnabled !== false}
-                      onChange={(e) =>
-                        onRequestToggle(trigger, { inAppEnabled: e.target.checked })
-                      }
-                      aria-label={`${trigger.name} in-app`}
-                    />
-                    <span>On</span>
-                  </label>
-                </td>
-                <td>
-                  <label className="ec-check ec-check--compact">
-                    <input
-                      type="checkbox"
-                      checked={trigger.emailEnabled === true}
-                      onChange={(e) =>
-                        onRequestToggle(trigger, { emailEnabled: e.target.checked })
-                      }
-                      aria-label={`${trigger.name} email`}
-                    />
-                    <span>On</span>
-                  </label>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+
+      <div className="ec-trigger-grid" aria-busy={loading}>
+        {triggers.map((trigger) => {
+          const emailOn = trigger.emailEnabled === true;
+          const inAppOn = trigger.inAppEnabled !== false;
+          return (
+            <article key={trigger.code} className="card ec-card ec-trigger-card">
+              <div className="ec-trigger-card__top">
+                <div className="ec-trigger-card__titles">
+                  <h3>{trigger.name}</h3>
+                  <p className="muted">{trigger.description || 'No description.'}</p>
+                </div>
+                <span className={`badge tone-${triggerLevelTone(trigger.level)}`}>
+                  {triggerLevelLabel(trigger.level)}
+                </span>
+              </div>
+
+              <p className="ec-trigger-card__meta muted">
+                {emailModeLabel(trigger.emailMode)}
+                {trigger.dedupeWindowMinutes
+                  ? ` · avoids repeats for ${trigger.dedupeWindowMinutes} min`
+                  : ''}
+              </p>
+
+              <div className="ec-trigger-card__toggles">
+                <label className={`ec-toggle-chip${inAppOn ? ' is-on' : ''}`}>
+                  <input
+                    type="checkbox"
+                    checked={inAppOn}
+                    onChange={(e) =>
+                      onRequestToggle(trigger, { inAppEnabled: e.target.checked })
+                    }
+                    aria-label={`${trigger.name} in-app`}
+                  />
+                  <span>In-app {inAppOn ? 'on' : 'off'}</span>
+                </label>
+                <label className={`ec-toggle-chip${emailOn ? ' is-on is-email' : ''}`}>
+                  <input
+                    type="checkbox"
+                    checked={emailOn}
+                    onChange={(e) =>
+                      onRequestToggle(trigger, { emailEnabled: e.target.checked })
+                    }
+                    aria-label={`${trigger.name} email`}
+                  />
+                  <span>Email {emailOn ? 'on' : 'off'}</span>
+                </label>
+              </div>
+            </article>
+          );
+        })}
       </div>
-    </section>
+    </div>
   );
 }

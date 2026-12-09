@@ -10,6 +10,9 @@ function EmptyValue({ children }) {
 export default function OverviewPanel({
   overview,
   settings,
+  onSettingsChange,
+  onSaveSettings,
+  saving,
   testEmail,
   onTestEmailChange,
   onRequestSendTest,
@@ -21,53 +24,220 @@ export default function OverviewPanel({
   const smtp = overview?.settings?.smtp || {};
   const stats = overview?.stats || {};
   const failures = overview?.recentFailures || [];
+  const smtpOk = Boolean(stats.transportConfigured || smtp.configured);
+  const emailOn = settings.enabled === true;
+
+  const setField = (patch) => onSettingsChange({ ...settings, ...patch });
+  const setDigest = (key, value) =>
+    onSettingsChange({ ...settings, digest: { ...settings.digest, [key]: value } });
+  const setDirectAdmin = (key, value) =>
+    onSettingsChange({
+      ...settings,
+      directAdmin: { ...settings.directAdmin, [key]: value },
+    });
 
   return (
     <div className="ec-panel">
-      <div className="ec-health-row" aria-label="Email health">
-        <span className={`badge tone-${stats.transportConfigured || smtp.configured ? 'ok' : 'danger'}`}>
-          SMTP {stats.transportConfigured || smtp.configured ? 'configured' : 'missing'}
-        </span>
-        <span className={`badge tone-${stats.pumpActive ? 'ok' : 'neutral'}`}>
-          Pump {stats.pumpActive ? 'active' : 'idle'}
-        </span>
-        <span className={`badge tone-${stats.queueDraining ? 'warn' : 'neutral'}`}>
-          Queue {stats.queueDraining ? 'draining' : 'idle'}
-        </span>
-        <span className={`badge tone-${settings.enabled ? 'ok' : 'warn'}`}>
-          Processing {settings.enabled ? 'enabled' : 'paused'}
-        </span>
-      </div>
+      <section
+        className={`ec-hero card${emailOn && smtpOk ? ' ec-hero--ok' : emailOn ? ' ec-hero--warn' : ' ec-hero--off'}`}
+        aria-label="Email status"
+      >
+        <div className="ec-hero__main">
+          <p className="ec-hero__eyebrow">Outbound email</p>
+          <h2 className="ec-hero__title">
+            {!smtpOk
+              ? 'SMTP is not ready'
+              : emailOn
+                ? 'Email is sending'
+                : 'Email is paused'}
+          </h2>
+          <p className="ec-hero__lede muted">
+            {!smtpOk
+              ? 'Set up SMTP in the environment first, then turn processing on.'
+              : emailOn
+                ? 'Queued messages go out on their own, within your daily limit.'
+                : 'Turn processing on when you are ready. New mail can still be queued while this is off.'}
+          </p>
+          <div className="ec-hero__pills" aria-label="Health">
+            <span className={`badge tone-${smtpOk ? 'ok' : 'danger'}`}>
+              SMTP {smtpOk ? 'ready' : 'missing'}
+            </span>
+            <span className={`badge tone-${stats.pumpActive ? 'ok' : 'neutral'}`}>
+              Pump {stats.pumpActive ? 'active' : 'idle'}
+            </span>
+            <span className={`badge tone-${stats.queueDraining ? 'warn' : 'neutral'}`}>
+              Queue {stats.queueDraining ? 'draining' : 'idle'}
+            </span>
+          </div>
+        </div>
+        <form
+          className="ec-hero__controls"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onSaveSettings();
+          }}
+        >
+          <label className="ec-switch">
+            <input
+              type="checkbox"
+              checked={emailOn}
+              disabled={loading || saving}
+              onChange={(e) => setField({ enabled: e.target.checked })}
+            />
+            <span className="ec-switch__ui" aria-hidden="true" />
+            <span className="ec-switch__label">
+              {emailOn ? 'Processing on' : 'Processing off'}
+            </span>
+          </label>
+          <Input
+            label="Daily send limit"
+            type="number"
+            min="1"
+            value={settings.dailyQuota}
+            onChange={(e) => setField({ dailyQuota: e.target.value })}
+            disabled={loading || saving}
+          />
+          <div className="ec-digest-row" role="group" aria-label="Digest cadence">
+            <label className="ec-check ec-check--compact">
+              <input
+                type="checkbox"
+                checked={settings.digest.daily}
+                onChange={(e) => setDigest('daily', e.target.checked)}
+                disabled={loading || saving}
+              />
+              <span>Daily digests</span>
+            </label>
+            <label className="ec-check ec-check--compact">
+              <input
+                type="checkbox"
+                checked={settings.digest.weekly}
+                onChange={(e) => setDigest('weekly', e.target.checked)}
+                disabled={loading || saving}
+              />
+              <span>Weekly</span>
+            </label>
+            <label className="ec-check ec-check--compact">
+              <input
+                type="checkbox"
+                checked={settings.digest.monthly}
+                onChange={(e) => setDigest('monthly', e.target.checked)}
+                disabled={loading || saving}
+              />
+              <span>Monthly</span>
+            </label>
+          </div>
+          <Button type="submit" loading={saving} disabled={loading}>
+            Save
+          </Button>
+        </form>
+      </section>
 
-      <div className="ec-stats" aria-label="Queue statistics">
+      <div className="ec-stats" aria-label="Today at a glance">
         <div className="ec-stat">
           <strong>{stats.queued ?? 0}</strong>
-          <span>Queued</span>
-        </div>
-        <div className="ec-stat">
-          <strong>{stats.failed ?? 0}</strong>
-          <span>Failed</span>
+          <span>Waiting to send</span>
         </div>
         <div className="ec-stat">
           <strong>{stats.sentToday ?? 0}</strong>
           <span>Sent today</span>
         </div>
         <div className="ec-stat">
+          <strong>{stats.failed ?? 0}</strong>
+          <span>Failed</span>
+        </div>
+        <div className="ec-stat">
           <strong>{settings.dailyQuota}</strong>
-          <span>Daily quota</span>
+          <span>Daily limit</span>
         </div>
       </div>
 
       <div className="ec-grid ec-grid--two">
         <section className="card ec-card">
           <header className="ec-card__header">
-            <h2>SMTP status</h2>
-          </header>
-          <dl className="ec-kv">
             <div>
-              <dt>Configured</dt>
-              <dd>{smtp.configured ? 'Yes' : 'No'}</dd>
+              <h2>Send a test</h2>
+              <p className="muted ec-card__lede">Quick check that SMTP can deliver a message.</p>
             </div>
+          </header>
+          <div className="ec-inline">
+            <Input
+              label="Recipient"
+              value={testEmail}
+              onChange={(e) => onTestEmailChange(e.target.value)}
+              placeholder="you@company.com"
+              disabled={loading}
+            />
+            <Button
+              variant="secondary"
+              loading={testing}
+              disabled={!testEmail.trim()}
+              onClick={onRequestSendTest}
+            >
+              Send test
+            </Button>
+          </div>
+        </section>
+
+        <section className="card ec-card">
+          <header className="ec-card__header">
+            <div>
+              <h2>Clear the queue</h2>
+              <p className="muted ec-card__lede">
+                This usually runs by itself. Use it only if mail looks stuck.
+              </p>
+            </div>
+          </header>
+          <Button variant="secondary" loading={processing} onClick={onRequestProcessQueue}>
+            Process queue now
+          </Button>
+        </section>
+      </div>
+
+      <section className="card ec-card">
+        <header className="ec-card__header">
+          <div>
+            <h2>Recent problems</h2>
+            <p className="muted ec-card__lede">Recent failed sends. Start here if something looks wrong.</p>
+          </div>
+        </header>
+        {failures.length ? (
+          <div className="table-wrap">
+            <table className="ec-table">
+              <thead>
+                <tr>
+                  <th>Subject</th>
+                  <th>To</th>
+                  <th>Status</th>
+                  <th>When</th>
+                  <th>Error</th>
+                </tr>
+              </thead>
+              <tbody>
+                {failures.map((row) => (
+                  <tr key={row._id}>
+                    <td>{row.subject || row.templateCode || row.triggerCode || 'Email'}</td>
+                    <td>{Array.isArray(row.to) ? row.to.join(', ') : row.to || 'None'}</td>
+                    <td>
+                      <span className={`badge tone-${deliveryStatusTone(row.status)}`}>
+                        {row.status || 'Unknown'}
+                      </span>
+                    </td>
+                    <td className="muted">{formatDateTime(row.updatedAt || row.createdAt)}</td>
+                    <td className="muted">{row.lastError || 'None'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="muted">{loading ? 'Loading…' : 'No recent failures. Looking good.'}</p>
+        )}
+      </section>
+
+      <details className="ec-advanced card">
+        <summary className="ec-advanced__summary">SMTP and hosting details</summary>
+        <div className="ec-advanced__body">
+          <dl className="ec-kv">
             <div>
               <dt>Host</dt>
               <dd>{smtp.host || <EmptyValue />}</dd>
@@ -102,79 +272,52 @@ export default function OverviewPanel({
             </div>
             <div>
               <dt>Password</dt>
-              <dd>{smtp.passwordConfigured ? 'Configured in env' : 'Missing'}</dd>
+              <dd>{smtp.passwordConfigured ? 'Set in environment' : 'Missing'}</dd>
             </div>
           </dl>
-          <div className="ec-inline">
+
+          <div className="ec-grid ec-grid--two ec-advanced__fields">
             <Input
-              label="Send test email to"
-              value={testEmail}
-              onChange={(e) => onTestEmailChange(e.target.value)}
-              placeholder="recipient@example.com"
-              disabled={loading}
+              label="Hosting daily limit (optional)"
+              type="number"
+              min="0"
+              value={settings.directAdmin.dailyLimit}
+              onChange={(e) => setDirectAdmin('dailyLimit', e.target.value)}
             />
-            <Button
-              variant="secondary"
-              loading={testing}
-              disabled={!testEmail.trim()}
-              onClick={onRequestSendTest}
-            >
-              Send test
+            <Input
+              label="Verified by"
+              value={settings.directAdmin.checkedBy}
+              onChange={(e) => setDirectAdmin('checkedBy', e.target.value)}
+              placeholder="Admin name"
+            />
+          </div>
+          <label className="field">
+            <span>Hosting notes</span>
+            <textarea
+              className="field-input"
+              rows={2}
+              value={settings.directAdmin.notes}
+              onChange={(e) => setDirectAdmin('notes', e.target.value)}
+              placeholder="Any provider limits or constraints"
+            />
+          </label>
+          <label className="field">
+            <span>Internal notes</span>
+            <textarea
+              className="field-input"
+              rows={2}
+              value={settings.adminNotes}
+              onChange={(e) => setField({ adminNotes: e.target.value })}
+              placeholder="Keep email volume deliberately low"
+            />
+          </label>
+          <div className="ec-actions">
+            <Button type="button" loading={saving} onClick={onSaveSettings}>
+              Save details
             </Button>
           </div>
-        </section>
-
-        <section className="card ec-card">
-          <header className="ec-card__header">
-            <h2>Queue operations</h2>
-          </header>
-          <p className="muted ec-card__lede">
-            Process pending outbound mail now. Use sparingly — the background pump also drains the
-            queue when processing is enabled.
-          </p>
-          <Button variant="secondary" loading={processing} onClick={onRequestProcessQueue}>
-            Process queue
-          </Button>
-        </section>
-      </div>
-
-      <section className="card ec-card">
-        <header className="ec-card__header">
-          <h2>Recent failures</h2>
-        </header>
-        {failures.length ? (
-          <div className="table-wrap">
-            <table className="ec-table">
-              <thead>
-                <tr>
-                  <th>Subject</th>
-                  <th>To</th>
-                  <th>Status</th>
-                  <th>Updated</th>
-                  <th>Error</th>
-                </tr>
-              </thead>
-              <tbody>
-                {failures.map((row) => (
-                  <tr key={row._id}>
-                    <td>{row.subject || row.templateCode || row.triggerCode || 'Email'}</td>
-                    <td>{Array.isArray(row.to) ? row.to.join(', ') : row.to || '—'}</td>
-                    <td>
-                      <span className={`badge tone-${deliveryStatusTone(row.status)}`}>
-                        {row.status || '—'}
-                      </span>
-                    </td>
-                    <td className="muted">{formatDateTime(row.updatedAt || row.createdAt)}</td>
-                    <td className="muted">{row.lastError || '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="muted">{loading ? 'Loading…' : 'No recent failures.'}</p>
-        )}
-      </section>
+        </div>
+      </details>
     </div>
   );
 }

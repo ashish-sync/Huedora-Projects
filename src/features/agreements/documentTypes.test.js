@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { DOCUMENT_TYPE_VALUES, documentTypeLabel } from './documentTypes.js';
 
 describe('documentTypes (client DOC-01)', () => {
-  it('matches Server picklist — includes LETTER, OTHER, and TYLO Training Certificate', () => {
+  it('matches Server picklist — includes LETTER, OTHER, and Training Certificate', () => {
     expect(DOCUMENT_TYPE_VALUES).toEqual([
       'LEASE',
       'TEMPORARY_OWNERSHIP',
@@ -12,7 +12,7 @@ describe('documentTypes (client DOC-01)', () => {
     ]);
     expect(documentTypeLabel('LETTER')).toBe('Letter');
     expect(documentTypeLabel('OTHER')).toBe('Other');
-    expect(documentTypeLabel('TYLO_TRAINING_CERTIFICATE')).toBe('TYLO Training Certificate');
+    expect(documentTypeLabel('TYLO_TRAINING_CERTIFICATE')).toBe('Training Certificate');
   });
 });
 

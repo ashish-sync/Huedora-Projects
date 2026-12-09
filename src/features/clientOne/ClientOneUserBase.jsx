@@ -29,6 +29,7 @@ import ModalShell from '../../components/ui/ModalShell.jsx';
 import { CAMP_ZONE_DEFINITIONS } from '../../constants/geoZones.js';
 import { parseCsvTable, readCsvFileText } from '../../shared/csvParse.js';
 import { clientOneApi } from './clientOneApi.js';
+import ClientOneVisibilityMatrix from './ClientOneVisibilityMatrix.jsx';
 
 export const DESIGNATIONS = Object.freeze(['Zonal', 'Regional', 'Area', 'Territory']);
 
@@ -221,6 +222,7 @@ function MemberNode({ node, depth, selectedId, onSelect }) {
 export default function ClientOneUserBase() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [userBaseView, setUserBaseView] = useState('organogram');
   const [tree, setTree] = useState([]);
   const [members, setMembers] = useState([]);
   const [capabilities, setCapabilities] = useState({ canManage: false });
@@ -870,11 +872,13 @@ export default function ClientOneUserBase() {
         <div className="c1-page-head__title-block c1-user-base-head__title">
           <h2 className="c1-page-head__title">User Base</h2>
           <p className="c1-page-head__subtitle meta-text">
-            Organogram · Zonal → Regional → Area → Territory
+            {userBaseView === 'visibility'
+              ? 'Visibility Matrix · modules each hierarchy level can open'
+              : 'Organogram · Zonal → Regional → Area → Territory'}
           </p>
         </div>
 
-        {capabilities.canManage ? (
+        {capabilities.canManage && userBaseView === 'organogram' ? (
           <div className="c1-page-head__actions c1-user-base-head__actions">
             <Button
               type="button"
@@ -896,6 +900,31 @@ export default function ClientOneUserBase() {
         ) : null}
       </div>
 
+      <div className="client-one-subnav c1-user-base-subnav" role="tablist" aria-label="User Base sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={userBaseView === 'organogram'}
+          className={`client-one-subnav__tab${userBaseView === 'organogram' ? ' is-active' : ''}`}
+          onClick={() => setUserBaseView('organogram')}
+        >
+          Organogram
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={userBaseView === 'visibility'}
+          className={`client-one-subnav__tab${userBaseView === 'visibility' ? ' is-active' : ''}`}
+          onClick={() => setUserBaseView('visibility')}
+        >
+          Visibility Matrix
+        </button>
+      </div>
+
+      {userBaseView === 'visibility' ? <ClientOneVisibilityMatrix /> : null}
+
+      {userBaseView === 'organogram' ? (
+      <>
       <div className="c1-org-kpis" role="region" aria-label="Hierarchy overview metrics">
         <div className="c1-org-kpi">
           <div className="c1-org-kpi__icon c1-org-kpi__icon--zonal" aria-hidden="true">
@@ -1309,6 +1338,8 @@ export default function ClientOneUserBase() {
           )}
         </aside>
       </div>
+      </>
+      ) : null}
 
       <ConfirmDialog
         open={Boolean(confirmAction)}

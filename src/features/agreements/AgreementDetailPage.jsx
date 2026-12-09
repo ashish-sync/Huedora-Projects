@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Trash2 } from 'lucide-react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Mail, Trash2 } from 'lucide-react';
 import { api, apiFetch } from '../../shared/api.js';
 import { MODULE, FIELD } from '../../shared/labels.js';
 import { useAuth } from '../../shared/auth.jsx';
 import { formatDate, formatDateTime } from '../../shared/dateFormat.js';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
 import { decomposeProductType } from '../../shared/productTypes.js';
+import ComposeContactEmailDialog from '../notifications/ComposeContactEmailDialog.jsx';
 import WatchFollowButton from '../notifications/WatchFollowButton.jsx';
 import {
   agreementTitleToFileBase,
@@ -124,6 +126,7 @@ function bindCanvasDraw(canvas, drawingRef) {
 export default function AgreementDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { can, canDelete } = useAuth();
   const [doc, setDoc] = useState(null);
   const [assets, setAssets] = useState([]);
@@ -144,7 +147,23 @@ export default function AgreementDetailPage() {
   const [linkCopied, setLinkCopied] = useState(false);
   /** Manual share link kept in session after Send (GET redacts tokens). */
   const [recipientShareLink, setRecipientShareLink] = useState('');
+  const [mailTarget, setMailTarget] = useState(null);
+  const [mailMsg, setMailMsg] = useState(() => location.state?.emailMsg || '');
+  const [emailDocConfirmOpen, setEmailDocConfirmOpen] = useState(false);
+  const [emailDocBusy, setEmailDocBusy] = useState(false);
   const canvasRef = useRef(null);
+
+  useEffect(() => {
+    if (location.state?.emailError) {
+      setError(location.state.emailError);
+    }
+    if (location.state?.emailMsg) {
+      setMailMsg(location.state.emailMsg);
+    }
+    if (location.state?.emailError || location.state?.emailMsg) {
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [location.pathname, location.state, navigate]);
   const dockCanvasRef = useRef(null);
   const drawing = useRef(false);
   const signaturesRef = useRef(null);
@@ -375,6 +394,7 @@ export default function AgreementDetailPage() {
 
   const sendToReceiver = async () => {
     setError('');
+    setMailMsg('');
     try {
       const res = await api(`/agreements/${id}/send`, { method: 'POST', body: {} });
       const link = buildRecipientLink(
@@ -382,10 +402,41 @@ export default function AgreementDetailPage() {
         res?.data?.recipientAccessToken,
       );
       if (link) setRecipientShareLink(link);
+      const emailDelivery = res?.data?.emailDelivery;
+      if (emailDelivery?.ok) {
+        setMailMsg(
+          emailDelivery.queue?.sent > 0
+            ? `Document emailed to ${emailDelivery.to}.`
+            : `Document queued for ${emailDelivery.to} via Email Centre.`
+        );
+      } else if (emailDelivery?.skipped) {
+        setMailMsg('Document sent. Email was skipped — check Email Centre SMTP, then use Email document.');
+      }
       await load();
       setLinkCopied(false);
     } catch (e) {
       setError(e.message || 'Failed to send');
+    }
+  };
+
+  const emailDocument = async () => {
+    setEmailDocBusy(true);
+    setError('');
+    setMailMsg('');
+    try {
+      const res = await api(`/agreements/${id}/email`, { method: 'POST', body: {} });
+      const emailDelivery = res?.data?.emailDelivery;
+      setMailMsg(
+        emailDelivery?.queue?.sent > 0
+          ? `Document emailed to ${emailDelivery.to}.`
+          : `Document queued for ${emailDelivery?.to || 'recipient'} via Email Centre.`
+      );
+      setEmailDocConfirmOpen(false);
+      await load();
+    } catch (e) {
+      setError(e.message || 'Could not email document');
+    } finally {
+      setEmailDocBusy(false);
     }
   };
 
@@ -451,6 +502,17 @@ export default function AgreementDetailPage() {
               {isNonSigning ? 'Send for acknowledgment' : 'Send to receiver'}
             </button>
           )}
+          {canWrite && (receiver?.email || doc.partyEmail) ? (
+            <button
+              className="btn secondary"
+              type="button"
+              title="Email this document via Email Centre SMTP"
+              onClick={() => setEmailDocConfirmOpen(true)}
+            >
+              <Mail size={14} strokeWidth={1.75} aria-hidden="true" />
+              {' '}Email document
+            </button>
+          ) : null}
           {canWrite && sentAwaitingReceiver && (
             <button className="btn" type="button" onClick={copyRecipientLink}>
               {linkCopied ? 'Link copied!' : 'Copy Link'}
@@ -489,6 +551,7 @@ export default function AgreementDetailPage() {
       </div>
 
       {error && <p className="error">{error}</p>}
+      {mailMsg ? <p className="ok-text">{mailMsg}</p> : null}
 
       <div className="esign-tabs">
         {['document', 'signers', 'sign', 'assets', 'activity'].map((t) => (
@@ -688,21 +751,53 @@ export default function AgreementDetailPage() {
           <div className="esign-parties-strip esign-parties-strip-lg">
             <div className="esign-party-card">
               <SignatureMark signer={sender} label="Sender / Owner" />
-              <div className="muted mono-sm" style={{ marginTop: 'var(--space-2)' }}>
-                {sender?.email || '-'}
+              <div className="esign-party-email-row">
+                <span className="muted mono-sm">{sender?.email || '-'}</span>
+                {canWrite && sender?.email ? (
+                  <button
+                    type="button"
+                    className="esign-icon-btn"
+                    title={`Email ${sender.name || sender.email}`}
+                    aria-label={`Email ${sender.name || sender.email}`}
+                    onClick={() =>
+                      setMailTarget({
+                        email: sender.email,
+                        name: sender.name || '',
+                        agreementId: doc._id,
+                        source: 'document-one',
+                      })
+                    }
+                  >
+                    <Mail size={15} strokeWidth={2.25} aria-hidden="true" />
+                  </button>
+                ) : null}
               </div>
-              <span className="badge" style={{ marginTop: 'var(--space-2)' }}>
-                {sender?.status || 'PENDING'}
-              </span>
+              <span className="badge esign-party-status">{sender?.status || 'PENDING'}</span>
             </div>
             <div className="esign-party-card">
               <SignatureMark signer={receiver} label="Receiver" showDate />
-              <div className="muted mono-sm" style={{ marginTop: 'var(--space-2)' }}>
-                {receiver?.email || doc.partyEmail || '-'}
+              <div className="esign-party-email-row">
+                <span className="muted mono-sm">{receiver?.email || doc.partyEmail || '-'}</span>
+                {canWrite && (receiver?.email || doc.partyEmail) ? (
+                  <button
+                    type="button"
+                    className="esign-icon-btn"
+                    title={`Email ${receiver?.name || receiver?.email || doc.partyEmail}`}
+                    aria-label={`Email ${receiver?.name || receiver?.email || doc.partyEmail}`}
+                    onClick={() =>
+                      setMailTarget({
+                        email: receiver?.email || doc.partyEmail,
+                        name: receiver?.name || doc.partyName || '',
+                        agreementId: doc._id,
+                        source: 'document-one',
+                      })
+                    }
+                  >
+                    <Mail size={15} strokeWidth={2.25} aria-hidden="true" />
+                  </button>
+                ) : null}
               </div>
-              <span className="badge" style={{ marginTop: 'var(--space-2)' }}>
-                {receiver?.status || 'PENDING'}
-              </span>
+              <span className="badge esign-party-status">{receiver?.status || 'PENDING'}</span>
             </div>
           </div>
           <p className="muted" style={{ marginBottom: 0 }}>
@@ -854,6 +949,30 @@ export default function AgreementDetailPage() {
         onConfirm={handleConfirmDeleteDocument}
         onCancel={() => {
           if (!deleteBusy) setDeleteConfirmOpen(false);
+        }}
+      />
+      <ConfirmDialog
+        open={emailDocConfirmOpen}
+        title="Email this document?"
+        message={`Send “${doc.title || doc.agreementNumber || 'this document'}” to ${receiver?.email || doc.partyEmail} using Email Centre SMTP.`}
+        confirmLabel={emailDocBusy ? 'Sending…' : 'Send email'}
+        loading={emailDocBusy}
+        onConfirm={emailDocument}
+        onCancel={() => {
+          if (!emailDocBusy) setEmailDocConfirmOpen(false);
+        }}
+      />
+      <ComposeContactEmailDialog
+        open={Boolean(mailTarget)}
+        recipient={mailTarget}
+        onClose={() => setMailTarget(null)}
+        onSent={(data) => {
+          const sent = data?.queue?.sent;
+          setMailMsg(
+            sent > 0
+              ? `Email sent to ${data.to || mailTarget?.email || 'party'}.`
+              : `Email queued for ${data?.to || mailTarget?.email || 'party'}. Check Email Centre Activity if it does not arrive.`
+          );
         }}
       />
     </div>

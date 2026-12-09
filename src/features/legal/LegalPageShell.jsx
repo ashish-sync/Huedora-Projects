@@ -2,9 +2,9 @@ import { Link } from 'react-router-dom';
 import { BRAND_LOGO_ALT, BRAND_LOGO_HD_SRC } from '../../shared/brandAssets.js';
 import './legalPages.css';
 
-export default function LegalPageShell({ title, children, active = '' }) {
+export default function LegalPageShell({ title, children, active = '', className = '' }) {
   return (
-    <div className="legal-page">
+    <div className={`legal-page${className ? ` ${className}` : ''}`.trim()}>
       <div className="legal-page__shell">
         <header className="legal-page__top">
           <Link to="/login" className="legal-page__brand" aria-label="TYLO One home">
@@ -39,7 +39,7 @@ export default function LegalPageShell({ title, children, active = '' }) {
               className={`legal-page__nav-link${active === 'proof' ? ' is-active' : ''}`}
               aria-current={active === 'proof' ? 'page' : undefined}
             >
-              PROOF
+              Verify
             </Link>
             <Link to="/login" className="legal-page__nav-link legal-page__nav-link--primary">
               Sign in

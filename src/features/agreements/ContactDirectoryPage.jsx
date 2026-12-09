@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useCallback } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Mail, Pencil, Trash2 } from 'lucide-react';
 import FeedbackBanner from '../../components/ui/FeedbackBanner.jsx';
 import { Link } from 'react-router-dom';
 import { api } from '../../shared/api.js';
@@ -14,6 +14,7 @@ import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/Del
 import { masterExcelFor } from '../masters/masterExcelConfig.js';
 import PageShell from '../../components/ui/PageShell.jsx';
 import PaginationBar from '../../components/ui/PaginationBar.jsx';
+import ComposeContactEmailDialog from '../notifications/ComposeContactEmailDialog.jsx';
 import QieIndicator from './QieIndicator.jsx';
 import QieReportDialog from './QieReportDialog.jsx';
 import { isServiceProviderContact } from './contactPicklists.js';
@@ -44,6 +45,8 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
   const [listMeta, setListMeta] = useState({ page: 1, limit: 25, total: 0, pages: 0 });
   const [listLoading, setListLoading] = useState(false);
   const [qieReportId, setQieReportId] = useState('');
+  const [mailTarget, setMailTarget] = useState(null);
+  const [mailMsg, setMailMsg] = useState('');
 
   const staffCountByProvider = useMemo(() => {
     const counts = {};
@@ -166,6 +169,9 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
       )}
       {importMsg && (
         <FeedbackBanner variant="info">{importMsg}</FeedbackBanner>
+      )}
+      {mailMsg && (
+        <FeedbackBanner variant="success">{mailMsg}</FeedbackBanner>
       )}
       <div className={`cd-workspace${embedded ? ' cd-workspace--embedded' : ''}`}>
       <MasterFilterShell
@@ -329,9 +335,29 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
                           <span className="cd-phone">{c.contact || c.mobile}</span>
                         ) : null}
                         {c.email ? (
-                          <span className="cd-email" title={c.email}>
-                            {c.email}
-                          </span>
+                          <div className="cd-email-row">
+                            <span className="cd-email" title={c.email}>
+                              {c.email}
+                            </span>
+                            {canWriteContacts ? (
+                              <button
+                                type="button"
+                                className="esign-icon-btn cd-mail-btn"
+                                onClick={() =>
+                                  setMailTarget({
+                                    email: c.email,
+                                    name: c.name || '',
+                                    contactId: c._id,
+                                    source: 'contact-directory',
+                                  })
+                                }
+                                title={`Email ${c.name || c.email}`}
+                                aria-label={`Email ${c.name || c.email}`}
+                              >
+                                <Mail size={15} strokeWidth={2.25} aria-hidden="true" />
+                              </button>
+                            ) : null}
+                          </div>
                         ) : null}
                         {!c.contact && !c.mobile && !c.email ? '-' : null}
                       </td>
@@ -484,6 +510,19 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
         onClose={() => setQieReportId('')}
         onUpdated={() => {
           load();
+        }}
+      />
+      <ComposeContactEmailDialog
+        open={Boolean(mailTarget)}
+        recipient={mailTarget}
+        onClose={() => setMailTarget(null)}
+        onSent={(data) => {
+          const sent = data?.queue?.sent;
+          setMailMsg(
+            sent > 0
+              ? `Email sent to ${data.to || mailTarget?.email || 'contact'}.`
+              : `Email queued for ${data?.to || mailTarget?.email || 'contact'}. Check Email Centre Activity if it does not arrive.`
+          );
         }}
       />
     </PageShell>

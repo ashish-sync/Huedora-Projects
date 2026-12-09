@@ -495,6 +495,8 @@ describe('ClientOneUserBase', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { level: 2, name: 'User Base' })).toBeTruthy();
+      expect(screen.getByRole('tab', { name: 'Organogram' })).toBeTruthy();
+      expect(screen.getByRole('tab', { name: 'Visibility Matrix' })).toBeTruthy();
     });
 
     // 1. Header row verification (title + actions; no date filter on organogram)

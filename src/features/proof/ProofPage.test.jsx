@@ -49,7 +49,7 @@ describe('ProofPage', () => {
       recipientName: 'Sapna Nova',
       program: 'Basic Nutrition',
       issuedAt: '03-12-2026',
-      documentType: 'TYLO Training Certificate',
+      documentType: 'Training Certificate',
     });
 
     renderProof();
@@ -59,7 +59,7 @@ describe('ProofPage', () => {
     fireEvent.change(recipientNameInput(), {
       target: { value: 'Sapna Nova' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Verify certificate' }));
+    fireEvent.click(screen.getByRole('button', { name: /Verify Record/i }));
 
     await waitFor(() => {
       expect(screen.getByText('Verified')).toBeTruthy();
@@ -78,7 +78,7 @@ describe('ProofPage', () => {
     fireEvent.change(recipientNameInput(), {
       target: { value: 'Wrong Name' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Verify certificate' }));
+    fireEvent.click(screen.getByRole('button', { name: /Verify Record/i }));
 
     await waitFor(() => {
       expect(screen.getByText('Unable to Verify')).toBeTruthy();

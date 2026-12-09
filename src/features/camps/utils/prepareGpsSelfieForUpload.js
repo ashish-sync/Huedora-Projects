@@ -287,6 +287,17 @@ function drawTyloEmblem(ctx, cx, cy, radius) {
 }
 
 /**
+ * Scale GPS badge for readable text on typical selfie widths (~1280 long edge).
+ * Previous formula capped too low (~16px body), which was barely readable in-app.
+ */
+export function gpsWatermarkScale(width) {
+  const w = Number(width) || 0;
+  if (w <= 0) return 1.6;
+  // At 1280px → ~2.0; keep a firm floor so small frames stay legible.
+  return Math.max(1.35, Math.min(2.35, w / 640));
+}
+
+/**
  * Draw a bottom-left GPS verification card (logo + structured metadata).
  * @param {CanvasRenderingContext2D} ctx
  * @param {number} width
@@ -299,15 +310,16 @@ export function drawGpsSelfieWatermark(ctx, width, height, lines, options = {}) 
   const safeLines = (Array.isArray(lines) ? lines : []).map((l) => String(l || '').trim()).filter(Boolean);
   if (!safeLines.length || !ctx || !width || !height) return;
 
-  const scale = Math.max(0.78, Math.min(1.4, width / 900));
-  const pad = Math.round(10 * scale);
-  const logoSize = Math.round(68 * scale);
-  const headerSize = Math.round(12.5 * scale);
-  const bodySize = Math.round(11.5 * scale);
-  const rowGap = Math.round(5.5 * scale);
-  const iconSize = Math.round(11 * scale);
-  const dividerGap = Math.round(10 * scale);
-  const radius = Math.round(10 * scale);
+  const scale = gpsWatermarkScale(width);
+  const textScale = scale * 1.12;
+  const pad = Math.round(12 * scale);
+  const logoSize = Math.round(78 * scale);
+  const headerSize = Math.round(15 * textScale);
+  const bodySize = Math.round(13.5 * textScale);
+  const rowGap = Math.round(7 * textScale);
+  const iconSize = Math.round(13 * textScale);
+  const dividerGap = Math.round(12 * scale);
+  const radius = Math.round(12 * scale);
 
   const campLine = safeLines[0] || '';
   const coordLine = safeLines[1] || '';

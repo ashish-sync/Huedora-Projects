@@ -2,8 +2,18 @@ import { describe, expect, it } from 'vitest';
 import {
   buildGpsSelfieWatermarkLines,
   gpsSelfieFileName,
+  gpsWatermarkScale,
   imageExtensionForMime,
 } from './prepareGpsSelfieForUpload.js';
+
+describe('gpsWatermarkScale', () => {
+  it('keeps a readable floor and enlarges on typical 1280 selfie edge', () => {
+    expect(gpsWatermarkScale(640)).toBeGreaterThanOrEqual(1.35);
+    expect(gpsWatermarkScale(1280)).toBeGreaterThanOrEqual(1.9);
+    expect(gpsWatermarkScale(1280)).toBeLessThanOrEqual(2.35);
+    expect(gpsWatermarkScale(2000)).toBe(2.35);
+  });
+});
 
 describe('buildGpsSelfieWatermarkLines', () => {
   it('includes camp id, lat/lng, and a date line', () => {

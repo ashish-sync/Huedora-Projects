@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Trash2 } from 'lucide-react';
+import { Mail, Trash2 } from 'lucide-react';
 import { api, downloadExcel } from '../../shared/api.js';
 import { useAuth } from '../../shared/auth.jsx';
 import { MODULE, FILTER, ACTION } from '../../shared/labels.js';
@@ -11,6 +11,7 @@ import PaginationBar from '../../components/ui/PaginationBar.jsx';
 import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 import Button from '../../components/ui/Button.jsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import { displayAgreementDocumentName } from './documentFileName.js';
@@ -32,7 +33,11 @@ export default function AgreementsPage() {
   const [listLoading, setListLoading] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [emailTarget, setEmailTarget] = useState(null);
+  const [emailBusy, setEmailBusy] = useState(false);
+  const [emailMsg, setEmailMsg] = useState('');
   const canDeleteDocuments = canDelete();
+  const canWriteDocuments = can('agreements:write');
 
   useEffect(() => {
     setStatus(searchParams.get('status') || '');
@@ -132,6 +137,29 @@ export default function AgreementsPage() {
     }
   };
 
+  const handleConfirmEmailDocument = async () => {
+    if (!emailTarget?._id || !canWriteDocuments) return;
+    setEmailBusy(true);
+    setError('');
+    setEmailMsg('');
+    try {
+      const res = await api(`/agreements/${emailTarget._id}/email`, { method: 'POST', body: {} });
+      const delivery = res?.data?.emailDelivery;
+      setEmailMsg(
+        delivery?.queue?.sent > 0
+          ? `Emailed “${emailTarget.title || emailTarget.agreementNumber}” to ${delivery.to}.`
+          : `Queued “${emailTarget.title || emailTarget.agreementNumber}” for ${delivery?.to || emailTarget.partyEmail}.`
+      );
+      setEmailTarget(null);
+    } catch (e) {
+      setError(e.message || 'Could not email document');
+    } finally {
+      setEmailBusy(false);
+    }
+  };
+
+  const showRowActions = canWriteDocuments || canDeleteDocuments;
+
   return (
     <PageShell
       className="document-one-page"
@@ -162,6 +190,7 @@ export default function AgreementsPage() {
       }))}
     >
       {error && <p className="error">{error}</p>}
+      {emailMsg ? <p className="ok-text">{emailMsg}</p> : null}
 
       <MasterFilterShell
         actions={
@@ -210,7 +239,7 @@ export default function AgreementsPage() {
               <th>Signers</th>
               <th>Status</th>
               <th>Updated</th>
-              {canDeleteDocuments ? <th>Actions</th> : null}
+              {showRowActions ? <th>Actions</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -223,7 +252,7 @@ export default function AgreementsPage() {
                   <td style={{ padding: '12px 14px' }}><Skeleton width="40px" height="14px" /></td>
                   <td style={{ padding: '12px 14px' }}><Skeleton width="70px" height="22px" borderRadius="999px" /></td>
                   <td style={{ padding: '12px 14px' }}><Skeleton width="90px" height="14px" /></td>
-                  {canDeleteDocuments ? (
+                  {showRowActions ? (
                     <td style={{ padding: '12px 14px' }}><Skeleton width="64px" height="28px" /></td>
                   ) : null}
                 </tr>
@@ -253,18 +282,34 @@ export default function AgreementsPage() {
                     <span className={`badge tone-${meta.tone}`}>{meta.label}</span>
                   </td>
                   <td className="muted">{a.updatedAt ? formatDateTime(a.updatedAt) : '-'}</td>
-                  {canDeleteDocuments ? (
+                  {showRowActions ? (
                     <td onClick={(e) => e.stopPropagation()}>
                       <div className="esign-row-actions">
-                        <button
-                          type="button"
-                          className="esign-icon-btn esign-icon-btn--danger"
-                          title={`Delete ${a.title || a.agreementNumber || 'document'}`}
-                          aria-label={`Delete ${a.title || a.agreementNumber || 'document'}`}
-                          onClick={(e) => requestDeleteDocument(a, e)}
-                        >
-                          <Trash2 size={16} strokeWidth={2.25} aria-hidden="true" />
-                        </button>
+                        {canWriteDocuments && a.partyEmail ? (
+                          <button
+                            type="button"
+                            className="esign-icon-btn"
+                            title={`Email ${a.title || a.agreementNumber || 'document'}`}
+                            aria-label={`Email ${a.title || a.agreementNumber || 'document'}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setEmailTarget(a);
+                            }}
+                          >
+                            <Mail size={16} strokeWidth={2.25} aria-hidden="true" />
+                          </button>
+                        ) : null}
+                        {canDeleteDocuments ? (
+                          <button
+                            type="button"
+                            className="esign-icon-btn esign-icon-btn--danger"
+                            title={`Delete ${a.title || a.agreementNumber || 'document'}`}
+                            aria-label={`Delete ${a.title || a.agreementNumber || 'document'}`}
+                            onClick={(e) => requestDeleteDocument(a, e)}
+                          >
+                            <Trash2 size={16} strokeWidth={2.25} aria-hidden="true" />
+                          </button>
+                        ) : null}
                       </div>
                     </td>
                   ) : null}
@@ -312,6 +357,21 @@ export default function AgreementsPage() {
         )}
       </div>
 
+      <ConfirmDialog
+        open={Boolean(emailTarget)}
+        title="Email this document?"
+        message={
+          emailTarget
+            ? `Send “${emailTarget.title || emailTarget.agreementNumber || 'this document'}” to ${emailTarget.partyEmail} using Email Centre SMTP.`
+            : ''
+        }
+        confirmLabel={emailBusy ? 'Sending…' : 'Send email'}
+        loading={emailBusy}
+        onConfirm={handleConfirmEmailDocument}
+        onCancel={() => {
+          if (!emailBusy) setEmailTarget(null);
+        }}
+      />
       <DeleteConfirmDialog
         open={Boolean(deleteTarget)}
         title="Delete document?"

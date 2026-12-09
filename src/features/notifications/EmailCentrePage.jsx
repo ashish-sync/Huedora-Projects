@@ -8,7 +8,6 @@ import { api } from '../../shared/api.js';
 import { MODULE } from '../../shared/labels.js';
 import DeliveriesPanel from './emailCentre/DeliveriesPanel.jsx';
 import OverviewPanel from './emailCentre/OverviewPanel.jsx';
-import PolicyPanel from './emailCentre/PolicyPanel.jsx';
 import TemplatesPanel from './emailCentre/TemplatesPanel.jsx';
 import TriggersPanel from './emailCentre/TriggersPanel.jsx';
 import {
@@ -185,13 +184,13 @@ export default function EmailCentrePage() {
   let confirmVariant = 'primary';
   let onConfirmAction = undefined;
   if (confirmAction?.type === 'process-queue') {
-    confirmTitle = 'Process email queue?';
-    confirmMessage = 'Send up to 50 queued messages now using the configured SMTP transport.';
+    confirmTitle = 'Clear waiting mail now?';
+    confirmMessage = 'Send up to 50 messages that are waiting in the queue.';
     confirmLabel = processing ? 'Processing…' : 'Process queue';
     onConfirmAction = () => processQueueRef.current();
   } else if (confirmAction?.type === 'send-test') {
-    confirmTitle = 'Send SMTP test?';
-    confirmMessage = `Send a test message to ${testEmail.trim()}?`;
+    confirmTitle = 'Send a test email?';
+    confirmMessage = `This sends one test message to ${testEmail.trim()}.`;
     confirmLabel = testing ? 'Sending…' : 'Send test';
     onConfirmAction = () => sendTestRef.current();
   } else if (confirmAction?.type === 'trigger') {
@@ -199,9 +198,9 @@ export default function EmailCentrePage() {
     const key = Object.keys(patch)[0];
     const turningOn = patch[key] === true;
     const channel = key === 'emailEnabled' ? 'email' : 'in-app';
-    confirmTitle = `${turningOn ? 'Enable' : 'Disable'} ${channel}?`;
-    confirmMessage = `Update “${trigger.name}” so ${channel} notifications are ${turningOn ? 'on' : 'off'}.`;
-    confirmLabel = 'Update trigger';
+    confirmTitle = `${turningOn ? 'Turn on' : 'Turn off'} ${channel}?`;
+    confirmMessage = `${trigger.name} will ${turningOn ? 'start' : 'stop'} sending ${channel} notifications.`;
+    confirmLabel = turningOn ? 'Turn on' : 'Turn off';
     confirmVariant = turningOn ? 'primary' : 'danger';
     onConfirmAction = async () => {
       setConfirmAction(null);
@@ -219,8 +218,10 @@ export default function EmailCentrePage() {
           aria-selected={activeTab === tab.id}
           className={`ec-tab${activeTab === tab.id ? ' is-active' : ''}`}
           onClick={() => selectTab(tab.id)}
+          title={tab.hint}
         >
-          {tab.label}
+          <span className="ec-tab__label">{tab.label}</span>
+          {tab.hint ? <span className="ec-tab__hint">{tab.hint}</span> : null}
         </button>
       ))}
     </div>
@@ -231,7 +232,7 @@ export default function EmailCentrePage() {
       className="email-centre-page"
       breadcrumbs={[{ to: '/', label: MODULE.HOME }, { label: 'Email Centre' }]}
       title="Email Centre"
-      description="Outbound TYLO Care email controls. Keep immediate email limited to critical action-required events."
+      description="Turn email on, choose what people should hear about, and check what went out."
       actions={(
         <Button variant="secondary" loading={loading} onClick={loadOverview}>
           Refresh
@@ -245,6 +246,9 @@ export default function EmailCentrePage() {
         <OverviewPanel
           overview={overview}
           settings={settings}
+          onSettingsChange={setSettings}
+          onSaveSettings={saveSettings}
+          saving={saving}
           testEmail={testEmail}
           onTestEmailChange={setTestEmail}
           onRequestSendTest={() => setConfirmAction({ type: 'send-test' })}
@@ -252,15 +256,6 @@ export default function EmailCentrePage() {
           testing={testing}
           processing={processing}
           loading={loading}
-        />
-      ) : null}
-
-      {activeTab === 'policy' ? (
-        <PolicyPanel
-          settings={settings}
-          onChange={setSettings}
-          onSave={saveSettings}
-          saving={saving}
         />
       ) : null}
 

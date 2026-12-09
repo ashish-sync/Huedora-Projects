@@ -270,6 +270,17 @@ export const clientOneApi = {
     return authedFetch('/client-one/client-hqs').then((r) => r.data || []);
   },
 
+  getModuleVisibility() {
+    return authedFetch('/client-one/module-visibility').then((r) => r.data || {});
+  },
+
+  updateModuleVisibility(moduleVisibility) {
+    return authedFetch('/client-one/module-visibility', {
+      method: 'PATCH',
+      body: JSON.stringify({ moduleVisibility: moduleVisibility || {} }),
+    }).then((r) => r.data || {});
+  },
+
   listMembers() {
     return authedFetch('/client-one/members').then((r) => r.data || { tree: [], members: [], capabilities: {} });
   },

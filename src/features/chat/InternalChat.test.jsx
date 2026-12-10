@@ -137,6 +137,37 @@ describe('InternalChat', () => {
     }, { timeout: 10000 });
   }, 20000);
 
+  it('shows remaining People below Chats even when the user already has active conversations', async () => {
+    apiMock.mockImplementation(async (path, options = {}) => {
+      const method = String(options.method || 'GET').toUpperCase();
+      if (path === '/chat/directory') {
+        return {
+          data: [
+            { id: 'u-bob', fullName: 'Bob Ops', email: 'bob@tylo.test', designation: 'Operations' },
+            { id: 'u-carol', fullName: 'Carol Finance', email: 'carol@tylo.test', designation: 'Finance' },
+          ],
+        };
+      }
+      if (path === '/chat/conversations' && method === 'GET') {
+        return {
+          data: [
+            {
+              id: 'c-1',
+              peer: { id: 'u-bob', fullName: 'Bob Ops', designation: 'Operations' },
+              lastMessagePreview: 'Hi',
+              unreadCount: 0,
+            },
+          ],
+        };
+      }
+      throw new Error(`Unexpected path: ${method} ${path}`);
+    });
+
+    render(<InternalChat compact />);
+    expect(await screen.findByRole('button', { name: /Bob/i })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /Carol/i })).toBeTruthy();
+  });
+
 });
 
 describe('isChatThreadNearBottom', () => {

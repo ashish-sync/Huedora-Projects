@@ -141,7 +141,8 @@
 .tylo-chat-lists {
   flex: 1 1 auto;
   min-height: 0;
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
   padding: 6px 5px 8px;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -151,6 +152,7 @@
 .tylo-chat-lists::-webkit-scrollbar,
 .tylo-chat-thread-body::-webkit-scrollbar {
   width: 6px;
+  height: 6px;
 }
 
 .tylo-chat-lists::-webkit-scrollbar-thumb,
@@ -374,7 +376,8 @@
 .tylo-chat-thread-body {
   flex: 1 1 auto;
   min-height: 0;
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
   padding: 10px var(--chat-pad-x);
   display: flex;
   flex-direction: column;
@@ -419,6 +422,8 @@
 .tylo-chat-bubble-row {
   display: flex;
   justify-content: flex-start;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .tylo-chat-bubble-row.is-mine {
@@ -426,7 +431,8 @@
 }
 
 .tylo-chat-bubble {
-  max-width: min(78%, 280px);
+  max-width: min(100%, 280px);
+  min-width: 0;
   padding: 6px 10px 5px;
   border-radius: 12px 12px 12px 4px;
   background: var(--chat-theirs);
@@ -446,6 +452,7 @@
   font-size: 12px;
   line-height: 1.35;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   word-break: break-word;
 }
 
@@ -518,6 +525,7 @@
 .tylo-chat-composer textarea:focus,
 .tylo-chat-composer--oneline input[type='text']:focus {
   outline: none;
+  box-shadow: none;
   border-color: color-mix(in srgb, var(--chat-accent) 45%, var(--chat-border));
 }
 
@@ -642,48 +650,74 @@
   min-height: 0;
 }
 
-/* Single-pane chat when shell is in compact mode (--bp-lg) */
+/* Single-pane chat: full-page compact breakpoint vs floating panel (matches 640px panel rule) */
 @media (max-width: 1023px) {
-  .tylo-chat {
+  .tylo-chat:not(.tylo-chat--compact) {
     grid-template-columns: 1fr;
   }
 
-  .tylo-chat .tylo-chat-thread {
+  .tylo-chat:not(.tylo-chat--compact) .tylo-chat-thread {
     display: none;
   }
 
-  .tylo-chat.is-thread-open .tylo-chat-sidebar {
+  .tylo-chat:not(.tylo-chat--compact).is-thread-open .tylo-chat-sidebar {
     display: none;
   }
 
-  .tylo-chat.is-thread-open .tylo-chat-thread {
+  .tylo-chat:not(.tylo-chat--compact).is-thread-open .tylo-chat-thread {
     display: flex;
   }
 
-  .tylo-chat-back {
+  .tylo-chat:not(.tylo-chat--compact) .tylo-chat-back {
     display: inline-flex;
   }
 }
 
-/* Phase 1 — advanced DM messaging */
+@media (max-width: 640px) {
+  .tylo-chat.tylo-chat--compact {
+    grid-template-columns: 1fr;
+  }
+
+  .tylo-chat.tylo-chat--compact .tylo-chat-thread {
+    display: none;
+  }
+
+  .tylo-chat.tylo-chat--compact.is-thread-open .tylo-chat-sidebar {
+    display: none;
+  }
+
+  .tylo-chat.tylo-chat--compact.is-thread-open .tylo-chat-thread {
+    display: flex;
+  }
+
+  .tylo-chat.tylo-chat--compact .tylo-chat-back {
+    display: inline-flex;
+  }
+}
+
+/* Phase 1 â€” advanced DM messaging */
 
 .tylo-chat-bubble-wrap {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  max-width: 100%;
+  min-width: 0;
+  max-width: min(88%, 308px);
+  padding-right: 28px;
   gap: 4px;
 }
 
 .tylo-chat-bubble-wrap.is-mine {
   align-items: flex-end;
+  padding-right: 0;
+  padding-left: 28px;
 }
 
 .tylo-chat-bubble-menu-btn {
   position: absolute;
   top: 0;
-  right: -28px;
+  right: 0;
   width: 24px;
   height: 24px;
   border: none;
@@ -698,7 +732,7 @@
 
 .tylo-chat-bubble-wrap.is-mine .tylo-chat-bubble-menu-btn {
   right: auto;
-  left: -28px;
+  left: 0;
 }
 
 .tylo-chat-bubble-wrap:hover .tylo-chat-bubble-menu-btn,
@@ -750,6 +784,10 @@
   font-size: 12px;
   text-align: left;
   padding: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
 }
 
 .tylo-chat-bubble-meta {
@@ -925,6 +963,11 @@
   color: var(--chat-secondary);
 }
 
+.tylo-chat-composer-context > div {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
 .tylo-chat-composer-context strong {
   display: block;
   color: var(--chat-accent);
@@ -936,7 +979,7 @@
 .tylo-chat-composer-context span,
 .tylo-chat-pending-files span {
   display: block;
-  max-width: 280px;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

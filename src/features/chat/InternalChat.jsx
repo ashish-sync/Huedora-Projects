@@ -90,7 +90,6 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
   );
 
   const searchQuery = search.trim().toLowerCase();
-  const showPeople = Boolean(searchQuery) || conversations.length === 0;
 
   function focusPeopleSearch() {
     setMobileShowThread(false);
@@ -137,8 +136,8 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
     onUnreadChange?.(unreadTotal);
   }, [unreadTotal, onUnreadChange]);
 
-  const refreshLists = useCallback(async () => {
-    setError('');
+  const refreshLists = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setError('');
     try {
       const [dirRes, convRes] = await Promise.all([
         chatApi.directory(),
@@ -147,9 +146,9 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
       setDirectory(Array.isArray(dirRes?.data) ? dirRes.data : []);
       setConversations(Array.isArray(convRes?.data) ? convRes.data : []);
     } catch (err) {
-      setError(err?.message || 'Unable to load messages');
+      if (!silent) setError(err?.message || 'Unable to load messages');
     } finally {
-      setLoadingList(false);
+      if (!silent) setLoadingList(false);
     }
   }, []);
 
@@ -187,7 +186,7 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
     if (import.meta.env.MODE === 'test') return undefined;
     pollRef.current = window.setInterval(() => {
       loadThread(activeId, { silent: true });
-      refreshLists();
+      refreshLists({ silent: true });
     }, 8000);
     return () => {
       if (pollRef.current) window.clearInterval(pollRef.current);
@@ -502,7 +501,7 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
                 )}
               </section>
 
-              {showPeople ? (
+              {searchQuery || conversations.length === 0 || filteredDirectory.length > 0 ? (
                 <section className="tylo-chat-section" aria-label="People">
                   <div className="tylo-chat-section-head">
                     <h4>People</h4>

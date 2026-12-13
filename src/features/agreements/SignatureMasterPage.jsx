@@ -8,6 +8,7 @@ import OtherAwareSelect from '../../components/ui/OtherAwareSelect.jsx';
 import FilePicker from '../../components/ui/FilePicker.jsx';
 import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
 import { usePicklistOptions } from '../../shared/usePicklistOptions.js';
+import { compressImageFile } from '../../shared/imageCompression.js';
 
 const ROLES_FALLBACK = [
   'HR',
@@ -158,7 +159,7 @@ export default function SignatureMasterPage({ embedded = false } = {}) {
       setError('');
     };
     reader.onerror = () => setError('Could not read the image file');
-    reader.readAsDataURL(file);
+    compressImageFile(file).then((ready) => reader.readAsDataURL(ready));
   };
 
   const save = async (e) => {

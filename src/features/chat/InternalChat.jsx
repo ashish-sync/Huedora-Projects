@@ -7,6 +7,9 @@ import ChatBubble from './ChatBubble.jsx';
 import { isChatThreadNearBottom } from './chatThreadScroll.js';
 import './internalChat.css';
 
+/** Chat live refresh (open thread + conversation list) — every 2 minutes. */
+const CHAT_POLL_MS = 120_000;
+
 function firstName(name = '') {
   const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
   return parts[0] || 'Colleague';
@@ -187,7 +190,7 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
     pollRef.current = window.setInterval(() => {
       loadThread(activeId, { silent: true });
       refreshLists({ silent: true });
-    }, 8000);
+    }, CHAT_POLL_MS);
     return () => {
       if (pollRef.current) window.clearInterval(pollRef.current);
     };

@@ -1,3 +1,4 @@
+@layer tokens {
 /**
  * TYLO ONE — universal form presentation tokens
  *
@@ -40,3 +41,4 @@
   --form-grid-gap-x: var(--space-4);
   --form-grid-min-col: 11rem;
 }
+} /* @layer tokens */

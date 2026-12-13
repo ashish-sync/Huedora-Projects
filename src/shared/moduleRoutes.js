@@ -21,6 +21,7 @@ export const MODULE_PATH = {
   AUDIT: '/audit',
   NOTIFICATIONS: '/notifications',
   EMAIL_CENTRE: '/email-centre',
+  WHATSAPP_CENTRE: '/whatsapp-centre',
 };
 
 /** Finance One sub-routes */

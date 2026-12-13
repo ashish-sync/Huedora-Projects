@@ -80,11 +80,6 @@
   line-height: 1;
 }
 
-.ei-add-line-row td {
-  padding: 6px 8px !important;
-  background: color-mix(in srgb, var(--brand) 3%, transparent);
-}
-
 .ei-add-line-btn {
   display: inline-flex;
   align-items: center;
@@ -103,35 +98,8 @@
   background: color-mix(in srgb, var(--brand) 6%, transparent);
 }
 
-.ei-tax-toggle {
-  display: inline-flex;
-  gap: 2px;
-  margin-top: 4px;
-  padding: 2px;
-  background: var(--surface-muted);
-  border-radius: var(--radius-xs);
-}
-
-.ei-tax-toggle button {
-  padding: 3px 8px;
-  font-size: 6.5px;
-  font-weight: 600;
-  border: none;
-  border-radius: var(--radius-xs);
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.ei-tax-toggle button.is-active {
-  background: var(--brand);
-  color: var(--brand-ink);
-}
-
 .invoice-print-root .ei-add-chip,
-.invoice-print-root .ei-add-line-btn,
-.invoice-print-root .ei-add-line-row,
-.invoice-print-root .ei-tax-toggle {
+.invoice-print-root .ei-add-line-btn {
   display: none !important;
 }
 

@@ -68,7 +68,7 @@
 .tylo-cal-icon-btn,
 .tylo-cal-text-btn,
 .tylo-cal-primary-btn {
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   cursor: pointer;
   font-size: 11px;
   font-weight: 600;
@@ -124,7 +124,7 @@
 .tylo-cal-primary-btn {
   border: none;
   background: var(--cal-accent);
-  color: #fff !important;
+  color: var(--color-white) !important;
   padding: 5px 12px;
   height: 28px;
   white-space: nowrap;
@@ -152,7 +152,7 @@
 .tylo-cal-primary-btn:disabled {
   opacity: 1;
   background: color-mix(in srgb, var(--cal-accent) 42%, var(--cal-muted));
-  color: #fff !important;
+  color: var(--color-white) !important;
   cursor: not-allowed;
 }
 
@@ -162,7 +162,7 @@
   align-items: flex-start;
   gap: 8px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--status-danger-bg);
   color: var(--status-danger-text);
   font-size: 11px;
@@ -238,7 +238,7 @@
 
 .tylo-cal-cell {
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--cal-muted);
   color: var(--cal-text);
   min-width: 0;
@@ -281,12 +281,12 @@
 
 .tylo-cal-cell.is-today .tylo-cal-day-num {
   background: var(--cal-accent);
-  color: #fff;
+  color: var(--color-white);
 }
 
 .tylo-cal-cell.is-selected .tylo-cal-day-num {
   background: var(--cal-accent);
-  color: #fff;
+  color: var(--color-white);
   box-shadow: none;
 }
 
@@ -296,7 +296,7 @@
 
 .tylo-cal-cell.is-sunday.is-today .tylo-cal-day-num,
 .tylo-cal-cell.is-sunday.is-selected .tylo-cal-day-num {
-  color: #fff;
+  color: var(--color-white);
   background: var(--status-danger-dot, #dc2626);
 }
 
@@ -320,7 +320,7 @@
   width: auto;
   height: 26px;
   padding: 0 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -455,7 +455,7 @@
 
 .tylo-cal-event {
   border: 1px solid var(--cal-border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 7px 8px;
   background: var(--cal-surface);
 }
@@ -603,7 +603,7 @@
 .tylo-cal-accept {
   border: none;
   background: var(--status-success-dot);
-  color: #fff;
+  color: var(--color-white);
 }
 
 .tylo-cal-decline {
@@ -686,7 +686,7 @@
   min-height: 36px;
   padding: 8px 10px;
   border: 1px solid var(--cal-border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-tier-2, var(--cal-surface));
 }
 
@@ -807,12 +807,12 @@
   overflow: auto;
   background: var(--cal-surface);
   border: 1px solid var(--border-strong, var(--cal-border));
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   padding: 14px 14px 12px;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  box-shadow: 0 12px 40px color-mix(in srgb, #000 25%, transparent);
+  box-shadow: 0 12px 40px color-mix(in srgb, var(--color-black) 25%, transparent);
   box-sizing: border-box;
 }
 
@@ -966,14 +966,13 @@
   cursor: pointer;
 }
 
-
 .tylo-cal-field input,
 .tylo-cal-field textarea,
 .tylo-cal-field select {
   height: 36px;
   width: 100%;
   min-width: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border-strong, var(--cal-border));
   background: var(--bg-tier-2, var(--bg-input, var(--cal-surface)));
   color: var(--cal-text);
@@ -1155,7 +1154,7 @@ html[data-theme='dark'] .tylo-cal-field .tylo-cal-control input[type='time']::-w
   height: 36px;
   min-height: 36px;
   padding: 0 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   white-space: nowrap;
   flex: 0 0 auto;
   min-width: 88px;
@@ -1195,7 +1194,7 @@ html[data-theme='dark'] .tylo-cal-field .tylo-cal-control input[type='time']::-w
   min-height: 36px;
   height: 36px;
   padding: 0 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font-size: 12px;
 }
 
@@ -1232,7 +1231,7 @@ html[data-theme='dark'] .tylo-cal-field .tylo-cal-control input[type='time']::-w
 .tylo-cal--compact .tylo-cal-nav-btn {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   border-color: transparent;
   background: transparent;
 }
@@ -1246,7 +1245,7 @@ html[data-theme='dark'] .tylo-cal-field .tylo-cal-control input[type='time']::-w
 .tylo-cal--compact .tylo-cal-add-btn {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 
 .tylo-cal--compact .tylo-cal-today-btn {
@@ -1328,7 +1327,7 @@ html[data-theme='dark'] .tylo-cal-field .tylo-cal-control input[type='time']::-w
   aspect-ratio: auto;
   padding: 0;
   gap: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   border: 1px solid transparent;
   background: var(--cal-muted);
   min-height: 0;
@@ -1389,7 +1388,7 @@ html[data-theme='dark'] .tylo-cal-field .tylo-cal-control input[type='time']::-w
 .tylo-cal--compact .tylo-cal-cell.is-today .tylo-cal-day-num,
 .tylo-cal--compact .tylo-cal-cell.is-sunday.is-selected .tylo-cal-day-num,
 .tylo-cal--compact .tylo-cal-cell.is-sunday.is-today .tylo-cal-day-num {
-  color: #fff;
+  color: var(--color-white);
   background: transparent !important;
 }
 
@@ -1417,7 +1416,6 @@ html[data-theme='dark'] .tylo-cal-field .tylo-cal-control input[type='time']::-w
   font-size: 9px;
   padding: 1px 3px;
 }
-
 
 /* Compact To-Do: flat Add Entry form with visible controls */
 .tylo-cal--compact .tylo-cal-modal {

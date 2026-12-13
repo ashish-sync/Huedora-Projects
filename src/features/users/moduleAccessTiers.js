@@ -8,6 +8,11 @@ export const MODULE_ACCESS_TIERS = [
   { id: 'verifier', label: 'Verify', actionIds: ['verify'], group: 'access' },
   { id: 'payer', label: 'Pay', actionIds: ['pay'], group: 'access' },
   { id: 'payoutReturn', label: 'Payout Return', actionIds: ['payoutReturn'], group: 'access' },
+  /** WhatsApp Centre — sending and privacy are separate grants (DPDP data minimisation). */
+  { id: 'sender', label: 'Send', actionIds: ['send'], group: 'access' },
+  { id: 'externalSender', label: 'Send to new numbers', actionIds: ['sendExternal'], group: 'access' },
+  { id: 'manager', label: 'Manage', actionIds: ['manage'], group: 'access' },
+  { id: 'piiViewer', label: 'See full numbers', actionIds: ['viewPii'], group: 'access' },
   /**
    * Request One team inbox — label = request type, team = responsible org.
    * These are independent of View / Request / Approve.

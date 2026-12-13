@@ -1,4 +1,5 @@
 import { api, apiFetch, downloadExcel } from '../../shared/api.js';
+import { compressImageFiles } from '../../shared/imageCompression.js';
 
 function toQuery(params = {}) {
   const cleaned = Object.fromEntries(
@@ -186,7 +187,9 @@ export const campApi = {
   rehydrateHistorical: (payload = {}) => post(`${BASE}/camps/recovery/rehydrate`, payload),
   bulkAction: (payload) => post(`${BASE}/camps/bulk-action`, payload),
   bulkSaveConfirmedFinancial: (payload = {}) => post(`${BASE}/camps/bulk-save-confirmed-financial`, payload),
-  uploadExecutionDocuments: async (id, files, docType, docNote = '') => {
+  uploadExecutionDocuments: async (id, rawFiles, docType, docNote = '') => {
+    // 1 MB image rule before presign: the presign declares each file's size.
+    const files = await compressImageFiles(rawFiles);
     try {
       return await uploadExecutionDocumentsDirect(id, files, docType, docNote);
     } catch (err) {

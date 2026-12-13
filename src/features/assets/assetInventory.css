@@ -6,267 +6,10 @@
   --asset-form-field-gap: var(--space-1);
 }
 
-.asset-inventory-shell .asset-form-card {
-  padding: var(--space-4) var(--space-5);
-  width: 100%;
-  max-width: none;
-  margin-bottom: var(--space-4);
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-card);
-  background: var(--color-bg-elevated);
-}
-
-.asset-inventory-shell .asset-form-header-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--color-border-default);
-}
-
-.asset-inventory-shell .asset-form-page-header h3 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-h3-size);
-  font-weight: var(--text-h3-weight);
-  color: var(--color-text-primary);
-}
-
-.asset-inventory-shell .asset-form-page-header .meta-text {
-  margin: var(--space-1) 0 0;
-  font-size: var(--text-body-sm-size);
-  line-height: var(--text-body-sm-leading);
-}
-
-.asset-inventory-shell .asset-form-header-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: 2px;
-  flex-shrink: 0;
-}
-
-.asset-inventory-shell .asset-form-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.asset-inventory-shell .asset-form-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 4px 0 1.1rem;
-}
-
-.asset-inventory-shell .asset-form-section + .asset-form-section {
-  border-top: 1px solid var(--color-border-default);
-  padding-top: 1.25rem;
-}
-
-.asset-inventory-shell .asset-form-section-title {
-  margin: 0;
-  font-size: var(--text-label-size);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-text-tertiary);
-}
-
-.asset-inventory-shell .asset-form-subsection {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 4px;
-  padding-top: 14px;
-  border-top: 1px dashed color-mix(in srgb, var(--color-border-default) 80%, transparent);
-}
-
-.asset-inventory-shell .asset-form-subsection-title {
-  margin: 0;
-  font-size: 0.75rem;
-  font-weight: 650;
-  letter-spacing: 0.03em;
-  color: var(--ink-soft, var(--text-muted));
-}
-
-.asset-inventory-shell .asset-form-row {
-  display: grid;
-  gap: var(--space-3) var(--asset-form-col-gap);
-  align-items: start;
-}
-
-.asset-inventory-shell .asset-form-row-1 {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.asset-inventory-shell .asset-form-row-2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.asset-inventory-shell .asset-form-row-3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.asset-inventory-shell .asset-form-row .field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-  margin: 0;
-}
-
-.asset-inventory-shell .asset-form-row .field > label {
-  margin: 0;
-  font-size: var(--text-label-size);
-  font-weight: var(--text-label-weight);
-  line-height: var(--text-label-leading);
-  letter-spacing: var(--text-label-tracking);
-  color: var(--color-text-secondary);
-}
-
 /* Native inputs only — AdaptiveSelect chrome lives in select.css */
-.asset-inventory-shell .asset-form-row .field > input:not([type='file']):not([type='checkbox']):not([type='radio']):not([type='hidden']),
-.asset-inventory-shell .asset-form-row .field > select {
-  width: 100%;
-  box-sizing: border-box;
-  height: var(--control-h);
-  min-height: var(--control-h);
-  max-height: var(--control-h);
-  padding: 0 var(--control-pad-inline-end) 0 var(--control-pad-inline-start);
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--control-radius);
-  background: var(--color-bg-elevated);
-  color: var(--color-text-primary);
-  font-size: var(--text-body-sm-size);
-  font-weight: var(--text-body-sm-weight, 400);
-  line-height: calc(var(--control-h) - 2px);
-}
-
-.asset-inventory-shell .asset-form-row .field > select {
-  padding-right: 36px;
-}
-
-.asset-inventory-shell .asset-form-row .field > .adaptive-select-host,
-.asset-inventory-shell .asset-form-row .field > .adaptive-select {
-  width: 100%;
-  min-width: 0;
-  max-height: var(--control-h);
-}
-
-.asset-inventory-shell .asset-form-row .field > .adaptive-select-host .adaptive-select__control {
-  height: var(--control-h) !important;
-  min-height: var(--control-h) !important;
-  max-height: var(--control-h) !important;
-}
-
-.asset-inventory-shell .asset-form-row .field > textarea {
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 96px;
-  padding: var(--space-3);
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--control-radius);
-  background: var(--color-bg-elevated);
-  color: var(--color-text-primary);
-  font-size: var(--text-body-sm-size);
-  font-weight: var(--text-body-sm-weight, 400);
-  line-height: var(--text-body-leading);
-  resize: vertical;
-}
-
-.asset-inventory-shell .asset-form-row .field > input::placeholder,
-.asset-inventory-shell .asset-form-row .field > textarea::placeholder {
-  color: var(--color-text-tertiary, var(--muted));
-  font-weight: 400;
-  opacity: 1;
-}
-
-.asset-inventory-shell .asset-form-row .field > input:is(:disabled, :read-only, .is-readonly),
-.asset-inventory-shell .asset-form-row .field > select:disabled,
-.asset-inventory-shell .asset-form-row .field > textarea:disabled {
-  opacity: 1;
-  cursor: not-allowed;
-  background: var(--color-bg-sunken);
-  color: var(--color-text-secondary);
-  border-color: var(--color-border-default);
-  box-shadow: none;
-}
-
-.asset-inventory-shell .asset-form-row .field > input:is(:read-only, .is-readonly):not(:disabled) {
-  cursor: default;
-}
-
-.asset-inventory-shell .asset-custodian-summary {
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--bg-elevated) 92%, var(--line));
-  border: 1px solid var(--color-border-default);
-  font-size: 0.8125rem;
-  line-height: 1.45;
-  color: var(--ink-soft, var(--text-muted));
-}
-
-.asset-inventory-shell .asset-custodian-summary strong {
-  display: block;
-  margin-bottom: 2px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-text-tertiary);
-}
 
 .asset-inventory-shell .asset-product-images-field .product-images-panel {
   margin-top: 2px;
-}
-
-.asset-inventory-shell .asset-form-card .form-actions {
-  display: flex;
-  gap: 12px;
-  margin-top: 20px;
-  padding-top: 1rem;
-  border-top: 1px solid var(--color-border-default);
-  flex-wrap: wrap;
-}
-
-@media (max-width: 1100px) {
-  .asset-inventory-shell .asset-form-row-3 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .asset-inventory-shell .asset-form-row-3 .field:last-child {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: 1023px) {
-  .asset-inventory-shell .asset-form-row-2,
-  .asset-inventory-shell .asset-form-row-3 {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 640px) {
-  .asset-inventory-shell .asset-form-card {
-    padding: 14px 14px 12px;
-  }
-
-  .asset-inventory-shell .asset-form-header-row {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .asset-inventory-shell .asset-form-header-actions {
-    justify-content: flex-end;
-  }
-}
-
-html[data-theme='dark'] .asset-inventory-shell .asset-form-card {
-  background: var(--bg-elevated);
-  border-color: var(--line);
 }
 
 /* Add / Edit asset drawer — Contact Directory form chrome (not asset-form-row page layout) */
@@ -560,10 +303,6 @@ html[data-theme='dark'] .asset-inventory-shell .asset-form-card {
   }
 }
 
-html[data-theme='dark'] .asset-inventory-shell .asset-custodian-summary {
-  background: color-mix(in srgb, var(--bg-elevated) 80%, var(--line));
-}
-
 html[data-theme='dark'] .asset-detail-card {
   background: var(--bg-elevated);
   border-color: var(--line);
@@ -706,7 +445,7 @@ html[data-theme='dark'] .asset-booking-card__seg {
 
 .asset-booking-card__seg-item.is-selected {
   color: var(--color-text-primary, var(--ink));
-  background: var(--bg-tier-2, #fff);
+  background: var(--bg-tier-2, var(--color-white));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand, #2563eb) 45%, transparent);
 }
 
@@ -733,8 +472,7 @@ html[data-theme='dark'] .asset-booking-card__seg-item.is-selected {
 
 /* Asset One register — fit all columns in the page (no horizontal scroll) */
 .asset-inventory-shell,
-.asset-inventory-shell .page-shell,
-.asset-inventory-shell .page-shell__body {
+.asset-inventory-shell .page-shell {
   max-width: 100%;
   min-width: 0;
   overflow-x: hidden;

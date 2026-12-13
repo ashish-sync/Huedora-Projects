@@ -121,14 +121,6 @@
   color: var(--ib-text);
 }
 
-.ib-toolbar-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  flex-wrap: nowrap;
-}
-
 .ib-status-pill {
   display: inline-flex;
   align-items: center;
@@ -396,7 +388,6 @@
 
 .ib-po-tracker-meta,
 .ib-po-tracker-empty,
-.ib-po-tracker-hint,
 .ib-po-tracker-alert,
 .ib-po-tracker-error {
   margin: 0;
@@ -629,17 +620,6 @@
     align-items: flex-start;
     gap: 4px;
   }
-}
-
-
-.ib-toolbar-sub {
-  display: block;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--ib-muted);
-  margin-top: 1px;
-  letter-spacing: 0;
-  text-transform: none;
 }
 
 .ib-save {
@@ -1236,10 +1216,6 @@
     display: inline;
   }
 
-  .ib-toolbar-meta {
-    gap: 6px;
-  }
-
   .ib-toolbar-doc {
     max-width: min(160px, 42vw);
   }
@@ -1262,12 +1238,6 @@
     width: 100%;
     z-index: 30;
   }
-
-  .ib-canvas-hint {
-    font-size: 11px;
-    max-width: 90%;
-    text-align: center;
-  }
 }
 
 .ib-org-picker {
@@ -1289,7 +1259,7 @@
   max-width: 180px;
   height: 28px;
   border: 1px solid var(--ib-border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--ib-surface);
   color: var(--ib-text);
   font-size: 0.8rem;

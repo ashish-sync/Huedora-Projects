@@ -5,8 +5,7 @@
 
 /* ── Bar variant (below page title) ────────────────────────── */
 
-.module-sub-nav--bar,
-.logistics-nav {
+.module-sub-nav--bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -16,8 +15,7 @@
   border-bottom: 1px solid var(--color-border-default);
 }
 
-.module-sub-nav--bar .module-sub-nav__link,
-.logistics-nav-link {
+.module-sub-nav--bar .module-sub-nav__link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -35,14 +33,12 @@
   white-space: nowrap;
 }
 
-.module-sub-nav--bar .module-sub-nav__link:hover,
-.logistics-nav-link:hover {
+.module-sub-nav--bar .module-sub-nav__link:hover {
   color: var(--color-text-primary);
   background: color-mix(in srgb, var(--brand-soft) 70%, var(--color-bg-elevated));
 }
 
-.module-sub-nav--bar .module-sub-nav__link.is-active,
-.logistics-nav-link.is-active {
+.module-sub-nav--bar .module-sub-nav__link.is-active {
   color: var(--color-brand-primary);
   border-color: color-mix(in srgb, var(--color-brand-primary) 28%, var(--color-border-default));
   background: color-mix(in srgb, var(--color-brand-primary) 8%, var(--color-bg-elevated));
@@ -74,7 +70,6 @@
 /* ── Segmented variant (inline pill group) ─────────────────── */
 
 .module-sub-nav--segmented,
-.camp-ops-inline-nav,
 .page-tabs {
   display: inline-flex;
   flex-wrap: wrap;
@@ -88,7 +83,6 @@
 }
 
 .module-sub-nav--segmented .module-sub-nav__link,
-.camp-ops-inline-nav-link,
 .page-tab,
 button.page-tab {
   display: inline-flex;
@@ -116,7 +110,6 @@ button.page-tab {
 }
 
 .module-sub-nav--segmented .module-sub-nav__link:hover,
-.camp-ops-inline-nav-link:hover,
 .page-tab:hover,
 button.page-tab:hover:not(:disabled) {
   color: var(--color-text-primary);
@@ -124,12 +117,12 @@ button.page-tab:hover:not(:disabled) {
 }
 
 .module-sub-nav--segmented .module-sub-nav__link.is-active,
-.camp-ops-inline-nav-link.is-active,
 .page-tab.is-active,
 button.page-tab.is-active {
   color: var(--color-brand-primary);
   border-color: color-mix(in srgb, var(--color-brand-primary) 28%, var(--color-border-default));
-  background: var(--color-bg-elevated);
+  /* Same active fill as the bar variant so module tabs read alike on every page. */
+  background: color-mix(in srgb, var(--color-brand-primary) 8%, var(--color-bg-elevated));
 }
 
 button.page-tab:disabled {
@@ -139,9 +132,7 @@ button.page-tab:disabled {
 
 /* Communications hub: switcher sits above content, right-aligned */
 .communications-hub > .page-tabs,
-.communications-hub > .module-sub-nav--segmented,
-.communications-hub > .communications-hub-tabs,
-.communications-hub > .communications-hub-switcher {
+.communications-hub > .module-sub-nav--segmented {
   margin-bottom: 0;
   align-self: flex-end;
 }

@@ -117,7 +117,7 @@
 .tylo-chat-error {
   margin: 8px var(--chat-pad-x) 0;
   padding: 6px 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--status-danger-bg);
   color: var(--status-danger-text);
   font-size: 11px;
@@ -229,7 +229,7 @@
   border: 1px solid transparent;
   background: transparent;
   color: inherit;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 5px 7px;
   cursor: pointer;
   min-width: 0;
@@ -489,7 +489,7 @@
   width: 100%;
   min-height: var(--chat-control-h);
   height: var(--chat-control-h);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--chat-border);
   background: var(--bg-input, var(--chat-surface));
   color: var(--chat-text);
@@ -576,7 +576,7 @@
 .tylo-chat-thread-empty-icon {
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -611,7 +611,7 @@
   height: var(--chat-control-h);
   min-height: var(--chat-control-h);
   padding: 0 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   border: 1px solid color-mix(in srgb, var(--chat-accent) 40%, var(--chat-border));
   background: color-mix(in srgb, var(--chat-accent) 12%, var(--chat-surface));
   color: var(--chat-accent);
@@ -721,7 +721,7 @@
   width: 24px;
   height: 24px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--chat-secondary);
   cursor: pointer;
@@ -871,7 +871,7 @@
   background: transparent;
   text-align: left;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--text-main);
   font-size: 12px;
   cursor: pointer;
@@ -1015,7 +1015,7 @@
   background: transparent;
   text-align: left;
   padding: 6px 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   cursor: pointer;
   color: var(--chat-text);
   font-size: 12px;
@@ -1034,7 +1034,7 @@
   width: var(--chat-control-h);
   height: var(--chat-control-h);
   border: 1px solid var(--chat-border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-input, var(--chat-surface));
   color: var(--chat-text);
   font-size: 18px;

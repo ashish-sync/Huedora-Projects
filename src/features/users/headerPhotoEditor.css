@@ -74,7 +74,7 @@
   position: absolute;
   inset: 0;
   background: rgba(15, 23, 42, 0.55);
-  color: #FFFFFF;
+  color: var(--color-white);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -191,7 +191,7 @@
   align-items: flex-start;
   gap: 6px;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-nested, #EDF2F7);
   border: 1px solid var(--border-board, #D4DDE8);
   flex-shrink: 0;
@@ -249,7 +249,7 @@
   max-width: 640px !important;
   padding: 0 !important;
   border: 1px solid var(--border-board, #D4DDE8) !important;
-  border-radius: 12px !important;
+  border-radius: var(--radius-lg) !important;
   background: var(--bg-card, #F5F7FA) !important;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2) !important;
   overflow: hidden !important;
@@ -303,7 +303,7 @@
   width: 32px;
   height: 32px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-muted, #64748B);
   cursor: pointer;
@@ -421,7 +421,7 @@
   gap: 10px;
   width: 100%;
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-card, #F5F7FA);
   border: 1px solid var(--border-board, #D4DDE8);
 }
@@ -433,7 +433,7 @@
   width: 28px;
   height: 28px;
   border: 1px solid var(--border-major, #C5D0DE);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--bg-input, #F5F7FA);
   color: var(--text-primary, #263445);
   cursor: pointer;
@@ -462,7 +462,7 @@
 .rp-editor-slider {
   width: 100%;
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   background: var(--border-divider, #D8E0EA);
   outline: none;
   cursor: pointer;
@@ -504,7 +504,7 @@
   flex-direction: column;
   gap: 16px;
   padding: 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-card, #F5F7FA);
   border: 1px solid var(--border-board, #D4DDE8);
 }
@@ -573,7 +573,7 @@
   align-items: flex-start;
   gap: 8px;
   padding: 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--accent-primary, #2563EB) 8%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent-primary, #2563EB) 20%, transparent);
   font-size: 0.75rem;

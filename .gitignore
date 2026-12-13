@@ -28,3 +28,6 @@ tylo-one-*-preview*.html
 
 # Visual QA test runs
 qa-artifacts/
+
+# CSS regression snapshots (scripts/css-audit)
+.css-snapshots/

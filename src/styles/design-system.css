@@ -98,7 +98,6 @@
 .page-shell > .page-metrics,
 .page-shell > .toolbar--page,
 .page-shell > .master-filter-shell,
-.page-shell > .pm-filter-shell,
 .page-shell > .vf-summary,
 .page-shell > .vf-board-toolbar,
 .page-shell > .card,
@@ -106,10 +105,7 @@
 .page-shell > .inv-catalog,
 .page-shell > .am-catalog,
 .page-shell > .vf-board,
-.page-shell > .vf-catalog,
-.page-shell > .arq-board,
 .page-shell > .arq-form,
-.page-shell > .arq-type-tabs,
 .page-shell > .arq-jd-prompt,
 .page-shell > .logistics-master,
 .page-shell > .table-wrap,
@@ -156,7 +152,6 @@
 }
 
 .page-shell .logistics-master-content > .master-filter-shell,
-.page-shell .logistics-master-content > .pm-filter-shell,
 .page-shell .logistics-master-content > .card,
 .page-shell .logistics-master-content > .table-wrap,
 .page-shell .logistics-master-content > form,
@@ -179,8 +174,7 @@
 .card--flush,
 .card.catalog,
 .inv-catalog,
-.am-catalog,
-.vf-catalog {
+.am-catalog {
   padding: 0 !important;
   overflow: hidden;
 }
@@ -219,30 +213,13 @@
 .btn.secondary,
 .btn.danger,
 .date-range-filter-actions .btn,
-.agreements-filters .btn,
-.filter-bar .btn,
-.catalog-toolbar .btn,
-.inv-toolbar .btn,
-.am-toolbar .btn,
 .vf-toolbar .btn,
-.logistics-toolbar .btn,
 .esign-search,
-.inv-search,
-.am-search,
 input.esign-search,
 select.filter-select,
 .toolbar select,
 .toolbar select.filter-select,
-.agreements-filters select.filter-select,
-.agreements-filters select,
-.filter-bar select,
-.filter-bar select.filter-select,
-.catalog-toolbar select,
-.inv-toolbar select,
-.am-toolbar select,
 .vf-toolbar select,
-.esign-toolbar select,
-.logistics-toolbar select,
 .date-range-filter-field .date-input-display,
 .date-range-filter-field select {
   height: var(--control-h);
@@ -284,12 +261,9 @@ select.filter-select,
 }
 
 .esign-search,
-.inv-search,
-.am-search,
 input.esign-search,
 select.filter-select,
 .toolbar select,
-.agreements-filters select,
 .date-range-filter-field .date-input-display {
   padding-top: 0;
   padding-bottom: 0;
@@ -301,15 +275,13 @@ select.filter-select,
 }
 
 select.filter-select,
-.toolbar select,
-.agreements-filters select {
+.toolbar select {
   padding-right: 36px;
 }
 
 /* ── KPIs ──────────────────────────────────────────────────── */
 
-.module-dash-kpis,
-.logistics-kpis {
+.module-dash-kpis {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(var(--kpi-min), 1fr));
   gap: var(--stack-sm);
@@ -328,8 +300,7 @@ select.filter-select,
 .module-dash-kpis[data-count='6'] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .module-dash-kpis[data-count='7'] { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 
-.module-kpi,
-.logistics-kpi {
+.module-kpi {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -357,8 +328,7 @@ button.module-kpi.is-clickable:hover {
   background: color-mix(in srgb, var(--brand) 4%, var(--bg-elevated));
 }
 
-.module-kpi strong,
-.logistics-kpi strong {
+.module-kpi strong {
   font-family: var(--font-display);
   font-size: 1.2rem;
   font-weight: 650;
@@ -368,8 +338,7 @@ button.module-kpi.is-clickable:hover {
   font-variant-numeric: tabular-nums;
 }
 
-.module-kpi span,
-.logistics-kpi span {
+.module-kpi span {
   font-size: 0.68rem !important;
   font-weight: 600 !important;
   letter-spacing: 0.01em;
@@ -418,8 +387,7 @@ button.module-kpi.is-clickable:hover {
   align-items: flex-end !important;
 }
 
-.page-metrics .module-dash-kpis,
-.page-metrics .logistics-kpis {
+.page-metrics .module-dash-kpis {
   flex: 1 1 auto;
   margin: 0 !important;
   width: 100% !important;
@@ -428,8 +396,7 @@ button.module-kpi.is-clickable:hover {
 }
 
 /* When KPIs share a row with filters, keep KPIs compact on the left. */
-.page-metrics--split .module-dash-kpis,
-.page-metrics--split .logistics-kpis {
+.page-metrics--split .module-dash-kpis {
   flex: 0 1 auto;
   width: auto !important;
   max-width: min(48%, 28rem);
@@ -454,8 +421,7 @@ button.module-kpi.is-clickable:hover {
   align-items: stretch !important;
 }
 
-.page-metrics--stacked .module-dash-kpis,
-.page-metrics--stacked .logistics-kpis {
+.page-metrics--stacked .module-dash-kpis {
   display: grid !important;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) !important;
   width: 100% !important;
@@ -513,17 +479,6 @@ button.module-kpi.is-clickable:hover {
   gap: var(--filter-toolbar-gap) !important;
 }
 
-.filter-bar,
-.agreements-filters {
-  display: flex !important;
-  flex-wrap: nowrap !important;
-  align-items: center !important;
-  gap: var(--filter-toolbar-gap) !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  flex: 1 1 auto;
-}
-
 .date-range-filter {
   display: flex;
   flex-direction: column;
@@ -540,10 +495,7 @@ button.module-kpi.is-clickable:hover {
 
 .page-metrics .date-range-filter,
 .toolbar .date-range-filter,
-.page-metrics-toolbar .date-range-filter,
-.filter-bar .date-range-filter,
-.agreements-filters .date-range-filter,
-.vf-filters.date-range-filter {
+.page-metrics-toolbar .date-range-filter {
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
@@ -555,10 +507,7 @@ button.module-kpi.is-clickable:hover {
 
 .page-metrics .date-range-filter-fields,
 .toolbar .date-range-filter-fields,
-.page-metrics-toolbar .date-range-filter-fields,
-.filter-bar .date-range-filter-fields,
-.agreements-filters .date-range-filter-fields,
-.vf-filters.date-range-filter .date-range-filter-fields {
+.page-metrics-toolbar .date-range-filter-fields {
   display: flex !important;
   flex-wrap: nowrap !important;
   align-items: flex-end !important;
@@ -585,18 +534,7 @@ button.module-kpi.is-clickable:hover {
 
 /* Search grows; everything else fixed */
 .esign-search,
-.inv-search,
-.am-search,
-.filter-bar .esign-search,
-.agreements-filters .esign-search,
-.catalog-toolbar .esign-search,
-.inv-toolbar .esign-search,
-.am-toolbar .esign-search,
-.vf-toolbar .esign-search,
-.esign-toolbar .esign-search,
-.logistics-toolbar .esign-search,
-.page-metrics .agreements-filters .esign-search,
-.page-metrics .filter-bar .esign-search {
+.vf-toolbar .esign-search {
   flex: 1 1 0% !important;
   min-width: 0 !important;
   width: auto !important;
@@ -605,32 +543,12 @@ button.module-kpi.is-clickable:hover {
 
 select.filter-select,
 .toolbar select.filter-select,
-.agreements-filters select.filter-select,
-.agreements-filters select,
-.agreements-filters .adaptive-select-host,
-.filter-bar select.filter-select,
-.filter-bar select,
-.catalog-toolbar select,
-.inv-toolbar select,
-.am-toolbar select,
 .vf-toolbar select,
-.esign-toolbar select,
-.logistics-toolbar select,
 .toolbar select,
-.inv-toolbar > .adaptive-select,
-.inv-toolbar > .adaptive-select-host,
-.am-toolbar > .adaptive-select,
-.am-toolbar > .adaptive-select-host,
 .vf-toolbar > .adaptive-select,
 .vf-toolbar > .adaptive-select-host,
-.esign-toolbar > .adaptive-select,
-.esign-toolbar > .adaptive-select-host,
-.logistics-toolbar > .adaptive-select,
-.logistics-toolbar > .adaptive-select-host,
 .toolbar > .adaptive-select,
-.toolbar > .adaptive-select-host,
-.agreements-filters > .adaptive-select,
-.agreements-filters > .adaptive-select-host {
+.toolbar > .adaptive-select-host {
   flex: 0 0 var(--control-w) !important;
   width: var(--control-w) !important;
   min-width: var(--control-w) !important;
@@ -645,13 +563,7 @@ select.filter-select,
 }
 
 .date-range-filter-actions .btn,
-.agreements-filters .btn,
-.filter-bar .btn,
-.catalog-toolbar .btn,
-.inv-toolbar .btn,
-.am-toolbar .btn,
-.vf-toolbar .btn,
-.logistics-toolbar .btn {
+.vf-toolbar .btn {
   flex: 0 0 auto !important;
   min-width: var(--control-w-btn) !important;
   white-space: nowrap;
@@ -659,11 +571,7 @@ select.filter-select,
 
 /* ── Catalog toolbars ──────────────────────────────────────── */
 
-.catalog-toolbar,
-.inv-toolbar,
-.am-toolbar,
-.vf-toolbar,
-.esign-toolbar {
+.vf-toolbar {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -674,29 +582,6 @@ select.filter-select,
   margin: 0;
   border-radius: 0;
   box-shadow: none;
-}
-
-.logistics-toolbar {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: var(--filter-toolbar-gap);
-  padding: var(--toolbar-pad-y) var(--toolbar-pad-x);
-  margin: 0 0 var(--stack-sm);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--bg-elevated);
-  box-shadow: none;
-}
-
-.logistics-toolbar.inv-toolbar,
-.inv-catalog .logistics-toolbar,
-.card--flush .logistics-toolbar {
-  margin: 0;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  background: color-mix(in srgb, var(--surface) 65%, var(--bg-elevated));
 }
 
 .toolbar,
@@ -773,7 +658,6 @@ tbody tr:hover {
 /* ── Empty states ──────────────────────────────────────────── */
 
 .empty-state,
-.esign-empty,
 .am-empty,
 .inv-empty,
 .vf-empty,
@@ -797,71 +681,6 @@ tbody tr:hover {
 
 /* Module sub-nav: see styles/components/module-sub-nav.css */
 
-.asset-type-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: var(--space-3);
-}
-
-.asset-type-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--bg-elevated);
-  text-decoration: none;
-  color: inherit;
-}
-
-.asset-type-card:hover {
-  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
-}
-
-.asset-type-card-name {
-  font-size: 0.88rem;
-  font-weight: 700;
-}
-
-.asset-type-card-meta {
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-
-.asset-type-card-value {
-  font-size: 0.95rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  margin-top: var(--space-1);
-}
-
-.asset-type-card-cta {
-  margin-top: var(--space-2);
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--brand);
-}
-
-.asset-split-callout {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-4);
-  margin: 0 0 var(--stack);
-  padding: var(--space-4);
-  border: 1px solid color-mix(in srgb, var(--brand) 22%, var(--line));
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--brand) 6%, var(--bg-elevated));
-}
-
-.asset-register-block {
-  margin-top: var(--stack);
-  padding-top: var(--stack-sm);
-  border-top: 1px solid var(--line);
-}
-
 .logistics-form,
 .arq-form {
   margin-bottom: 0;
@@ -879,8 +698,7 @@ tbody tr:hover {
     flex-wrap: wrap !important;
   }
 
-  .page-metrics .module-dash-kpis,
-  .page-metrics .logistics-kpis {
+  .page-metrics .module-dash-kpis {
     flex: 1 1 100%;
     width: 100% !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -890,30 +708,12 @@ tbody tr:hover {
     flex: 1 1 100% !important;
   }
 
-  .filter-bar,
-  .agreements-filters {
-    flex-wrap: wrap !important;
-  }
-
-  .page-metrics .agreements-filters .esign-search,
-  .filter-bar .esign-search,
-  .agreements-filters .esign-search {
-    flex: 1 1 100% !important;
-    width: 100% !important;
-  }
-
   .page-metrics .date-range-filter,
   .toolbar .date-range-filter,
   .page-metrics-toolbar .date-range-filter,
-  .filter-bar .date-range-filter,
-  .agreements-filters .date-range-filter,
-  .vf-filters.date-range-filter,
   .page-metrics .date-range-filter-fields,
   .toolbar .date-range-filter-fields,
-  .page-metrics-toolbar .date-range-filter-fields,
-  .filter-bar .date-range-filter-fields,
-  .agreements-filters .date-range-filter-fields,
-  .vf-filters.date-range-filter .date-range-filter-fields {
+  .page-metrics-toolbar .date-range-filter-fields {
     flex-wrap: wrap !important;
     width: 100%;
     margin-left: 0;

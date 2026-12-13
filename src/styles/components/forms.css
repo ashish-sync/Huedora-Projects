@@ -159,7 +159,6 @@ label.required-field::after {
 .form-grid,
 .form-grid-2,
 .doc-form-grid,
-.am-form-section-grid,
 .vf-verify-grid,
 .vf-photo-pair,
 .cd-form-grid,
@@ -174,15 +173,13 @@ label.required-field::after {
 .am-form-grid,
 .arq-grid,
 .logistics-form-grid,
-.pm-section-grid,
-.asset-form-row-3 {
+.pm-section-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-3, 12px) var(--space-4, 16px);
   align-items: start;
 }
 
-.form-grid-4,
 .arq-service-top-row {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -190,35 +187,23 @@ label.required-field::after {
   align-items: start;
 }
 
-.asset-form-row,
-.asset-form-row-1 {
-  display: grid;
-  gap: var(--space-3, 12px) var(--space-4, 16px);
-  align-items: start;
-}
-
 /* Span modifiers across all modules */
 .form-span-2,
 .doc-span-2,
-.am-form-span-2,
 .cd-span-2,
 .pm-span-2 {
   grid-column: span 2;
 }
 
-.form-span-3,
-.pm-span-3 {
+.form-span-3 {
   grid-column: span 3;
 }
 
 .form-span-full,
-.form-span-all,
-.doc-span-full,
 .am-form-span,
 .arq-span,
 .logistics-form-field--full,
-.vf-span-2,
-.pm-span-full {
+.vf-span-2 {
   grid-column: 1 / -1;
 }
 
@@ -226,16 +211,12 @@ label.required-field::after {
 .form-grid .field,
 .form-grid-2 .field,
 .form-grid-3 .field,
-.form-grid-4 .field,
 .doc-form-grid .field,
 .doc-form-grid .doc-field,
 .logistics-form-grid .field,
-.am-form-section-grid .field,
 .am-form-grid .field,
-.vf-form-grid .field,
 .vf-verify-grid .field,
 .logistics-prepare-grid .field,
-.asset-form-row .field,
 .arq-grid .field,
 .arq-service-top-row .field,
 .arq-asset-reason-row .field,
@@ -246,7 +227,6 @@ label.required-field::after {
 
 /* Responsive grid wrapping for tablet & mobile */
 @media (max-width: 960px) {
-  .form-grid-4,
   .arq-service-top-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -255,8 +235,7 @@ label.required-field::after {
   .am-form-grid,
   .arq-grid,
   .logistics-form-grid,
-  .pm-section-grid,
-  .asset-form-row-3 {
+  .pm-section-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -265,9 +244,7 @@ label.required-field::after {
   .form-grid,
   .form-grid-2,
   .form-grid-3,
-  .form-grid-4,
   .doc-form-grid,
-  .am-form-section-grid,
   .am-form-grid,
   .vf-verify-grid,
   .vf-photo-pair,
@@ -275,16 +252,13 @@ label.required-field::after {
   .arq-grid,
   .arq-service-top-row,
   .logistics-form-grid,
-  .pm-section-grid,
-  .asset-form-row-3,
-  .asset-form-row {
+  .pm-section-grid {
     grid-template-columns: 1fr;
   }
 
   .form-span-2,
   .form-span-3,
   .doc-span-2,
-  .am-form-span-2,
   .cd-span-2,
   .pm-span-2 {
     grid-column: 1 / -1;
@@ -293,8 +267,6 @@ label.required-field::after {
 
 /* ── Standard Form Sections & Headings ──────────────────────── */
 .form-section,
-.am-form-section,
-.asset-form-section,
 .vf-form-section,
 .logistics-form-section,
 .pm-section {
@@ -308,9 +280,6 @@ label.required-field::after {
 
 .form-section:last-child,
 .form-section--last,
-.am-form-section:last-child,
-.am-form-section--last,
-.asset-form-section:last-child,
 .vf-form-section:last-child,
 .logistics-form-section:last-child,
 .pm-section:last-child,
@@ -320,9 +289,6 @@ label.required-field::after {
   padding-bottom: 0;
 }
 
-.form-section-title,
-.am-form-section-title,
-.asset-form-section-title,
 .cd-section-title,
 .pm-section-title,
 .logistics-form-section {
@@ -642,7 +608,6 @@ textarea.doc-field-input {
 .logistics-form-actions,
 .doc-form-actions,
 .vf-verify-actions,
-.pm-form-actions,
 .pin-master-actions {
   display: flex;
   align-items: center;
@@ -685,7 +650,6 @@ textarea.doc-field-input {
   .logistics-form-actions,
   .doc-form-actions,
   .vf-verify-actions,
-  .pm-form-actions,
   .pin-master-actions,
   .arq-page .arq-jd-prompt > .arq-actions,
   .arq-page .arq-jd-prompt form .arq-actions {
@@ -698,14 +662,12 @@ textarea.doc-field-input {
   .logistics-form-actions > .btn,
   .doc-form-actions > .btn,
   .vf-verify-actions > .btn,
-  .pm-form-actions > .btn,
   .pin-master-actions > .btn,
   .arq-page .arq-jd-prompt .arq-actions > .btn {
     width: 100%;
     justify-content: center;
   }
 }
-
 
 /* ── Form validation & hint typography ──────────────────────── */
 

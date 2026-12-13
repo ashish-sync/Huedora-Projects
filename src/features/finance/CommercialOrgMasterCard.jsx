@@ -14,6 +14,7 @@ import {
   resolveOrgBrandColors,
   sanitizeBrandColor,
 } from './shared/orgBrandColors.js';
+import { compressImageFile } from '../../shared/imageCompression.js';
 
 /** Read-only row helper for document generator summary card */
 function ReadRow({ label, value }) {
@@ -179,7 +180,7 @@ function OrgMediaUpload({
     reader.onload = () => {
       onChange(reader.result);
     };
-    reader.readAsDataURL(file);
+    compressImageFile(file).then((ready) => reader.readAsDataURL(ready));
   };
 
   const onDragOver = (e) => {

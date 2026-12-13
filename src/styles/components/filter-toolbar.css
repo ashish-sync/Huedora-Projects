@@ -7,19 +7,8 @@
 /* ── Shell look for every list filter bar ──────────────────── */
 
 .master-filter-shell,
-.pm-filter-shell,
-.catalog-toolbar,
-.inv-toolbar,
-.am-toolbar,
 .vf-toolbar,
-.esign-toolbar,
-.logistics-toolbar,
-.filter-bar,
-.agreements-filters,
 .page-metrics-toolbar,
-.pm-filter-bar,
-.logistics-filter-bar,
-.finance-docs-filters,
 .camp-ops-root .communications-filter-panel {
   display: flex !important;
   flex-wrap: nowrap !important;
@@ -29,19 +18,8 @@
 }
 
 .master-filter-shell,
-.pm-filter-shell,
-.catalog-toolbar,
-.inv-toolbar,
-.am-toolbar,
 .vf-toolbar,
-.esign-toolbar,
-.logistics-toolbar,
-.filter-bar,
-.agreements-filters,
 .page-metrics-toolbar,
-.pm-filter-bar,
-.logistics-filter-bar,
-.finance-docs-filters,
 .camp-ops-root .communications-filter-panel {
   /* Section spacing comes from page-shell / content gap — not local margins. */
   margin-bottom: 0 !important;
@@ -68,7 +46,6 @@
 }
 
 .master-filter-main,
-.pm-filter-main,
 .camp-ops-root .camps-filter-toolbar,
 .camp-ops-root .camps-filter-toolbar__filters,
 .camp-ops-root .camps-filter-group {
@@ -79,13 +56,11 @@
   min-width: 0 !important;
 }
 
-.master-filter-main,
-.pm-filter-main {
+.master-filter-main {
   flex: 1 1 auto !important;
 }
 
-.master-filter-actions,
-.pm-filter-actions {
+.master-filter-actions {
   display: flex !important;
   flex-wrap: nowrap !important;
   align-items: center !important;
@@ -99,32 +74,10 @@
 
 .master-filter-main > select,
 .master-filter-main > .adaptive-select-host,
-.pm-filter-main > select,
-.pm-filter-main > .adaptive-select-host,
-.catalog-toolbar > select,
-.catalog-toolbar > .adaptive-select-host,
-.inv-toolbar > select,
-.inv-toolbar > .adaptive-select-host,
-.am-toolbar > select,
-.am-toolbar > .adaptive-select-host,
 .vf-toolbar > select,
 .vf-toolbar > .adaptive-select-host,
-.esign-toolbar > select,
-.esign-toolbar > .adaptive-select-host,
-.logistics-toolbar > select,
-.logistics-toolbar > .adaptive-select-host,
-.filter-bar > select,
-.filter-bar > .adaptive-select-host,
-.agreements-filters > select,
-.agreements-filters > .adaptive-select-host,
 .page-metrics-toolbar > select,
 .page-metrics-toolbar > .adaptive-select-host,
-.pm-filter-bar > select,
-.pm-filter-bar > .adaptive-select-host,
-.logistics-filter-bar > select,
-.logistics-filter-bar > .adaptive-select-host,
-.finance-docs-filters > select,
-.finance-docs-filters > .adaptive-select-host,
 .toolbar > select,
 .toolbar > .adaptive-select-host {
   flex: 0 0 var(--filter-control-min-w) !important;
@@ -150,19 +103,8 @@
 }
 
 .master-filter-main > .adaptive-select-host .adaptive-select__control,
-.pm-filter-main > .adaptive-select-host .adaptive-select__control,
-.catalog-toolbar > .adaptive-select-host .adaptive-select__control,
-.inv-toolbar > .adaptive-select-host .adaptive-select__control,
-.am-toolbar > .adaptive-select-host .adaptive-select__control,
 .vf-toolbar > .adaptive-select-host .adaptive-select__control,
-.esign-toolbar > .adaptive-select-host .adaptive-select__control,
-.logistics-toolbar > .adaptive-select-host .adaptive-select__control,
-.filter-bar > .adaptive-select-host .adaptive-select__control,
-.agreements-filters > .adaptive-select-host .adaptive-select__control,
 .page-metrics-toolbar > .adaptive-select-host .adaptive-select__control,
-.pm-filter-bar > .adaptive-select-host .adaptive-select__control,
-.logistics-filter-bar > .adaptive-select-host .adaptive-select__control,
-.finance-docs-filters > .adaptive-select-host .adaptive-select__control,
 .toolbar > .adaptive-select-host .adaptive-select__control {
   min-height: var(--filter-control-h) !important;
   height: var(--filter-control-h) !important;
@@ -170,19 +112,8 @@
 }
 
 .master-filter-main > select,
-.pm-filter-main > select,
-.catalog-toolbar > select,
-.inv-toolbar > select,
-.am-toolbar > select,
 .vf-toolbar > select,
-.esign-toolbar > select,
-.logistics-toolbar > select,
-.filter-bar > select,
-.agreements-filters > select,
 .page-metrics-toolbar > select,
-.pm-filter-bar > select,
-.logistics-filter-bar > select,
-.finance-docs-filters > select,
 .toolbar > select,
 .camp-ops-root .camps-filter-control,
 .camp-ops-root .camps-filter-status {
@@ -194,26 +125,9 @@
 /* ── Search inputs ─────────────────────────────────────────── */
 
 .master-filter-main > .master-search-field,
-.pm-filter-main > .pm-search-field,
 .master-filter-main > .esign-search,
-.catalog-toolbar > .esign-search,
-.inv-toolbar > .esign-search,
-.inv-toolbar > .inv-search,
-.am-toolbar > .am-search,
-.am-toolbar > .esign-search,
 .vf-toolbar > .esign-search,
-.esign-toolbar > .esign-search,
-.logistics-toolbar > .esign-search,
-.filter-bar > .esign-search,
-.agreements-filters > .esign-search,
 .page-metrics-toolbar > .esign-search,
-.pm-filter-bar > .esign-search,
-.pm-filter-bar > .inv-search,
-.logistics-filter-bar > .esign-search,
-.logistics-filter-bar > .inv-search,
-.finance-docs-filters > .master-search-field,
-.finance-docs-filters > .finance-docs-search,
-.finance-docs-filters > .input,
 .camp-ops-root .camps-filter-search,
 .camp-ops-root .communications-search-field {
   flex: 1 1 16rem !important;
@@ -228,14 +142,6 @@
 
 /* Plain search inputs (legacy) get control chrome when not using MasterSearchField */
 .vf-toolbar > .esign-search,
-.esign-toolbar > .esign-search,
-.inv-toolbar > .esign-search,
-.inv-toolbar > .inv-search,
-.am-toolbar > .esign-search,
-.am-toolbar > .am-search,
-.logistics-toolbar > .esign-search,
-.finance-docs-filters > .finance-docs-search,
-.finance-docs-filters > .input,
 .camp-ops-root input.camps-filter-search {
   border: 1px solid var(--line) !important;
   border-radius: var(--dropdown-radius, var(--radius-sm)) !important;
@@ -249,16 +155,7 @@
 .camp-ops-root .camps-filter-search.master-search-field,
 .camp-ops-root .master-filter-main > .master-search-field,
 .master-filter-main > .master-search-field,
-.finance-docs-filters > .master-search-field,
-.catalog-toolbar > .master-search-field,
-.inv-toolbar > .master-search-field,
-.am-toolbar > .master-search-field,
-.logistics-toolbar > .master-search-field,
-.logistics-filter-bar > .master-search-field,
-.esign-toolbar > .master-search-field,
 .vf-toolbar > .master-search-field,
-.filter-bar > .master-search-field,
-.agreements-filters > .master-search-field,
 .page-metrics-toolbar > .master-search-field {
   padding: 0 !important;
   border: 1px solid var(--line) !important;
@@ -273,17 +170,7 @@
 .master-filter-main .master-search-field .master-search-input,
 .master-filter-main .master-search-field input[type='search'],
 .master-filter-main .master-search-field input,
-.finance-docs-filters .master-search-field .master-search-input,
-.finance-docs-filters .master-search-field input,
-.catalog-toolbar .master-search-field .master-search-input,
-.inv-toolbar .master-search-field .master-search-input,
-.am-toolbar .master-search-field .master-search-input,
-.logistics-toolbar .master-search-field .master-search-input,
-.logistics-filter-bar .master-search-field .master-search-input,
-.esign-toolbar .master-search-field .master-search-input,
 .vf-toolbar .master-search-field .master-search-input,
-.filter-bar .master-search-field .master-search-input,
-.agreements-filters .master-search-field .master-search-input,
 .page-metrics-toolbar .master-search-field .master-search-input {
   border: 0 !important;
   border-radius: 0 !important;
@@ -303,20 +190,8 @@
 /* ── Toolbar buttons ───────────────────────────────────────── */
 
 .master-filter-actions > .btn,
-.pm-filter-actions > .btn,
-.catalog-toolbar > .btn,
-.inv-toolbar > .btn,
-.am-toolbar > .btn,
 .vf-toolbar > .btn,
-.esign-toolbar > .btn,
-.logistics-toolbar > .btn,
-.filter-bar > .btn,
-.agreements-filters > .btn,
 .page-metrics-toolbar > .btn,
-.pm-filter-bar > .btn,
-.logistics-filter-bar > .btn,
-.finance-docs-filters > .btn,
-.finance-docs-filters .finance-camp-payouts-actions > .btn,
 .camp-ops-root .camps-filter-toolbar > .btn,
 .camp-ops-root .camps-filter-toolbar .btn.btn-compact,
 .camp-ops-root .camps-filter-group > .btn {
@@ -387,7 +262,7 @@
   color: var(--muted) !important;
   font-size: 0.8125rem !important;
   line-height: 1 !important;
-  user-select: none !important;
+  user-select: none;
 }
 
 .camp-ops-root .camps-filter-toolbar .date-input-control,
@@ -401,43 +276,16 @@
 
 @media (max-width: 960px) {
   .master-filter-shell,
-  .pm-filter-shell,
-  .catalog-toolbar,
-  .inv-toolbar,
-  .am-toolbar,
   .vf-toolbar,
-  .esign-toolbar,
-  .logistics-toolbar,
-  .filter-bar,
-  .agreements-filters,
   .page-metrics-toolbar,
-  .pm-filter-bar,
-  .logistics-filter-bar,
-  .finance-docs-filters,
   .camp-ops-root .camps-filter-toolbar,
-  .master-filter-main,
-  .pm-filter-main {
+  .master-filter-main {
     flex-wrap: wrap !important;
     row-gap: var(--space-2) !important;
   }
 
   .master-filter-main > .master-search-field,
-  .pm-filter-main > .pm-search-field,
-  .vf-toolbar > .esign-search,
-  .esign-toolbar > .esign-search,
-  .finance-docs-filters > .master-search-field,
-  .finance-docs-filters > .finance-docs-search,
-  /* Camp search shares a row with Search — never force 100% min-width */
-  .inv-toolbar > input[type='search'],
-  .inv-toolbar > .inv-search,
-  .inv-toolbar > .esign-search,
-  .inv-toolbar > .master-search-field,
-  .logistics-filter-bar > input[type='search'],
-  .logistics-filter-bar > .inv-search,
-  .logistics-filter-bar > .esign-search,
-  .pm-filter-bar > input[type='search'],
-  .pm-filter-bar > .inv-search,
-  .pm-filter-bar > .esign-search {
+  .vf-toolbar > .esign-search {
     flex: 1 1 100% !important;
     min-width: 100% !important;
     max-width: none !important;
@@ -456,14 +304,5 @@
     min-width: 0 !important;
     width: auto !important;
     max-width: none !important;
-  }
-
-  .inv-toolbar > .btn,
-  .inv-toolbar > a.btn,
-  .logistics-filter-bar > .btn,
-  .logistics-filter-bar > a.btn,
-  .pm-filter-bar > .btn,
-  .pm-filter-bar > a.btn {
-    flex: 0 0 auto !important;
   }
 }

@@ -1,3 +1,4 @@
+@layer tokens {
 /**
  * TYLO One — layout tokens (canonical)
  *
@@ -113,3 +114,4 @@
   /* Native 100% zoom — page-wide CSS zoom causes Chrome compositor lag */
   --app-ui-zoom: 1;
 }
+} /* @layer tokens */

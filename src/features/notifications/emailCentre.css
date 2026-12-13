@@ -99,10 +99,6 @@
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
 }
 
-.ec-grid--three {
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-}
-
 .ec-card {
   display: grid;
   gap: var(--space-3, 12px);
@@ -237,7 +233,7 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--bg-tier-2, #fff);
+  background: var(--bg-tier-2, var(--color-white));
   border: 1px solid var(--line);
   transition: transform var(--duration, 0.15s) ease;
 }
@@ -331,11 +327,6 @@
   gap: 12px;
   align-items: flex-end;
   flex-wrap: wrap;
-}
-
-.ec-inline--end {
-  align-items: center;
-  margin-left: auto;
 }
 
 .ec-inline .field {
@@ -434,12 +425,6 @@
 
 .ec-table tbody tr:hover td {
   background: var(--bg-hover, transparent);
-}
-
-.ec-cell-sub {
-  margin-top: 4px;
-  font-size: 0.8rem;
-  line-height: 1.4;
 }
 
 .mono-sm {

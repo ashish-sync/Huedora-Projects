@@ -329,11 +329,13 @@ export default function LogisticsHubPage({
   useEffect(() => {
     setDateFrom(initialFrom || '');
     setDateTo(initialTo || '');
-    setApplied((prev) => ({
-      ...prev,
-      dateFrom: initialFrom || '',
-      dateTo: initialTo || '',
-    }));
+    // Keep the same object when nothing changed: a new one re-runs load() and
+    // fetched /logistics/dashboard a second time on every visit.
+    setApplied((prev) => (
+      prev.dateFrom === (initialFrom || '') && prev.dateTo === (initialTo || '')
+        ? prev
+        : { ...prev, dateFrom: initialFrom || '', dateTo: initialTo || '' }
+    ));
   }, [initialFrom, initialTo]);
 
   const load = useCallback(async () => {

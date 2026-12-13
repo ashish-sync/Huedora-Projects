@@ -4,7 +4,8 @@ import InternalChat from './InternalChat.jsx';
 import { CHAT_FAB_BLUE, CHAT_FAB_RED } from './chatFabAssets.js';
 import './chatFloating.css';
 
-const CHAT_UNREAD_POLL_MS = 15_000;
+/** Chat live refresh (unread badge) — every 2 minutes. */
+const CHAT_UNREAD_POLL_MS = 120_000;
 
 /**
  * Persistent bottom-right Messages launcher for the authenticated app shell.

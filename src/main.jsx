@@ -1,3 +1,6 @@
+// Cascade layer order — must stay the very first import, before any component
+// pulls in CSS, so the layer order is fixed first (docs/css-architecture.md).
+import './styles/layers.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
@@ -29,9 +32,15 @@ import './styles/components/master-list.css';
 import './styles/components/search-field.css';
 import './styles/components/app-error-boundary.css';
 import './styles/patches/ui-system.css';
+import './styles/patches/responsive.css';
 import { applyFinanceLocalResetIfNeeded } from './features/finance/clearFinanceLocalData.js';
+import { installMobileTableLabels } from './shared/mobileTableLabels.js';
+import { installImageUploadLimit } from './shared/imageCompression.js';
 
 applyFinanceLocalResetIfNeeded();
+installMobileTableLabels();
+// Every image uploaded anywhere in the app is compressed to ≤ 1 MB first.
+installImageUploadLimit();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

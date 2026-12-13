@@ -1,0 +1,114 @@
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../../shared/api.js', () => ({ api: vi.fn() }));
+
+const { api } = await import('../../shared/api.js');
+const { default: EmailCentrePage } = await import('./EmailCentrePage.jsx');
+
+function overview(overrides = {}) {
+  return {
+    settings: {
+      enabled: false,
+      dailyQuota: 100,
+      digest: { daily: true, weekly: true, monthly: true },
+      smtp: { configured: true, host: 'smtp.example.com', port: 465, user: 'ops@example.com', fromEmail: 'ops@example.com', passwordConfigured: true },
+      ...overrides.settings,
+    },
+    stats: { queued: 4, failed: 1, sentToday: 10, transportConfigured: true, ...overrides.stats },
+    templates: [{ code: 'critical-action', name: 'Critical Action Required', subject: '{{subject}}', html: '<p>{{message}}</p>', text: '{{message}}', isActive: true }],
+    triggers: [
+      { code: 'critical-approval', name: 'Critical Approval Required', module: 'system', level: 'critical', emailMode: 'immediate', emailEnabled: true, inAppEnabled: true, recipientRule: 'assignee', templateCode: 'critical-action' },
+      { code: 'camp-digest', name: 'Camp Monitoring Daily Digest', module: 'camp', level: 'important', emailMode: 'digest', digestCadence: 'daily', emailEnabled: true, inAppEnabled: true, recipientRule: 'coordinators', templateCode: 'critical-action' },
+    ],
+    recentFailures: [{ _id: 'f1', subject: 'Envelope for Ravi', to: ['ravi@example.com'], status: 'failed', lastError: 'Mailbox full' }],
+    recentQueue: [],
+  };
+}
+
+function setup(path = '/email-centre', data = overview()) {
+  api.mockImplementation(async (url, opts = {}) => {
+    if (url === '/email-center/overview') return { data };
+    if (url.startsWith('/email-center/deliveries')) return { data: data.recentFailures };
+    if (opts.method) return { data: {} };
+    throw new Error(`unexpected ${url}`);
+  });
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <EmailCentrePage />
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => vi.clearAllMocks());
+afterEach(cleanup);
+
+describe('EmailCentrePage', () => {
+  it('leads with a clear status and a single next step when paused', async () => {
+    setup();
+    expect(await screen.findByRole('heading', { name: 'Sending is paused' })).toBeTruthy();
+    expect(screen.getByText(/4 waiting/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Turn sending on' })).toBeTruthy();
+    // The Activity tab shows the failure count.
+    expect(screen.getByRole('tab', { name: /^Activity\s*1\s*failed$/ })).toBeTruthy();
+  });
+
+  it('asks before turning sending on, then saves only the enabled flag change', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.click(await screen.findByRole('button', { name: 'Turn sending on' }));
+    expect(screen.getByText(/4 waiting email\(s\) will start going out/)).toBeTruthy();
+    await user.click(screen.getAllByRole('button', { name: 'Turn sending on' }).at(-1));
+    await waitFor(() => expect(api).toHaveBeenCalledWith('/email-center/settings', expect.objectContaining({ method: 'PUT' })));
+    const body = api.mock.calls.find(([u, o]) => u === '/email-center/settings' && o?.method === 'PUT')[1].body;
+    expect(body).toMatchObject({ enabled: true, dailyQuota: 100 });
+  });
+
+  it('opens old ?tab=triggers links on the rules tab, grouped by module', async () => {
+    setup('/email-centre?tab=triggers');
+    expect(await screen.findByRole('heading', { name: 'Approvals & system updates' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Camp One' })).toBeTruthy();
+    expect(screen.getByText('In a daily summary')).toBeTruthy();
+    expect(screen.getAllByText('The person it is assigned to').length).toBeGreaterThan(0);
+  });
+
+  it('clicking the Failed tile opens Activity filtered to failures', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.click(await screen.findByRole('button', { name: /^1 Failed/ }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith('/email-center/deliveries?limit=100&status=failed'));
+    expect(await screen.findByRole('tab', { name: 'Failed 1', selected: true })).toBeTruthy();
+  });
+
+  it('warns before leaving Settings with unsaved changes', async () => {
+    const user = userEvent.setup();
+    setup('/email-centre?tab=settings');
+    const limit = await screen.findByLabelText('Emails per day');
+    await user.clear(limit);
+    await user.type(limit, '150');
+    expect(screen.getByText('You have unsaved changes.')).toBeTruthy();
+
+    await user.click(screen.getByRole('tab', { name: 'Overview' }));
+    expect(screen.getByRole('dialog', { name: 'Leave without saving?' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByLabelText('Emails per day').value).toBe('150');
+
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => {
+      const put = api.mock.calls.find(([u, o]) => u === '/email-center/settings' && o?.method === 'PUT');
+      expect(put?.[1].body.dailyQuota).toBe('150');
+    });
+  });
+
+  it('blocks saving a daily limit above the hosting limit', async () => {
+    const user = userEvent.setup();
+    setup('/email-centre?tab=settings');
+    const hosting = await screen.findByLabelText('Provider limit per day');
+    await user.clear(hosting);
+    await user.type(hosting, '50');
+    expect(screen.getByText(/above the hosting limit/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Save changes' }).disabled).toBe(true);
+  });
+});

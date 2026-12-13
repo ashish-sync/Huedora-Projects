@@ -307,6 +307,23 @@ export const OPERATIONAL_MODULES = [
       </svg>
     ),
   },
+  {
+    id: 'whatsapp-centre',
+    to: '/whatsapp-centre',
+    title: 'WhatsApp Centre',
+    blurb: 'Permission-based WhatsApp messages, conversations and templates.',
+    tone: 'tone-client',
+    section: 'system',
+    keywords: ['whatsapp', 'message', 'messages', 'chat', 'inbox', 'template', 'conversation', 'consent'],
+    canShow: (can) =>
+      can('whatsapp:read') || can('whatsapp:send') || can('whatsapp:manage') || can('*'),
+    icon: (
+      <svg {...iconProps}>
+        <path d="M5 19l1.2-3.6A7.5 7.5 0 1 1 9 18.2z" />
+        <path d="M9.5 9.5c.3 1.8 1.6 3.4 3.4 4.2l1-1 1.6.7-.3 1.4c-2.9.2-6.2-2.9-6.2-5.9l1.4-.3.7 1.6z" />
+      </svg>
+    ),
+  },
 ];
 
 export function isNavActive(pathname = '', targetPath = '') {

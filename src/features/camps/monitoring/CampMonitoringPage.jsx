@@ -2,12 +2,14 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import Button from '../../../components/ui/Button.jsx';
+import PaginationBar from '../../../components/ui/PaginationBar.jsx';
 import { EmptyState } from '../../../components/ui/PageShell.jsx';
 import { NAV } from '../../../shared/labels.js';
 import { apiUrl } from '../../../shared/config.js';
 import { CAMP_PATH, campManageEditPath } from '../../../shared/moduleRoutes.js';
 import { formatTime } from '../utils/dateFormat.js';
 import { monitoringApi } from '../campOpsApi.js';
+import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, paginateClientRows } from '../constants/pagination.js';
 import './monitoring.css';
 
 const CM_MENU_WIDTH = 168;
@@ -46,8 +48,8 @@ const SELFIE_OPTIONS = [
   { value: 'missing', label: 'Missing' },
 ];
 
-/** Soft refresh cadence — keep light so Render free-tier is not hammered. */
-const POLL_MS = 90000;
+/** Live refresh every 2 minutes — keep light so Render free-tier is not hammered. */
+const POLL_MS = 120_000;
 
 function toApiParams(filters) {
   const params = {};
@@ -235,6 +237,8 @@ export default function CampMonitoringPage() {
   const [previewUrl, setPreviewUrl] = useState('');
   const [sortAsc, setSortAsc] = useState(true);
   const [pollError, setPollError] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const loadSeqRef = useRef(0);
   const abortRef = useRef(null);
   const mountedRef = useRef(true);
@@ -329,6 +333,12 @@ export default function CampMonitoringPage() {
     return next;
   }, [rows, sortAsc]);
 
+  // Live refresh keeps the current page; paginateClientRows clamps it if rows shrink.
+  const { rows: pageRows, pagination } = useMemo(
+    () => paginateClientRows(sortedRows, page, pageSize),
+    [sortedRows, page, pageSize],
+  );
+
   const totalCount = summary?.total ?? rows.length;
 
   function updateDraft(key, value) {
@@ -338,11 +348,13 @@ export default function CampMonitoringPage() {
   function handleApply(e) {
     e?.preventDefault?.();
     setAppliedFilters({ ...draftFilters });
+    setPage(1);
   }
 
   function handleReset() {
     setDraftFilters(EMPTY_FILTERS);
     setAppliedFilters(EMPTY_FILTERS);
+    setPage(1);
   }
 
   return (
@@ -421,7 +433,10 @@ export default function CampMonitoringPage() {
               <button
                 type="button"
                 className="cm-sort"
-                onClick={() => setSortAsc((v) => !v)}
+                onClick={() => {
+                  setSortAsc((v) => !v);
+                  setPage(1);
+                }}
                 aria-label="Toggle scheduled time sort"
               >
                 Sort: Scheduled Time {sortAsc ? '↑' : '↓'}
@@ -471,7 +486,7 @@ export default function CampMonitoringPage() {
                     <th>Camp ID</th>
                     <th>Division / Client Code</th>
                     <th>HCW</th>
-                    <th>Scheduled</th>
+                    <th>Dr. Name / Time</th>
                     <th>Selfie Upload</th>
                     <th>Location</th>
                     <th>Attendance</th>
@@ -480,7 +495,7 @@ export default function CampMonitoringPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {sortedRows.map((row) => {
+                  {pageRows.map((row) => {
                     const editTo = row._id ? campManageEditPath(row._id) : CAMP_PATH.MANAGE;
                     const selfieAt = row.selfieUploadedAt
                       ? (formatTime(row.selfieUploadedAt) || '—')
@@ -509,7 +524,12 @@ export default function CampMonitoringPage() {
                             ) : null}
                           </div>
                         </td>
-                        <td className="cm-mono">{formatScheduled(row.scheduledStartTime)}</td>
+                        <td>
+                          <div className="cm-hcw__copy">
+                            <span className="cm-hcw__name">{row.doctorName || '—'}</span>
+                            <span className="cm-hcw__role muted cm-mono">{formatScheduled(row.scheduledStartTime)}</span>
+                          </div>
+                        </td>
                         <td>
                           {hasSelfie && selfieAt !== '—' ? (
                             <span className="cm-selfie-time">
@@ -524,7 +544,10 @@ export default function CampMonitoringPage() {
                           {locText === '—' ? (
                             <span className="muted">—</span>
                           ) : (
-                            <span className={locationClass(row.locationStatus)}>
+                            <span
+                              className={locationClass(row.locationStatus)}
+                              title={row.locationCheckedLater ? 'Checked against the clinic location added after the selfie was taken' : undefined}
+                            >
                               {showLocPin ? <LocationPin className="cm-loc__pin" /> : null}
                               {locText}
                             </span>
@@ -565,6 +588,20 @@ export default function CampMonitoringPage() {
               </table>
             </div>
           )}
+          {sortedRows.length > 0 ? (
+            <PaginationBar
+              page={pagination.page}
+              limit={pagination.limit}
+              total={pagination.total}
+              pages={pagination.pages}
+              pageSizes={PAGE_SIZE_OPTIONS}
+              onPageChange={setPage}
+              onLimitChange={(next) => {
+                setPageSize(next);
+                setPage(1);
+              }}
+            />
+          ) : null}
             </>
           )}
       </section>

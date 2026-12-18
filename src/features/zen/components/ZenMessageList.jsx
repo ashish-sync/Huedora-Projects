@@ -8,20 +8,22 @@ import ZenDataCard from './ZenDataCard.jsx';
  * The last one is answered locally (no AI request).
  */
 const MODULE_PROMPTS = {
-  Home: ['How many camps do we have today?', 'How many camps are pending confirmation?'],
-  'Camp One': ['What is tomorrow’s camp schedule?', 'How do camp approvals work?'],
+  Home: ['What’s waiting for me?', 'Give me today’s operations summary'],
+  'Camp One': ['What is tomorrow’s camp schedule?', 'Which camps are unassigned this month?'],
   'Sab Theek': ['Give me today’s Sab Theek summary', 'How do I review camp attendance?'],
-  'Finance One': ['How many camp payouts are pending?', 'How do I raise a client bill?'],
-  'Asset One': ['How do I see who has a device?', 'How do I run an asset audit?'],
-  'Movement One': ['How do I record a goods receipt?', 'How do I issue goods to a location?'],
+  'Finance One': ['Which client invoices are overdue?', 'How many camp payouts are pending?'],
+  'Asset One': ['How many devices are under repair?', 'How do I run an asset audit?'],
+  'Movement One': ['How many goods issues are still open?', 'How do I record a goods receipt?'],
   'Logistics One': ['How do I track a shipment?', 'How do I create a dispatch?'],
-  'Request One': ['How do I raise a repair request?', 'How does request approval work?'],
+  'Request One': ['Which requests are pending approval?', 'How do I raise a repair request?'],
   'Master One': ['How do I add a client contact?', 'How does KYC review work?'],
-  'Document One': ['How do I send an agreement?', 'How do I verify a certificate?'],
-  Notifications: ['What is the difference between approvals and FYI?', 'How do I act on an approval?'],
+  'Document One': ['Which agreements expire soon?', 'How do I send an agreement?'],
+  'Verification One': ['Which devices are in Danger?', 'How many verifications are pending?'],
+  'Tracking Dashboard': ['Give me this month’s operations summary', 'How many camps were cancelled last month?'],
+  Notifications: ['What’s waiting for me?', 'How do I act on an approval?'],
   'Roles & Permissions': ['How do I give someone access to a module?', 'What does each role allow?'],
 };
-const DEFAULT_PROMPTS = ['What can I do here?', 'Where do I find pending approvals?'];
+const DEFAULT_PROMPTS = ['What can I do here?', 'What’s waiting for me?'];
 const HELP_PROMPT = 'Explain keyboard & voice controls';
 
 /** "Good morning" / "Good afternoon" / "Good evening" by the user's local time. */

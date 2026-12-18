@@ -764,6 +764,32 @@ describe('Zen V1 Launcher, Drawer, Voice, Audio & Session Lifecycle', () => {
     expect(await screen.findByRole('dialog')).toBeTruthy();
   });
 
+  it('shows the generic records card, and links only to pages inside the app', async () => {
+    const card = {
+      kind: 'records',
+      label: 'Documents',
+      items: [
+        { id: 'a1', title: 'AGR-000012', sub: 'Demo Pharma', to: '/document-one/a1', fields: [{ label: 'Status', value: 'Pending signature' }] },
+        { id: 'a2', title: 'AGR-000013', to: 'https://evil.example', fields: [] },
+        { id: 'a3', title: 'AGR-000014', to: '//evil.example', fields: [] },
+      ],
+      more: 4,
+      link: { to: '/document-one', label: 'Open Document One' },
+    };
+    const adapter = { sendMessage: vi.fn(async () => ({ id: 'd', text: 'I found 7 documents.', card, createdAt: new Date().toISOString() })) };
+    renderZenApp({ adapter });
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Zen' }));
+    const textarea = await screen.findByLabelText('Message Zen');
+    fireEvent.change(textarea, { target: { value: 'Which agreements are pending?' } });
+    fireEvent.keyDown(textarea, { key: 'Enter' });
+    const group = await screen.findByRole('group', { name: 'Documents' });
+    expect(group.textContent).toContain('Pending signature');
+    expect(group.textContent).toContain('4 more not shown.');
+    const links = [...group.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    expect(links).toEqual(['/document-one/a1', '/document-one']);
+    expect(group.querySelector('button')).toBeNull();
+  });
+
   it('shows read-only camp and programme cards with Camp One and Master One links', async () => {
     const cards = [
       { kind: 'camps', query: '26-12-0012', more: 0, items: [{ id: 'c1', campId: '26-12-0012', client: 'Demo Pharma', program: 'Bone Health', date: '2026-12-20', time: '09:00 – 13:00', city: 'Pune', stage: 'Execution', status: 'Planned', hcwName: 'Asha Patil', payout: '' }] },

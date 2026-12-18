@@ -214,6 +214,41 @@ function ClientProgramsCard({ card }) {
   );
 }
 
+/** Only in-app paths are linked, so a card can never send anyone to another site. */
+function isAppPath(to) {
+  return typeof to === 'string' && /^\/(?![/\\])/.test(to);
+}
+
+/** Generic list of records: requests, notifications, stock, documents, devices, client summary. */
+function RecordsCard({ card }) {
+  const items = Array.isArray(card.items) ? card.items : [];
+  return (
+    <div className="zen-card" role="group" aria-label={card.label || 'Details'}>
+      <ul className="zen-card__list">
+        {items.map((item, i) => (
+          <li key={item.id || i} className="zen-card__row">
+            <p className="zen-card__title">
+              {isAppPath(item.to) ? <Link to={item.to}>{item.title}</Link> : item.title}
+              {item.sub ? <span className="zen-card__sub"> · {item.sub}</span> : null}
+            </p>
+            <dl className="zen-card__fields">
+              {(Array.isArray(item.fields) ? item.fields : []).map((f) => (
+                <Field key={f.label} label={f.label} value={f.value} />
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ul>
+      {card.more > 0 ? <p className="zen-card__more">{card.more} more not shown.</p> : null}
+      {isAppPath(card.link?.to) ? (
+        <Link className="zen-card__link" to={card.link.to}>
+          {card.link.label} →
+        </Link>
+      ) : null}
+    </div>
+  );
+}
+
 /** Read-only result cards that the server attaches to a Zen answer. View only: no actions. */
 export default function ZenDataCard({ card }) {
   if (!card || typeof card !== 'object') return null;
@@ -222,5 +257,6 @@ export default function ZenDataCard({ card }) {
   if (card.kind === 'finance_docs') return <FinanceDocsCard card={card} />;
   if (card.kind === 'camps') return <CampsCard card={card} />;
   if (card.kind === 'client_programs') return <ClientProgramsCard card={card} />;
+  if (card.kind === 'records') return <RecordsCard card={card} />;
   return null;
 }

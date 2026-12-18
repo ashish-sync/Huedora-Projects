@@ -8,19 +8,19 @@ import {
 
 describe('resolvePunctuality', () => {
   it('marks on-time and early arrivals as Good', () => {
-    expect(resolvePunctuality('09:00', '08:50')).toBe('Good');
-    expect(resolvePunctuality('09:00', '09:00')).toBe('Good');
-    expect(resolvePunctuality('09:00', '09:05')).toBe('Good');
+    expect(resolvePunctuality('09:00', '08:50')).toBe('Consistent');
+    expect(resolvePunctuality('09:00', '09:00')).toBe('Consistent');
+    expect(resolvePunctuality('09:00', '09:05')).toBe('Consistent');
   });
 
   it('marks 5–15 minutes late as Average', () => {
-    expect(resolvePunctuality('09:00', '09:06')).toBe('Average');
-    expect(resolvePunctuality('09:00', '09:15')).toBe('Average');
+    expect(resolvePunctuality('09:00', '09:06')).toBe('Variable');
+    expect(resolvePunctuality('09:00', '09:15')).toBe('Variable');
   });
 
-  it('marks more than 15 minutes late as Poor', () => {
-    expect(resolvePunctuality('09:00', '09:16')).toBe('Poor');
-    expect(resolvePunctuality('09:00', '10:00')).toBe('Poor');
+  it('marks more than 15 minutes late as Irregular', () => {
+    expect(resolvePunctuality('09:00', '09:16')).toBe('Irregular');
+    expect(resolvePunctuality('09:00', '10:00')).toBe('Irregular');
   });
 
   it('returns empty when times are missing', () => {

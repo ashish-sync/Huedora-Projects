@@ -523,15 +523,15 @@ export function punctualityLatenessText(campStartTime, inTime) {
 
 /**
  * Punctuality from camp start vs in time:
- * on time / early through 5 min late → Good; 5–15 min late → Average; 15+ min late → Poor.
+ * on time / early through 5 min late → Consistent; 5–15 min late → Variable; 15+ min late → Irregular.
  */
 export function resolvePunctuality(campStartTime, inTime) {
   const lateMinutes = computePunctualityLateness(campStartTime, inTime);
   if (lateMinutes == null) return '';
 
-  if (lateMinutes <= 5) return 'Good';
-  if (lateMinutes <= 15) return 'Average';
-  return 'Poor';
+  if (lateMinutes <= 5) return 'Consistent';
+  if (lateMinutes <= 15) return 'Variable';
+  return 'Irregular';
 }
 
 export function computeLifecycleDerived(form = {}, { pricing = null } = {}) {

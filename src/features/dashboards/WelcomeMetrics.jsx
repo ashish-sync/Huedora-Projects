@@ -13,13 +13,16 @@ export const WELCOME_METRIC_OPTIONS = [
 
 export function welcomeBucketTone(key) {
   switch (String(key || '').trim()) {
+    case 'Consistent':
     case 'Good':
     case 'No Issue':
     case 'Chargeable':
       return 'ok';
+    case 'Variable':
     case 'Average':
     case 'Non-Chargeable':
       return 'warn';
+    case 'Irregular':
     case 'Poor':
     case 'Issue':
     case 'Cancelled':

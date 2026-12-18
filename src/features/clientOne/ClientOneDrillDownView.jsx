@@ -397,7 +397,7 @@ export default function ClientOneDrillDownView({
 
     if (metricKey === 'punctuality') {
       const p = String(camp.punctuality || 'pending').toLowerCase();
-      const tone = p === 'good' ? 'emerald' : p === 'average' ? 'amber' : p === 'poor' ? 'slate' : 'grey';
+      const tone = p === 'consistent' ? 'emerald' : p === 'variable' ? 'amber' : p === 'irregular' ? 'slate' : 'grey';
       return (
         <span className={`c1-metric-pill c1-metric-pill--${tone}`}>
           {formatStatus(camp.punctuality || 'Pending')}

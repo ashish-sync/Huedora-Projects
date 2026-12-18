@@ -161,9 +161,9 @@ describe('DashboardPage homepage', () => {
             buckets: [
               { key: 'Pending', count: 2 },
               { key: 'Cancelled', count: 0 },
-              { key: 'Good', count: 5 },
-              { key: 'Average', count: 1 },
-              { key: 'Poor', count: 0 },
+              { key: 'Consistent', count: 5 },
+              { key: 'Variable', count: 1 },
+              { key: 'Irregular', count: 0 },
             ],
             summary: {},
           },

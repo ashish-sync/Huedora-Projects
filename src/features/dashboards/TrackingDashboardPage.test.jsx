@@ -47,7 +47,7 @@ const EMPTY_KPIS = {
     },
     campOne: {
       chargeability: [{ key: 'Chargeable', label: 'Chargeable', qty: 1, pct: 100, href: '/camp-one/manage' }],
-      punctuality: [{ key: 'Good', label: 'Good', qty: 1, pct: 100, href: '/camp-one/manage' }],
+      punctuality: [{ key: 'Consistent', label: 'Consistent', qty: 1, pct: 100, href: '/camp-one/manage' }],
       cancellation: {
         eligibleTotal: 1,
         cancelledTotal: 0,

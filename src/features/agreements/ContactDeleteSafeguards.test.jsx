@@ -44,6 +44,8 @@ describe('ContactDeleteFlow', () => {
     render(<ContactDeleteFlow contact={CONTACT} onCancel={vi.fn()} onDeleted={onDeleted} />);
 
     expect(await screen.findByText('C-202 · 2099-01-15')).toBeTruthy();
+    // The dialog focuses its first field a frame after opening; typing before that loses characters.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('checkbox')));
     await user.type(screen.getByLabelText(/Deletion remark/), 'Left the programme');
     const del = screen.getByRole('button', { name: 'Delete contact' });
     expect(del.disabled).toBe(true);

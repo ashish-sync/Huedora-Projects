@@ -14,6 +14,7 @@ import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
+import { ClientMasterRowActions } from '../camps/components/ClientMasterRowActions.jsx';
 import {
   FALLBACK_CAT_DEFAULTS,
   FALLBACK_DELIVERY,
@@ -1410,20 +1411,17 @@ export default function LogisticsOutwardPage() {
     }
   };
 
-  const issueRowActions = (r) => (
-    <>
-      {canWrite ? (
-        <button type="button" className="btn secondary btn-compact" onClick={() => openEditIssue(r)}>
-          Edit
-        </button>
-      ) : null}
-      {canDeleteRows ? (
-        <button type="button" className="btn danger btn-compact" onClick={() => setDeleteIssueTarget(r)}>
-          Delete
-        </button>
-      ) : null}
-    </>
-  );
+  const issueRowActions = (r) =>
+    canWrite || canDeleteRows ? (
+      <ClientMasterRowActions
+        canEdit={canWrite}
+        onEdit={() => openEditIssue(r)}
+        canArchive={canDeleteRows}
+        onArchive={() => setDeleteIssueTarget(r)}
+        archiveLabel="Delete"
+        ariaLabel={`Actions for ${r.uniqueKey || 'goods issue'}`}
+      />
+    ) : null;
 
   const save = async (e) => {
     e.preventDefault();
@@ -2932,7 +2930,6 @@ export default function LogisticsOutwardPage() {
                             >
                               RTO
                             </button>
-                            {issueRowActions(r)}
                             <a
                               className="btn secondary btn-compact"
                               href={POD_TRACK_URL}
@@ -2946,6 +2943,7 @@ export default function LogisticsOutwardPage() {
                             >
                               Track
                             </a>
+                            {issueRowActions(r)}
                           </div>
                         ) : (
                           <div className="ilog-row-actions">
@@ -2962,11 +2960,11 @@ export default function LogisticsOutwardPage() {
                             >
                               Track
                             </a>
-                            {issueRowActions(r)}
                             <span className="muted">
                               {r.deliveryOutcome || ds}
                               {r.closedAt ? ` · ${formatDateTime(r.closedAt)}` : ''}
                             </span>
+                            {issueRowActions(r)}
                           </div>
                         )}
                       </td>

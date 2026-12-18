@@ -5,6 +5,7 @@ import FilePicker from '../../components/ui/FilePicker.jsx';
 import PaginationBar from '../../components/ui/PaginationBar.jsx';
 import DateInput from '../../components/ui/DateInput.jsx';
 import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
+import { ClientMasterRowActions } from '../camps/components/ClientMasterRowActions.jsx';
 import { api, apiUrl } from '../../shared/api.js';
 import { fetchContactsList } from '../../shared/contactsApi.js';
 import { openUploadView } from '../../shared/uploadViewUrl.js';
@@ -809,20 +810,14 @@ export default function LogisticsInwardPage() {
                 {canWrite || canDeleteRows ? (
                   <td className="ilog-actions-cell">
                     <div className="ilog-row-actions">
-                      {canWrite ? (
-                        <button type="button" className="btn secondary btn-compact" onClick={() => openEdit(r)}>
-                          Edit
-                        </button>
-                      ) : null}
-                      {canDeleteRows ? (
-                        <button
-                          type="button"
-                          className="btn danger btn-compact"
-                          onClick={() => setDeleteTarget(r)}
-                        >
-                          Delete
-                        </button>
-                      ) : null}
+                      <ClientMasterRowActions
+                        canEdit={canWrite}
+                        onEdit={() => openEdit(r)}
+                        canArchive={canDeleteRows}
+                        onArchive={() => setDeleteTarget(r)}
+                        archiveLabel="Delete"
+                        ariaLabel={`Actions for ${r.uniqueKey || 'goods receipt'}`}
+                      />
                     </div>
                   </td>
                 ) : null}

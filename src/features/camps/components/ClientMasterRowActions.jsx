@@ -6,7 +6,8 @@ const MENU_WIDTH = 168;
 const MENU_GAP = 6;
 
 /**
- * Compact ⋯ menu for Client Master rows (Program Config + Clients tab).
+ * Compact ⋯ menu for Client Master rows (Program Config + Clients tab) and Movement One
+ * goods receipts / issues (which use archiveLabel="Delete").
  * Matches Asset inventory row actions (portal + inv-actions-* classes).
  *
  * Edit: prefer `onEdit` callback (Clients drawer); else navigate to `editTo`.
@@ -21,6 +22,7 @@ export function ClientMasterRowActions({
   onToggleStatus,
   canArchive = false,
   onArchive,
+  archiveLabel = 'Archive',
   ariaLabel = 'Row actions',
 }) {
   const navigate = useNavigate();
@@ -121,7 +123,7 @@ export function ClientMasterRowActions({
               className="is-danger"
               onClick={() => run(onArchive)}
             >
-              Archive
+              {archiveLabel}
             </button>
           ) : null}
         </div>,

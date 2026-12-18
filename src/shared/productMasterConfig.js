@@ -252,7 +252,8 @@ export function applyProductTypeRules(productType, current = {}) {
   );
 
   let expiryApplicable = current.expiryApplicable;
-  if (consumable) expiryApplicable = true;
+  // Consumables start at Yes when the category is chosen, and can then be set to No
+  if (consumable && !isConsumableType(current.productType)) expiryApplicable = true;
   else if (device) expiryApplicable = false;
   else if (expiryApplicable == null) expiryApplicable = defaults.expiryApplicable;
 
@@ -288,8 +289,7 @@ export function applyClassificationCategoryChange(classification, categoryKind, 
 }
 
 export function isExpiryLocked(productType) {
-  const t = resolveProductType(productType);
-  return t === 'Consumable' || isDeviceType(t);
+  return isDeviceType(productType);
 }
 
 export function categoriesForType(productType) {
@@ -465,9 +465,6 @@ export function validateProductForm(form) {
   }
   if (isDeviceType(productType) && form.inventoryType === 'Inventory') {
     return 'Medical Device and Non-Medical Device must be Inventory Type: Asset';
-  }
-  if (isConsumableType(productType) && !form.expiryApplicable) {
-    return 'Consumables must have Expiry Applicable set to Yes';
   }
   if (isDeviceType(productType) && form.expiryApplicable) {
     return 'Medical Device and Non-Medical Device cannot have expiry tracking';

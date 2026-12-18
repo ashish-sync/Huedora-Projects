@@ -577,8 +577,39 @@ export default function FinanceCampPayoutsPage() {
     <div className="finance-hub">
       <section className="finance-hub-panel card finance-camp-payouts">
         <div className="finance-camp-payouts-toolbar">
-          <div className="finance-docs-head finance-docs-head--embedded">
+          <div className="finance-docs-head finance-docs-head--embedded finance-payout-queue-head">
             <h3 className="finance-docs-title">{NAV.PAYOUT_QUEUE}</h3>
+            <div className="finance-payout-pivot-summary" role="group" aria-label="Queue totals">
+              <div className="finance-payout-metric">
+                <span className="finance-payout-metric-label">Items</span>
+                <strong>{pivot.totals.campCount}</strong>
+              </div>
+              <div className="finance-payout-metric">
+                <span className="finance-payout-metric-label">Unpaid</span>
+                <strong>{pivot.totals.unpaidCount}</strong>
+              </div>
+              <div className="finance-payout-metric">
+                <span className="finance-payout-metric-label">Total</span>
+                <strong>{formatInr(pivot.totals.totalPayout)}</strong>
+              </div>
+              <div className="finance-payout-metric is-warn">
+                <span className="finance-payout-metric-label">Due</span>
+                <strong>{formatInr(pivot.totals.unpaidPayout)}</strong>
+              </div>
+              {selectedIds.size ? (
+                <div className="finance-payout-metric is-selected">
+                  <span className="finance-payout-metric-label">Selected</span>
+                  <strong>
+                    {selectedIds.size} · {formatInr(
+                      selectedRows.reduce((sum, row) => sum + (Number(row.totalPayout) || 0), 0),
+                    )}
+                  </strong>
+                  <button type="button" className="btn secondary btn-compact" onClick={clearSelection}>
+                    Clear
+                  </button>
+                </div>
+              ) : null}
+            </div>
             <div className="finance-camp-payouts-head-actions">
             <Link to="/camp-one/manage" className="btn secondary btn-compact">
               Open {MODULE.CAMP_MANAGEMENT}
@@ -662,38 +693,6 @@ export default function FinanceCampPayoutsPage() {
               ))}
             </AdaptiveSelect>
           </MasterFilterShell>
-
-          <div className="finance-payout-pivot-summary" role="group" aria-label="Queue totals">
-            <div className="finance-payout-metric">
-              <span className="finance-payout-metric-label">Items</span>
-              <strong>{pivot.totals.campCount}</strong>
-            </div>
-            <div className="finance-payout-metric">
-              <span className="finance-payout-metric-label">Unpaid</span>
-              <strong>{pivot.totals.unpaidCount}</strong>
-            </div>
-            <div className="finance-payout-metric">
-              <span className="finance-payout-metric-label">Total</span>
-              <strong>{formatInr(pivot.totals.totalPayout)}</strong>
-            </div>
-            <div className="finance-payout-metric is-warn">
-              <span className="finance-payout-metric-label">Due</span>
-              <strong>{formatInr(pivot.totals.unpaidPayout)}</strong>
-            </div>
-            {selectedIds.size ? (
-              <div className="finance-payout-metric is-selected">
-                <span className="finance-payout-metric-label">Selected</span>
-                <strong>
-                  {selectedIds.size} · {formatInr(
-                    selectedRows.reduce((sum, row) => sum + (Number(row.totalPayout) || 0), 0),
-                  )}
-                </strong>
-                <button type="button" className="btn secondary btn-compact" onClick={clearSelection}>
-                  Clear
-                </button>
-              </div>
-            ) : null}
-          </div>
         </div>
 
         <PageAlerts

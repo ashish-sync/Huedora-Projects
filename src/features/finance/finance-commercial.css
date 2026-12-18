@@ -326,7 +326,7 @@
 }
 
 .finance-camp-payouts-toolbar {
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-3) var(--space-5);
   border-bottom: 1px solid var(--line);
   display: flex;
   flex-direction: column;
@@ -1849,6 +1849,21 @@ html[data-theme='dark'] .finance-html-preview-frame {
   align-items: center;
   gap: var(--space-3);
   margin-bottom: var(--space-4);
+}
+
+/* Payout Queue and Payee Ledger: title, totals and actions share one row; they wrap only when there's no room */
+.finance-payout-queue-head {
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: 0;
+}
+
+.finance-payout-queue-head .finance-payout-pivot-summary {
+  flex: 1 1 auto;
+}
+
+.finance-payout-queue-head .finance-camp-payouts-head-actions {
+  margin-left: auto;
 }
 
 .finance-camp-payouts-head-actions {

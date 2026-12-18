@@ -143,8 +143,30 @@ export default function FinancePayeeLedgerPage() {
     <div className="finance-hub">
       <section className="finance-hub-panel card finance-camp-payouts finance-ledger">
         <div className="finance-camp-payouts-toolbar">
-          <div className="finance-docs-head finance-docs-head--embedded">
+          <div className="finance-docs-head finance-docs-head--embedded finance-payout-queue-head">
             <h3 className="finance-docs-title">{NAV.PAYEE_LEDGER}</h3>
+            <div className="finance-payout-pivot-summary" role="group" aria-label="Ledger totals">
+              <div className="finance-payout-metric">
+                <span className="finance-payout-metric-label">Payees</span>
+                <strong>{payees.length}</strong>
+              </div>
+              <div className="finance-payout-metric">
+                <span className="finance-payout-metric-label">Total Paid</span>
+                <strong>{formatInr(totals.total)}</strong>
+              </div>
+              {PAYMENT_TYPES.map((item) => (
+                <div className="finance-payout-metric" key={item.id}>
+                  <span className="finance-payout-metric-label">{item.label}</span>
+                  <strong>{formatInr(totals.byType[item.id])}</strong>
+                </div>
+              ))}
+              {totals.panMissing ? (
+                <div className="finance-payout-metric is-warn">
+                  <span className="finance-payout-metric-label">PAN Missing</span>
+                  <strong>{totals.panMissing}</strong>
+                </div>
+              ) : null}
+            </div>
           </div>
           <MasterFilterShell
             className="finance-camp-payouts-filters finance-camp-payouts-filters--pivot"
@@ -187,29 +209,6 @@ export default function FinancePayeeLedgerPage() {
               ))}
             </AdaptiveSelect>
           </MasterFilterShell>
-
-          <div className="finance-payout-pivot-summary" role="group" aria-label="Ledger totals">
-            <div className="finance-payout-metric">
-              <span className="finance-payout-metric-label">Payees</span>
-              <strong>{payees.length}</strong>
-            </div>
-            <div className="finance-payout-metric">
-              <span className="finance-payout-metric-label">Total Paid</span>
-              <strong>{formatInr(totals.total)}</strong>
-            </div>
-            {PAYMENT_TYPES.map((item) => (
-              <div className="finance-payout-metric" key={item.id}>
-                <span className="finance-payout-metric-label">{item.label}</span>
-                <strong>{formatInr(totals.byType[item.id])}</strong>
-              </div>
-            ))}
-            {totals.panMissing ? (
-              <div className="finance-payout-metric is-warn">
-                <span className="finance-payout-metric-label">PAN Missing</span>
-                <strong>{totals.panMissing}</strong>
-              </div>
-            ) : null}
-          </div>
 
           {pendingText ? (
             <div className="finance-ledger-pending" role="status">

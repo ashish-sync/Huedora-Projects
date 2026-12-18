@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Star, X } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../shared/auth.jsx';
 import { OPERATIONAL_MODULES } from '../../shared/navModules.jsx';
@@ -376,7 +377,7 @@ function readUserNotes(userKey) {
     if (!Array.isArray(value)) return [];
     return value
       .filter((note) => note && typeof note.id === 'string' && typeof note.text === 'string')
-      .map((note) => ({ ...note, done: Boolean(note.done) }));
+      .map((note) => ({ ...note, done: Boolean(note.done), starred: Boolean(note.starred) }));
   } catch {
     return [];
   }
@@ -510,6 +511,9 @@ function LinkShortcutIcon() {
 }
 
 const NOTE_TONES = ['amber', 'sky', 'violet', 'mint'];
+
+/** Open notes first, starred ones on top; finished notes sink to the bottom. Newest first within each. */
+const sortedNotes = (notes) => [...notes].sort((a, b) => a.done - b.done || b.starred - a.starred);
 
 function noteToneFor(note, index) {
   const seed = String(note?.id || index);
@@ -1037,12 +1041,15 @@ export default function DashboardPage() {
     event.preventDefault();
     const text = newNoteText.trim();
     if (!text) return;
-    saveNotes([{ id: String(Date.now()), text, done: false }, ...userNotes]);
+    saveNotes([{ id: String(Date.now()), text, done: false, starred: false }, ...userNotes]);
     setNewNoteText('');
   };
 
   const handleToggleNote = (id) =>
     saveNotes(userNotes.map((note) => (note.id === id ? { ...note, done: !note.done } : note)));
+
+  const handleStarNote = (id) =>
+    saveNotes(userNotes.map((note) => (note.id === id ? { ...note, starred: !note.starred } : note)));
 
   const handleDeleteNote = (id) => saveNotes(userNotes.filter((note) => note.id !== id));
 
@@ -1673,15 +1680,15 @@ export default function DashboardPage() {
                       </div>
                     ) : (
                       <ul className="tylo-home-notes-list">
-                      {userNotes.map((note, index) => (
-                        <li
-                          key={note.id}
-                          className={
-                            'tylo-home-note-item tylo-home-note-item--' +
-                            noteToneFor(note, index) +
-                            (note.done ? ' is-done' : '')
-                          }
-                        >
+                        {sortedNotes(userNotes).map((note, index) => (
+                          <li
+                            key={note.id}
+                            className={
+                              'tylo-home-note-item tylo-home-note-item--' +
+                              noteToneFor(note, index) +
+                              (note.done ? ' is-done' : '')
+                            }
+                          >
                             <label className="tylo-home-note-label">
                               <input
                                 type="checkbox"
@@ -1690,21 +1697,24 @@ export default function DashboardPage() {
                               />
                               <span>{note.text}</span>
                             </label>
-                          <button
-                            type="button"
-                            className="tylo-home-note-star-btn"
-                            aria-label="Star note"
-                            tabIndex={-1}
-                          >
-                            ★
-                          </button>
+                            <button
+                              type="button"
+                              className="tylo-home-note-star-btn"
+                              aria-pressed={note.starred}
+                              aria-label={'Star note: ' + note.text}
+                              title={note.starred ? 'Remove star' : 'Star to keep on top'}
+                              onClick={() => handleStarNote(note.id)}
+                            >
+                              <Star size={15} aria-hidden="true" />
+                            </button>
                             <button
                               type="button"
                               className="tylo-home-note-del-btn"
                               onClick={() => handleDeleteNote(note.id)}
                               aria-label={'Delete reminder: ' + note.text}
+                              title="Delete note"
                             >
-                              ×
+                              <X size={15} aria-hidden="true" />
                             </button>
                           </li>
                         ))}

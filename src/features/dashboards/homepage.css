@@ -1370,9 +1370,9 @@
   background-repeat: no-repeat;
 }
 
-[data-theme='dark'] .tylo-home-note-label input[type='checkbox'],
-[data-theme='dark'] .tylo-home-note-list input[type='checkbox'],
-[data-theme='dark'] .tylo-home-notes-list input[type='checkbox'] {
+[data-theme='dark'] .tylo-home-note-label input[type='checkbox']:not(:checked),
+[data-theme='dark'] .tylo-home-note-list input[type='checkbox']:not(:checked),
+[data-theme='dark'] .tylo-home-notes-list input[type='checkbox']:not(:checked) {
   background: var(--bg-input, #0B1220);
   border-color: var(--border-strong, #334155);
 }
@@ -3135,52 +3135,89 @@
 }
 
 .tylo-home-ops-grid .tylo-home-note-item {
+  --note-tone: var(--brand-primary);
   display: flex;
   align-items: flex-start;
-  gap: 6px;
+  gap: 2px;
   border-radius: var(--radius-md);
-  padding: 7px 8px;
-  border: 1px solid var(--home-border);
+  padding: 6px 6px 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--note-tone) 26%, var(--home-border));
+  border-left: 3px solid var(--note-tone);
   flex: 0 0 auto;
+  transition: border-color var(--home-motion);
 }
 
-.tylo-home-ops-grid .tylo-home-note-item--amber { background: var(--home-note-amber-bg); }
-.tylo-home-ops-grid .tylo-home-note-item--sky { background: var(--home-note-sky-bg); }
-.tylo-home-ops-grid .tylo-home-note-item--violet { background: var(--home-note-violet-bg); }
-.tylo-home-ops-grid .tylo-home-note-item--mint { background: var(--home-note-mint-bg); }
+.tylo-home-ops-grid .tylo-home-note-item:hover {
+  border-color: var(--note-tone);
+}
 
-.tylo-home-ops-grid .tylo-home-note-item.is-done { opacity: 0.55; }
+.tylo-home-ops-grid .tylo-home-note-item--amber { --note-tone: var(--status-warning-dot); background: var(--home-note-amber-bg); }
+.tylo-home-ops-grid .tylo-home-note-item--sky { --note-tone: var(--brand-primary); background: var(--home-note-sky-bg); }
+.tylo-home-ops-grid .tylo-home-note-item--violet { --note-tone: #8B5CF6; background: var(--home-note-violet-bg); }
+.tylo-home-ops-grid .tylo-home-note-item--mint { --note-tone: var(--status-success-dot); background: var(--home-note-mint-bg); }
+
+/* Finished notes step back without becoming hard to read */
+.tylo-home-ops-grid .tylo-home-note-item.is-done {
+  --note-tone: var(--home-border);
+  background: transparent;
+}
 
 .tylo-home-ops-grid .tylo-home-note-label {
   flex: 1 1 auto;
   display: flex;
-  gap: 6px;
+  gap: 10px;
   align-items: flex-start;
+  padding: 4px 0;
   color: var(--home-text);
-  font-size: 11px;
-  line-height: 1.35;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 18px;
   min-width: 0;
 }
 
+/* Lines the box up with the first line of the note */
+.tylo-home-ops-grid .tylo-home-note-label input[type='checkbox'] {
+  margin-top: 1px;
+}
+
 .tylo-home-ops-grid .tylo-home-note-label span {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .tylo-home-ops-grid .tylo-home-note-star-btn,
 .tylo-home-ops-grid .tylo-home-note-del-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  min-height: 0;
+  padding: 0;
   border: none;
+  border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--home-muted-text);
+  color: var(--home-secondary);
   cursor: pointer;
-  line-height: 1;
-  padding: 0 2px;
   flex: 0 0 auto;
+  transition: background var(--home-motion), color var(--home-motion);
 }
 
-.tylo-home-ops-grid .tylo-home-note-star-btn { color: var(--home-amber); }
+.tylo-home-ops-grid .tylo-home-note-star-btn:hover,
+.tylo-home-ops-grid .tylo-home-note-del-btn:hover {
+  background: color-mix(in srgb, var(--home-text) 8%, transparent);
+}
+
+.tylo-home-ops-grid .tylo-home-note-star-btn:focus-visible,
+.tylo-home-ops-grid .tylo-home-note-del-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--home-focus-ring);
+}
+
+.tylo-home-ops-grid .tylo-home-note-star-btn:hover,
+.tylo-home-ops-grid .tylo-home-note-star-btn[aria-pressed='true'] { color: var(--home-amber); }
+.tylo-home-ops-grid .tylo-home-note-star-btn[aria-pressed='true'] svg { fill: currentcolor; }
+.tylo-home-ops-grid .tylo-home-note-del-btn:hover { color: var(--home-red); }
 
 .tylo-home-ops-grid .tylo-home-notes-empty {
   flex: 1 1 auto;

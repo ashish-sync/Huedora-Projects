@@ -357,4 +357,23 @@ describe('DashboardPage homepage', () => {
     expect(searchInput.value).toBe('');
     expect(screen.getByRole('tab', { name: 'Quick Access' })).toBeTruthy();
   }, 20000);
+
+  it('stars a sticky note to the top, keeps it starred, and moves finished notes down', async () => {
+    const user = userEvent.setup();
+    const key = 'tylo:user-notes-' + testUser.id;
+    storageMock.setItem(key, JSON.stringify([
+      { id: '1', text: 'First', done: false },
+      { id: '2', text: 'Second', done: false },
+      { id: '3', text: 'Third', done: false },
+    ]));
+    render(<MemoryRouter><DashboardPage /></MemoryRouter>);
+    const order = () => screen.getAllByRole('button', { name: /^Star note: / }).map((b) => b.getAttribute('aria-label').slice(11));
+    const star = await screen.findByRole('button', { name: 'Star note: Third' });
+    expect(star.getAttribute('aria-pressed')).toBe('false');
+    await user.click(star);
+    expect(order()).toEqual(['Third', 'First', 'Second']);
+    expect(JSON.parse(storageMock.getItem(key)).find((n) => n.id === '3').starred).toBe(true);
+    await user.click(screen.getByRole('checkbox', { name: 'First' }));
+    expect(order()).toEqual(['Third', 'Second', 'First']);
+  }, 20000);
 });

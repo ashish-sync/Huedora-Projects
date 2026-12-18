@@ -220,6 +220,8 @@ export function createApiZenAdapter({
         id: done.id,
         text: done.text || text,
         card: done.card || null,
+        // An answer built from several lookups can carry a card for each
+        ...(Array.isArray(done.cards) ? { cards: done.cards } : {}),
         createdAt: done.createdAt || new Date().toISOString(),
       };
     }

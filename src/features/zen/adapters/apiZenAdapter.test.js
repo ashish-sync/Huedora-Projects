@@ -162,3 +162,13 @@ describe('apiZenAdapter', () => {
     await expect(adapter.sendMessage('How do I add a contact?', ctx)).rejects.toMatchObject({ code: 'AI_TIMEOUT' });
   });
 });
+
+describe('answers with several cards', () => {
+  it('passes every card on', async () => {
+    const cards = [{ kind: 'camps', items: [] }, { kind: 'finance_docs', items: [] }];
+    const body = `${JSON.stringify({ type: 'done', id: 'z', text: 'Both.', card: cards[0], cards, createdAt: 'now' })}\n`;
+    const adapter = createApiZenAdapter({ fetchImpl: async () => new Response(body, { status: 200 }) });
+    const res = await adapter.sendMessage('camps and invoices', {}, {});
+    expect(res.cards).toEqual(cards);
+  });
+});

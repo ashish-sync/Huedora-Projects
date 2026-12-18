@@ -252,7 +252,7 @@ const ZenMessageItem = memo(function ZenMessageItem({ msg, audio }) {
         ) : (
           <p className="zen-msg__text">{msg.text}</p>
         )}
-        {!isUser && msg.card ? <ZenDataCard card={msg.card} /> : null}
+        {!isUser ? (msg.cards || []).map((card, i) => <ZenDataCard key={i} card={card} />) : null}
         {msg.stopped ? <span className="zen-msg__stopped">Stopped</span> : null}
       </div>
 

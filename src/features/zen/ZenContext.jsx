@@ -274,7 +274,7 @@ export function ZenProvider({
               ? {
                   ...m,
                   text: String(response?.text || m.text || ''),
-                  card: response?.card || null,
+                  cards: response?.cards || (response?.card ? [response.card] : []),
                   createdAt: response?.createdAt || m.createdAt,
                   streaming: false,
                 }

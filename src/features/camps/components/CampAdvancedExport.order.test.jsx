@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { defaultOrder, isDefaultOrder, keepKnownKeys, mergeSelection, moveItem } from '../utils/exportColumnOrder.js';
 
 const SECTIONS = [
@@ -118,5 +118,20 @@ describe('Advanced export column order', () => {
     fireEvent.pointerMove(handle, { pointerId: 1, clientY: 5 });
     fireEvent.pointerUp(handle, { pointerId: 1, clientY: 5 });
     expect(orderLabels()).toEqual(['1. HCW', '2. Camp ID', '3. Client']);
+  });
+
+  it('asks for a remark before deleting a template and sends it', async () => {
+    await renderBuilder([{ _id: 't1', name: 'Weekly', columns: ['campId'] }]);
+    api.deleteTemplate.mockResolvedValue({ data: { data: { ok: true } } });
+    fireEvent.change(screen.getByLabelText('Load saved export template'), { target: { value: 't1' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Delete/ }));
+    const dialog = within(await screen.findByRole('dialog'));
+    const confirm = dialog.getByRole('button', { name: 'Delete' });
+    expect(confirm.disabled).toBe(true);
+    fireEvent.change(dialog.getByLabelText(/Deletion remark/), { target: { value: 'No longer used' } });
+    fireEvent.click(confirm);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(api.deleteTemplate).toHaveBeenCalledWith('t1', { deletionReason: 'No longer used' });
+    expect(screen.queryByText('Weekly')).toBeNull();
   });
 });

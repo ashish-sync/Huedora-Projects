@@ -227,7 +227,7 @@ export const exportApi = {
   fields: () => get(`${BASE}/camps/export/fields`),
   templates: () => get(`${BASE}/camps/export/templates`),
   saveTemplate: (payload) => post(`${BASE}/camps/export/templates`, payload),
-  deleteTemplate: (id) => del(`${BASE}/camps/export/templates/${id}`),
+  deleteTemplate: (id, payload = {}) => del(`${BASE}/camps/export/templates/${id}`, payload),
   download: async (payload) => {
     const res = await apiFetch(`${BASE}/camps/export`, {
       method: 'POST',

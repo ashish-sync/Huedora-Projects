@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import ConfirmDialog from '../../../components/ui/ConfirmDialog.jsx';
+import DeleteConfirmDialog, { deletionReasonBody } from '../../../components/ui/DeleteConfirmDialog.jsx';
 import { PageAlerts } from '../../../components/ui/FeedbackBanner.jsx';
 import { exportApi } from '../campOpsApi.js';
 import { trimString } from '../utils/trimInput';
@@ -283,17 +283,17 @@ export function CampAdvancedExport({ dateFrom, dateTo, format }) {
     setConfirmDeleteTemplate(true);
   }
 
-  async function deleteSelectedTemplate() {
+  async function deleteSelectedTemplate(deletionReason) {
     if (!selectedTemplateId) return;
-    setConfirmDeleteTemplate(false);
     setTemplateBusy(true);
     try {
-      await exportApi.deleteTemplate(selectedTemplateId);
+      await exportApi.deleteTemplate(selectedTemplateId, deletionReasonBody(deletionReason));
       setTemplates((prev) => prev.filter((item) => exportTemplateId(item) !== String(selectedTemplateId)));
       setSelectedTemplateId('');
     } catch (err) {
       setNotice(err?.message || 'Failed to delete export template');
     } finally {
+      setConfirmDeleteTemplate(false);
       setTemplateBusy(false);
     }
   }
@@ -551,11 +551,11 @@ export function CampAdvancedExport({ dateFrom, dateTo, format }) {
       </div>
 
       <PageAlerts items={notice ? [{ variant: 'error', message: notice }] : []} />
-      <ConfirmDialog
+      <DeleteConfirmDialog
         open={confirmDeleteTemplate}
         title="Delete template"
-        message="Delete this saved template?"
-        confirmLabel="Delete"
+        message="Delete this saved template? Add a remark for the audit trail."
+        loading={templateBusy}
         onCancel={() => setConfirmDeleteTemplate(false)}
         onConfirm={deleteSelectedTemplate}
       />

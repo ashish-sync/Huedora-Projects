@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import FeedbackBanner from '../../components/ui/FeedbackBanner.jsx';
 import { api, downloadExcel } from '../../shared/api.js';
 import { MODULE, ACTION } from '../../shared/labels.js';
@@ -149,6 +149,49 @@ function draftSyncKey(userId, modules, roles) {
   return `${userId}|m:${modules?.length || 0}|r:${roles?.length || 0}`;
 }
 
+/** Editor tabs; each owns a slice of the draft so unsaved changes can be flagged per tab. */
+const EDITOR_TABS = [
+  { id: 'profile', label: 'Profile' },
+  { id: 'access', label: 'Access' },
+  { id: 'security', label: 'Security' },
+];
+
+/** Fixed permission-grid columns; any other tier of a module goes in its "More" cell. */
+const MATRIX_COLUMNS = [
+  { id: 'all', label: 'All' },
+  { id: 'viewer', label: 'View' },
+  { id: 'editor', label: 'Edit' },
+  { id: 'requester', label: 'Request' },
+  { id: 'approver', label: 'Approve' },
+  { id: 'manager', label: 'Manage' },
+];
+const MATRIX_COLUMN_IDS = new Set(MATRIX_COLUMNS.map((c) => c.id));
+
+/**
+ * Comparable snapshot of each editor tab's fields. Access compares the ticked boxes per module
+ * (order-free), not the permission keys they resolve to: modules share some keys, so unticking
+ * one box can leave the key set unchanged while the person clearly made an edit.
+ */
+export function draftFingerprints(draft, modules = []) {
+  const d = draft || EMPTY_USER;
+  const sorted = (list) => [...new Set((list || []).map(String))].sort();
+  const ticked = (modules || [])
+    .map((m) => [String(m.id), sorted(d.moduleAccess?.[m.id])])
+    .filter(([, ids]) => ids.length);
+  return {
+    profile: JSON.stringify([
+      d.fullName || '',
+      d.email || '',
+      d.phone || '',
+      d.designation || '',
+      d.systemRole || '',
+      d.reportingManagerId || '',
+    ]),
+    access: JSON.stringify([sorted(d.roleIds), ticked]),
+    security: JSON.stringify([d.password || '', d.passwordConfirm || '', d.isActive !== false]),
+  };
+}
+
 function mergeUserRecord(users, saved) {
   if (!saved?.id) return users;
   const idx = users.findIndex((u) => String(u.id) === String(saved.id));
@@ -182,6 +225,9 @@ export default function RolePermissionMasterPage() {
   const [users, setUsers] = useState([]);
   const [userQ, setUserQ] = useState('');
   const [userDraft, setUserDraft] = useState(EMPTY_USER);
+  /** Last saved/loaded draft — the editor compares against it to show unsaved changes. */
+  const [baselineDraft, setBaselineDraft] = useState(EMPTY_USER);
+  const [editorTab, setEditorTab] = useState('profile');
   const [editingUserId, setEditingUserId] = useState('');
   const [creatingUser, setCreatingUser] = useState(false);
   const [designations, setDesignations] = useState([]);
@@ -200,6 +246,39 @@ export default function RolePermissionMasterPage() {
     () => users.find((u) => String(u.id) === String(editingUserId)) || null,
     [users, editingUserId]
   );
+
+  const replaceDraft = (next) => {
+    setUserDraft(next);
+    setBaselineDraft(next);
+  };
+
+  const dirtyTabs = useMemo(() => {
+    const now = draftFingerprints(userDraft, modules);
+    const was = draftFingerprints(baselineDraft, modules);
+    return {
+      profile: now.profile !== was.profile,
+      access: now.access !== was.access,
+      security: now.security !== was.security,
+    };
+  }, [userDraft, baselineDraft, modules]);
+  const isDirty = dirtyTabs.profile || dirtyTabs.access || dirtyTabs.security;
+
+  /** Ask before an action would throw away unsaved edits. */
+  const confirmDiscard = () => {
+    if (!isDirty) return true;
+    const who = creatingUser ? 'the new person' : editingUser?.fullName || editingUser?.email || 'this person';
+    return window.confirm(`Discard unsaved changes to ${who}?`);
+  };
+
+  useEffect(() => {
+    if (!isDirty) return undefined;
+    const warn = (event) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [isDirty]);
 
   const filteredUsers = useMemo(() => {
     const q = userQ.trim().toLowerCase();
@@ -276,7 +355,7 @@ export default function RolePermissionMasterPage() {
     }
     if (!editingUserId) {
       syncedUserIdRef.current = '';
-      setUserDraft(EMPTY_USER);
+      replaceDraft(EMPTY_USER);
       return;
     }
     // Wait for the permission catalog so View/Edit/Request toggles hydrate correctly.
@@ -289,7 +368,8 @@ export default function RolePermissionMasterPage() {
     if (syncedUserIdRef.current === userKey) return;
 
     syncedUserIdRef.current = userKey;
-    setUserDraft(buildUserDraftFromRecord(user, modules, roles));
+    replaceDraft(buildUserDraftFromRecord(user, modules, roles));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editingUserId, creatingUser, users, modules, roles]);
 
   const toggleUserRole = (roleId) => {
@@ -331,11 +411,13 @@ export default function RolePermissionMasterPage() {
   };
 
   const startCreateUser = () => {
+    if (!confirmDiscard()) return;
     setTab('users');
+    setEditorTab('profile');
     setCreatingUser(true);
     setEditingUserId('');
     syncedUserIdRef.current = '';
-    setUserDraft({ ...EMPTY_USER });
+    replaceDraft({ ...EMPTY_USER });
     setMsg('');
     setError('');
   };
@@ -344,17 +426,30 @@ export default function RolePermissionMasterPage() {
     setCreatingUser(false);
     syncedUserIdRef.current = '';
     setEditingUserId(users[0]?.id || '');
-    setUserDraft(EMPTY_USER);
+    replaceDraft(EMPTY_USER);
+  };
+
+  const discardChanges = () => {
+    setUserDraft(baselineDraft);
+    setError('');
+  };
+
+  const selectPerson = (userId) => {
+    const id = String(userId || '');
+    if (!id) return false;
+    if (!creatingUser && String(editingUserId) === id) return true;
+    if (!confirmDiscard()) return false;
+    setCreatingUser(false);
+    syncedUserIdRef.current = '';
+    setEditingUserId(id);
+    setMsg('');
+    setError('');
+    return true;
   };
 
   const openPersonFromHierarchy = (userId) => {
     if (!userId) return;
-    setTab('users');
-    setCreatingUser(false);
-    syncedUserIdRef.current = '';
-    setEditingUserId(String(userId));
-    setMsg('');
-    setError('');
+    if (selectPerson(userId)) setTab('users');
   };
 
   const managerOptions = useMemo(() => {
@@ -372,21 +467,34 @@ export default function RolePermissionMasterPage() {
   const saveUser = async (e) => {
     e.preventDefault();
     if (!canWrite) return;
+    if (!userDraft.fullName.trim()) {
+      setEditorTab('profile');
+      setError('Full name is required');
+      return;
+    }
+    if (creatingUser && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userDraft.email.trim())) {
+      setEditorTab('profile');
+      setError('Enter a valid email address');
+      return;
+    }
     const previousPermissions = creatingUser
       ? []
       : editingUser?.permissions || editingUser?.grantedPermissions || [];
     const access = resolveAccessPayload(userDraft, modules, roles, previousPermissions);
     if (!access) {
-      setError('Assign at least one access option in Control Center below');
+      setEditorTab('access');
+      setError('Assign at least one access option in the Access tab');
       return;
     }
     const pwd = userDraft.password.trim();
     if (creatingUser || pwd) {
       if (pwd.length < 12) {
+        setEditorTab('security');
         setError('Password must be at least 12 characters');
         return;
       }
       if (pwd !== userDraft.passwordConfirm) {
+        setEditorTab('security');
         setError('Password and confirmation do not match');
         return;
       }
@@ -415,7 +523,7 @@ export default function RolePermissionMasterPage() {
         syncedUserIdRef.current = draftSyncKey(data.id, modules, roles);
         setUsers((prev) => mergeUserRecord(prev, data));
         setEditingUserId(data.id);
-        setUserDraft(buildUserDraftFromRecord(data, modules, roles));
+        replaceDraft(buildUserDraftFromRecord(data, modules, roles));
         void loadUsers();
         setMsg('Person created.');
       } else if (editingUserId) {
@@ -435,7 +543,7 @@ export default function RolePermissionMasterPage() {
         skipDraftSyncRef.current = true;
         syncedUserIdRef.current = draftSyncKey(data.id, modules, roles);
         setUsers((prev) => mergeUserRecord(prev, data));
-        setUserDraft(buildUserDraftFromRecord(data, modules, roles));
+        replaceDraft(buildUserDraftFromRecord(data, modules, roles));
         void loadUsers();
         const blocked = wasActive && data.isActive === false;
         const unblocked = !wasActive && data.isActive !== false;
@@ -474,7 +582,7 @@ export default function RolePermissionMasterPage() {
       setDeleteUserConfirm(false);
       syncedUserIdRef.current = '';
       setEditingUserId('');
-      setUserDraft(EMPTY_USER);
+      replaceDraft(EMPTY_USER);
       await loadUsers();
       setMsg('Person deleted.');
     } catch (err) {
@@ -554,105 +662,162 @@ export default function RolePermissionMasterPage() {
             {designationTemplate.summary}
           </div>
         )}
-        <div className="rp-module-grid">
-          {adminRole && (
-            <div className="rp-module-row rp-module-row--admin">
-              <div className="rp-module-card-copy">
-                <strong>Admin all Access</strong>
-                <span className="muted">Full, unrestricted administrative privilege across all 8 modules</span>
-              </div>
-              <div className="rp-module-toggles">
-                <label className={`access-toggle ${hasAdmin ? 'is-on' : ''}`}>
+        <div className="rp-matrix-wrap" data-no-mobile-cards>
+          <table className="rp-matrix">
+            <caption className="sr-only">Module access for {userDraft.fullName || 'this person'}</caption>
+            <thead>
+              <tr>
+                <th scope="col" className="rp-matrix__module-col">Module</th>
+                {MATRIX_COLUMNS.map((col) => (
+                  <th scope="col" key={col.id} className="rp-matrix__check-col">
+                    {col.label}
+                  </th>
+                ))}
+                <th scope="col" className="rp-matrix__more-col">More</th>
+              </tr>
+            </thead>
+            <tbody>
+              {adminRole && (
+                <tr className={`rp-matrix__admin ${hasAdmin ? 'is-active' : ''}`}>
+                  <th scope="row">
+                    <strong>Admin all Access</strong>
+                    <span className="muted">
+                      Full, unrestricted administrative privilege across all {modules.length} modules
+                    </span>
+                  </th>
+                  <td colSpan={MATRIX_COLUMNS.length + 1}>
+                    <label className={`access-toggle ${hasAdmin ? 'is-on' : ''}`}>
+                      <input
+                        type="checkbox"
+                        checked={hasAdmin}
+                        disabled={!canWrite || !canGrantAdmin}
+                        onChange={() => toggleUserRole(adminRoleId)}
+                      />
+                      Admin
+                    </label>
+                  </td>
+                </tr>
+              )}
+              {modules.map((m) => {
+                const moduleTiers = tiersForModule(m);
+                if (!moduleTiers.length) return null;
+                const tierGroups = tierGroupsForModule(m);
+                const accessGroup = tierGroups.find((group) => group.id === 'access');
+                const processGroup = tierGroups.find((group) => group.id === 'process');
+                const accessTiers = accessGroup?.tiers || moduleTiers;
+                const extraTiers = accessTiers.filter((tier) => !MATRIX_COLUMN_IDS.has(tier.id));
+                const moduleActive = hasAnyModuleAccess({ [m.id]: userDraft.moduleAccess[m.id] });
+                const allOn = tierIsOnInMatrix(m, { id: 'all' }, userDraft.moduleAccess);
+                const rowClass = `${hasAdmin ? 'is-muted' : ''} ${moduleActive || allOn ? 'is-active' : ''}`;
+                const tierInput = (tier) => (
                   <input
                     type="checkbox"
-                    checked={hasAdmin}
-                    disabled={!canWrite || !canGrantAdmin}
-                    onChange={() => toggleUserRole(adminRoleId)}
+                    checked={tierIsOnInMatrix(m, tier, userDraft.moduleAccess)}
+                    disabled={!canWrite || hasAdmin}
+                    onChange={() => toggleModuleTier(m, tier)}
+                    aria-label={
+                      tier.id === 'all' ? `All access for ${m.label}` : `${tier.label} access for ${m.label}`
+                    }
                   />
-                  Admin
-                </label>
-              </div>
-            </div>
-          )}
-          {modules.map((m) => {
-            const moduleTiers = tiersForModule(m);
-            if (!moduleTiers.length) return null;
-            const tierGroups = tierGroupsForModule(m);
-            const hasProcessGroup = tierGroups.some((group) => group.id === 'process');
-            const moduleActive = hasAnyModuleAccess({ [m.id]: userDraft.moduleAccess[m.id] });
-            const allOn = tierIsOnInMatrix(m, { id: 'all' }, userDraft.moduleAccess);
-            const accessGroup = tierGroups.find((group) => group.id === 'access');
-            const processGroup = tierGroups.find((group) => group.id === 'process');
-            return (
-              <div
-                key={m.id}
-                className={`rp-module-row ${hasProcessGroup ? 'rp-module-row--request-one' : ''} ${hasAdmin ? 'is-muted' : ''} ${moduleActive || allOn ? 'is-active' : ''}`}
-              >
-                <div className="rp-module-card-copy">
-                  <strong>{m.label}</strong>
-                  <span className="muted">{m.description}</span>
-                </div>
-                <div className={`rp-module-toggles ${hasProcessGroup ? 'rp-module-toggles--end' : ''}`}>
-                  {(accessGroup?.tiers || moduleTiers).map((tier) => {
-                    const on = tierIsOnInMatrix(m, tier, userDraft.moduleAccess);
-                    return (
-                      <label
-                        key={`${m.id}-${tier.id}`}
-                        className={`access-toggle ${tier.id === 'all' ? 'access-toggle--all' : ''} ${on ? 'is-on' : ''}`}
-                        title={
-                          tier.id === 'all'
-                            ? 'Select every access level for this application'
-                            : `${tier.label} access for ${m.label}`
+                );
+                return (
+                  <Fragment key={m.id}>
+                    <tr className={`rp-matrix__row ${processGroup ? 'has-inbox' : ''} ${rowClass}`}>
+                      <th scope="row">
+                        <strong>{m.label}</strong>
+                        <span className="muted">{m.description}</span>
+                      </th>
+                      {MATRIX_COLUMNS.map((col) => {
+                        const tier = accessTiers.find((t) => t.id === col.id);
+                        if (!tier) {
+                          return (
+                            <td key={col.id} className="rp-matrix__cell is-empty">
+                              <span aria-hidden="true">—</span>
+                            </td>
+                          );
                         }
-                      >
-                        <input
-                          type="checkbox"
-                          checked={on}
-                          disabled={!canWrite || hasAdmin}
-                          onChange={() => toggleModuleTier(m, tier)}
-                        />
-                        {tier.label}
-                      </label>
-                    );
-                  })}
-                </div>
-                {processGroup ? (
-                  <div className="rp-request-team-inbox">
-                    <div className="rp-request-team-inbox__head">
-                      <strong>{processGroup.label}</strong>
-                      <span className="muted">
-                        {processGroup.hint ||
-                          'Grant the inbox for each request type this person processes'}
-                      </span>
-                    </div>
-                    <div className="rp-request-team-grid" role="group" aria-label="Request One team inbox">
-                      {processGroup.tiers.map((tier) => {
                         const on = tierIsOnInMatrix(m, tier, userDraft.moduleAccess);
                         return (
-                          <label
-                            key={`${m.id}-${tier.id}`}
-                            className={`rp-request-team-card ${on ? 'is-on' : ''}`}
-                            title={`${tier.label} · ${tier.team || 'Team'} inbox`}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={on}
-                              disabled={!canWrite || hasAdmin}
-                              onChange={() => toggleModuleTier(m, tier)}
-                            />
-                            <span className="rp-request-team-card__copy">
-                              <strong>{tier.label}</strong>
-                              <span>{tier.team || 'Team'}</span>
-                            </span>
-                          </label>
+                          <td key={col.id} className="rp-matrix__cell">
+                            <label
+                              className={`rp-matrix-check ${tier.id === 'all' ? 'rp-matrix-check--all' : ''} ${on ? 'is-on' : ''}`}
+                              title={
+                                tier.id === 'all'
+                                  ? `Select every access level for ${m.label}`
+                                  : `${tier.label} access for ${m.label}`
+                              }
+                            >
+                              {tierInput(tier)}
+                              <span className="rp-matrix-check__text">{tier.label}</span>
+                            </label>
+                          </td>
                         );
                       })}
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-            );
-          })}
+                      <td className="rp-matrix__more">
+                        {extraTiers.length ? (
+                          <div className="rp-matrix__extras">
+                            {extraTiers.map((tier) => {
+                              const on = tierIsOnInMatrix(m, tier, userDraft.moduleAccess);
+                              return (
+                                <label
+                                  key={`${m.id}-${tier.id}`}
+                                  className={`access-toggle ${on ? 'is-on' : ''}`}
+                                  title={`${tier.label} access for ${m.label}`}
+                                >
+                                  {tierInput(tier)}
+                                  {tier.label}
+                                </label>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <span className="rp-matrix__none" aria-hidden="true">—</span>
+                        )}
+                      </td>
+                    </tr>
+                    {processGroup ? (
+                      <tr className={`rp-matrix__inbox-row ${rowClass}`}>
+                        <td colSpan={MATRIX_COLUMNS.length + 2}>
+                          <div className="rp-request-team-inbox">
+                            <div className="rp-request-team-inbox__head">
+                              <strong>{processGroup.label}</strong>
+                              <span className="muted">
+                                {processGroup.hint ||
+                                  'Grant the inbox for each request type this person processes'}
+                              </span>
+                            </div>
+                            <div className="rp-request-team-grid" role="group" aria-label="Request One team inbox">
+                              {processGroup.tiers.map((tier) => {
+                                const on = tierIsOnInMatrix(m, tier, userDraft.moduleAccess);
+                                return (
+                                  <label
+                                    key={`${m.id}-${tier.id}`}
+                                    className={`rp-request-team-card ${on ? 'is-on' : ''}`}
+                                    title={`${tier.label} · ${tier.team || 'Team'} inbox`}
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked={on}
+                                      disabled={!canWrite || hasAdmin}
+                                      onChange={() => toggleModuleTier(m, tier)}
+                                    />
+                                    <span className="rp-request-team-card__copy">
+                                      <strong>{tier.label}</strong>
+                                      <span>{tier.team || 'Team'}</span>
+                                    </span>
+                                  </label>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    ) : null}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       </section>
     );
@@ -741,13 +906,7 @@ export default function RolePermissionMasterPage() {
                     key={u.id}
                     type="button"
                     className={`role-list-item ${isSelected ? 'is-selected' : ''}`}
-                    onClick={() => {
-                      setCreatingUser(false);
-                      syncedUserIdRef.current = '';
-                      setEditingUserId(u.id);
-                      setMsg('');
-                      setError('');
-                    }}
+                    onClick={() => selectPerson(u.id)}
                   >
                     <div className="role-list-item-avatar" aria-hidden="true">
                       {u.avatarUrl ? (
@@ -783,7 +942,7 @@ export default function RolePermissionMasterPage() {
             </div>
           </aside>
 
-          <form className="card rp-panel" onSubmit={saveUser} autoComplete="off">
+          <form className="card rp-panel rp-panel--editor" onSubmit={saveUser} autoComplete="off" noValidate>
             {!creatingUser && !editingUser ? (
               <div className="rp-empty-state">
                 <h3>Person details</h3>
@@ -796,7 +955,35 @@ export default function RolePermissionMasterPage() {
                   <p className="muted rp-sub">{editingUser.email}</p>
                 )}
 
-                <section className="rp-section">
+                <div className="rp-editor-tabs" role="tablist" aria-label="Person details sections">
+                  {EDITOR_TABS.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="tab"
+                      id={`rp-editor-tab-${t.id}`}
+                      aria-selected={editorTab === t.id}
+                      aria-controls={`rp-editor-panel-${t.id}`}
+                      className={`rp-editor-tab ${editorTab === t.id ? 'is-active' : ''}`}
+                      onClick={() => setEditorTab(t.id)}
+                    >
+                      {t.label}
+                      {dirtyTabs[t.id] ? (
+                        <span className="rp-editor-tab__dot" title="Unsaved changes">
+                          <span className="sr-only">(unsaved changes)</span>
+                        </span>
+                      ) : null}
+                    </button>
+                  ))}
+                </div>
+
+                {editorTab === 'profile' && (
+                <section
+                  className="rp-section"
+                  role="tabpanel"
+                  id="rp-editor-panel-profile"
+                  aria-labelledby="rp-editor-tab-profile"
+                >
                   <h4>Profile & Identity</h4>
                   {!creatingUser && editingUserId ? (
                     <div className="rp-avatar-card">
@@ -1018,7 +1205,10 @@ export default function RolePermissionMasterPage() {
                     </div>
                   </FormGrid>
                 </section>
+                )}
 
+                {editorTab === 'security' && (
+                <div role="tabpanel" id="rp-editor-panel-security" aria-labelledby="rp-editor-tab-security">
                 <section className="rp-section">
                   <h4>Authentication & Credentials</h4>
                   <p className="muted rp-hint">
@@ -1062,8 +1252,6 @@ export default function RolePermissionMasterPage() {
                   </FormGrid>
                 </section>
 
-                {renderUserAccessGrid()}
-
                 {!creatingUser && (
                   <section className="rp-section">
                     <h4>Account Status & Governance</h4>
@@ -1092,17 +1280,34 @@ export default function RolePermissionMasterPage() {
                     </label>
                   </section>
                 )}
+                </div>
+                )}
+
+                {editorTab === 'access' && (
+                  <div role="tabpanel" id="rp-editor-panel-access" aria-labelledby="rp-editor-tab-access">
+                    {renderUserAccessGrid()}
+                  </div>
+                )}
 
                 {canWrite && (
-                  <div className="rp-actions">
-                    <button className="btn" type="submit" disabled={busy}>
-                      {busy
-                        ? 'Saving…'
-                        : creatingUser
-                          ? 'Add person'
-                          : 'Update'}
-                    </button>
-                    {(creatingUser || editingUserId) && (
+                  <div className={`rp-actions rp-actions--sticky ${isDirty ? 'is-dirty' : ''}`}>
+                    {!creatingUser &&
+                      editingUserId &&
+                      String(editingUserId) !== String(me?.id || me?._id) &&
+                      canDelete && (
+                        <button
+                          className="btn secondary rp-actions__delete"
+                          type="button"
+                          disabled={busy}
+                          onClick={removeUser}
+                        >
+                          Delete
+                        </button>
+                      )}
+                    <span className="rp-actions__status" role="status" aria-live="polite">
+                      {isDirty ? 'Unsaved changes' : creatingUser ? '' : 'No unsaved changes'}
+                    </span>
+                    {creatingUser ? (
                       <button
                         className="btn secondary"
                         type="button"
@@ -1111,20 +1316,23 @@ export default function RolePermissionMasterPage() {
                       >
                         Cancel
                       </button>
+                    ) : (
+                      <button
+                        className="btn secondary"
+                        type="button"
+                        disabled={busy || !isDirty}
+                        onClick={discardChanges}
+                      >
+                        Discard
+                      </button>
                     )}
-                    {!creatingUser &&
-                      editingUserId &&
-                      String(editingUserId) !== String(me?.id || me?._id) &&
-                      canDelete && (
-                        <button
-                          className="btn danger"
-                          type="button"
-                          disabled={busy}
-                          onClick={removeUser}
-                        >
-                          Delete
-                        </button>
-                      )}
+                    <button className="btn" type="submit" disabled={busy || (!creatingUser && !isDirty)}>
+                      {busy
+                        ? 'Saving…'
+                        : creatingUser
+                          ? 'Add person'
+                          : 'Update'}
+                    </button>
                   </div>
                 )}
               </>

@@ -3,7 +3,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { apiUrl, checkServerLive } from '../shared/api.js';
 import { MODULE_PATH } from '../shared/moduleRoutes.js';
 
-const POLL_MS = 45_000;
+/** "Sab Theek ?" live status check — every 2 minutes. */
+const POLL_MS = 120_000;
 
 async function checkServerReady({ signal } = {}) {
   const res = await fetch(apiUrl('/ready'), {

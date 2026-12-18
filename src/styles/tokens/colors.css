@@ -1,3 +1,4 @@
+@layer tokens {
 /**
  * TYLO One — Final Global Light & Dark Mode Colour System
  * Single centralized design tokens for Light and Dark mode.
@@ -374,3 +375,4 @@ html.dark {
   --color-white: #FFFFFF;
   --color-black: #000000;
 }
+} /* @layer tokens */

@@ -1,17 +1,37 @@
+/**
+ * Email Centre navigation and presentation helpers (pure, unit-tested).
+ *
+ * Information architecture:
+ *   Overview  — is email working, what needs attention, quick tools (read-mostly)
+ *   Activity  — every email, searchable, with a detail view
+ *   Rules     — which events send email, to whom, how often
+ *   Templates — what the emails say, with a rendered preview
+ *   Settings  — the only place configuration is edited, with one save bar
+ */
 export const EMAIL_CENTRE_TABS = Object.freeze([
-  { id: 'overview', label: 'Home', hint: 'Status and quick actions' },
-  { id: 'triggers', label: 'Notifications', hint: 'What can email' },
-  { id: 'deliveries', label: 'Activity', hint: 'Sent and failed mail' },
-  { id: 'templates', label: 'Templates', hint: 'Message layouts' },
+  { id: 'overview', label: 'Overview' },
+  { id: 'activity', label: 'Activity' },
+  { id: 'rules', label: 'Notification rules' },
+  { id: 'templates', label: 'Templates' },
+  { id: 'settings', label: 'Settings' },
 ]);
 
 const TAB_IDS = new Set(EMAIL_CENTRE_TABS.map((t) => t.id));
 
-/** Legacy `?tab=policy` opens Home (limits moved there). */
+/** Old links keep working: ?tab=deliveries, ?tab=triggers, ?tab=policy … */
+const LEGACY_TABS = Object.freeze({
+  home: 'overview',
+  deliveries: 'activity',
+  triggers: 'rules',
+  notifications: 'rules',
+  policy: 'settings',
+  limits: 'settings',
+});
+
 export function parseEmailCentreTab(raw) {
   const id = String(raw || '').trim().toLowerCase();
-  if (id === 'policy' || id === 'limits' || id === 'settings') return 'overview';
-  return TAB_IDS.has(id) ? id : 'overview';
+  if (TAB_IDS.has(id)) return id;
+  return LEGACY_TABS[id] || 'overview';
 }
 
 export function emptyEmailCentreSettings() {
@@ -43,12 +63,117 @@ export function settingsFromOverview(data = {}) {
   };
 }
 
+/** Comparable form of settings: numbers as numbers, trimmed text. */
+function normalizedSettings(s = emptyEmailCentreSettings()) {
+  return JSON.stringify({
+    enabled: s.enabled === true,
+    dailyQuota: Number(s.dailyQuota) || 0,
+    digest: { daily: !!s.digest?.daily, weekly: !!s.digest?.weekly, monthly: !!s.digest?.monthly },
+    adminNotes: String(s.adminNotes || '').trim(),
+    directAdmin: {
+      dailyLimit: Number(s.directAdmin?.dailyLimit) || 0,
+      checkedBy: String(s.directAdmin?.checkedBy || '').trim(),
+      notes: String(s.directAdmin?.notes || '').trim(),
+    },
+  });
+}
+
+export function settingsChanged(draft, saved) {
+  return normalizedSettings(draft) !== normalizedSettings(saved);
+}
+
+/** Returns a message for the first invalid field, or ''. */
+export function settingsError(s) {
+  const quota = Number(s?.dailyQuota);
+  if (!Number.isInteger(quota) || quota < 1) return 'Daily send limit must be a whole number of at least 1.';
+  const hosting = Number(s?.directAdmin?.dailyLimit || 0);
+  if (!Number.isInteger(hosting) || hosting < 0) return 'Hosting daily limit must be 0 or more.';
+  if (hosting > 0 && quota > hosting) return `Daily send limit (${quota}) is above the hosting limit (${hosting}).`;
+  return '';
+}
+
+/**
+ * One headline for "is email working?" plus the single most useful next step.
+ * action: 'settings' (open Settings), 'enable' (turn sending on), 'activity-failed', or null.
+ */
+export function emailHealth(overview, saved) {
+  const stats = overview?.stats || {};
+  const smtpOk = Boolean(stats.transportConfigured || overview?.settings?.smtp?.configured);
+  if (!overview) return { tone: 'neutral', title: 'Checking email status…', detail: '', action: null };
+  if (!smtpOk) {
+    return {
+      tone: 'danger',
+      title: 'Email is not set up',
+      detail: 'The mail server (SMTP) details are missing from the server environment, so nothing can be sent.',
+      action: 'settings',
+      actionLabel: 'See what is missing',
+    };
+  }
+  if (!saved?.enabled) {
+    return {
+      tone: 'warn',
+      title: 'Sending is paused',
+      detail: `Emails are being kept in the queue (${stats.queued || 0} waiting). Nothing goes out until sending is turned on.`,
+      action: 'enable',
+      actionLabel: 'Turn sending on',
+    };
+  }
+  if ((stats.failed || 0) > 0) {
+    return {
+      tone: 'warn',
+      title: 'Sending, with some failures',
+      detail: `${stats.failed} email${stats.failed === 1 ? '' : 's'} could not be delivered. Check the errors to see why.`,
+      action: 'activity-failed',
+      actionLabel: 'Review failures',
+    };
+  }
+  return {
+    tone: 'ok',
+    title: 'Email is working',
+    detail: 'Emails go out automatically, up to your daily limit.',
+    action: null,
+  };
+}
+
+export const DELIVERY_STATUSES = Object.freeze([
+  { value: '', label: 'All' },
+  { value: 'queued', label: 'Waiting' },
+  { value: 'sent', label: 'Sent' },
+  { value: 'failed', label: 'Failed' },
+  { value: 'deferred', label: 'Retrying' },
+]);
+
+export function deliveryStatusLabel(status) {
+  const s = String(status || '').toLowerCase();
+  return DELIVERY_STATUSES.find((o) => o.value && o.value === s)?.label || (s ? s[0].toUpperCase() + s.slice(1) : 'Unknown');
+}
+
 export function deliveryStatusTone(status) {
   const s = String(status || '').toLowerCase();
   if (s === 'sent' || s === 'delivered') return 'ok';
   if (s === 'failed') return 'danger';
   if (s === 'queued' || s === 'deferred') return 'warn';
   return 'neutral';
+}
+
+export function deliveryRecipients(row) {
+  const to = Array.isArray(row?.to) ? row.to : row?.to ? [row.to] : [];
+  return to.filter(Boolean);
+}
+
+export function deliveryTitle(row) {
+  return row?.subject || row?.templateCode || row?.triggerCode || 'Email';
+}
+
+/** Case-insensitive search across subject, recipients, template, rule and error. */
+export function filterDeliveries(rows = [], query = '') {
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return rows;
+  return rows.filter((row) =>
+    [deliveryTitle(row), ...deliveryRecipients(row), row.templateCode, row.triggerCode, row.lastError]
+      .filter(Boolean)
+      .some((v) => String(v).toLowerCase().includes(q)),
+  );
 }
 
 export function triggerLevelTone(level) {
@@ -66,10 +191,96 @@ export function triggerLevelLabel(level) {
   return level || 'Other';
 }
 
-export function emailModeLabel(mode) {
-  const s = String(mode || '').toLowerCase();
-  if (s === 'immediate') return 'Sends right away';
-  if (s === 'digest') return 'Included in a digest';
-  if (s === 'disabled') return 'Email off by default';
-  return mode || 'Not set';
+const CADENCE_LABEL = { daily: 'daily', weekly: 'weekly', monthly: 'monthly' };
+
+/** How the rule emails people, in plain words. */
+export function ruleDeliveryLabel(trigger) {
+  if (!trigger?.emailEnabled) return 'No email';
+  const mode = String(trigger.emailMode || '').toLowerCase();
+  if (mode === 'immediate') return 'Right away';
+  if (mode === 'digest') return `In a ${CADENCE_LABEL[trigger.digestCadence] || 'daily'} summary`;
+  return 'Email off by default';
+}
+
+const RECIPIENT_LABEL = {
+  assignee: 'The person it is assigned to',
+  watchers: 'People following the record',
+  coordinators: 'Camp coordinators',
+  manual: 'Chosen by the sender',
+  receiver: 'The document receiver',
+};
+
+export function recipientRuleLabel(rule) {
+  return RECIPIENT_LABEL[String(rule || '').toLowerCase()] || rule || 'Not set';
+}
+
+const MODULE_LABEL = {
+  system: 'Approvals & system updates',
+  camp: 'Camp One',
+  document: 'Document One',
+  asset: 'Asset One',
+  finance: 'Finance One',
+  request: 'Request One',
+};
+
+export function ruleModuleLabel(module) {
+  return MODULE_LABEL[String(module || '').toLowerCase()] || (module ? String(module) : 'Other');
+}
+
+/** Groups rules by module, keeping the first-seen module order. */
+export function groupRulesByModule(triggers = []) {
+  const groups = new Map();
+  for (const t of triggers) {
+    const key = String(t.module || 'other').toLowerCase();
+    if (!groups.has(key)) groups.set(key, { id: key, label: ruleModuleLabel(key), rules: [] });
+    groups.get(key).rules.push(t);
+  }
+  return [...groups.values()];
+}
+
+const PLACEHOLDER = /\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g;
+
+export function templatePlaceholders(template) {
+  const found = new Set(template?.placeholders || []);
+  for (const field of [template?.subject, template?.html, template?.text]) {
+    for (const m of String(field || '').matchAll(PLACEHOLDER)) found.add(m[1]);
+  }
+  return [...found];
+}
+
+const SAMPLE_VALUES = {
+  recipientName: 'Asha Verma',
+  subject: 'Approval needed: Camp at Pune',
+  title: 'Approval needed',
+  message: 'A camp request is waiting for your approval.',
+  moduleLabel: 'Camp One',
+  reference: 'CMP-1042',
+  periodLabel: 'Daily',
+  digestHtml: '<ul><li>2 camps need approval</li><li>1 document was signed</li></ul>',
+  digestText: '- 2 camps need approval\n- 1 document was signed',
+  sentAt: '14 Dec 2026, 10:30',
+};
+
+/** Fills {{placeholders}} with realistic sample values so the preview reads like a real email. */
+export function renderWithSamples(text, extra = {}) {
+  const values = { ...SAMPLE_VALUES, ...extra };
+  return String(text || '').replace(PLACEHOLDER, (whole, key) => (values[key] != null ? String(values[key]) : `[${key}]`));
+}
+
+export function templateDraft(template) {
+  return {
+    code: template?.code || '',
+    name: template?.name || '',
+    description: template?.description || '',
+    subject: template?.subject || '',
+    html: template?.html || '',
+    text: template?.text || '',
+    isActive: template ? template.isActive !== false : true,
+  };
+}
+
+export function templateChanged(draft, template) {
+  if (!template) return false;
+  const a = templateDraft(template);
+  return ['name', 'description', 'subject', 'html', 'text', 'isActive'].some((k) => a[k] !== draft[k]);
 }

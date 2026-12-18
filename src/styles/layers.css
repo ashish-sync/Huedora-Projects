@@ -1,0 +1,20 @@
+/**
+ * TYLO One — cascade layer order (load this before any other stylesheet).
+ *
+ * Layer order decides which rule wins, before specificity or source order.
+ * Later layers beat earlier ones; CSS that is not in any layer beats every
+ * layer. See docs/css-architecture.md (ADR-1).
+ *
+ *   reset       browser normalisation
+ *   tokens      custom properties only (src/styles/tokens/*)   ← Phase 1
+ *   base        element defaults: body, headings, focus rings  ← Phase 2
+ *   components  shared primitives: button, badge, select, table, modal …
+ *   patterns    composed UI: filter bar, page header, KPI strip …
+ *   modules     feature/page CSS (Camp One, Finance, Client One …)
+ *   utilities   single-purpose helpers
+ *   overrides   short, reviewed list of intentional exceptions
+ *
+ * Migration rule: move files in from the bottom up. Until a file is moved it
+ * stays unlayered and keeps winning exactly as it does today.
+ */
+@layer reset, tokens, base, components, patterns, modules, utilities, overrides;

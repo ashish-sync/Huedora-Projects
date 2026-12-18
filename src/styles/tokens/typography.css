@@ -1,3 +1,4 @@
+@layer tokens {
 /**
  * TYLO One — typography tokens (Inter)
  *
@@ -82,3 +83,4 @@
   --text-control-size: var(--text-body-sm-size);
   --text-control-weight: 600;
 }
+} /* @layer tokens */

@@ -1,12 +1,5 @@
 /* ── Activity Log & Audit Trail Modern Styles ──────────────────────────── */
 
-.activity-log-container {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4, 16px);
-  width: 100%;
-}
-
 .activity-log {
   display: grid;
   gap: var(--space-4, 16px);
@@ -627,10 +620,6 @@
 
 .ops-filter-field--md {
   min-width: 160px;
-}
-
-.ops-filter-field--sm {
-  min-width: 130px;
 }
 
 .ops-filter-input,

@@ -1,0 +1,666 @@
+/**
+ * TYLO One — responsive layout fixes (loaded last).
+ *
+ * Styling only: no markup or behaviour changes. Each block names the page and
+ * the breakpoint it fixes. Breakpoints follow tokens/layout.css
+ * (xs 560 · sm 640 · md 768 · lg 1024 · xl 1280).
+ */
+
+/* ── Shell header ─────────────────────────────────────────────────────────
+   Below 1024px the header grid is `minmax(0,1fr) auto`, but the brand group
+   could not shrink, so the "TYLO ONE" wordmark ran under the action icons. */
+@media (max-width: 1023px) {
+  .app-shell .header-brand-group,
+  .app-shell .header-brand-group .brand {
+    min-width: 0;
+  }
+
+  .app-shell .header-brand-group .brand {
+    overflow: hidden;
+  }
+}
+
+/* Phones: the logo mark carries the brand; the wordmark no longer fits. */
+@media (max-width: 420px) {
+  .app-shell .header-brand-group .brand-wordmark {
+    display: none;
+  }
+
+  .app-shell .header-actions {
+    gap: 2px;
+  }
+}
+
+/* ── Home (ops dashboard) ─────────────────────────────────────────────────
+   ≤1200px the grid stacks into auto rows, but the shared panel chrome still
+   forced height:100% + overflow:hidden, clipping KPI tiles, schedule rows and
+   pipeline stages. Let panels grow with their content instead. */
+@media (max-width: 1200px) {
+  /* The home <main> is a flex column: without this the dashboard shrank to the
+     viewport height and squeezed the tiles inside each card. */
+  .app-shell .tylo-home,
+  .app-shell .tylo-home-ops-dashboard,
+  .app-shell .tylo-home-ops-grid {
+    flex-shrink: 0;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .app-shell .tylo-home-ops-grid > section > * {
+    flex-shrink: 0;
+  }
+
+  .app-shell .tylo-home-ops-grid > .tylo-home-panel,
+  .app-shell .tylo-home-ops-grid > .tylo-home-bp-panel,
+  .app-shell .tylo-home-ops-grid > .tylo-home-greeting-panel,
+  .app-shell .tylo-home-ops-grid > .tylo-home-schedule-panel,
+  .app-shell .tylo-home-ops-grid > .tylo-home-workspace-panel,
+  .app-shell .tylo-home-ops-grid > .tylo-home-pipeline-panel,
+  .app-shell .tylo-home-ops-grid > .tylo-home-buzz-panel {
+    height: auto;
+    max-height: none;
+    overflow: visible !important;
+  }
+
+  .app-shell .tylo-home-ops-grid .tylo-home-pipeline-grid {
+    overflow: visible;
+  }
+}
+
+/* Pipeline filters: wrap instead of pushing Apply / Clear out of the card. */
+@media (min-width: 769px) and (max-width: 1440px) {
+  .app-shell .tylo-home-ops-grid .tylo-home-pipeline-panel .tylo-home-pipeline-head,
+  .app-shell .tylo-home-pipeline-controls {
+    flex-wrap: wrap;
+  }
+
+  .app-shell .tylo-home-pipeline-controls {
+    row-gap: var(--space-2);
+  }
+}
+
+/* Phones: the pipeline head is a column here; the inherited flex-wrap from the
+   ≤1023px rule wrapped the filters into a second column beside the title. */
+@media (max-width: 768px) {
+  .app-shell .tylo-home-ops-grid .tylo-home-pipeline-panel .tylo-home-pipeline-head {
+    flex-wrap: nowrap;
+  }
+
+  /* Filters as a 2×2 grid instead of one long stack:
+       Method      | Assigned Users
+       From date   | To date
+       Apply ················· | ×
+     The first column is exactly half, so every row lines up. */
+  .app-shell .tylo-home-ops-grid .tylo-home-pipeline-controls {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: var(--space-2) !important;
+  }
+
+  .app-shell .tylo-home-ops-grid .tylo-home-pipeline-controls > .tylo-home-pipeline-range {
+    grid-column: 1 / -1;
+    grid-template-columns: calc((100% - var(--space-2)) / 2) minmax(0, 1fr) 40px !important;
+    grid-template-areas:
+      'from to to'
+      'apply apply clear' !important;
+    gap: var(--space-2) !important;
+  }
+}
+
+/* Welcome card (desktop single-screen fit, narrow card): the range dates are
+   ~101px wide and the date text ran under the calendar button; bucket labels
+   broke mid-word ("Cancelle / d"). */
+.app-shell .tylo-home-welcome-range-inline .date-input-display {
+  padding-left: 6px;
+  padding-right: 26px;
+}
+
+.app-shell .tylo-home-welcome-bucket-label {
+  overflow-wrap: normal;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-shell .tylo-home-ops-grid .tylo-home-welcome-bucket {
+  padding-inline: 2px;
+}
+
+/* ── Camp One (Manage / Recovery) filter bar ──────────────────────────────
+   Phones: camps CSS makes the Search button full width at ≤560px (meant to
+   sit under the input) but the row never wrapped, squeezing the input to
+   ~2px. The status select was pinned by `width:auto !important; max-width:
+   16rem !important`, overriding its own ≤768px full-width rule. */
+@media (max-width: 560px) {
+  .app-shell .camp-ops-root .camps-filter-group--search {
+    flex-wrap: wrap !important;
+    row-gap: var(--space-2);
+  }
+
+  .app-shell .camp-ops-root .camps-filter-group--search > .camps-filter-search.master-search-field {
+    flex: 1 1 100% !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .app-shell .camp-ops-root .camps-filter-toolbar__filters .camps-filter-status {
+    width: 100% !important;
+    max-width: none !important;
+    flex: 1 1 100% !important;
+  }
+}
+
+/* ── Master list pages (Master One, Movement One, Request One …) ──────────
+   Phones: the context trigger and pill rail could not shrink below their
+   content (min-width:auto), so the bar ran past the card edge and the pill
+   rail never scrolled. */
+@media (max-width: 768px) {
+  .app-shell .master-nav-bar > *,
+  .app-shell .master-nav-bar .master-nav-trigger {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .app-shell .master-nav-trigger__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  /* Keyboard hint is meaningless on touch screens and costs ~50px. */
+  .app-shell .master-nav-trigger__kbd {
+    display: none;
+  }
+
+  .app-shell .master-nav-pills {
+    scrollbar-width: none;
+  }
+
+  .app-shell .master-nav-pills > * {
+    flex-shrink: 0;
+  }
+}
+
+/* Filter selects are pinned at 160px; on phones give each control the full
+   row (matches Camp One) and let the action buttons wrap inside the card. */
+@media (max-width: 640px) {
+  .app-shell .master-filter-main > select,
+  .app-shell .master-filter-main > .tylo-select,
+  .app-shell .master-filter-main > .adaptive-select {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+
+  .app-shell .master-filter-actions {
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+/* ── Finance One · Organisation ───────────────────────────────────────────
+   The live document table preview is wider than its card on phones and
+   pushed the whole section sideways. Let the preview scroll on its own. */
+.app-shell .entity-table-mock-card {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* ── Audit · activity log ─────────────────────────────────────────────────
+   Phones: title + badges sat on one non-wrapping row; badges were clipped. */
+@media (max-width: 640px) {
+  .app-shell .activity-log-row__top {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+  }
+
+  .app-shell .activity-log-row__badges {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    min-width: 0;
+    row-gap: var(--space-1);
+  }
+}
+
+/* ── Floating chat button ─────────────────────────────────────────────────
+   Phones/tablets: the 48px chat FAB (fixed, bottom-right) covered the last
+   controls on a page (pagination "Next", form actions). Leave room to scroll
+   the content clear of it. */
+@media (max-width: 768px) {
+  .app-shell main.main {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* ══ Camp One · Manage Camps — tablet (≤1023px) and phone (≤640px) ══════════
+   Same content and controls, arranged for a narrow screen:
+   - module tabs on one row, stage picker + New Camp side by side
+   - search and its button on one row, date range side by side
+   - each camp row rendered as a card instead of a 1100px-wide table
+   Styling only: every cell, checkbox and action button is still there. */
+@media (max-width: 1023px) {
+  /* Tabs: Create / Manage / Deleted on one row. */
+  .app-shell .camp-ops-root .module-sub-nav--segmented {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  .app-shell .camp-ops-root .module-sub-nav--segmented .module-sub-nav__link {
+    padding-inline: var(--space-1);
+    font-size: 0.78rem;
+    white-space: nowrap;
+    justify-content: center;
+  }
+
+  /* Stage picker (left) + New Camp (right) on one row. */
+  .app-shell .camp-ops-root .camp-ops-header-actions {
+    flex-wrap: nowrap !important;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .app-shell .camp-ops-root .camp-ops-header-actions > .camp-working-stage-field {
+    order: -1;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .app-shell .camp-ops-root .camp-ops-header-actions > .camp-working-stage-field select {
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  .app-shell .camp-ops-root .camp-ops-header-actions > .camp-header-toolbar {
+    flex: 0 0 auto;
+    width: auto !important;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Search input + Search button on one row. */
+  .app-shell .camp-ops-root .camps-filter-group--search {
+    flex-wrap: nowrap !important;
+  }
+
+  .app-shell .camp-ops-root .camps-filter-group--search > .camps-filter-search.master-search-field {
+    flex: 1 1 0 !important;
+  }
+
+  .app-shell .camp-ops-root .camps-filter-group--search > .btn.btn-compact {
+    width: auto !important;
+    flex: 0 0 auto !important;
+  }
+
+  /* Date range: from · to · to-date on one row. */
+  .app-shell .camp-ops-root .camps-filter-date-range {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important;
+    align-items: center;
+    gap: var(--space-2) !important;
+  }
+
+  .app-shell .camp-ops-root .camps-filter-date-sep {
+    padding: 0;
+    font-size: 0.8rem;
+  }
+
+  /* ── Camp list as cards ─────────────────────────────────────────────── */
+  .app-shell .camp-ops-root .table-scroll:has(> table.camps-table) {
+    overflow-x: visible;
+  }
+
+  .app-shell .camp-ops-root table.camps-table {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    border-collapse: separate;
+  }
+
+  .app-shell .camp-ops-root table.camps-table > thead,
+  .app-shell .camp-ops-root table.camps-table > tbody {
+    display: block;
+  }
+
+  /* Header keeps only the select-all checkbox. */
+  .app-shell .camp-ops-root table.camps-table > thead tr {
+    display: flex;
+    align-items: center;
+    width: 100%;
+  }
+
+  .app-shell .camp-ops-root table.camps-table > thead th:not(.checkbox-col) {
+    display: none;
+  }
+
+  .app-shell .camp-ops-root table.camps-table > thead th.checkbox-col {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex: 1 1 auto;
+    width: auto !important;
+    border: 0;
+  }
+
+  .app-shell .camp-ops-root table.camps-table > thead th.checkbox-col::after {
+    content: 'Select all';
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+
+  .app-shell .camp-ops-root table.camps-table > tbody > tr {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'check client   status'
+      'check division method'
+      'check date     time'
+      'check doctor   location'
+      'check actions  actions';
+    column-gap: var(--space-2);
+    row-gap: var(--space-1);
+    padding: var(--space-3);
+    border-bottom: 1px solid var(--border-divider, var(--border-default));
+  }
+
+  .app-shell .camp-ops-root table.camps-table > tbody > tr > td {
+    display: block;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent;
+    text-align: left;
+    white-space: normal;
+  }
+
+  /* Empty-state / single-cell rows span the whole card. */
+  .app-shell .camp-ops-root table.camps-table > tbody > tr > td[colspan] {
+    grid-column: 1 / -1;
+  }
+
+  .app-shell .camp-ops-root table.camps-table td.checkbox-col { grid-area: check; padding-top: 2px !important; }
+  .app-shell .camp-ops-root table.camps-table td.col-client { grid-area: client; font-size: 0.95rem; }
+  .app-shell .camp-ops-root table.camps-table td.col-status { grid-area: status; justify-self: end; }
+  .app-shell .camp-ops-root table.camps-table td.col-division { grid-area: division; color: var(--text-secondary); }
+  .app-shell .camp-ops-root table.camps-table td.col-method { grid-area: method; justify-self: end; color: var(--text-secondary); font-weight: 600; }
+  .app-shell .camp-ops-root table.camps-table td.col-date { grid-area: date; align-self: center; }
+  .app-shell .camp-ops-root table.camps-table td.col-timeframe { grid-area: time; justify-self: end; }
+  .app-shell .camp-ops-root table.camps-table td.col-doctor { grid-area: doctor; }
+  .app-shell .camp-ops-root table.camps-table td.col-location { grid-area: location; justify-self: end; text-align: right; }
+  .app-shell .camp-ops-root table.camps-table td.col-actions {
+    grid-area: actions;
+    justify-self: end;
+    margin-top: var(--space-1);
+  }
+
+  .app-shell .camp-ops-root table.camps-table td.col-client .camps-cell-client {
+    white-space: normal;
+  }
+
+  .app-shell .camp-ops-root table.camps-table td.col-location .camps-cell-stack {
+    align-items: flex-end;
+  }
+
+  /* Small labels so the loose fields keep their meaning without a header row. */
+  .app-shell .camp-ops-root table.camps-table td.col-date::before,
+  .app-shell .camp-ops-root table.camps-table td.col-doctor::before,
+  .app-shell .camp-ops-root table.camps-table td.col-location::before {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .app-shell .camp-ops-root table.camps-table td.col-date::before { content: 'Date'; }
+  .app-shell .camp-ops-root table.camps-table td.col-doctor::before { content: 'Doctor'; }
+  .app-shell .camp-ops-root table.camps-table td.col-location::before { content: 'Location'; }
+}
+
+/* ══ Data tables as cards — phones (≤640px) ═══════════════════════════════
+   Tables marked by shared/mobileTableLabels.js (data-mobile-cards) stack each
+   row into a card: one "Label  value" line per column. Header row is hidden
+   except a select-all checkbox. Every cell, link and button stays in place. */
+@media (max-width: 640px) {
+  .app-shell main table[data-mobile-cards] {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100%;
+    table-layout: auto !important;
+  }
+
+  .app-shell main table[data-mobile-cards] > thead,
+  .app-shell main table[data-mobile-cards] > tbody {
+    display: block;
+  }
+
+  .app-shell main table[data-mobile-cards] > thead tr {
+    display: flex;
+    width: 100%;
+  }
+
+  .app-shell main table[data-mobile-cards] > thead th {
+    display: none;
+  }
+
+  /* Keep "select all" when the first header cell carries a checkbox. */
+  .app-shell main table[data-mobile-cards] > thead th:has(input[type='checkbox']) {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: var(--space-2);
+    width: auto !important;
+    padding: var(--space-2) var(--space-3) !important;
+  }
+
+  .app-shell main table[data-mobile-cards] > thead th:has(input[type='checkbox'])::after {
+    content: 'Select all';
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+
+  .app-shell main table[data-mobile-cards] > tbody > tr {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: var(--space-3);
+    border-bottom: 1px solid var(--border-divider, var(--border-default));
+    height: auto !important;
+  }
+
+  .app-shell main table[data-mobile-cards] > tbody > tr > td {
+    display: grid;
+    grid-template-columns: minmax(88px, 36%) minmax(0, 1fr);
+    align-items: start;
+    column-gap: var(--space-3);
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent;
+    text-align: left !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    position: static !important;
+  }
+
+  .app-shell main table[data-mobile-cards] > tbody > tr > td::before {
+    content: attr(data-label);
+    padding-top: 2px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1.3;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  /* Every value line sits in the value column, under the first one; pills
+     and buttons keep their natural width. */
+  .app-shell main table[data-mobile-cards] > tbody > tr > td:not([data-label='']) > * {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  /* Values wrap instead of being truncated to "Demo Ass…". */
+  .app-shell main table[data-mobile-cards] > tbody > tr > td :is(span, div, a, strong, small, code, p) {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
+
+  /* Unlabelled cells (row checkbox, icon columns) and empty-state rows. */
+  .app-shell main table[data-mobile-cards] > tbody > tr > td[data-label=''],
+  .app-shell main table[data-mobile-cards] > tbody > tr > td[colspan]:only-child {
+    display: block;
+  }
+
+  .app-shell main table[data-mobile-cards] > tbody > tr > td[data-label='']::before,
+  .app-shell main table[data-mobile-cards] > tbody > tr > td[colspan]:only-child::before {
+    content: none;
+  }
+
+  .app-shell main table[data-mobile-cards] > tbody > tr > td[colspan]:only-child {
+    text-align: center !important;
+    padding: var(--space-4) 0 !important;
+  }
+
+  /* First column reads as the card title. */
+  .app-shell main table[data-mobile-cards] > tbody > tr > td:not([data-label='']):first-of-type,
+  .app-shell main table[data-mobile-cards] > tbody > tr > td[data-label=''] + td:not([data-label='']) {
+    font-weight: 600;
+  }
+
+  /* Action buttons: label on the left, buttons left-aligned and wrapping. */
+  .app-shell main table[data-mobile-cards] > tbody > tr > td :is(.actions, .row-actions, .table-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: var(--space-2);
+  }
+
+  /* Wrappers no longer need to scroll sideways. */
+  .app-shell main :is(.table-scroll, .table-wrap, .vf-table-wrap, .card--flush, .cm-table-wrap):has(> table[data-mobile-cards]) {
+    overflow-x: visible;
+  }
+}
+
+/* ══ Shared page parts on phones (≤640px) ═════════════════════════════════ */
+@media (max-width: 640px) {
+  /* Module tab bars (Movement One, Finance One …): equal-width tabs in a tidy
+     grid instead of a ragged wrap. */
+  .app-shell main .module-sub-nav--bar:not(:has(> .module-sub-nav__links)),
+  .app-shell main .module-sub-nav--bar > .module-sub-nav__links {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: var(--space-1);
+    width: 100%;
+  }
+
+  .app-shell main .module-sub-nav--bar .module-sub-nav__link {
+    justify-content: center;
+    text-align: center;
+    padding-inline: var(--space-2);
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+
+  /* Finance One: date range fills the row, Export keeps its size. */
+  .app-shell main .finance-sub-nav-tools {
+    flex-wrap: nowrap !important;
+    width: 100%;
+    gap: var(--space-2);
+  }
+
+  .app-shell main .module-sub-nav__actions:has(> .finance-sub-nav-tools) {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .app-shell main .finance-sub-nav-tools > .finance-sub-nav-dates {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .app-shell main .finance-sub-nav-dates > .date-input-field {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+  }
+
+  /* Filter bars as 2-column grids (Request One, Master One, Movement One,
+     Audit): search spans the row, other controls pair up. */
+  .app-shell main .master-filter-main {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .app-shell main .master-filter-main > * {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    flex: none !important;
+  }
+
+  .app-shell main .master-filter-main > :is(.master-search-field, .pm-search-field, .esign-search) {
+    grid-column: 1 / -1;
+  }
+
+  .app-shell main .master-filter-main > * :is(.adaptive-select, .date-input-control, select) {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+
+  .app-shell main .date-range-filter-fields,
+  .app-shell main .page-metrics-toolbar .activity-log-filters .date-range-filter-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: var(--space-2) !important;
+  }
+
+  .app-shell main .date-range-filter-fields > :empty {
+    display: none;
+  }
+
+  /* KPI strips with 5+ tiles (Verification One): 3 per row, labels readable. */
+  .app-shell main .module-dash-kpis:has(> :nth-child(5)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  .app-shell main .module-dash-kpis > * span {
+    white-space: normal;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
+
+  /* Movement One overview KPIs: side by side instead of one per row. */
+  .app-shell main .ilog-dash-kpi-row {
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)) !important;
+  }
+}
+
+/* ══ Operations Dashboard — phones ════════════════════════════════════════
+   The filter panel is sticky; on a phone it pinned ~1/3 of the screen over
+   the KPI cards while scrolling. Let it scroll away with the page. */
+@media (max-width: 640px) {
+  .app-shell main .ops-ov-filters {
+    position: static !important;
+  }
+}

@@ -11,6 +11,7 @@ import {
   MOVEMENT_PATH,
   assetOneDetailPath,
 } from '../shared/moduleRoutes.js';
+import { WA_ANY_ACCESS } from '../features/whatsapp/whatsappUtils.js';
 import RerouterGuard from '../features/masters/RerouterGuard.jsx';
 
 const LoginPage = lazy(() => import('../features/auth/LoginPage.jsx'));
@@ -39,6 +40,7 @@ const ImportsPage = lazy(() => import('../features/imports/ImportsPage.jsx'));
 const AuditPage = lazy(() => import('../features/audit/AuditPage.jsx'));
 const NotificationsPage = lazy(() => import('../features/notifications/NotificationsPage.jsx'));
 const EmailCentrePage = lazy(() => import('../features/notifications/EmailCentrePage.jsx'));
+const WhatsAppCentrePage = lazy(() => import('../features/whatsapp/WhatsAppCentrePage.jsx'));
 const CampOpsLayout = lazy(() => import('../features/camps/CampOpsLayout.jsx'));
 const CampManagePage = lazy(() => import('../features/camps/CampManagePage.jsx'));
 const CampRecoveryPage = lazy(() => import('../features/camps/CampRecoveryPage.jsx'));
@@ -393,6 +395,11 @@ export default function App() {
                 <Route path={MODULE_PATH.EMAIL_CENTRE} element={
                   <RequirePermission anyOf={['*']}>
                     <EmailCentrePage />
+                  </RequirePermission>
+                } />
+                <Route path={MODULE_PATH.WHATSAPP_CENTRE} element={
+                  <RequirePermission anyOf={WA_ANY_ACCESS}>
+                    <WhatsAppCentrePage />
                   </RequirePermission>
                 } />
 

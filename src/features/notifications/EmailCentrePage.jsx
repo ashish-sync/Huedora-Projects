@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import PageShell from '../../components/ui/PageShell.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -6,59 +6,70 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import { api } from '../../shared/api.js';
 import { MODULE } from '../../shared/labels.js';
-import DeliveriesPanel from './emailCentre/DeliveriesPanel.jsx';
+import ActivityPanel from './emailCentre/ActivityPanel.jsx';
 import OverviewPanel from './emailCentre/OverviewPanel.jsx';
+import RulesPanel from './emailCentre/RulesPanel.jsx';
+import SettingsPanel from './emailCentre/SettingsPanel.jsx';
 import TemplatesPanel from './emailCentre/TemplatesPanel.jsx';
-import TriggersPanel from './emailCentre/TriggersPanel.jsx';
 import {
   EMAIL_CENTRE_TABS,
+  emailHealth,
   emptyEmailCentreSettings,
   parseEmailCentreTab,
+  settingsChanged,
   settingsFromOverview,
 } from './emailCentre/tabs.js';
 import './emailCentre.css';
+import './emailCentre/emailCentreLayout.css';
 
 export default function EmailCentrePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = parseEmailCentreTab(searchParams.get('tab'));
+  const activityStatus = searchParams.get('status') || '';
 
   const [overview, setOverview] = useState(null);
-  const [settings, setSettings] = useState(() => emptyEmailCentreSettings());
-  const [deliveries, setDeliveries] = useState([]);
-  const [deliveryStatus, setDeliveryStatus] = useState('');
+  const [savedSettings, setSavedSettings] = useState(() => emptyEmailCentreSettings());
+  const [draft, setDraft] = useState(() => emptyEmailCentreSettings());
   const [loading, setLoading] = useState(true);
-  const [deliveriesLoading, setDeliveriesLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [savingTemplate, setSavingTemplate] = useState(false);
-  const [processing, setProcessing] = useState(false);
-  const [testing, setTesting] = useState(false);
-  const [testEmail, setTestEmail] = useState('');
+  const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-  const [confirmAction, setConfirmAction] = useState(null);
+  const [confirm, setConfirm] = useState(null);
+  const [templateDirty, setTemplateDirty] = useState(false);
+  const [pendingTab, setPendingTab] = useState(null);
 
-  const selectTab = (tabId) => {
-    const next = new URLSearchParams(searchParams);
-    const id = parseEmailCentreTab(tabId);
-    if (id === 'overview') next.delete('tab');
-    else next.set('tab', id);
-    setSearchParams(next, { replace: true });
+  const settingsDirty = settingsChanged(draft, savedSettings);
+  const unsavedOnTab = (activeTab === 'settings' && settingsDirty) || (activeTab === 'templates' && templateDirty);
+
+  const navigate = useCallback(
+    (tab, extra = {}) => {
+      const next = new URLSearchParams();
+      if (tab !== 'overview') next.set('tab', tab);
+      for (const [k, v] of Object.entries(extra)) if (v) next.set(k, v);
+      setSearchParams(next, { replace: false });
+      setMessage('');
+    },
+    [setSearchParams],
+  );
+
+  const goTo = (tab, extra) => {
+    if (tab !== activeTab && unsavedOnTab) {
+      setPendingTab({ tab, extra });
+      return;
+    }
+    navigate(tab, extra);
   };
 
-  const loadOverview = useCallback(async () => {
+  const loadOverview = useCallback(async ({ keepDraft = false } = {}) => {
     setLoading(true);
     setError('');
     try {
       const res = await api('/email-center/overview');
       const data = res.data || {};
+      const saved = settingsFromOverview(data);
       setOverview(data);
-      setSettings(settingsFromOverview(data));
-      setTestEmail((prev) =>
-        prev ||
-        data.settings?.smtp?.user ||
-        data.settings?.smtp?.fromEmail ||
-        ''
-      );
+      setSavedSettings(saved);
+      if (!keepDraft) setDraft(saved);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -66,237 +77,267 @@ export default function EmailCentrePage() {
     }
   }, []);
 
-  const loadDeliveries = useCallback(async (status = deliveryStatus) => {
-    setDeliveriesLoading(true);
-    setError('');
-    try {
-      const params = new URLSearchParams({ limit: '50' });
-      if (status) params.set('status', status);
-      const res = await api(`/email-center/deliveries?${params}`);
-      setDeliveries(res.data || []);
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setDeliveriesLoading(false);
-    }
-  }, [deliveryStatus]);
-
   useEffect(() => {
     loadOverview();
   }, [loadOverview]);
 
+  // Warn before closing the tab with unsaved edits.
   useEffect(() => {
-    if (activeTab === 'deliveries') {
-      loadDeliveries(deliveryStatus);
-    }
-  }, [activeTab, deliveryStatus, loadDeliveries]);
-
-  const saveSettings = async () => {
-    setSaving(true);
-    setError('');
-    setMessage('');
-    try {
-      await api('/email-center/settings', { method: 'PUT', body: settings });
-      setMessage('Email Centre settings saved.');
-      await loadOverview();
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const applyTriggerPatch = async (trigger, patch) => {
-    setError('');
-    setMessage('');
-    try {
-      await api(`/email-center/triggers/${trigger.code}`, {
-        method: 'PATCH',
-        body: { ...trigger, ...patch },
-      });
-      setMessage(`Trigger updated: ${trigger.name}`);
-      await loadOverview();
-    } catch (e) {
-      setError(e.message);
-    }
-  };
-
-  const saveTemplate = async (code, body) => {
-    setSavingTemplate(true);
-    setError('');
-    setMessage('');
-    try {
-      await api(`/email-center/templates/${code}`, { method: 'PATCH', body });
-      setMessage(`Template saved: ${body.name || code}`);
-      await loadOverview();
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setSavingTemplate(false);
-    }
-  };
-
-  const processQueue = async () => {
-    setProcessing(true);
-    setError('');
-    setMessage('');
-    try {
-      const res = await api('/email-center/process-queue', { method: 'POST', body: {} });
-      const data = res.data || {};
-      setMessage(
-        `Queue processed: sent ${data.sent || 0}, failed ${data.failed || 0}, deferred ${data.deferred || 0}.`
-      );
-      await loadOverview();
-      if (activeTab === 'deliveries') await loadDeliveries();
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setProcessing(false);
-      setConfirmAction(null);
-    }
-  };
-
-  const sendTest = async () => {
-    setTesting(true);
-    setError('');
-    setMessage('');
-    try {
-      await api('/email-center/test', { method: 'POST', body: { to: testEmail } });
-      setMessage(`Test email sent to ${testEmail}.`);
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setTesting(false);
-      setConfirmAction(null);
-    }
-  };
-
-  const processQueueRef = useRef(processQueue);
-  processQueueRef.current = processQueue;
-  const sendTestRef = useRef(sendTest);
-  sendTestRef.current = sendTest;
-  const applyTriggerPatchRef = useRef(applyTriggerPatch);
-  applyTriggerPatchRef.current = applyTriggerPatch;
-
-  let confirmTitle = 'Please confirm';
-  let confirmMessage = '';
-  let confirmLabel = 'Confirm';
-  let confirmVariant = 'primary';
-  let onConfirmAction = undefined;
-  if (confirmAction?.type === 'process-queue') {
-    confirmTitle = 'Clear waiting mail now?';
-    confirmMessage = 'Send up to 50 messages that are waiting in the queue.';
-    confirmLabel = processing ? 'Processing…' : 'Process queue';
-    onConfirmAction = () => processQueueRef.current();
-  } else if (confirmAction?.type === 'send-test') {
-    confirmTitle = 'Send a test email?';
-    confirmMessage = `This sends one test message to ${testEmail.trim()}.`;
-    confirmLabel = testing ? 'Sending…' : 'Send test';
-    onConfirmAction = () => sendTestRef.current();
-  } else if (confirmAction?.type === 'trigger') {
-    const { trigger, patch } = confirmAction;
-    const key = Object.keys(patch)[0];
-    const turningOn = patch[key] === true;
-    const channel = key === 'emailEnabled' ? 'email' : 'in-app';
-    confirmTitle = `${turningOn ? 'Turn on' : 'Turn off'} ${channel}?`;
-    confirmMessage = `${trigger.name} will ${turningOn ? 'start' : 'stop'} sending ${channel} notifications.`;
-    confirmLabel = turningOn ? 'Turn on' : 'Turn off';
-    confirmVariant = turningOn ? 'primary' : 'danger';
-    onConfirmAction = async () => {
-      setConfirmAction(null);
-      await applyTriggerPatchRef.current(trigger, patch);
+    if (!settingsDirty && !templateDirty) return undefined;
+    const onBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
     };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [settingsDirty, templateDirty]);
+
+  async function run(kind, fn, success) {
+    setBusy(kind);
+    setError('');
+    setMessage('');
+    try {
+      const result = await fn();
+      setMessage(typeof success === 'function' ? success(result) : success);
+      return true;
+    } catch (e) {
+      setError(e.message);
+      return false;
+    } finally {
+      setBusy('');
+    }
   }
 
-  const tabs = (
-    <div className="ec-tabs" role="tablist" aria-label="Email Centre sections">
-      {EMAIL_CENTRE_TABS.map((tab) => (
-        <button
-          key={tab.id}
-          type="button"
-          role="tab"
-          aria-selected={activeTab === tab.id}
-          className={`ec-tab${activeTab === tab.id ? ' is-active' : ''}`}
-          onClick={() => selectTab(tab.id)}
-          title={tab.hint}
-        >
-          <span className="ec-tab__label">{tab.label}</span>
-          {tab.hint ? <span className="ec-tab__hint">{tab.hint}</span> : null}
-        </button>
-      ))}
-    </div>
-  );
+  const saveSettings = () =>
+    run('settings', async () => {
+      await api('/email-center/settings', { method: 'PUT', body: draft });
+      await loadOverview();
+    }, 'Settings saved.');
+
+  /** Turns sending on/off from the saved values, never from unsaved Settings edits. */
+  const setSending = (enabled) =>
+    run('sending', async () => {
+      await api('/email-center/settings', { method: 'PUT', body: { ...savedSettings, enabled } });
+      await loadOverview({ keepDraft: settingsDirty });
+      if (settingsDirty) setDraft((d) => ({ ...d, enabled }));
+    }, enabled ? 'Sending is on. Waiting emails will start going out.' : 'Sending is paused. New emails will wait in the queue.');
+
+  const processQueue = () =>
+    run('queue', async () => {
+      const res = await api('/email-center/process-queue', { method: 'POST', body: {} });
+      await loadOverview({ keepDraft: true });
+      return res.data || {};
+    }, (d) => (d.skipped
+      ? 'Emails are already being sent right now. Refresh in a moment to see the result.'
+      : `Done: ${d.sent || 0} sent, ${d.failed || 0} failed, ${d.deferred || 0} will retry later.`));
+
+  const sendTest = (to) =>
+    run('test', () => api('/email-center/test', { method: 'POST', body: { to } }), `Test email sent to ${to}. Check that inbox (and spam).`);
+
+  const saveRule = (trigger, patch, label) =>
+    run(`rule:${trigger.code}`, async () => {
+      await api(`/email-center/triggers/${trigger.code}`, { method: 'PATCH', body: { ...trigger, ...patch } });
+      await loadOverview({ keepDraft: true });
+    }, label || `Saved “${trigger.name}”.`);
+
+  const saveTemplate = (code, body) =>
+    run('template', async () => {
+      await api(`/email-center/templates/${code}`, { method: 'PATCH', body });
+      await loadOverview({ keepDraft: true });
+    }, `Template saved: ${body.name || code}`);
+
+  const health = useMemo(() => emailHealth(overview, savedSettings), [overview, savedSettings]);
+
+  const onHealthAction = () => {
+    if (health.action === 'settings') goTo('settings');
+    else if (health.action === 'activity-failed') goTo('activity', { status: 'failed' });
+    else if (health.action === 'enable') setConfirm({ type: 'enable' });
+  };
+
+  const stats = overview?.stats || {};
+  const tabCount = { activity: stats.failed || 0 };
+
+  const confirmProps = (() => {
+    if (confirm?.type === 'enable') {
+      return {
+        title: 'Turn sending on?',
+        message: `${stats.queued || 0} waiting email(s) will start going out, up to ${savedSettings.dailyQuota} a day.`,
+        confirmLabel: 'Turn sending on',
+        confirmVariant: 'primary',
+        onConfirm: async () => { setConfirm(null); await setSending(true); },
+      };
+    }
+    if (confirm?.type === 'pause') {
+      return {
+        title: 'Pause sending?',
+        message: 'Nothing will be emailed until you turn sending back on. New emails wait in the queue.',
+        confirmLabel: 'Pause sending',
+        confirmVariant: 'danger',
+        onConfirm: async () => { setConfirm(null); await setSending(false); },
+      };
+    }
+    if (confirm?.type === 'queue') {
+      return {
+        title: 'Send waiting emails now?',
+        message: 'Sends up to 50 waiting emails immediately. This normally happens on its own.',
+        confirmLabel: 'Send now',
+        confirmVariant: 'primary',
+        onConfirm: async () => { setConfirm(null); await processQueue(); },
+      };
+    }
+    if (confirm?.type === 'test') {
+      return {
+        title: 'Send a test email?',
+        message: `One test email will go to ${confirm.to}.`,
+        confirmLabel: 'Send test',
+        confirmVariant: 'primary',
+        onConfirm: async () => { const to = confirm.to; setConfirm(null); await sendTest(to); },
+      };
+    }
+    if (confirm?.type === 'rule') {
+      const { trigger, patch } = confirm;
+      const key = Object.keys(patch)[0];
+      const on = patch[key] === true;
+      const channel = key === 'emailEnabled' ? 'email' : 'in-app alerts';
+      return {
+        title: `${on ? 'Turn on' : 'Turn off'} ${channel} for “${trigger.name}”?`,
+        message: on
+          ? `People will start getting ${channel} for this event.`
+          : `People will stop getting ${channel} for this event.`,
+        confirmLabel: on ? 'Turn on' : 'Turn off',
+        confirmVariant: on ? 'primary' : 'danger',
+        onConfirm: async () => {
+          setConfirm(null);
+          await saveRule(trigger, patch, `${trigger.name}: ${channel} turned ${on ? 'on' : 'off'}.`);
+        },
+      };
+    }
+    return null;
+  })();
 
   return (
     <PageShell
       className="email-centre-page"
       breadcrumbs={[{ to: '/', label: MODULE.HOME }, { label: 'Email Centre' }]}
       title="Email Centre"
-      description="Turn email on, choose what people should hear about, and check what went out."
+      description="See whether email is working, what was sent, and choose what people get emailed about."
       actions={(
-        <Button variant="secondary" loading={loading} onClick={loadOverview}>
-          Refresh
-        </Button>
+        <div className="ecx-header-actions">
+          <span className={`ecx-status-chip tone-${health.tone}`} aria-live="polite">
+            <span className="ecx-status-dot" aria-hidden="true" />
+            {!overview ? 'Checking…' : health.action === 'settings' ? 'Not set up' : savedSettings.enabled ? 'Sending' : 'Paused'}
+          </span>
+          <Button variant="secondary" loading={loading} onClick={() => loadOverview({ keepDraft: true })}>
+            Refresh
+          </Button>
+        </div>
       )}
     >
-      <FeedbackAlerts error={error} message={message} />
-      {tabs}
+      <FeedbackAlerts error={error} success={message} />
 
-      {activeTab === 'overview' ? (
+      <nav className="ecx-tabs" role="tablist" aria-label="Email Centre sections">
+        {EMAIL_CENTRE_TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            className={`ecx-tab${activeTab === tab.id ? ' is-active' : ''}`}
+            onClick={() => goTo(tab.id)}
+          >
+            {tab.label}
+            {tabCount[tab.id] > 0 ? ' ' : null}
+            {tabCount[tab.id] > 0 && <span className="ecx-tab__count">{tabCount[tab.id]}<span className="sr-only"> failed</span></span>}
+            {tab.id === 'settings' && settingsDirty && <span className="ecx-tab__dot" title="Unsaved changes" aria-label="unsaved changes" />}
+          </button>
+        ))}
+      </nav>
+
+      {activeTab === 'overview' && (
         <OverviewPanel
           overview={overview}
-          settings={settings}
-          onSettingsChange={setSettings}
-          onSaveSettings={saveSettings}
-          saving={saving}
-          testEmail={testEmail}
-          onTestEmailChange={setTestEmail}
-          onRequestSendTest={() => setConfirmAction({ type: 'send-test' })}
-          onRequestProcessQueue={() => setConfirmAction({ type: 'process-queue' })}
-          testing={testing}
-          processing={processing}
+          settings={savedSettings}
+          health={health}
           loading={loading}
+          busy={busy}
+          onHealthAction={onHealthAction}
+          onOpenActivity={(status) => goTo('activity', { status })}
+          onOpenTab={goTo}
+          onPause={() => setConfirm({ type: 'pause' })}
+          onProcessQueue={() => setConfirm({ type: 'queue' })}
+          onSendTest={(to) => setConfirm({ type: 'test', to })}
+          defaultTestEmail={overview?.settings?.smtp?.user || overview?.settings?.smtp?.fromEmail || ''}
         />
-      ) : null}
+      )}
 
-      {activeTab === 'triggers' ? (
-        <TriggersPanel
+      {activeTab === 'activity' && (
+        <ActivityPanel
+          status={activityStatus}
+          stats={stats}
+          onStatusChange={(status) => navigate('activity', { status })}
+        />
+      )}
+
+      {activeTab === 'rules' && (
+        <RulesPanel
           triggers={overview?.triggers || []}
-          loading={loading}
-          onRequestToggle={(trigger, patch) =>
-            setConfirmAction({ type: 'trigger', trigger, patch })
-          }
-        />
-      ) : null}
-
-      {activeTab === 'templates' ? (
-        <TemplatesPanel
           templates={overview?.templates || []}
           loading={loading}
-          saving={savingTemplate}
-          onSave={saveTemplate}
+          busy={busy}
+          emailSendingOn={savedSettings.enabled}
+          onRequestToggle={(trigger, patch) => setConfirm({ type: 'rule', trigger, patch })}
+          onSaveRule={saveRule}
+          onOpenTemplate={(code) => goTo('templates', { template: code })}
         />
-      ) : null}
+      )}
 
-      {activeTab === 'deliveries' ? (
-        <DeliveriesPanel
-          rows={deliveries}
-          status={deliveryStatus}
-          onStatusChange={setDeliveryStatus}
-          onRefresh={() => loadDeliveries(deliveryStatus)}
-          loading={deliveriesLoading}
+      {activeTab === 'templates' && (
+        <TemplatesPanel
+          templates={overview?.templates || []}
+          triggers={overview?.triggers || []}
+          loading={loading}
+          saving={busy === 'template'}
+          initialCode={searchParams.get('template') || ''}
+          onSave={saveTemplate}
+          onDirtyChange={setTemplateDirty}
         />
-      ) : null}
+      )}
+
+      {activeTab === 'settings' && (
+        <SettingsPanel
+          overview={overview}
+          draft={draft}
+          saved={savedSettings}
+          dirty={settingsDirty}
+          loading={loading}
+          saving={busy === 'settings'}
+          onChange={setDraft}
+          onSave={saveSettings}
+          onDiscard={() => setDraft(savedSettings)}
+        />
+      )}
 
       <ConfirmDialog
-        open={Boolean(confirmAction)}
-        title={confirmTitle}
-        message={confirmMessage}
-        confirmLabel={confirmLabel}
-        confirmVariant={confirmVariant}
-        loading={processing || testing}
-        onConfirm={onConfirmAction}
-        onCancel={() => setConfirmAction(null)}
+        open={Boolean(confirmProps)}
+        {...(confirmProps || {})}
+        loading={Boolean(busy)}
+        onCancel={() => setConfirm(null)}
+      />
+      <ConfirmDialog
+        open={Boolean(pendingTab)}
+        title="Leave without saving?"
+        message="You have unsaved changes on this tab. They will be lost."
+        confirmLabel="Discard changes"
+        cancelLabel="Keep editing"
+        confirmVariant="danger"
+        onCancel={() => setPendingTab(null)}
+        onConfirm={() => {
+          const { tab, extra } = pendingTab;
+          setPendingTab(null);
+          if (activeTab === 'settings') setDraft(savedSettings);
+          setTemplateDirty(false);
+          navigate(tab, extra);
+        }}
       />
     </PageShell>
   );

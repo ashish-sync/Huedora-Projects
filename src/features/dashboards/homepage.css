@@ -99,7 +99,7 @@
 .tylo-home-panel {
   min-width: 0;
   border: 1px solid var(--home-border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--home-surface);
   padding: 12px 14px;
   display: flex;
@@ -141,7 +141,7 @@
   gap: 12px;
   padding: 8px 14px;
   border: 1px solid var(--home-border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--home-surface);
   flex-shrink: 0;
 }
@@ -195,7 +195,7 @@
   align-items: center;
   gap: 2px;
   padding: 2px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--home-muted);
   border: 1px solid var(--home-border);
 }
@@ -218,7 +218,7 @@
 
 .tylo-home-mode-toggle button.is-active {
   background: var(--home-blue);
-  color: #ffffff;
+  color: var(--color-white);
 }
 
 .tylo-home-mode-toggle button:disabled {
@@ -246,7 +246,7 @@
   width: 240px;
   padding: 0 8px;
   border: 1px solid var(--home-border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--home-surface-subtle);
   color: var(--home-secondary);
 }
@@ -272,7 +272,7 @@
 
 .tylo-home-kbd {
   padding: 1px 4px;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   background: var(--home-muted);
   border: 1px solid var(--home-border);
   font-size: 9px;
@@ -296,7 +296,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--home-border);
   background: var(--home-surface-subtle);
   color: var(--home-secondary);
@@ -327,7 +327,7 @@
 
 .tylo-home-metric {
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--home-surface);
   border: 1px solid var(--home-border);
   display: flex;
@@ -459,7 +459,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid var(--home-border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--home-muted);
   color: var(--home-secondary);
   flex-shrink: 0;
@@ -489,7 +489,7 @@
   width: 28px;
   height: 28px;
   border: 1px solid var(--home-border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--home-muted);
   color: var(--home-secondary);
   cursor: pointer;
@@ -537,7 +537,7 @@
 .tylo-home-preset-btn.is-active {
   background: var(--home-blue);
   border-color: var(--home-blue);
-  color: var(--text-on-brand, #fff);
+  color: var(--text-on-brand, var(--color-white));
   font-weight: 600;
 }
 
@@ -567,7 +567,7 @@
   gap: 6px;
   background: var(--bg-input, var(--home-surface));
   border: 1px solid var(--home-border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 4px 8px;
   width: 116px;
 }
@@ -588,7 +588,7 @@
 .tylo-home-filter-col--select select {
   background: var(--bg-input, var(--home-surface));
   border: 1px solid var(--home-border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 5px 8px;
   color: var(--home-text);
   font-size: 11px;
@@ -605,9 +605,9 @@
 
 .tylo-home-submit-btn {
   background: var(--home-blue);
-  color: var(--text-on-brand, #fff);
+  color: var(--text-on-brand, var(--color-white));
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 5px 12px;
   font-size: 11px;
   font-weight: 600;
@@ -626,7 +626,7 @@
   background: var(--home-muted);
   color: var(--home-secondary);
   border: 1px solid var(--home-border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 5px 10px;
   font-size: 11px;
   font-weight: 500;
@@ -658,7 +658,7 @@
   background: var(--home-surface-subtle);
   border: 1px solid var(--home-border);
   border-top-width: 2px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 10px;
   display: flex;
   flex-direction: column;
@@ -772,7 +772,7 @@
   background: var(--home-surface-subtle);
   border: 1px solid var(--home-border);
   border-top: 2px solid var(--home-border-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 10px;
   display: flex;
   flex-direction: column;
@@ -849,7 +849,7 @@
   width: 28px;
   height: 28px;
   border: 1px solid var(--home-border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--home-muted);
   color: var(--home-secondary);
   display: flex;
@@ -882,7 +882,7 @@
   background: var(--home-muted);
   color: var(--home-secondary);
   border: 1px solid var(--home-border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 4px 10px;
   font-size: 11px;
   font-weight: 500;
@@ -1027,7 +1027,7 @@
 .tylo-home-quick-subtile {
   background: var(--home-surface-subtle);
   border: 1px solid var(--home-border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 12px 8px;
   display: flex;
   flex-direction: column;
@@ -1060,7 +1060,7 @@
   width: 16px;
   height: 16px;
   background: var(--status-danger-dot);
-  color: #FFFFFF;
+  color: var(--color-white);
   border-radius: 50%;
   font-size: 10px;
   font-weight: 700;
@@ -1134,7 +1134,7 @@
 .tylo-home-rail-btn {
   width: 30px;
   height: 30px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   border: 0;
   background: transparent;
   color: var(--home-secondary);
@@ -1157,7 +1157,7 @@
 
 .tylo-home-rail-btn.is-active {
   background: var(--home-blue) !important;
-  color: var(--text-on-brand, #fff) !important;
+  color: var(--text-on-brand, var(--color-white)) !important;
 }
 
 .tylo-home-workspace-content {
@@ -1232,7 +1232,7 @@
   flex: 1;
   background: var(--bg-input, #F5F7FA);
   border: 1px solid var(--border-major, #C5D0DE);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 6px 10px;
   color: var(--home-text);
   font-size: 11px;
@@ -1249,9 +1249,9 @@
 
 .tylo-home-notes-add-btn {
   background: var(--home-blue);
-  color: var(--text-on-brand, #fff);
+  color: var(--text-on-brand, var(--color-white));
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 6px 14px;
   font-size: 11px;
   font-weight: 600;
@@ -1322,7 +1322,7 @@
   padding: 6px 10px;
   background: var(--home-surface-subtle);
   border: 1px solid var(--home-border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   font-size: 11px;
   color: var(--home-text);
 }
@@ -1479,7 +1479,7 @@
 /* ── Status Pills Common ───────────────────────────────────────── */
 .tylo-home-status {
   padding: 1px 6px;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   font-size: 10px;
   font-weight: 700;
 }
@@ -1616,7 +1616,7 @@
 
 .tylo-home-module-tile {
   padding: 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--home-surface-subtle);
   border: 1px solid var(--home-border);
   text-decoration: none;
@@ -1665,7 +1665,7 @@
   align-items: center;
   gap: 8px;
   padding: 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--home-surface-subtle);
   border: 1px solid var(--home-border);
 }
@@ -1723,7 +1723,7 @@
 
 .tylo-home-search-result {
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--home-surface-subtle);
   border: 1px solid var(--home-border);
   text-decoration: none;
@@ -1764,7 +1764,7 @@
 /* ── Customize View Panel ──────────────────────────────────────── */
 .tylo-home-customize {
   padding: 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--home-border);
   background: var(--home-surface);
   display: flex;
@@ -1836,7 +1836,7 @@
   width: 20px;
   height: 20px;
   border: 1px solid var(--home-border);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   background: var(--home-surface-subtle);
   font-size: 10px;
   cursor: pointer;
@@ -2097,7 +2097,7 @@
   border: 1px solid var(--home-blue);
   background: var(--home-blue);
   /* Always white label on brand fill in light + dark */
-  color: #fff !important;
+  color: var(--color-white) !important;
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -2112,7 +2112,7 @@
 .tylo-home-welcome-range-apply:hover:not(:disabled) {
   background: var(--home-blue-hover);
   border-color: var(--home-blue-hover);
-  color: #fff !important;
+  color: var(--color-white) !important;
 }
 
 .tylo-home-welcome-range-apply:focus-visible {
@@ -2488,7 +2488,7 @@
   border: 1px solid var(--home-border) !important;
   background: var(--home-muted) !important;
   color: var(--home-secondary) !important;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   flex-shrink: 0;
 }
 
@@ -2552,7 +2552,7 @@
 .tylo-home-ops-grid .tylo-home-customize-shortcuts-btn {
   flex: 0 0 auto;
   white-space: nowrap;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--home-border) !important;
   background: var(--home-muted) !important;
   color: var(--home-text) !important;
@@ -2618,7 +2618,7 @@
 .tylo-home-ops-grid .tylo-home-preset-btn.is-active {
   background: var(--home-blue) !important;
   border-color: var(--home-blue) !important;
-  color: var(--text-on-brand, #fff) !important;
+  color: var(--text-on-brand, var(--color-white)) !important;
   font-weight: 600;
 }
 
@@ -2977,7 +2977,7 @@
   border: 1px solid transparent;
   background: transparent;
   color: var(--home-secondary);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 6px 10px;
   font-size: 12px;
   font-weight: 600;
@@ -3023,7 +3023,7 @@
   padding: 0 5px;
   border-radius: 999px;
   background: var(--status-danger-dot);
-  color: #fff;
+  color: var(--color-white);
   font-size: 10px;
   line-height: 16px;
   text-align: center;
@@ -3032,7 +3032,7 @@
 
 .tylo-home-ops-grid .tylo-home-ws-tab.is-active .tylo-home-ws-tab-badge {
   background: var(--accent-primary, #2563EB);
-  color: #fff;
+  color: var(--color-white);
 }
 
 .tylo-home-ops-grid .tylo-home-workspace-content,
@@ -3080,7 +3080,7 @@
 .tylo-home-ops-grid .tylo-home-notes-input-row input {
   flex: 1 1 auto;
   height: var(--ops-control-h, 36px);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--home-border);
   background: var(--bg-input, var(--home-surface));
   color: var(--home-text);
@@ -3093,10 +3093,10 @@
   height: var(--ops-control-h, 36px);
   min-width: 64px;
   padding: 0 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   border: none;
   background: var(--home-blue);
-  color: #fff !important;
+  color: var(--color-white) !important;
   font-weight: 600;
   font-size: 12px;
   cursor: pointer;
@@ -3138,7 +3138,7 @@
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 7px 8px;
   border: 1px solid var(--home-border);
   flex: 0 0 auto;
@@ -3220,7 +3220,7 @@
   gap: 8px;
   align-items: flex-start;
   padding: 6px 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--home-border);
   background: var(--home-surface-subtle);
   text-decoration: none;
@@ -3484,7 +3484,7 @@
   color: var(--home-text) !important;
   min-width: 0;
   text-decoration: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 
 .tylo-home-ops-grid a.tylo-home-stage-tile-title:hover {
@@ -3527,7 +3527,7 @@
   font-size: 12.5px;
   font-weight: 500;
   padding: 0 2px 0 4px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   line-height: 1.25;
   min-height: var(--ops-stage-row-min, 28px);
   height: auto;
@@ -3756,7 +3756,7 @@
   height: 14px;
   border-radius: 999px;
   background: var(--status-danger-dot);
-  color: #fff;
+  color: var(--color-white);
   font-size: 9px;
   line-height: 14px;
   text-align: center;
@@ -3775,7 +3775,7 @@
   border: none;
   border-radius: 999px;
   background: var(--status-danger-dot, #e11d48);
-  color: #fff;
+  color: var(--color-white);
   font-size: 12px;
   font-weight: 700;
   line-height: 1;
@@ -3921,7 +3921,7 @@
   min-height: 0;
   overflow: auto;
   border: 1px solid var(--home-border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--home-surface);
   scrollbar-width: thin;
 }
@@ -3979,7 +3979,7 @@
   justify-content: center;
   padding: 12px;
   border: 1px dashed var(--home-border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font-size: 12px;
   color: var(--home-secondary);
   line-height: 1.35;
@@ -4023,7 +4023,7 @@
 .tylo-home-ops-grid .tylo-home-pin-box {
   width: 14px;
   height: 14px;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   border: 1.5px solid var(--home-border-strong);
   background: var(--bg-input, var(--home-surface));
   flex-shrink: 0;
@@ -4043,8 +4043,8 @@
   content: '';
   width: 7px;
   height: 4px;
-  border-left: 1.5px solid var(--text-on-brand, #fff);
-  border-bottom: 1.5px solid var(--text-on-brand, #fff);
+  border-left: 1.5px solid var(--text-on-brand, var(--color-white));
+  border-bottom: 1.5px solid var(--text-on-brand, var(--color-white));
   transform: translateY(-1px) rotate(-45deg);
 }
 
@@ -4176,7 +4176,7 @@ html.dark .tylo-home-welcome-range-apply,
 html[data-theme='dark'] .tylo-home-ops-grid .tylo-home-notes-add-btn,
 .dark .tylo-home-ops-grid .tylo-home-notes-add-btn,
 html.dark .tylo-home-ops-grid .tylo-home-notes-add-btn {
-  color: #fff !important;
+  color: var(--color-white) !important;
 }
 
 [data-theme='dark'] .tylo-home-welcome-range-apply,
@@ -4274,7 +4274,7 @@ html[data-theme='dark'] .tylo-home-ops-grid > .tylo-home-buzz-panel,
   .tylo-home-ops-grid > .tylo-home-schedule-panel,
   .tylo-home-ops-grid > .tylo-home-pipeline-panel {
     position: relative !important;
-    inset: auto !important;
+    inset: auto;
     grid-column: auto !important;
     grid-row: auto !important;
     width: 100% !important;

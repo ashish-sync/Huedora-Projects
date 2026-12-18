@@ -28,7 +28,7 @@
   box-sizing: border-box;
   margin: 0;
   padding: var(--po-margin);
-  background: #fff;
+  background: var(--color-white);
   color: var(--po-ink);
   border: 1px solid var(--po-line);
   border-radius: 0;
@@ -211,7 +211,7 @@
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #fff;
+  color: var(--color-white);
   background: linear-gradient(135deg, var(--po-accent) 0%, var(--po-accent-dark, var(--po-accent)) 100%);
   border-radius: 4px;
   white-space: nowrap;
@@ -227,7 +227,7 @@
   border: 1px solid var(--po-line-soft);
   border-radius: var(--po-radius);
   overflow: hidden;
-  background: #fff;
+  background: var(--color-white);
   flex-shrink: 0;
 }
 
@@ -249,7 +249,7 @@
 }
 
 .po-grid th {
-  background: #fff;
+  background: var(--color-white);
   font-size: 8px;
   font-weight: 700;
   text-align: left;
@@ -445,7 +445,7 @@
   min-height: 0;
   min-width: 0;
   border-right: 1px solid var(--po-line);
-  background: #fff;
+  background: var(--color-white);
 }
 
 .po-term-list {
@@ -513,7 +513,7 @@
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-  background: #fff;
+  background: var(--color-white);
   height: 100%;
 }
 
@@ -541,7 +541,7 @@
 .po-amount-words {
   border: 1px solid var(--po-line);
   border-top: none;
-  background: #fff;
+  background: var(--color-white);
   padding: 1.4mm 2.5mm;
   font-size: 9px;
   font-weight: 500;
@@ -571,7 +571,7 @@
   font-size: 8px !important;
   font-weight: 700;
   text-align: center;
-  background: #fff;
+  background: var(--color-white);
   color: var(--po-ink);
   text-transform: none;
   letter-spacing: 0;
@@ -586,7 +586,7 @@
 
 .po-auth-corner {
   width: 18%;
-  background: #fff !important;
+  background: var(--color-white) !important;
 }
 
 .po-auth-row-label {
@@ -594,7 +594,7 @@
   font-weight: 600;
   width: 18%;
   vertical-align: middle !important;
-  background: #fff;
+  background: var(--color-white);
 }
 
 .po-authorisation td {

@@ -588,24 +588,9 @@ select:not([multiple]):not([size]) option {
 
 /* ── Toolbar fixed widths ──────────────────────────────────── */
 
-.inv-toolbar > select,
-.inv-toolbar > .adaptive-select,
-.inv-toolbar > .adaptive-select-host,
-.am-toolbar > select,
-.am-toolbar > .adaptive-select,
-.am-toolbar > .adaptive-select-host,
-.esign-toolbar > select,
-.esign-toolbar > .adaptive-select,
-.esign-toolbar > .adaptive-select-host,
-.logistics-toolbar > select,
-.logistics-toolbar > .adaptive-select,
-.logistics-toolbar > .adaptive-select-host,
 .toolbar > select,
 .toolbar > .adaptive-select,
-.toolbar > .adaptive-select-host,
-.agreements-filters > select,
-.agreements-filters > .adaptive-select,
-.agreements-filters > .adaptive-select-host {
+.toolbar > .adaptive-select-host {
   flex: 0 0 var(--control-w) !important;
   width: var(--control-w) !important;
   min-width: var(--control-w) !important;
@@ -636,16 +621,8 @@ select:not([multiple]):not([size]),
 .camps-filter-control,
 .camps-filter-status,
 .toolbar select,
-.filter-bar select,
-.inv-toolbar select,
-.am-toolbar select,
 .vf-toolbar select,
-.esign-toolbar select,
-.logistics-toolbar select,
-.catalog-toolbar select,
-.agreements-filters select,
 .date-range-filter-field select,
-.table-inline-select,
 .am-custody-select,
 .inv-page-size select,
 .inv-page-size-select {

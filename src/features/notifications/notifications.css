@@ -63,12 +63,6 @@
   max-width: 18rem;
 }
 
-.nc-inbox-header .nc-inbox-filter--wide {
-  flex: 1 1 12.75rem;
-  min-width: 12.75rem;
-  max-width: 16rem;
-}
-
 .nc-inbox-filter-actions {
   display: flex;
   align-items: flex-end;
@@ -139,8 +133,7 @@
 
   .nc-inbox-header .ops-review-header__filter,
   .nc-inbox-header .ops-review-header__filters .ops-review-header__filter,
-  .nc-inbox-header .nc-inbox-filter--search,
-  .nc-inbox-header .nc-inbox-filter--wide {
+  .nc-inbox-header .nc-inbox-filter--search {
     flex-basis: calc(50% - 0.45rem);
     min-width: 0;
     max-width: none;
@@ -150,8 +143,7 @@
 @media (max-width: 520px) {
   .nc-inbox-header .ops-review-header__filter,
   .nc-inbox-header .ops-review-header__filters .ops-review-header__filter,
-  .nc-inbox-header .nc-inbox-filter--search,
-  .nc-inbox-header .nc-inbox-filter--wide {
+  .nc-inbox-header .nc-inbox-filter--search {
     flex-basis: 100%;
     width: 100%;
     min-width: 0;
@@ -387,13 +379,6 @@
   font-weight: 600;
 }
 
-.nc-row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.55rem;
-}
-
 @media (max-width: 720px) {
   .nc-card {
     grid-template-columns: 1fr;
@@ -489,7 +474,7 @@
 
 .header-notif-choice-count.is-active {
   background: var(--color-brand-primary, var(--brand));
-  color: var(--color-text-on-primary, #fff);
+  color: var(--color-text-on-primary, var(--color-white));
 }
 
 .header-notif-choice.has-count .header-notif-choice-copy strong {
@@ -497,37 +482,6 @@
 }
 
 /* Legacy preview styles (kept for any residual markup) */
-.header-notif-section-label {
-  padding: 0.55rem 0.85rem 0.25rem;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-}
-
-.header-notif-item {
-  display: block;
-  padding: 0.55rem 0.85rem;
-  text-decoration: none;
-  color: inherit;
-}
-
-.header-notif-empty {
-  padding: 1rem 0.85rem;
-  font-size: 0.8125rem;
-  color: var(--ink-soft);
-}
-
-.header-notif-footer {
-  display: block;
-  text-align: center;
-  padding: 0.55rem 0.85rem 0.25rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--brand);
-  text-decoration: none;
-}
 
 /* Watch / Follow */
 .entity-watch-btn {

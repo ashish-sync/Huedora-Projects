@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { compressImageFile } from '../../../shared/imageCompression.js';
 
 export function Field({ label, hint, children, className = '', required }) {
   return (
@@ -122,7 +123,8 @@ export function FileDrop({ label, accept = 'image/*', onFile, previewUrl, classN
 export function readFileAsDataUrl(file, onLoad) {
   const reader = new FileReader();
   reader.onload = () => onLoad(reader.result);
-  reader.readAsDataURL(file);
+  // Images over 1 MB are compressed first; other files pass through.
+  compressImageFile(file).then((ready) => reader.readAsDataURL(ready));
 }
 
 export function formatMoney(n) {

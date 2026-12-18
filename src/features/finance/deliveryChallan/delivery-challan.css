@@ -28,7 +28,7 @@
   box-sizing: border-box;
   margin: 0;
   padding: var(--dc-margin);
-  background: #fff;
+  background: var(--color-white);
   color: var(--dc-ink);
   border: 1px solid var(--dc-line);
   border-radius: 0;
@@ -61,7 +61,7 @@
   border: 1px solid var(--dc-line-soft);
   border-radius: var(--dc-radius);
   overflow: hidden;
-  background: #fff;
+  background: var(--color-white);
 }
 
 .dc-header-brand {
@@ -72,7 +72,7 @@
   padding: 1mm 1.5mm;
   border-right: 1px solid var(--dc-line-soft);
   border-bottom: 1px solid var(--dc-line-soft);
-  background: #fff;
+  background: var(--color-white);
 }
 
 .dc-meta-stack {
@@ -153,79 +153,13 @@
   text-transform: uppercase;
   color: var(--dc-accent);
   border-bottom: 1px solid var(--dc-line-soft);
-  background: #fff;
+  background: var(--color-white);
   text-align: center;
 }
 
 .dc-party-body {
   min-height: 0;
   padding: 1mm 1.8mm;
-}
-
-.dc-company {
-  text-align: left;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 1.1mm;
-  font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-}
-
-.dc-company-line1 {
-  margin: 0;
-  font-size: 13.5px;
-  font-weight: 400;
-  line-height: 1.4;
-  color: var(--dc-ink);
-  letter-spacing: 0.01em;
-}
-
-.dc-company-legal {
-  font-weight: 700;
-  font-size: 14.5px;
-  letter-spacing: -0.01em;
-  color: var(--dc-accent, #203E64);
-}
-
-.dc-company-sep {
-  font-weight: 400;
-  color: #94a3b8;
-  margin: 0 0.15em;
-}
-
-.dc-company-addr {
-  font-weight: 400;
-  font-size: 13px;
-  color: #334155;
-  letter-spacing: 0.005em;
-}
-
-.dc-company-line2 {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  align-items: baseline;
-  gap: 0.2mm 0;
-  font-size: 10px;
-  font-weight: 500;
-  line-height: 1.45;
-  color: #475569;
-  letter-spacing: 0.015em;
-  font-variant-numeric: tabular-nums;
-}
-
-.dc-company-meta-part {
-  white-space: nowrap;
-}
-
-.dc-company-meta-pipe {
-  display: inline-block;
-  margin: 0 1.6mm;
-  color: #cbd5e1;
-  font-weight: 400;
 }
 
 .dc-logo {
@@ -266,7 +200,7 @@
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #fff;
+  color: var(--color-white);
   background: linear-gradient(135deg, var(--dc-accent) 0%, var(--dc-accent-dark, var(--dc-accent)) 100%);
   border-radius: 4px;
   white-space: nowrap;
@@ -284,7 +218,7 @@
   border: 1px solid var(--dc-line-soft);
   border-radius: var(--dc-radius);
   overflow: hidden;
-  background: #fff;
+  background: var(--color-white);
   flex-shrink: 0;
 }
 
@@ -306,7 +240,7 @@
 }
 
 .dc-grid th {
-  background: #fff;
+  background: var(--color-white);
   font-size: 8px;
   font-weight: 700;
   text-align: left;

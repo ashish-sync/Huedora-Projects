@@ -18,7 +18,6 @@
 }
 
 .topbar-desc,
-.page-desc,
 .esign-sub,
 .camp-ops-strip__desc {
   margin-top: var(--space-1);
@@ -37,8 +36,7 @@
 
 /* Section titles — Products, Client Master, Expense Master, etc. */
 .master-list-title,
-.product-master-title,
-.pm-form-head .product-master-title {
+.product-master-title {
   font-family: var(--font-family-display, var(--font-display)) !important;
   font-size: var(--text-section-title-size) !important;
   font-weight: var(--text-section-title-weight) !important;
@@ -46,33 +44,13 @@
   letter-spacing: var(--text-section-title-tracking) !important;
 }
 
-.master-list-subtitle,
-.pm-subtitle {
+.master-list-subtitle {
   font-size: var(--text-subtitle-size) !important;
   font-weight: var(--text-subtitle-weight) !important;
   line-height: var(--text-subtitle-leading) !important;
 }
 
 /* Reference Data sidebar */
-.logistics-master-tree-title {
-  font-size: var(--text-nav-section-size) !important;
-  font-weight: var(--text-nav-section-weight) !important;
-  letter-spacing: var(--text-nav-section-tracking) !important;
-}
-
-.logistics-master-group-label {
-  font-size: var(--text-nav-group-size) !important;
-  font-weight: var(--text-nav-group-weight) !important;
-}
-
-.logistics-master-item {
-  font-size: var(--text-nav-item-size) !important;
-  font-weight: var(--text-nav-item-weight) !important;
-}
-
-.logistics-master-crumb {
-  font-size: var(--text-crumb-size) !important;
-}
 
 /* ── Forms — canonical rules in components/forms.css ───────── */
 
@@ -89,7 +67,6 @@
 /* ── KPI tiles ─────────────────────────────────────────────── */
 
 .module-kpi,
-.logistics-kpi,
 .ilog-dash-kpi {
   gap: var(--space-1);
   padding: var(--space-2) var(--space-3) !important;
@@ -97,45 +74,15 @@
   min-height: 56px;
 }
 
-.module-kpi strong,
-.logistics-kpi strong {
+.module-kpi strong {
   font-size: 1.125rem;
 }
 
-.module-kpi span,
-.logistics-kpi span {
+.module-kpi span {
   font-size: var(--text-caption-size) !important;
 }
 
 /* ── Asset cards & callouts ────────────────────────────────── */
-
-.asset-type-cards {
-  gap: var(--space-3);
-}
-
-.asset-type-card {
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-sm);
-}
-
-.asset-type-card-value {
-  margin-top: var(--space-1);
-}
-
-.asset-type-card-cta {
-  margin-top: var(--space-2);
-}
-
-.asset-split-callout {
-  gap: var(--space-3) var(--space-4);
-  padding: var(--space-4);
-  border-radius: var(--radius-sm);
-}
-
-.asset-type-grid-title {
-  margin: 0 0 var(--space-3);
-}
 
 /* ── Badges ────────────────────────────────────────────────── */
 
@@ -148,7 +95,6 @@
 /* ── Empty states ──────────────────────────────────────────── */
 
 .empty-state,
-.esign-empty,
 .am-empty,
 .inv-empty,
 .vf-empty,
@@ -176,7 +122,6 @@
 .pm-table,
 .camps-table,
 .track-table,
-.logistics-inout-table,
 .camp-ops-root table {
   font-size: var(--text-table-cell-size) !important;
   font-weight: var(--text-table-cell-weight);
@@ -190,7 +135,6 @@ table th,
 .data-table th,
 .pm-table th,
 .track-table th,
-.logistics-inout-table th,
 .camps-table th,
 .camp-ops-root table th {
   font-size: var(--text-table-header-size) !important;
@@ -318,107 +262,6 @@ html[data-theme='dark'] table th {
 }
 
 /* ── Catalog / master filter toolbars ──────────────────────── */
-
-.pm-filter-bar,
-.logistics-filter-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: var(--stack-sm);
-}
-
-.pm-filter-bar.inv-toolbar,
-.logistics-filter-bar.inv-toolbar {
-  --pm-filter-h: var(--filter-control-h);
-  margin-bottom: var(--stack-sm);
-  padding: 0.625rem 0.75rem;
-  border-radius: var(--radius-sm);
-  align-items: center;
-  gap: var(--filter-toolbar-gap) !important;
-}
-
-.pm-filter-bar.inv-toolbar input[type='search'],
-.pm-filter-bar.inv-toolbar .inv-search,
-.pm-filter-bar.inv-toolbar .esign-search,
-.logistics-filter-bar.inv-toolbar input[type='search'],
-.logistics-filter-bar.inv-toolbar .inv-search,
-.logistics-filter-bar.inv-toolbar .esign-search {
-  flex: 1 1 14rem !important;
-  min-width: 14rem !important;
-  max-width: 28rem !important;
-  width: auto !important;
-  height: var(--pm-filter-h) !important;
-  min-height: var(--pm-filter-h) !important;
-  max-height: var(--pm-filter-h) !important;
-  padding: 0 var(--control-pad-inline-end) 0 var(--control-pad-inline-start) !important;
-  border: 1px solid var(--line) !important;
-  border-radius: var(--radius-button) !important;
-  background: var(--bg-elevated) !important;
-  color: var(--ink) !important;
-  font-size: var(--text-label-size, 0.8125rem) !important;
-  line-height: 1.2 !important;
-  box-sizing: border-box !important;
-}
-
-.pm-filter-bar.inv-toolbar > .adaptive-select,
-.logistics-filter-bar.inv-toolbar > .adaptive-select,
-.pm-filter-bar.inv-toolbar > .adaptive-select-host,
-.logistics-filter-bar.inv-toolbar > .adaptive-select-host,
-.pm-filter-bar.inv-toolbar > select,
-.logistics-filter-bar.inv-toolbar > select {
-  flex: 0 0 var(--filter-control-min-w) !important;
-  width: var(--filter-control-min-w) !important;
-  min-width: var(--filter-control-min-w) !important;
-  max-width: var(--filter-control-min-w) !important;
-  height: var(--pm-filter-h) !important;
-  min-height: var(--pm-filter-h) !important;
-  max-height: var(--pm-filter-h) !important;
-  box-sizing: border-box !important;
-}
-
-.pm-filter-bar.inv-toolbar > .adaptive-select .adaptive-select__control,
-.logistics-filter-bar.inv-toolbar > .adaptive-select .adaptive-select__control {
-  min-height: var(--pm-filter-h) !important;
-  height: var(--pm-filter-h) !important;
-  max-height: var(--pm-filter-h) !important;
-}
-
-.pm-filter-bar.inv-toolbar > .btn,
-.logistics-filter-bar.inv-toolbar > .btn,
-.pm-filter-bar.inv-toolbar .master-excel-toolbar .btn,
-.logistics-filter-bar.inv-toolbar .master-excel-toolbar .btn {
-  flex: 0 0 auto !important;
-  min-width: 0 !important;
-  height: var(--pm-filter-h) !important;
-  min-height: var(--pm-filter-h) !important;
-  max-height: var(--pm-filter-h) !important;
-  padding: 0 var(--control-pad-inline-end) 0 var(--control-pad-inline-start) !important;
-  font-size: var(--text-label-size, 0.8125rem) !important;
-  line-height: 1 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  box-sizing: border-box !important;
-}
-
-.pm-filter-bar.inv-toolbar > .btn.btn-ghost,
-.logistics-filter-bar.inv-toolbar > .btn.btn-ghost {
-  border-radius: var(--radius-button) !important;
-}
-
-.pm-filter-bar .btn,
-.logistics-filter-bar .btn {
-  flex: 0 0 auto;
-}
-
-.pm-filter-bar .master-excel-toolbar,
-.logistics-filter-bar .master-excel-toolbar {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex: 0 0 auto;
-}
 
 /* master-list filter shell responsive rules → master-list.css */
 
@@ -619,9 +462,7 @@ html[data-theme='dark'] .camp-ops-root .dashboard-filter-panel {
 }
 
 .master-filter-shell,
-.pm-filter-shell,
-.master-filter-actions,
-.pm-filter-actions {
+.master-filter-actions {
   overflow: visible;
 }
 
@@ -683,31 +524,6 @@ html[data-theme='dark'] .camp-ops-root .dashboard-filter-panel {
 .import-preview-more {
   margin: 0.5rem 0.65rem 0.65rem;
 }
-
-@media (max-width: 768px) {
-  .pm-filter-bar.inv-toolbar input[type='search'],
-  .pm-filter-bar.inv-toolbar .inv-search,
-  .pm-filter-bar.inv-toolbar .esign-search,
-  .logistics-filter-bar.inv-toolbar input[type='search'],
-  .logistics-filter-bar.inv-toolbar .inv-search,
-  .logistics-filter-bar.inv-toolbar .esign-search {
-    flex: 1 1 100% !important;
-    max-width: none !important;
-  }
-
-  .pm-filter-bar.inv-toolbar > .adaptive-select,
-  .logistics-filter-bar.inv-toolbar > .adaptive-select,
-  .pm-filter-bar.inv-toolbar > .adaptive-select-host,
-  .logistics-filter-bar.inv-toolbar > .adaptive-select-host,
-  .pm-filter-bar.inv-toolbar > select,
-  .logistics-filter-bar.inv-toolbar > select {
-    flex: 1 1 calc(50% - 0.375rem) !important;
-    width: auto !important;
-    min-width: min(100%, var(--filter-control-min-w)) !important;
-    max-width: none !important;
-  }
-}
-
 
 @media (max-width: 640px) {
   .inv-pagination {

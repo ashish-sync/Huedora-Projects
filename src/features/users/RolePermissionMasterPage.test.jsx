@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import RolePermissionMasterPage from './RolePermissionMasterPage.jsx';
+import RolePermissionMasterPage, { draftFingerprints } from './RolePermissionMasterPage.jsx';
 
 const api = vi.fn();
 const downloadExcel = vi.fn();
@@ -108,6 +108,7 @@ describe('RolePermissionMasterPage Access Control', () => {
   });
 
   it('renders Access Control with directory, KPIs, and Control Center', async () => {
+    const user = userEvent.setup();
     render(
       <MemoryRouter>
         <RolePermissionMasterPage />
@@ -118,6 +119,8 @@ describe('RolePermissionMasterPage Access Control', () => {
     expect(screen.getByText('People Directory')).toBeTruthy();
     expect(screen.getByText('Priya Sharma (you)')).toBeTruthy();
     expect(screen.getByText('Aarav Patel')).toBeTruthy();
+    await user.click(screen.getByRole('tab', { name: 'Access' }));
+    expect(screen.getByRole('heading', { name: 'Control Center' })).toBeTruthy();
     expect(screen.getByText('Camp One')).toBeTruthy();
     expect(screen.getByText('Finance One')).toBeTruthy();
     expect(screen.getByText('Admin all Access')).toBeTruthy();
@@ -212,5 +215,90 @@ describe('RolePermissionMasterPage Access Control', () => {
     expect(screen.getByRole('button', { name: 'Upload photo' })).toBeTruthy();
     expect(screen.getByText('App Header Preview')).toBeTruthy();
   });
+  it('shows unsaved changes in the save bar and on the tab, and Discard reverts them', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <RolePermissionMasterPage />
+      </MemoryRouter>,
+    );
+
+    await screen.findByText('Priya Sharma (you)');
+    const update = screen.getByRole('button', { name: 'Update' });
+    expect(update.disabled).toBe(true);
+    expect(screen.getByText('No unsaved changes')).toBeTruthy();
+
+    const name = screen.getByPlaceholderText('e.g. Priya Sharma');
+    await user.clear(name);
+    await user.type(name, 'Priya S');
+
+    expect(screen.getByText('Unsaved changes')).toBeTruthy();
+    expect(update.disabled).toBe(false);
+    expect(within(screen.getByRole('tab', { name: /Profile/ })).getByText('(unsaved changes)')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(screen.getByDisplayValue('Priya Sharma')).toBeTruthy();
+    expect(screen.getByText('No unsaved changes')).toBeTruthy();
+  });
+
+  it('asks before switching person when there are unsaved changes', async () => {
+    const user = userEvent.setup();
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    render(
+      <MemoryRouter>
+        <RolePermissionMasterPage />
+      </MemoryRouter>,
+    );
+
+    await screen.findByText('Priya Sharma (you)');
+    await user.type(screen.getByPlaceholderText('+91 9876543210'), '1');
+    await user.click(screen.getByRole('button', { name: /Aarav Patel/i }));
+
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    expect(screen.queryByDisplayValue('aarav@tylo.test')).toBeNull();
+
+    confirmSpy.mockReturnValue(true);
+    await user.click(screen.getByRole('button', { name: /Aarav Patel/i }));
+    expect(screen.getByDisplayValue('aarav@tylo.test')).toBeTruthy();
+    confirmSpy.mockRestore();
+  });
+
+  it('opens the tab holding the problem when a new person cannot be saved', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <RolePermissionMasterPage />
+      </MemoryRouter>,
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'New person' }));
+    await user.click(screen.getByRole('tab', { name: 'Security' }));
+    await user.click(screen.getByRole('button', { name: 'Add person' }));
+    expect(screen.getByText('Full name is required')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /Profile/ }).getAttribute('aria-selected')).toBe('true');
+
+    await user.type(screen.getByPlaceholderText('e.g. Priya Sharma'), 'New Person');
+    await user.type(screen.getByPlaceholderText('name@tylo.com'), 'new@tylo.test');
+    await user.click(screen.getByRole('button', { name: 'Add person' }));
+    expect(screen.getByText('Assign at least one access option in the Access tab')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /Access/ }).getAttribute('aria-selected')).toBe('true');
+  });
 });
 
+describe('draftFingerprints', () => {
+  const modules = [
+    { id: 'documents', actions: { view: ['agreements:read'], add: ['agreements:write'] } },
+    { id: 'masters', actions: { view: ['agreements:read'], add: ['agreements:write'] } },
+  ];
+  const base = { fullName: 'A', roleIds: [], moduleAccess: { documents: ['viewer', 'editor'], masters: ['viewer', 'editor'] } };
+
+  it('flags an unticked box even when another module still grants the same permission key', () => {
+    const edited = { ...base, moduleAccess: { ...base.moduleAccess, masters: ['viewer'] } };
+    expect(draftFingerprints(edited, modules).access).not.toBe(draftFingerprints(base, modules).access);
+  });
+
+  it('treats tick order and an emptied module as no change', () => {
+    const reordered = { ...base, moduleAccess: { masters: ['editor', 'viewer'], documents: ['editor', 'viewer'], other: [] } };
+    expect(draftFingerprints(reordered, modules).access).toBe(draftFingerprints(base, modules).access);
+  });
+});

@@ -1,3 +1,4 @@
+@layer tokens {
 /**
  * TYLO One — radius, shadows, z-index (canonical)
  *
@@ -47,3 +48,4 @@ html[data-theme='dark'] {
   --shadow-md: 0 4px 12px rgb(0 0 0 / 0.5);
   --shadow-lg: 0 12px 28px rgb(0 0 0 / 0.6);
 }
+} /* @layer tokens */

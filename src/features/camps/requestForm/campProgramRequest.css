@@ -38,14 +38,6 @@
   border-bottom: 1px solid var(--ce-line-soft);
 }
 
-.camp-program-request__brand-end {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  justify-self: end;
-  min-width: 0;
-}
-
 .camp-program-request__logo {
   display: block;
   justify-self: start;
@@ -66,75 +58,6 @@
   min-width: 0;
   text-align: center;
   justify-self: center;
-}
-
-.camp-program-request__bulk {
-  position: relative;
-}
-
-.camp-program-request__bulk-btn {
-  min-height: 2.2rem;
-  padding: 0.3rem 0.75rem;
-  border-radius: 10px;
-  border: 1.5px solid var(--ce-brand);
-  background: var(--bg-card, #F5F7FA);
-  color: var(--ce-brand);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.camp-program-request__bulk-btn:hover:not(:disabled),
-.camp-program-request__bulk-btn[aria-expanded='true'] {
-  background: var(--ce-brand-soft);
-}
-
-.camp-program-request__bulk-btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.camp-program-request__bulk-menu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
-  z-index: 20;
-  min-width: 13.75rem;
-  padding: 0.28rem;
-  background: var(--bg-card, #F5F7FA);
-  border: 1px solid var(--ce-line);
-  border-radius: 12px;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
-}
-
-.camp-program-request__bulk-menu button {
-  display: block;
-  width: 100%;
-  text-align: left;
-  padding: 0.55rem 0.7rem;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--ce-ink);
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.camp-program-request__bulk-menu button:hover {
-  background: var(--ce-brand-soft);
-  color: var(--ce-brand);
-}
-
-.camp-program-request__file {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  overflow: hidden;
-  pointer-events: none;
 }
 
 .camp-program-request__status {
@@ -191,7 +114,6 @@
   width: 100%;
 }
 
-.camp-program-request__form .camp-request-level-select,
 .camp-program-request__form .adaptive-select-host,
 .camp-program-request__form .adaptive-select {
   width: 100%;
@@ -224,7 +146,7 @@
 
 .camp-program-request__actions .camp-execute__btn.primary {
   background: var(--brand-primary);
-  color: #fff;
+  color: var(--color-white);
   box-shadow: 0 6px 16px rgb(var(--brand-primary-rgb) / 0.22);
 }
 
@@ -294,22 +216,12 @@
     gap: 0.5rem;
   }
 
-  .camp-program-request__brand-end {
-    gap: 0.45rem;
-  }
-
   .camp-program-request__logo {
     height: 32px;
   }
 
   .camp-program-request__brand h1 {
     font-size: 0.9rem;
-  }
-
-  .camp-program-request__bulk-btn {
-    min-height: 2rem;
-    padding: 0.25rem 0.55rem;
-    font-size: 0.72rem;
   }
 
   .camp-program-request__program {

@@ -4,10 +4,7 @@
  */
 
 .feedback-banner,
-.error-banner,
-.success-banner,
-.info-banner,
-.warning-banner {
+.error-banner {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   font-size: var(--text-body-sm-size);
@@ -23,23 +20,20 @@
   border-color: var(--status-danger-border);
 }
 
-.feedback-banner.is-success,
-.success-banner {
+.feedback-banner.is-success {
   background: var(--status-success-bg);
   color: var(--status-success-text);
   border-color: var(--status-success-border);
 }
 
 .feedback-banner.is-info,
-.info-banner,
 .am-banner.is-info {
   background: var(--status-info-bg);
   color: var(--status-info-text);
   border-color: var(--status-info-border);
 }
 
-.feedback-banner.is-warning,
-.warning-banner {
+.feedback-banner.is-warning {
   background: var(--status-warning-bg);
   color: var(--status-warning-text);
   border-color: var(--status-warning-border);

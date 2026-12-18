@@ -24,27 +24,6 @@ html[data-theme='dark'] .program-config-panel {
   align-items: center;
 }
 
-.program-config-panel--compact {
-  padding: 10px 12px;
-}
-
-.program-config-panel--compact .program-config-panel__head {
-  grid-template-columns: 1fr;
-  gap: 8px;
-}
-
-.program-config-panel--compact .program-config-panel__hint {
-  max-width: none;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.program-config-panel--compact .program-config-panel__actions {
-  justify-content: flex-start;
-}
-
 .program-config-panel__title {
   margin: 0;
   font-size: 0.82rem;
@@ -149,7 +128,7 @@ html[data-theme='dark'] .program-config-panel {
   padding: 10px 12px;
   border: 1px solid color-mix(in srgb, var(--brand) 28%, var(--line));
   border-radius: var(--radius-sm, 8px);
-  background: color-mix(in srgb, var(--brand) 8%, var(--bg-tier-2, #fff));
+  background: color-mix(in srgb, var(--brand) 8%, var(--bg-tier-2, var(--color-white)));
 }
 
 .program-config-pin-reveal__label {
@@ -240,7 +219,7 @@ html[data-theme='dark'] .program-config-panel {
   padding: 0 10px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm, 6px);
-  background: var(--bg-tier-2, #fff);
+  background: var(--bg-tier-2, var(--color-white));
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--ink);
@@ -328,103 +307,9 @@ html[data-theme='dark'] .program-config-panel {
   color: inherit;
 }
 
-.cm-device-req__rows {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-
-.cm-device-req__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 48px 56px;
-  gap: 8px;
-  align-items: center;
-  min-width: 0;
-}
-
-.cm-device-req__value {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  height: var(--control-h, 36px);
-  min-height: var(--control-h, 36px);
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm, 6px);
-  background: var(--bg-tier-2, #fff);
-  box-sizing: border-box;
-  font-size: 0.82rem;
-  font-weight: 500;
-  color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-html[data-theme='dark'] .cm-device-req__value {
-  background: var(--bg-tier-2, #111827);
-}
-
-.cm-device-req__qty {
-  width: 48px;
-  max-width: 48px;
-  height: var(--control-h, 36px);
-  min-height: var(--control-h, 36px);
-  padding-left: 4px;
-  padding-right: 4px;
-  text-align: center;
-  box-sizing: border-box;
-}
-
-.cm-device-req__type,
-.cm-device-req__row .adaptive-select,
-.cm-device-req__row .adaptive-select-host,
-.cm-device-req__row .tylo-select {
-  width: 100%;
-  min-width: 0;
-  height: var(--control-h, 36px);
-  min-height: var(--control-h, 36px);
-  box-sizing: border-box;
-}
-
-.cm-device-req__action {
-  width: 56px;
-  min-width: 56px;
-  max-width: 56px;
-  height: var(--control-h, 36px) !important;
-  min-height: var(--control-h, 36px) !important;
-  max-height: var(--control-h, 36px);
-  padding: 0 !important;
-  justify-self: stretch;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1rem;
-  line-height: 1;
-}
-
 .cm-device-req--field .form-error,
 .cm-device-req--field .meta-text {
   margin: 0;
-}
-
-@media (max-width: 720px) {
-  .cm-device-req__row {
-    grid-template-columns: minmax(0, 1fr) 44px 52px;
-    gap: 6px;
-  }
-
-  .cm-device-req__qty {
-    width: 44px;
-    max-width: 44px;
-  }
-
-  .cm-device-req__action {
-    width: 52px;
-    min-width: 52px;
-    max-width: 52px;
-  }
 }
 
 /* Client Territory — simple form layout inside Client Master section */
@@ -475,7 +360,7 @@ html[data-theme='dark'] .cm-device-req__value {
   padding: 10px 12px;
   border: 1px dashed var(--line);
   border-radius: var(--radius-sm, 8px);
-  background: var(--bg-tier-2, #fff);
+  background: var(--bg-tier-2, var(--color-white));
   font-size: 0.78rem;
   color: var(--muted);
 }
@@ -488,7 +373,7 @@ html[data-theme='dark'] .client-hq-panel__empty {
   border: 1px solid var(--line);
   border-radius: var(--radius-sm, 8px);
   overflow: hidden;
-  background: var(--bg-tier-2, #fff);
+  background: var(--bg-tier-2, var(--color-white));
 }
 
 .client-hq-panel__form-grid {
@@ -610,7 +495,7 @@ html[data-theme='dark'] .client-hq-panel__empty {
   padding: 0 10px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: var(--bg-tier-2, #fff);
+  background: var(--bg-tier-2, var(--color-white));
   color: var(--ink);
   font-size: 0.78rem;
   cursor: pointer;

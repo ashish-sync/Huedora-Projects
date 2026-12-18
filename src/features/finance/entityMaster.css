@@ -110,7 +110,7 @@
 
 .entity-master-add-btn:hover {
   background: var(--color-brand-primary) !important;
-  color: var(--color-text-on-primary, #ffffff) !important;
+  color: var(--color-text-on-primary, var(--color-white)) !important;
 }
 
 /* ── Two-Column Architecture ─────────────────────────────────────────────── */
@@ -271,7 +271,7 @@
 
 .entity-avatar.is-creating {
   background: var(--color-brand-primary);
-  color: var(--color-text-on-primary, #ffffff);
+  color: var(--color-text-on-primary, var(--color-white));
   font-size: 1.1rem;
 }
 
@@ -484,10 +484,6 @@
   grid-column: 1 / -1;
 }
 
-.entity-span-3 {
-  grid-column: 1 / -1;
-}
-
 /* ── Standard Form Fields ────────────────────────────────────────────────── */
 
 .entity-field {
@@ -630,7 +626,7 @@
   min-height: 140px;
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-md, 8px);
-  background: var(--bg-surface, #ffffff); /* Always crisp surface backing for transparency check */
+  background: var(--bg-surface, var(--color-white)); /* Always crisp surface backing for transparency check */
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
@@ -773,7 +769,7 @@
 
 .entity-color-swatch::-webkit-color-swatch {
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 
 /* Live Table Mock */
@@ -792,14 +788,14 @@
   border-collapse: separate;
   border-spacing: 0;
   border: 1px solid var(--color-border-default);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
   font-size: 0.78rem;
 }
 
 .entity-table-mock thead th {
   background: var(--org-primary, #0a5ac2);
-  color: #ffffff;
+  color: var(--color-white);
   padding: 8px 12px;
   font-size: 0.72rem;
   font-weight: 750;
@@ -818,7 +814,7 @@
 
 .entity-table-mock tbody tr.is-total td {
   background: var(--org-primary, #0a5ac2);
-  color: #ffffff;
+  color: var(--color-white);
   font-weight: 750;
   border-top: none;
 }

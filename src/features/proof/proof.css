@@ -80,7 +80,7 @@
   align-items: center;
   height: var(--proof-bar-h);
   text-decoration: none;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   line-height: 0;
 }
 
@@ -112,7 +112,7 @@
   height: var(--proof-control-h);
   padding: 0 12px 0 6px;
   border-radius: 999px;
-  background: color-mix(in srgb, #fff 90%, transparent);
+  background: color-mix(in srgb, var(--color-white) 90%, transparent);
   border: 1px solid color-mix(in srgb, var(--proof-accent) 16%, transparent);
   box-shadow: 0 1px 2px color-mix(in srgb, #0f172a 4%, transparent);
   white-space: nowrap;
@@ -125,8 +125,8 @@
   justify-content: center;
   width: 22px;
   height: 22px;
-  border-radius: 6px;
-  color: #fff;
+  border-radius: var(--radius-sm);
+  color: var(--color-white);
   background: linear-gradient(160deg, #3b82f6 0%, #1d4ed8 100%);
   box-shadow: 0 2px 6px color-mix(in srgb, #1d4ed8 22%, transparent);
   flex-shrink: 0;
@@ -158,7 +158,7 @@
   padding: 0 12px;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, #16a34a 35%, #bbf7d0);
-  background: color-mix(in srgb, #dcfce7 70%, #fff);
+  background: color-mix(in srgb, #dcfce7 70%, var(--color-white));
   color: #15803d;
   font-size: 0.74rem;
   font-weight: 700;
@@ -176,7 +176,7 @@
   padding: 0 12px;
   border-radius: 999px;
   border: 1px solid var(--proof-line);
-  background: color-mix(in srgb, #fff 90%, transparent);
+  background: color-mix(in srgb, var(--color-white) 90%, transparent);
   color: var(--proof-muted);
   font-size: 0.78rem;
   font-weight: 650;
@@ -235,7 +235,7 @@
   background: linear-gradient(155deg, #b9d0ea 0%, #8fb4db 100%);
   border: 1px solid color-mix(in srgb, #1e3a8a 18%, #64748b);
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #fff 55%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--color-white) 55%, transparent),
     0 12px 28px color-mix(in srgb, #1d4ed8 22%, transparent);
 }
 
@@ -307,7 +307,7 @@
 .proof-card__type .tylo-select:focus,
 .proof-card__fields .field input:focus {
   border-color: color-mix(in srgb, var(--proof-accent) 45%, #d5dde8);
-  background: #fff;
+  background: var(--color-white);
   outline: none;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--proof-accent) 14%, transparent);
 }
@@ -326,7 +326,7 @@
 .proof-card__error {
   margin: 0;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   border: 1px solid color-mix(in srgb, var(--danger, #b91c1c) 35%, transparent);
   background: color-mix(in srgb, var(--danger, #b91c1c) 8%, transparent);
   color: var(--danger, #b91c1c);
@@ -461,7 +461,7 @@
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   flex-shrink: 0;
 }
 

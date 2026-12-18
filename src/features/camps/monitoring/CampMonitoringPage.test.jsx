@@ -38,6 +38,7 @@ describe('CampMonitoringPage', () => {
               city: 'Mumbai',
               hcwName: 'Anita',
               hcwCategory: 'Dietician',
+              doctorName: 'Dr. Meera Shah',
               scheduledStartTime: '10:00',
               selfieUploadedAt: '2026-12-07T04:32:00.000Z',
               locationStatus: 'matched',
@@ -68,8 +69,35 @@ describe('CampMonitoringPage', () => {
     expect(screen.getByText('Screening')).toBeTruthy();
     expect(screen.getByText('ACME')).toBeTruthy();
     expect(screen.getByText('Anita')).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'Dr. Name / Time' })).toBeTruthy();
+    expect(screen.queryByRole('columnheader', { name: 'Scheduled' })).toBeNull();
+    expect(screen.getByText('Dr. Meera Shah')).toBeTruthy();
+    expect(screen.getByText('10:00 AM')).toBeTruthy();
     expect(screen.getByText('Matched (40 m)')).toBeTruthy();
     expect(screen.queryByText('Attention Required')).toBeNull();
+  });
+
+  it('shows the location result for camps geotagged after the selfie', async () => {
+    const row = (await todayMock()).data.data.rows[0];
+    todayMock.mockResolvedValue({
+      data: { data: { date: '2026-12-07', summary: { total: 1 }, rows: [
+        { ...row, locationStatus: 'matched', locationLabel: 'Matched · 45 m', distanceMeters: 45, locationCheckedLater: true },
+      ] } },
+    });
+    renderPage();
+    const loc = await screen.findByText('Matched (45 m)');
+    expect(loc.closest('span').getAttribute('title')).toMatch(/added after the selfie/);
+  });
+
+  it('says when a selfie had no GPS instead of a dash', async () => {
+    const row = (await todayMock()).data.data.rows[0];
+    todayMock.mockResolvedValue({
+      data: { data: { date: '2026-12-07', summary: { total: 1 }, rows: [
+        { ...row, locationStatus: 'no_selfie_gps', locationLabel: 'No GPS on selfie', distanceMeters: null },
+      ] } },
+    });
+    renderPage();
+    expect(await screen.findByText('No GPS on selfie')).toBeTruthy();
   });
 
   it('applies filter query params when Apply is clicked', async () => {
@@ -95,6 +123,35 @@ describe('CampMonitoringPage', () => {
         expect.objectContaining({ signal: expect.any(AbortSignal) }),
       );
     });
+  });
+
+  it('shows 20 camps per page with Camp One style pagination', async () => {
+    const rows = Array.from({ length: 25 }, (_, i) => {
+      const n = String(i + 1).padStart(4, '0');
+      return {
+        _id: `c${i + 1}`,
+        campId: `26-12-${n}`,
+        scheduledStartTime: `${String(8 + Math.floor(i / 6)).padStart(2, '0')}:${String((i % 6) * 10).padStart(2, '0')}`,
+        attendanceStatus: 'on_time',
+        attendanceLabel: 'On Time',
+        selfieStatus: 'uploaded',
+        locationStatus: 'matched',
+        exceptions: [],
+      };
+    });
+    todayMock.mockResolvedValue({ data: { data: { date: '2026-12-07', summary: { total: 25 }, rows } } });
+    renderPage();
+    await screen.findByText('26-12-0001');
+
+    expect(screen.getByText('26-12-0020')).toBeTruthy();
+    expect(screen.queryByText('26-12-0021')).toBeNull();
+    expect(screen.getByText(/Showing 1–20 of 25 records/)).toBeTruthy();
+    expect(screen.getByLabelText('Records per page').value).toBe('20');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('26-12-0021')).toBeTruthy();
+    expect(screen.queryByText('26-12-0001')).toBeNull();
+    expect(screen.getByText('Page 2 of 2')).toBeTruthy();
   });
 
   it('aborts the in-flight monitoring request when the page unmounts', async () => {

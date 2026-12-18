@@ -353,7 +353,7 @@ export default function CampExecutePage() {
           watermark: {
             campId: camp?.campId || '',
             city: camp?.city || '',
-            pinCode: camp?.pincode ?? camp?.pinCode ?? '',
+            pincode: camp?.pincode ?? camp?.pinCode ?? '',
             latitude: gps.latitude,
             longitude: gps.longitude,
             capturedAt,

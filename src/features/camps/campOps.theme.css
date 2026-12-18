@@ -211,7 +211,7 @@
   margin: 0 !important;
   padding: 0 !important;
   border: 1px solid var(--line) !important;
-  border-radius: 3px !important;
+  border-radius: var(--radius-xs) !important;
   background: var(--bg-elevated) !important;
   box-shadow: none !important;
   appearance: auto !important;
@@ -240,20 +240,6 @@
   border-radius: var(--radius-button) !important;
 }
 
-.camp-ops-root .success-banner {
-  background: var(--ok-soft) !important;
-  color: var(--ok) !important;
-  border: 1px solid color-mix(in srgb, var(--ok) 28%, var(--line)) !important;
-  border-radius: var(--radius-button) !important;
-}
-
-.camp-ops-root .info-banner {
-  background: var(--info-soft) !important;
-  color: var(--info) !important;
-  border: 1px solid color-mix(in srgb, var(--info) 28%, var(--line)) !important;
-  border-radius: var(--radius-button) !important;
-}
-
 .camp-ops-root .table-card th,
 .camp-ops-root table th {
   font-size: 0.72rem !important;
@@ -274,8 +260,7 @@
   font-size: 0.875rem !important;
 }
 
-.camp-ops-root .widget-card-clickable:hover,
-.camp-ops-root .stat-widget:hover {
+.camp-ops-root .widget-card-clickable:hover {
   border-color: color-mix(in srgb, var(--brand) 35%, var(--line)) !important;
   background: color-mix(in srgb, var(--brand) 6%, var(--bg-elevated)) !important;
 }
@@ -294,7 +279,6 @@
   color: var(--brand) !important;
 }
 
-.camp-ops-root .camps-filter-panel,
 .camp-ops-root .dashboard-filter-panel,
 .camp-ops-root .dashboard-camps-panel,
 .camp-ops-root .dashboard-alerts-panel {
@@ -358,7 +342,6 @@
   min-height: 0;
 }
 
-.camp-ops-root .communications-hub > .communications-hub-tabs,
 .camp-ops-root .communications-email-page > .page-tabs,
 .camp-ops-root .communications-email-page > .module-sub-nav--segmented,
 .camp-ops-root .client-masters-page > .page-tabs {
@@ -399,57 +382,6 @@
 }
 
 /* ── Toolbars (match Finance / Logistics inv-toolbar) ── */
-.camp-ops-root .inv-toolbar.camp-ops-toolbar,
-.camp-ops-root .camps-filter-panel.camp-ops-toolbar {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--bg-elevated);
-}
-
-.camp-ops-root .camps-filter-panel .inv-toolbar.camp-ops-toolbar {
-  margin: 0 0 var(--stack);
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-
-.camp-ops-root .inv-toolbar.camp-ops-toolbar .esign-search,
-.camp-ops-root .inv-toolbar.camp-ops-toolbar .inv-search {
-  flex: 1 1 220px;
-  min-width: 180px;
-}
-
-.camp-ops-root .camps-filter-panel:not(.camp-ops-toolbar) {
-  padding: var(--pad) !important;
-  gap: var(--stack) !important;
-}
-
-.camp-ops-root .camps-filter-top {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-
-.camp-ops-root .camps-filter-top .field-grow {
-  flex: 1 1 220px;
-  min-width: 0;
-}
-
-.camp-ops-root .camps-filter-top .camps-import-btn {
-  margin-left: auto;
-}
-
-.camp-ops-root .camps-search-row {
-  gap: 8px;
-}
-
-.camp-ops-root .camps-search-row input {
-  height: var(--control-h);
-}
 
 /* ── Tables ── */
 .camp-ops-root .table-card,
@@ -580,8 +512,7 @@
   cursor: pointer;
 }
 
-.camp-ops-root .communications-filter-label,
-.camp-ops-root .camps-filter-section-title {
+.camp-ops-root .communications-filter-label {
   display: block;
   margin-bottom: 6px;
   font-size: 0.72rem;
@@ -615,10 +546,6 @@
 .camp-ops-root .widget-card,
 .camp-ops-root .alert-card-reaction {
   background: var(--bg-elevated) !important;
-}
-
-.camp-ops-root .widget-stat-value {
-  color: var(--ink) !important;
 }
 
 .camp-ops-root .meta-text {
@@ -683,8 +610,7 @@
   border-top-color: var(--line) !important;
 }
 
-.camp-ops-root .email-detail-panel-header h3,
-.camp-ops-root .communications-paste-heading h2 {
+.camp-ops-root .email-detail-panel-header h3 {
   color: var(--ink) !important;
 }
 
@@ -722,13 +648,6 @@
 .camp-ops-root .email-detail-actions .btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
-}
-
-.camp-ops-root .communications-paste-meta-item .email-detail-meta-label {
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .camp-ops-root .camp-source-preview-card {

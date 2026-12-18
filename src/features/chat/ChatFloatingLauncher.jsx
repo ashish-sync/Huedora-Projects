@@ -3,7 +3,8 @@ import { api } from '../../shared/api.js';
 import InternalChat from './InternalChat.jsx';
 import './chatFloating.css';
 
-const CHAT_UNREAD_POLL_MS = 15_000;
+/** Chat live refresh (unread badge) — every 2 minutes. */
+const CHAT_UNREAD_POLL_MS = 120_000;
 
 /**
  * Messages launcher in the app header, beside Notifications.

@@ -1,3 +1,4 @@
+@layer tokens {
 /**
  * Maps legacy TYLO variable names → Approved Global Tokens.
  * Keeps existing CSS working during migration.
@@ -91,3 +92,4 @@
 html[data-theme='dark'] {
   --glow: color-mix(in srgb, var(--brand-accent) 22%, transparent);
 }
+} /* @layer tokens */

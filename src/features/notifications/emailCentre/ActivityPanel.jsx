@@ -1,0 +1,206 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import Button from '../../../components/ui/Button.jsx';
+import ModalShell from '../../../components/ui/ModalShell.jsx';
+import { EmptyState } from '../../../components/ui/PageShell.jsx';
+import FeedbackBanner from '../../../components/ui/FeedbackBanner.jsx';
+import { api } from '../../../shared/api.js';
+import { formatDateTime } from '../../../shared/dateFormat.js';
+import { useDebouncedValue } from '../../../shared/useDebouncedValue.js';
+import {
+  DELIVERY_STATUSES,
+  deliveryRecipients,
+  deliveryStatusLabel,
+  deliveryStatusTone,
+  deliveryTitle,
+  filterDeliveries,
+} from './tabs.js';
+
+function StatusBadge({ status }) {
+  return <span className={`badge tone-${deliveryStatusTone(status)}`}>{deliveryStatusLabel(status)}</span>;
+}
+
+export function DeliveryDetailDialog({ row, onClose }) {
+  const [view, setView] = useState('email');
+  useEffect(() => setView('email'), [row?._id]);
+  if (!row) return null;
+  const facts = [
+    ['Status', <StatusBadge key="s" status={row.status} />],
+    ['To', deliveryRecipients(row).join(', ') || 'None'],
+    row.cc?.length ? ['Cc', row.cc.join(', ')] : null,
+    ['Template', row.templateCode || 'None'],
+    ['Rule', row.triggerCode || 'Sent directly'],
+    ['Tries', `${row.attempts || 0} of ${row.maxAttempts || 3}`],
+    ['Created', formatDateTime(row.createdAt)],
+    row.sentAt ? ['Sent', formatDateTime(row.sentAt)] : null,
+    row.nextAttemptAt && row.status !== 'sent' ? ['Next try', formatDateTime(row.nextAttemptAt)] : null,
+  ].filter(Boolean);
+
+  return (
+    <ModalShell open onClose={onClose} titleId="ecx-delivery-title" panelClassName="modal-card ecx-detail">
+      <header className="ecx-detail__head">
+        <h2 id="ecx-delivery-title" className="ecx-ellipsis">{deliveryTitle(row)}</h2>
+        <button type="button" className="ecx-icon-btn" onClick={onClose} aria-label="Close">×</button>
+      </header>
+      {row.lastError ? <FeedbackBanner variant="error">{row.lastError}</FeedbackBanner> : null}
+      <dl className="ecx-facts">
+        {facts.map(([k, v]) => (
+          <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+        ))}
+      </dl>
+      {(row.html || row.text) && (
+        <>
+          <div className="ecx-segmented" role="tablist" aria-label="Email body">
+            {row.html ? (
+              <button type="button" role="tab" aria-selected={view === 'email'} className={view === 'email' ? 'is-active' : ''} onClick={() => setView('email')}>As sent</button>
+            ) : null}
+            {row.text ? (
+              <button type="button" role="tab" aria-selected={view === 'text' || !row.html} className={view === 'text' || !row.html ? 'is-active' : ''} onClick={() => setView('text')}>Plain text</button>
+            ) : null}
+          </div>
+          {view === 'email' && row.html ? (
+            <iframe className="ecx-email-frame" title="Email as sent" sandbox="" srcDoc={row.html} />
+          ) : (
+            <pre className="ecx-pre">{row.text}</pre>
+          )}
+        </>
+      )}
+      <footer className="ecx-detail__foot">
+        <Button variant="secondary" onClick={onClose}>Close</Button>
+      </footer>
+    </ModalShell>
+  );
+}
+
+export default function ActivityPanel({ status, stats = {}, onStatusChange }) {
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const debounced = useDebouncedValue(query, 200);
+  const [openRow, setOpenRow] = useState(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const params = new URLSearchParams({ limit: '100' });
+      if (status) params.set('status', status);
+      const res = await api(`/email-center/deliveries?${params}`);
+      setRows(res.data || []);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [status]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const visible = useMemo(() => filterDeliveries(rows, debounced), [rows, debounced]);
+  const counts = { queued: stats.queued, failed: stats.failed };
+
+  return (
+    <div className="ecx-stack">
+      <div className="ecx-toolbar">
+        <div className="ecx-pills" role="tablist" aria-label="Filter by status">
+          {DELIVERY_STATUSES.map((opt) => {
+            const active = status === opt.value;
+            const count = counts[opt.value];
+            return (
+              <button
+                key={opt.value || 'all'}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className={`ecx-pill${active ? ' is-active' : ''}${opt.value === 'failed' && count ? ' is-alert' : ''}`}
+                onClick={() => onStatusChange(opt.value)}
+              >
+                {opt.label}
+                {count ? ' ' : null}
+                {count ? <span className="ecx-pill__count">{count}</span> : null}
+              </button>
+            );
+          })}
+        </div>
+        <div className="ecx-toolbar__right">
+          <input
+            type="search"
+            className="field-input ecx-search"
+            placeholder="Search subject, recipient or error"
+            aria-label="Search emails"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <Button variant="secondary" loading={loading} onClick={load}>Refresh</Button>
+        </div>
+      </div>
+
+      {error ? <FeedbackBanner variant="error">{error}</FeedbackBanner> : null}
+
+      <section className="card ecx-card ecx-card--flush">
+        {!loading && !visible.length ? (
+          <EmptyState
+            variant="inline"
+            title={query ? 'No emails match your search' : 'No emails here'}
+            description={
+              query
+                ? 'Try a different word, or clear the search.'
+                : status
+                  ? `There are no ${deliveryStatusLabel(status).toLowerCase()} emails right now.`
+                  : 'Emails appear here as soon as something is queued to send.'
+            }
+          />
+        ) : (
+          <div className="table-wrap">
+            <table className="ecx-table">
+              <thead>
+                <tr>
+                  <th>Email</th>
+                  <th>To</th>
+                  <th>Status</th>
+                  <th>When</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((row) => (
+                  <tr
+                    key={row._id}
+                    className="ecx-row"
+                    tabIndex={0}
+                    onClick={() => setOpenRow(row)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setOpenRow(row);
+                      }
+                    }}
+                  >
+                    <td>
+                      <strong className="ecx-ellipsis ecx-cell-title">{deliveryTitle(row)}</strong>
+                      {row.lastError ? (
+                        <span className="ecx-error-text ecx-ellipsis ecx-cell-sub" title={row.lastError}>{row.lastError}</span>
+                      ) : (
+                        <span className="muted ecx-cell-sub">{row.triggerCode ? `Rule: ${row.triggerCode}` : 'Sent directly'}</span>
+                      )}
+                    </td>
+                    <td className="ecx-cell-to">{deliveryRecipients(row).join(', ') || 'None'}</td>
+                    <td>
+                      <StatusBadge status={row.status} />
+                      {row.attempts > 1 ? <span className="muted ecx-cell-sub">{row.attempts} tries</span> : null}
+                    </td>
+                    <td className="muted ecx-nowrap">{formatDateTime(row.sentAt || row.updatedAt || row.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {rows.length >= 100 ? <p className="muted ecx-footnote">Showing the latest 100 emails{status ? ` with this status` : ''}.</p> : null}
+      </section>
+
+      <DeliveryDetailDialog row={openRow} onClose={() => setOpenRow(null)} />
+    </div>
+  );
+}

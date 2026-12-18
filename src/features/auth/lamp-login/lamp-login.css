@@ -324,7 +324,7 @@ body:has(.lamp-login),
   padding: clamp(28px, 3.5vw, 36px);
   border: 1px solid rgba(213, 226, 242, 0.95);
   border-radius: 18px;
-  background: #fff;
+  background: var(--color-white);
   box-shadow:
     0 1px 2px rgba(15, 70, 160, 0.04),
     0 18px 40px rgba(15, 70, 160, 0.1);
@@ -433,7 +433,7 @@ html[data-theme='dark'] .lamp-login .ll-card input[type='text'] {
   margin: 0;
   padding: 0 14px;
   border: 1px solid var(--ll-border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--ll-input-bg) !important;
   color: var(--ll-ink) !important;
   color-scheme: light;
@@ -474,7 +474,7 @@ html[data-theme='dark'] .lamp-login .ll-card input[type='text'] {
 .lamp-login .ll-card input:hover,
 html[data-theme='dark'] .lamp-login .ll-card input:hover {
   border-color: #b7cbe4;
-  background: #fff !important;
+  background: var(--color-white) !important;
 }
 
 .lamp-login .ll-card input:focus,
@@ -482,7 +482,7 @@ html[data-theme='dark'] .lamp-login .ll-card input:hover {
 html[data-theme='dark'] .lamp-login .ll-card input:focus,
 html[data-theme='dark'] .lamp-login .ll-card input:focus-visible {
   border-color: var(--ll-blue) !important;
-  background: #fff !important;
+  background: var(--color-white) !important;
   box-shadow: 0 0 0 3px rgba(26, 111, 232, 0.16) !important;
 }
 
@@ -514,7 +514,7 @@ html[data-theme='dark'] .lamp-login .ll-card input:-webkit-autofill:active {
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: #64748b;
   cursor: pointer;
@@ -596,9 +596,9 @@ html[data-theme='dark'] .lamp-login .ll-remember input[type='checkbox'] {
   height: 50px;
   margin-top: 20px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: linear-gradient(180deg, var(--ll-blue-mid) 0%, var(--ll-blue) 100%);
-  color: #fff;
+  color: var(--color-white);
   font: inherit;
   font-size: 0.98rem;
   font-weight: 700;

@@ -144,11 +144,6 @@ span.date-input-display {
   width: 100%;
 }
 
-.camps-date-inputs .date-input-field {
-  flex: 1 1 0;
-  min-width: 140px;
-}
-
 .communications-filter-dates .date-input-field {
   min-width: 160px;
 }

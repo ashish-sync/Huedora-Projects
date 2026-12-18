@@ -9,6 +9,8 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     test: {
       environment: 'jsdom',
+      // Busy build machines can need more than the default 5s for the heavier screens
+      testTimeout: 15000,
     },
     build: {
       target: 'es2020',

@@ -174,7 +174,7 @@ describe('HeaderPhotoEditorModal', () => {
     // Natural dimensions load async via Image.onload — Save no-ops until they land.
     await waitFor(() => {
       const img = screen.getByAltText('Original upload');
-      expect(String(img.getAttribute('style') || '')).toMatch(/width:\s*\d/);
+      expect(String(img.getAttribute('style') || '')).toMatch(/width:\s*[1-9]/);
     });
 
     const saveBtn = screen.getByRole('button', { name: 'Save Header Photo' });

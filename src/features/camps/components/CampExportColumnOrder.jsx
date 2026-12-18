@@ -62,13 +62,13 @@ export function CampExportColumnOrder({ columns, labelFor, sectionFor, onChange,
   return (
     <aside className="camp-export-order-pane" aria-label="Column order">
       <div className="camp-export-order-head">
-        <div>
+        <div className="camp-export-order-title">
           <strong>Column order</strong>
-          <span className="camp-export-order-sub">Drag or use the arrows. This is the header sequence in the file.</span>
+          <button type="button" className="btn secondary btn-compact" onClick={onReset} disabled={!canReset}>
+            Reset order
+          </button>
         </div>
-        <button type="button" className="btn secondary btn-compact" onClick={onReset} disabled={!canReset}>
-          Reset order
-        </button>
+        <span className="camp-export-order-sub">Drag or use the arrows. This is the header sequence in the file.</span>
       </div>
       {columns.length === 0 ? (
         <p className="camp-export-order-empty">Tick columns on the left to add them here.</p>
@@ -112,7 +112,7 @@ export function CampExportColumnOrder({ columns, labelFor, sectionFor, onChange,
                 </span>
                 <span className="camp-export-order-num">{index + 1}</span>
                 <span className="camp-export-order-label">
-                  {label}
+                  <span className="camp-export-order-name" title={label}>{label}</span>
                   {sectionFor(key) ? <span className="camp-export-order-section">{sectionFor(key)}</span> : null}
                 </span>
                 <span className="camp-export-order-actions">

@@ -377,8 +377,8 @@ export function CampAdvancedExport({ dateFrom, dateTo, format }) {
         </button>
       </div>
 
-      <div className="camp-export-workspace">
-        <aside className="camp-export-filters-pane">
+      <div className={`camp-export-workspace${filtersOpen ? '' : ' is-filters-collapsed'}`}>
+        <aside className={`camp-export-filters-pane${filtersOpen ? '' : ' is-collapsed'}`}>
           <button
             type="button"
             className="camp-export-filters-toggle"
@@ -386,9 +386,12 @@ export function CampAdvancedExport({ dateFrom, dateTo, format }) {
             aria-expanded={filtersOpen}
           >
             <span>Filters</span>
-            {activeFiltersCount > 0 && (
-              <span className="camp-export-filter-badge">{activeFiltersCount}</span>
-            )}
+            <span className="camp-export-filters-toggle-end">
+              {activeFiltersCount > 0 && (
+                <span className="camp-export-filter-badge">{activeFiltersCount}</span>
+              )}
+              <span aria-hidden="true">{filtersOpen ? '▾' : '▸'}</span>
+            </span>
           </button>
           {filtersOpen && (
             <div className="camp-export-filters-body">

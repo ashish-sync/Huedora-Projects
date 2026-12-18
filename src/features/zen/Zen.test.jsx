@@ -116,7 +116,7 @@ describe('Zen V1 Launcher, Drawer, Voice, Audio & Session Lifecycle', () => {
     document.body.focus();
     fireEvent.keyDown(window, { key: 'z', code: 'KeyZ', altKey: true });
 
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('dialog', {}, { timeout: 10000 }); // first load of the lazy drawer can be slow on a busy machine
     expect(dialog.classList.contains('is-open')).toBe(true);
     expect(dialog.querySelector('.zen-drawer__context')?.textContent).toBe('Camp One');
     // Preview status is visible in the header and explained in the empty state

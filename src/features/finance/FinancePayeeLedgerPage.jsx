@@ -94,9 +94,12 @@ export default function FinancePayeeLedgerPage() {
   const payees = useMemo(() => filterLedgerPayees(ledger?.payees, { q, type }), [ledger, q, type]);
   const totals = useMemo(() => sumLedger(payees), [payees]);
 
-  useEffect(() => {
+  // Back to the first page when the list changes. Done while rendering, not in an effect, so it can't undo a "Show more" click.
+  const [shownFor, setShownFor] = useState(payees);
+  if (shownFor !== payees) {
+    setShownFor(payees);
     setShown(PAGE_SIZE);
-  }, [payees]);
+  }
 
   async function run(name, action, fallback) {
     setBusy(name);

@@ -96,6 +96,7 @@ const ACTION_TITLES = {
   'camp_ops.client_master_delete': 'Removed a Client Master record',
   'camp_ops.execution_docs': 'Uploaded camp execution documents',
   'camp_ops.execution_docs_delete': 'Removed a camp execution document',
+  'camp_ops.execution_link_mint': 'Copied the Activity Form link',
   'camp_ops.executor_submit': 'Submitted the Activity Form',
   'USER.LOGIN_SUCCESS': 'Signed in',
   'USER.LOGIN_FAILURE': 'Could not sign in',

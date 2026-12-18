@@ -128,3 +128,12 @@ describe('recordToForm client name', () => {
     expect(form.billerOrgName).toBe('Tylo Care');
   });
 });
+
+describe('Booking Notice validation', () => {
+  it('rejects Booking Notice text without hours or days', async () => {
+    const { validateClientMasterForm } = await import('./clientMasterValidation.js');
+    expect(validateClientMasterForm({ requestTimeline: 'ASAP' }).requestTimeline).toMatch(/Booking Notice/);
+    expect(validateClientMasterForm({ requestTimeline: 'Minimum 24 working hours' }).requestTimeline).toBeUndefined();
+    expect(validateClientMasterForm({ requestTimeline: '' }).requestTimeline).toBeUndefined();
+  });
+});

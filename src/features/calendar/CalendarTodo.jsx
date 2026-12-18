@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../../shared/api.js';
 import { useAuth } from '../../shared/auth.jsx';
-import { formatTime, TIME_ZONE } from '../../shared/dateFormat.js';
+import { formatTime, TIME_ZONE, formatWeekdayDate } from '../../shared/dateFormat.js';
 import './calendarTodo.css';
+import { StdDateInput, StdTimeInput } from '../../components/ui/StdDateTimeInputs.jsx';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const WEEKDAYS_COMPACT = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -49,12 +50,7 @@ function formatMonthTitle(date) {
 }
 
 function formatDayHeading(date) {
-  return new Intl.DateTimeFormat('en-IN', {
-    timeZone: TIME_ZONE,
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  }).format(date);
+  return formatWeekdayDate(date, { weekday: 'short' });
 }
 
 function personLabel(person) {
@@ -734,8 +730,8 @@ export default function CalendarTodo({ compact = false, onBadgeChange }) {
                     <span className="tylo-cal-control-icon" aria-hidden="true">
                       <FieldCalendarIcon />
                     </span>
-                    <input
-                      type="date"
+                    <StdDateInput
+                     
                       required
                       value={form.date}
                       onChange={(e) => setForm((prev) => ({ ...prev, date: e.target.value }))}
@@ -754,8 +750,8 @@ export default function CalendarTodo({ compact = false, onBadgeChange }) {
                     <span className="tylo-cal-control-icon" aria-hidden="true">
                       <FieldClockIcon />
                     </span>
-                    <input
-                      type="time"
+                    <StdTimeInput
+                     
                       required
                       value={form.time}
                       onChange={(e) => setForm((prev) => ({ ...prev, time: e.target.value }))}
@@ -824,8 +820,8 @@ export default function CalendarTodo({ compact = false, onBadgeChange }) {
             <div className="tylo-cal-field-row">
               <label className="tylo-cal-field">
                 <span>Date</span>
-                <input
-                  type="date"
+                <StdDateInput
+                 
                   required
                   value={suggestForm.date}
                   onChange={(e) => setSuggestForm((prev) => ({ ...prev, date: e.target.value }))}
@@ -833,8 +829,8 @@ export default function CalendarTodo({ compact = false, onBadgeChange }) {
               </label>
               <label className="tylo-cal-field">
                 <span>Start</span>
-                <input
-                  type="time"
+                <StdTimeInput
+                 
                   required
                   value={suggestForm.time}
                   onChange={(e) => setSuggestForm((prev) => ({ ...prev, time: e.target.value }))}
@@ -842,8 +838,8 @@ export default function CalendarTodo({ compact = false, onBadgeChange }) {
               </label>
               <label className="tylo-cal-field">
                 <span>End</span>
-                <input
-                  type="time"
+                <StdTimeInput
+                 
                   required
                   value={suggestForm.endTime}
                   onChange={(e) => setSuggestForm((prev) => ({ ...prev, endTime: e.target.value }))}

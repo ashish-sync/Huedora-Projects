@@ -26,8 +26,8 @@ function localIsoAt(hours = 9, minutes = 0) {
 }
 
 function dayButtonNameForToday() {
-  // Matches CalendarTodo aria-label: `${weekday}, ${day} ${month}` with optional event suffix.
-  return new RegExp(`,\\s*${new Date().getDate()}\\s`, 'i');
+  // Matches CalendarTodo aria-label: `${weekday}, DD-MM-YYYY` with optional event suffix.
+  return new RegExp(`,\\s*${String(new Date().getDate()).padStart(2, '0')}-\\d{2}-\\d{4}`, 'i');
 }
 
 describe('CalendarTodo', () => {
@@ -189,7 +189,7 @@ describe('CalendarTodo', () => {
     expect(await screen.findByRole('grid')).toBeTruthy();
     const emptyDay = Array.from(screen.getAllByRole('button')).find(
       (btn) =>
-        /,\s*\d+\s/i.test(btn.getAttribute('aria-label') || '') &&
+        /,\s*\d{2}-\d{2}-\d{4}/i.test(btn.getAttribute('aria-label') || '') &&
         !/\d+\s+item/i.test(btn.getAttribute('aria-label') || ''),
     );
     expect(emptyDay).toBeTruthy();

@@ -4,8 +4,26 @@ import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import DateRangeFilter from '../../components/ui/DateRangeFilter.jsx';
 import { api } from '../../shared/api.js';
 import { OpsReviewSlot } from '../dashboards/OpsReviewHeader.jsx';
+import { INDIA_MAP_ATTRIBUTION, INDIA_MAP_VIEW, INDIA_STATE_SHAPES } from './indiaStatesMap.js';
+import { indiaStateKey } from '../../shared/indiaStateKey.js';
 
-const MAP_VIEW = { width: 420, height: 480, minLon: 68, maxLon: 97.5, minLat: 6.5, maxLat: 37.5 };
+const MAP_VIEW = INDIA_MAP_VIEW;
+const STATE_BY_KEY = new Map(INDIA_STATE_SHAPES.map((shape) => [shape.key, shape]));
+
+/** viewBox that frames one state, padded and kept to the map's aspect ratio. */
+function stateViewBox(box) {
+  const [x0, y0, x1, y1] = box;
+  const ratio = MAP_VIEW.width / MAP_VIEW.height;
+  let w = Math.max(40, (x1 - x0) * 1.3);
+  let h = Math.max(46, (y1 - y0) * 1.3);
+  if (w / h > ratio) h = w / ratio;
+  else w = h * ratio;
+  const cx = (x0 + x1) / 2;
+  const cy = (y0 + y1) / 2;
+  const x = Math.max(0, Math.min(cx - w / 2, MAP_VIEW.width - w));
+  const y = Math.max(0, Math.min(cy - h / 2, MAP_VIEW.height - h));
+  return `${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;
+}
 
 const CITY_COORDS = {
   mumbai: [19.076, 72.877],
@@ -120,8 +138,28 @@ function placeLabel(city, state) {
   return [city, state].filter(Boolean).join(', ') || 'Unknown';
 }
 
-function MovementLocationPreview({ cities = [], routes = [], metric, focusedCustodian }) {
+function MovementLocationPreview({
+  cities = [],
+  routes = [],
+  metric,
+  focusedCustodian,
+  stateTotals = [],
+  selectedState = null,
+  onSelectState,
+}) {
   const [hover, setHover] = useState(null);
+  const selectedShape = selectedState ? STATE_BY_KEY.get(selectedState) : null;
+  const stateValues = useMemo(() => {
+    const map = new Map();
+    for (const row of stateTotals || []) {
+      map.set(row.key, metric === 'amount' ? Number(row.amount) || 0 : Number(row.qty) || 0);
+    }
+    return map;
+  }, [stateTotals, metric]);
+  const toggleState = (key) => {
+    if (!onSelectState) return;
+    onSelectState(selectedState === key ? null : key);
+  };
   const valueKey = metric === 'amount' ? 'amount' : 'qty';
   const rankedCities = useMemo(
     () => [...cities]
@@ -165,7 +203,9 @@ function MovementLocationPreview({ cities = [], routes = [], metric, focusedCust
     : null;
   const zoomWidth = 170;
   const zoomHeight = 190;
-  const viewBox = focusPoint
+  const viewBox = selectedShape
+    ? stateViewBox(selectedShape.box)
+    : focusPoint
     ? `${Math.max(0, Math.min(focusPoint[0] - zoomWidth / 2, MAP_VIEW.width - zoomWidth))} ${Math.max(
         0,
         Math.min(focusPoint[1] - zoomHeight / 2, MAP_VIEW.height - zoomHeight),
@@ -176,8 +216,19 @@ function MovementLocationPreview({ cities = [], routes = [], metric, focusedCust
 
   return (
     <div className="ilog-location-preview">
-      {points.length || routeLines.length ? (
-        <div className="ilog-dash-map-wrap">
+      {selectedShape ? (
+        <div className="ilog-map-filter-chip" role="status">
+          <span>
+            Filtered to <strong>{selectedShape.name}</strong>
+          </span>
+          <button type="button" className="btn secondary btn-compact" onClick={() => onSelectState?.(null)}>
+            Clear
+          </button>
+        </div>
+      ) : (
+        <p className="ilog-map-hint muted">Click a state to filter the dashboard.</p>
+      )}
+      <div className="ilog-dash-map-wrap">
           <svg
             className="ilog-dash-map"
             viewBox={viewBox}
@@ -188,17 +239,37 @@ function MovementLocationPreview({ cities = [], routes = [], metric, focusedCust
                 : 'Movement locations and routes across India'
             }
           >
-            <path
-              className="ilog-dash-map-land"
-              d="M210 40 L235 48 L255 70 L270 95 L285 120 L295 150 L300 180 L305 210 L300 250
-                 L290 290 L275 320 L255 350 L240 380 L220 410 L200 430 L175 440 L150 430 L130 400
-                 L115 370 L105 340 L95 300 L90 260 L85 220 L80 180 L75 150 L70 120 L85 95 L110 75
-                 L140 55 L170 42 Z"
-            />
-            <path
-              className="ilog-dash-map-land ilog-dash-map-land--ne"
-              d="M270 95 L300 85 L330 100 L350 130 L340 160 L320 170 L300 155 L285 130 Z"
-            />
+            <g className="ilog-dash-map-states">
+              {INDIA_STATE_SHAPES.map((shape) => {
+                const value = stateValues.get(shape.key) || 0;
+                const isSelected = selectedState === shape.key;
+                const label = `${shape.name}: ${formatNum(value, metric)}`;
+                return (
+                  <path
+                    key={shape.key}
+                    d={shape.d}
+                    className={`ilog-dash-map-state${isSelected ? ' is-selected' : ''}${
+                      selectedState && !isSelected ? ' is-dimmed' : ''
+                    }${value > 0 ? ' has-volume' : ''}`}
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={isSelected}
+                    aria-label={`${label}. ${isSelected ? 'Click to clear the filter' : 'Click to filter'}`}
+                    onClick={() => toggleState(shape.key)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        toggleState(shape.key);
+                      }
+                    }}
+                    onMouseEnter={() => setHover({ label: shape.name, value })}
+                    onMouseLeave={() => setHover(null)}
+                  >
+                    <title>{label}</title>
+                  </path>
+                );
+              })}
+            </g>
             {routeLines.map((route) => (
               <line
                 key={route.label}
@@ -226,6 +297,10 @@ function MovementLocationPreview({ cities = [], routes = [], metric, focusedCust
                   r={radius}
                   onMouseEnter={() => setHover({ label: city.label, value: city.value })}
                   onMouseLeave={() => setHover(null)}
+                  onClick={() => {
+                    const key = indiaStateKey(city.state);
+                    if (key) toggleState(key);
+                  }}
                 >
                   <title>
                     {city.label}: {formatNum(city.value, metric)}
@@ -246,8 +321,8 @@ function MovementLocationPreview({ cities = [], routes = [], metric, focusedCust
               <span>{formatNum(hover.value, metric)}</span>
             </div>
           ) : null}
+          <p className="ilog-map-attribution">{INDIA_MAP_ATTRIBUTION}</p>
         </div>
-      ) : null}
 
       <div className="ilog-city-list" aria-label="Locations by movement volume">
         {!rankedCities.length ? (
@@ -302,6 +377,7 @@ const EMPTY = {
   filters: { months: [], inventoryTypes: [], hcws: [] },
   kpis: {},
   byCity: [],
+  byState: [],
   routes: [],
   byInventoryType: [],
 };
@@ -324,6 +400,7 @@ export default function LogisticsHubPage({
     dateTo: initialTo || '',
     inventoryType: 'all',
     hcwId: 'all',
+    state: null,
   });
 
   useEffect(() => {
@@ -347,6 +424,7 @@ export default function LogisticsHubPage({
         params.set('inventoryType', applied.inventoryType);
       }
       if (applied.hcwId && applied.hcwId !== 'all') params.set('hcwId', applied.hcwId);
+      if (applied.state) params.set('state', applied.state);
       const qs = params.toString();
       const res = await api(`/logistics/dashboard${qs ? `?${qs}` : ''}`);
       setData(res.data || EMPTY);
@@ -368,15 +446,17 @@ export default function LogisticsHubPage({
       setError('From date must be on or before To date');
       return;
     }
-    setApplied({ dateFrom, dateTo, inventoryType, hcwId });
+    setApplied((prev) => ({ ...prev, dateFrom, dateTo, inventoryType, hcwId }));
   };
+
+  const selectState = (key) => setApplied((prev) => ({ ...prev, state: key || null }));
 
   const clearFilters = () => {
     setDateFrom('');
     setDateTo('');
     setInventoryType('all');
     setHcwId('all');
-    setApplied({ dateFrom: '', dateTo: '', inventoryType: 'all', hcwId: 'all' });
+    setApplied({ dateFrom: '', dateTo: '', inventoryType: 'all', hcwId: 'all', state: null });
     setError('');
   };
 
@@ -551,6 +631,9 @@ export default function LogisticsHubPage({
               routes={data.routes || []}
               metric={metric}
               focusedCustodian={focusedCustodian}
+              stateTotals={data.byState || []}
+              selectedState={applied.state}
+              onSelectState={selectState}
             />
           </section>
         </div>

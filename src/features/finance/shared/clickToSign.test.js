@@ -18,7 +18,7 @@ describe('clickToSign', () => {
 
   it('formats digitally signed stamp with seconds', () => {
     const stamp = formatDigitallySignedOn('2026-10-01T17:55:11');
-    expect(stamp).toMatch(/^Digitally signed on \d{2}-\d{2}-2026 \d{2}:\d{2}:\d{2}$/);
+    expect(stamp).toMatch(/^Digitally signed on \d{2}-\d{2}-2026 \d{2}:\d{2}:\d{2} (AM|PM)$/);
   });
 
   it('applies click-to-sign and clears image', () => {

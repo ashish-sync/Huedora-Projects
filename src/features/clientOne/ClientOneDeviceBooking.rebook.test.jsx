@@ -5,6 +5,7 @@ import ClientOneDeviceBooking, { formFromRebookSeed } from './ClientOneDeviceBoo
 vi.mock('./clientOneApi.js', () => ({
   clientOneApi: {
     deviceBookingRequirements: vi.fn(async () => []),
+    deviceBookingNotice: vi.fn(async () => ({ bookingNotice: 'Minimum 18 working hours', bookingNoticeHours: 18 })),
     deviceBookingCalendar: vi.fn(async () => ({ days: [] })),
     deviceBookingCreateHold: vi.fn(),
     deviceBookingConfirmHold: vi.fn(),

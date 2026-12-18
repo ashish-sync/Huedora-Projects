@@ -7,7 +7,7 @@ import CalendarTodo from '../calendar/CalendarTodo.jsx';
 import WelcomeMetrics from './WelcomeMetrics.jsx';
 import CampPipelinePanel from './CampPipelinePanel.jsx';
 import BuzzPanel from '../buzz/BuzzPanel.jsx';
-import { formatDateTime, TIME_ZONE } from '../../shared/dateFormat.js';
+import { formatDateTime, formatWeekdayDate } from '../../shared/dateFormat.js';
 import './homepage.css';
 
 export const MODULES = OPERATIONAL_MODULES;
@@ -1502,13 +1502,7 @@ export default function DashboardPage() {
           <section className="tylo-home-panel tylo-home-greeting-panel" aria-label="Welcome">
             {(() => {
               const welcomeFirst = welcomeHeadingName(user);
-              const welcomeDate = new Intl.DateTimeFormat('en-GB', {
-                timeZone: TIME_ZONE,
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-              }).format(new Date());
+              const welcomeDate = formatWeekdayDate(new Date());
               return (
                 <div className="tylo-home-greeting">
                   <h2 className="tylo-home-greeting-title">
@@ -1907,14 +1901,7 @@ export default function DashboardPage() {
     ) : null;
 
   const dateText = useMemo(
-    () =>
-      new Intl.DateTimeFormat('en-IN', {
-        timeZone: TIME_ZONE,
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      }).format(new Date()),
+    () => formatWeekdayDate(new Date(), { weekday: 'short' }),
     [],
   );
   const greetingName = user?.fullName || user?.name || user?.displayName || '';

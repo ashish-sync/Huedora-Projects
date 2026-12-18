@@ -1,0 +1,291 @@
+import { memo, useEffect, useRef, useState } from 'react';
+import { AUDIO_STATES, ZEN_ROLES } from '../types/zenTypes.js';
+import ZenIcon from './ZenIcon.jsx';
+import ZenDataCard from './ZenDataCard.jsx';
+
+/**
+ * Starter questions per module: how-to questions, plus a live read-only lookup where one fits.
+ * The last one is answered locally (no AI request).
+ */
+const MODULE_PROMPTS = {
+  Home: ['How many camps do we have today?', 'How many camps are pending confirmation?'],
+  'Camp One': ['What is tomorrow’s camp schedule?', 'How do camp approvals work?'],
+  'Sab Theek': ['Give me today’s Sab Theek summary', 'How do I review camp attendance?'],
+  'Finance One': ['How many camp payouts are pending?', 'How do I raise a client bill?'],
+  'Asset One': ['How do I see who has a device?', 'How do I run an asset audit?'],
+  'Movement One': ['How do I record a goods receipt?', 'How do I issue goods to a location?'],
+  'Logistics One': ['How do I track a shipment?', 'How do I create a dispatch?'],
+  'Request One': ['How do I raise a repair request?', 'How does request approval work?'],
+  'Master One': ['How do I add a client contact?', 'How does KYC review work?'],
+  'Document One': ['How do I send an agreement?', 'How do I verify a certificate?'],
+  Notifications: ['What is the difference between approvals and FYI?', 'How do I act on an approval?'],
+  'Roles & Permissions': ['How do I give someone access to a module?', 'What does each role allow?'],
+};
+const DEFAULT_PROMPTS = ['What can I do here?', 'Where do I find pending approvals?'];
+const HELP_PROMPT = 'Explain keyboard & voice controls';
+
+/** "Good morning" / "Good afternoon" / "Good evening" by the user's local time. */
+export function timeGreeting(date = new Date()) {
+  const h = date.getHours();
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+export function starterPromptsFor(module) {
+  return [...(MODULE_PROMPTS[module] || DEFAULT_PROMPTS), HELP_PROMPT];
+}
+
+function ArrowSvg() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  );
+}
+
+function PlaySvg() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <polygon points="6 4 20 12 6 20 6 4" />
+    </svg>
+  );
+}
+
+function PauseSvg() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <rect x="6" y="4" width="4" height="16" rx="1" />
+      <rect x="14" y="4" width="4" height="16" rx="1" />
+    </svg>
+  );
+}
+
+function StopSvg() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <rect x="6" y="6" width="12" height="12" rx="1.5" />
+    </svg>
+  );
+}
+
+function AssistantAudioControls({ messageId, text, audio }) {
+  if (!text) return null;
+
+  if (!audio?.isSupported) {
+    return (
+      <div className="zen-msg__audio">
+        <span className="zen-msg__audio-fallback">Audio unavailable</span>
+      </div>
+    );
+  }
+
+  const isActive = audio.activeMessageId === messageId;
+  const isPlaying = isActive && audio.status === AUDIO_STATES.PLAYING;
+  const isPaused = isActive && audio.status === AUDIO_STATES.PAUSED;
+
+  return (
+    <div className="zen-msg__audio" role="group" aria-label="Response audio controls">
+      {!isPlaying && !isPaused ? (
+        <button
+          type="button"
+          className="zen-audio-btn"
+          onClick={() => audio.speak(messageId, text)}
+          aria-label="Play response"
+          title="Play"
+        >
+          <PlaySvg />
+          <span>Play</span>
+        </button>
+      ) : null}
+
+      {isPlaying ? (
+        <button
+          type="button"
+          className="zen-audio-btn is-active"
+          onClick={audio.pause}
+          aria-label="Pause audio"
+          title="Pause"
+        >
+          <PauseSvg />
+          <span>Pause</span>
+        </button>
+      ) : null}
+
+      {isPaused ? (
+        <button
+          type="button"
+          className="zen-audio-btn is-active"
+          onClick={audio.resume}
+          aria-label="Resume audio"
+          title="Resume"
+        >
+          <PlaySvg />
+          <span>Resume</span>
+        </button>
+      ) : null}
+
+      {isPlaying || isPaused ? (
+        <button
+          type="button"
+          className="zen-audio-btn"
+          onClick={audio.stop}
+          aria-label="Stop audio"
+          title="Stop"
+        >
+          <StopSvg />
+          <span>Stop</span>
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+export default function ZenMessageList({
+  messages,
+  routeContext,
+  userFirstName = '',
+  aiMode = 'unknown',
+  audio,
+  onQuickPrompt,
+}) {
+  const bottomRef = useRef(null);
+  const listRef = useRef(null);
+  const stickToBottomRef = useRef(true);
+  const prevCountRef = useRef(messages.length);
+
+  // Follow new content only while the reader is at (or near) the bottom, so scrolling
+  // up to re-read an earlier answer isn't interrupted. A new message always scrolls.
+  useEffect(() => {
+    const grew = messages.length > prevCountRef.current;
+    prevCountRef.current = messages.length;
+    if (grew || stickToBottomRef.current) {
+      stickToBottomRef.current = true;
+      bottomRef.current?.scrollIntoView?.({ block: 'end' });
+    }
+  }, [messages]);
+
+  const handleScroll = () => {
+    const el = listRef.current;
+    if (!el) return;
+    stickToBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+  };
+
+  if (!messages.length) {
+    const moduleName = routeContext?.module || 'TYLO ONE';
+    return (
+      <div className="zen-messages zen-messages--empty">
+        <div className="zen-welcome">
+          <div className="zen-welcome__avatar" aria-hidden="true">
+            <ZenIcon size={34} />
+          </div>
+          <h3 className="zen-welcome__title">
+            {timeGreeting()}
+            {userFirstName ? `, ${userFirstName}` : ''}
+          </h3>
+          <p className="zen-welcome__desc">
+            I’m Zen, your guide to TYLO ONE. What would you like to do in <strong>{moduleName}</strong>?
+          </p>
+
+          <div className="zen-suggestions" role="group" aria-label="Suggested questions">
+            <p className="zen-suggestions__label">You could ask me</p>
+            {starterPromptsFor(routeContext?.module).map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                className="zen-suggestion-chip"
+                onClick={() => onQuickPrompt?.(prompt)}
+              >
+                <span>{prompt}</span>
+                <ArrowSvg />
+              </button>
+            ))}
+          </div>
+          {aiMode !== 'live' ? (
+            <p className="zen-welcome__note">I’m in preview, so for now I share built-in guidance for each module.</p>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
+  // While a reply streams, aria-busy holds announcements so screen readers read the
+  // finished answer once instead of every partial chunk.
+  const isStreaming = messages.some((m) => m.streaming);
+
+  return (
+    <div
+      ref={listRef}
+      onScroll={handleScroll}
+      className="zen-messages"
+      role="log"
+      aria-live="polite"
+      aria-busy={isStreaming}
+      aria-label="Zen conversation"
+    >
+      {messages.map((msg) => (
+        <ZenMessageItem
+          key={msg.id}
+          msg={msg}
+          // User bubbles never need audio, so they skip re-rendering on audio changes
+          audio={msg.role === ZEN_ROLES.USER ? null : audio}
+        />
+      ))}
+      <div ref={bottomRef} aria-hidden="true" />
+    </div>
+  );
+}
+
+/** Memoized bubble: while a reply streams, only that bubble re-renders. */
+const ZenMessageItem = memo(function ZenMessageItem({ msg, audio }) {
+  const isUser = msg.role === ZEN_ROLES.USER;
+  return (
+    <article
+      className={`zen-msg ${isUser ? 'zen-msg--user' : 'zen-msg--assistant'}`}
+      aria-busy={msg.streaming ? true : undefined}
+    >
+      <div className="zen-msg__bubble">
+        {msg.streaming && !msg.text ? (
+          <ZenPending />
+        ) : (
+          <p className="zen-msg__text">{msg.text}</p>
+        )}
+        {!isUser && msg.card ? <ZenDataCard card={msg.card} /> : null}
+        {msg.stopped ? <span className="zen-msg__stopped">Stopped</span> : null}
+      </div>
+
+      {!isUser && !msg.streaming && msg.text ? (
+        <AssistantAudioControls messageId={msg.id} text={msg.text} audio={audio} />
+      ) : null}
+    </article>
+  );
+});
+
+/**
+ * Honest wait states, shown only until the first word arrives. Zen has no tools yet, so
+ * there are no "checking records" stages: just thinking, then a plain note if it's slow.
+ * The thresholds sit below the server's 15 s first-word limit, after which Retry appears.
+ */
+export const ZEN_PENDING_STAGES = [
+  { afterMs: 0, text: 'Thinking about your question…' },
+  { afterMs: 5000, text: 'Still waiting for a reply…' },
+  { afterMs: 10000, text: 'This is taking longer than usual. You can stop and ask again.' },
+];
+
+export function ZenPending() {
+  const [stage, setStage] = useState(0);
+  useEffect(() => {
+    const timers = ZEN_PENDING_STAGES.slice(1).map((s, i) =>
+      window.setTimeout(() => setStage(i + 1), s.afterMs),
+    );
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, []);
+  return (
+    <span className="zen-typing">
+      <span className="zen-typing__label">{ZEN_PENDING_STAGES[stage].text}</span>
+      <span className="zen-typing__dot" aria-hidden="true" />
+      <span className="zen-typing__dot" aria-hidden="true" />
+      <span className="zen-typing__dot" aria-hidden="true" />
+    </span>
+  );
+}

@@ -1,26 +1,21 @@
-/* Floating Messages launcher — bottom-right, stays on current page */
+/* Messages launcher in the header, opening a dropdown panel under it */
 
-.chat-fab-root {
-  --chat-fab-size: 52px;
-  --chat-fab-inset: 1.25rem;
-  position: fixed;
-  right: var(--chat-fab-inset);
-  bottom: var(--chat-fab-inset);
-  z-index: 1180;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.7rem;
-  pointer-events: none;
+.chat-header-wrap {
+  --chat-panel-gap: 8px;
+  position: relative;
 }
 
-.chat-fab-root > * {
-  pointer-events: auto;
+.chat-header-btn {
+  position: relative;
 }
 
 .chat-fab-panel {
-  width: min(480px, calc(100vw - (var(--chat-fab-inset) * 2)));
-  height: min(560px, calc(100vh - 6.5rem));
+  position: absolute;
+  top: calc(100% + var(--chat-panel-gap));
+  right: 0;
+  z-index: 80;
+  width: min(480px, calc(100vw - 24px));
+  height: min(560px, calc(100vh - var(--header-height, 56px) - 24px));
   display: flex;
   flex-direction: column;
   background: var(--bg-tier-3);
@@ -34,7 +29,7 @@
 @keyframes chat-fab-panel-in {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.98);
+    transform: translateY(-6px) scale(0.98);
   }
   to {
     opacity: 1;
@@ -58,86 +53,19 @@
   border-radius: 0;
   height: 100%;
   min-height: 0;
-  /* Slightly wider thread column in the floating shell */
+  /* Slightly wider thread column in the dropdown */
   grid-template-columns: minmax(168px, 0.92fr) minmax(0, 1.28fr);
 }
 
-.chat-fab-btn {
-  position: relative;
-  width: var(--chat-fab-size);
-  height: var(--chat-fab-size);
-  padding: 0;
-  border: 1px solid var(--border-strong, var(--border-default));
-  border-radius: 999px;
-  background: var(--bg-tier-3);
-  box-shadow: var(--shadow-lg);
-  cursor: pointer;
-  /* visible so unread badge is not clipped by the circular FAB */
-  overflow: visible;
-  flex: 0 0 auto;
-  transition: transform 140ms ease, box-shadow 140ms ease;
-}
-
-.chat-fab-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-lg);
-}
-
-.chat-fab-btn:active {
-  transform: translateY(0);
-}
-
-.chat-fab-btn.is-open {
-  outline: 2px solid color-mix(in srgb, var(--accent-primary) 55%, transparent);
-  outline-offset: 2px;
-}
-
-.chat-fab-btn:focus-visible {
-  outline: 2px solid var(--accent-primary);
-  outline-offset: 3px;
-}
-
-.chat-fab-btn__img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: inherit;
-  pointer-events: none;
-}
-
-.chat-fab-btn__badge {
-  position: absolute;
-  top: -0.2rem;
-  right: -0.2rem;
-  z-index: 2;
-  min-width: 1.25rem;
-  height: 1.25rem;
-  padding: 0 0.35rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  background: var(--status-danger-dot, var(--color-danger));
-  color: var(--text-on-brand);
-  font-size: 0.68rem;
-  font-weight: 700;
-  line-height: 1;
-  text-align: center;
-  border: 2px solid var(--bg-tier-1);
-  box-sizing: border-box;
-  pointer-events: none;
-}
-
 @media (max-width: 640px) {
-  .chat-fab-root {
-    --chat-fab-inset: 0.75rem;
-    --chat-fab-size: 48px;
-  }
-
+  /* Pin to the viewport so the panel isn't clipped by where the button sits */
   .chat-fab-panel {
-    width: calc(100vw - (var(--chat-fab-inset) * 2));
-    height: min(72vh, calc(100vh - 5.75rem));
+    position: fixed;
+    top: calc(var(--header-height, 56px) + var(--chat-panel-gap));
+    left: 12px;
+    right: 12px;
+    width: auto;
+    height: min(72vh, calc(100vh - var(--header-height, 56px) - 24px));
   }
 
   .chat-fab-panel__body .tylo-chat {

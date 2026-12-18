@@ -352,6 +352,8 @@ export default function CampExecutePage() {
         uploadFile = await prepareGpsSelfieForUpload(file, {
           watermark: {
             campId: camp?.campId || '',
+            city: camp?.city || '',
+            pinCode: camp?.pincode ?? camp?.pinCode ?? '',
             latitude: gps.latitude,
             longitude: gps.longitude,
             capturedAt,

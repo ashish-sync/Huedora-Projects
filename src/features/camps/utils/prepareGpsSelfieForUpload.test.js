@@ -19,16 +19,24 @@ describe('buildGpsSelfieWatermarkLines', () => {
   it('includes camp id, lat/lng, and a date line', () => {
     const lines = buildGpsSelfieWatermarkLines({
       campId: '26-08-0028',
+      city: 'Lucknow',
+      pinCode: '226010',
       latitude: 19.07609,
       longitude: 72.877655,
       capturedAt: new Date('2026-10-05T03:30:12'),
     });
-    expect(lines).toHaveLength(3);
+    expect(lines).toHaveLength(4);
     expect(lines[0]).toBe('Camp: 26-08-0028');
+    /* Legacy three-row assertions retained for reference:
     expect(lines[1]).toContain('Lat: 19.076090°');
     expect(lines[1]).toContain('Long: 72.877655°');
     expect(lines[2]).toMatch(/2026/);
-    expect(lines[2]).toContain('(IST)');
+    expect(lines[2]).toContain('(IST)'); */
+    expect(lines[1]).toBe('City: Lucknow  |  PIN: 226010');
+    expect(lines[2]).toContain('Lat: 19.076090');
+    expect(lines[2]).toContain('Long: 72.877655');
+    expect(lines[3]).toMatch(/2026/);
+    expect(lines[3]).toContain('(IST)');
   });
 
   it('names the upload from the actual image MIME, never a lying .jpg', () => {
@@ -42,7 +50,11 @@ describe('buildGpsSelfieWatermarkLines', () => {
   it('falls back when camp id or coords are missing', () => {
     const lines = buildGpsSelfieWatermarkLines({});
     expect(lines[0]).toBe('Camp: Camp ID unavailable');
+    /* Legacy coordinate row:
     expect(lines[1]).toBe('Lat: —° Long: —°');
-    expect(lines[2]).toBeTruthy();
+    expect(lines[2]).toBeTruthy(); */
+    expect(lines[1]).toContain('Location unavailable');
+    expect(lines[2]).toContain('Lat:');
+    expect(lines[3]).toBeTruthy();
   });
 });

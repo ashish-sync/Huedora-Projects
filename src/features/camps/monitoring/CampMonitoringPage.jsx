@@ -6,7 +6,8 @@ import { EmptyState } from '../../../components/ui/PageShell.jsx';
 import { NAV } from '../../../shared/labels.js';
 import { apiUrl } from '../../../shared/config.js';
 import { CAMP_PATH, campManageEditPath } from '../../../shared/moduleRoutes.js';
-import { formatTime } from '../utils/dateFormat.js';
+import { formatDate, formatTime, todayIso } from '../utils/dateFormat.js';
+import { StdDateInput } from '../../../components/ui/StdDateTimeInputs.jsx';
 import { monitoringApi } from '../campOpsApi.js';
 import './monitoring.css';
 
@@ -22,14 +23,28 @@ function resolveSelfieViewUrl(url = '') {
   return apiUrl(raw.startsWith('/') ? raw : `/${raw}`);
 }
 
-const EMPTY_FILTERS = {
-  client: '',
-  programme: '',
-  city: '',
-  hcw: '',
-  attendance: 'all',
-  selfie: 'all',
-};
+/** Default view: today (IST), every HCW, every status. */
+function makeEmptyFilters() {
+  const today = todayIso();
+  return {
+    hcw: '',
+    location: 'all',
+    dateFrom: today,
+    dateTo: today,
+    attendance: 'all',
+    selfie: 'all',
+  };
+}
+
+const MAX_RANGE_DAYS = 31;
+
+const LOCATION_OPTIONS = [
+  { value: 'all', label: 'All Locations' },
+  { value: 'matched', label: 'Matched' },
+  { value: 'mismatch', label: 'Mismatch' },
+  { value: 'unavailable', label: 'GPS unavailable' },
+  { value: 'pending', label: 'Pending (—)' },
+];
 
 const ATTENDANCE_OPTIONS = [
   { value: 'all', label: 'All Attendance' },
@@ -51,10 +66,10 @@ const POLL_MS = 90000;
 
 function toApiParams(filters) {
   const params = {};
-  if (filters.client.trim()) params.client = filters.client.trim();
-  if (filters.programme.trim()) params.programme = filters.programme.trim();
-  if (filters.city.trim()) params.city = filters.city.trim();
   if (filters.hcw.trim()) params.hcw = filters.hcw.trim();
+  if (filters.location && filters.location !== 'all') params.location = filters.location;
+  if (filters.dateFrom) params.dateFrom = filters.dateFrom;
+  if (filters.dateTo) params.dateTo = filters.dateTo;
   if (filters.attendance && filters.attendance !== 'all') params.attendance = filters.attendance;
   if (filters.selfie && filters.selfie !== 'all') params.selfie = filters.selfie;
   return params;
@@ -225,8 +240,10 @@ function RowMenu({ row, onViewSelfie }) {
 }
 
 export default function CampMonitoringPage() {
-  const [draftFilters, setDraftFilters] = useState(EMPTY_FILTERS);
-  const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS);
+  const [draftFilters, setDraftFilters] = useState(makeEmptyFilters);
+  const [appliedFilters, setAppliedFilters] = useState(makeEmptyFilters);
+  const [range, setRange] = useState({ from: '', to: '', truncated: false });
+  const [rangeError, setRangeError] = useState('');
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState(null);
   const [dateLabel, setDateLabel] = useState('');
@@ -257,6 +274,11 @@ export default function CampMonitoringPage() {
       setRows(Array.isArray(payload.rows) ? payload.rows : []);
       setSummary(payload.summary || null);
       setDateLabel(payload.date || '');
+      setRange({
+        from: payload.dateFrom || payload.date || '',
+        to: payload.dateTo || payload.dateFrom || payload.date || '',
+        truncated: Boolean(payload.truncated),
+      });
       setError('');
       setPollError('');
     } catch (err) {
@@ -321,15 +343,19 @@ export default function CampMonitoringPage() {
   const sortedRows = useMemo(() => {
     const next = [...rows];
     next.sort((a, b) => {
-      const av = String(a.scheduledStartTime || '');
-      const bv = String(b.scheduledStartTime || '');
-      const cmp = av.localeCompare(bv);
+      const byDate = String(a.campDate || '').localeCompare(String(b.campDate || ''));
+      const cmp = byDate || String(a.scheduledStartTime || '').localeCompare(String(b.scheduledStartTime || ''));
       return sortAsc ? cmp : -cmp;
     });
     return next;
   }, [rows, sortAsc]);
 
   const totalCount = summary?.total ?? rows.length;
+  const multiDay = Boolean(range.from && range.to && range.from !== range.to);
+  const isTodayOnly = !multiDay && (!range.from || range.from === dateLabel);
+  const rangeLabel = multiDay
+    ? `${formatDate(range.from)} to ${formatDate(range.to)}`
+    : formatDate(range.from || dateLabel);
 
   function updateDraft(key, value) {
     setDraftFilters((prev) => ({ ...prev, [key]: value }));
@@ -337,12 +363,26 @@ export default function CampMonitoringPage() {
 
   function handleApply(e) {
     e?.preventDefault?.();
-    setAppliedFilters({ ...draftFilters });
+    let { dateFrom, dateTo } = draftFilters;
+    if (!dateFrom && !dateTo) dateFrom = dateTo = todayIso();
+    if (!dateFrom) dateFrom = dateTo;
+    if (!dateTo) dateTo = dateFrom;
+    if (dateTo < dateFrom) [dateFrom, dateTo] = [dateTo, dateFrom];
+    const span = Math.round((Date.parse(`${dateTo}T00:00:00Z`) - Date.parse(`${dateFrom}T00:00:00Z`)) / 86400000) + 1;
+    if (span > MAX_RANGE_DAYS) {
+      setRangeError(`Pick a date range of up to ${MAX_RANGE_DAYS} days.`);
+      return;
+    }
+    setRangeError('');
+    const next = { ...draftFilters, dateFrom, dateTo };
+    setDraftFilters(next);
+    setAppliedFilters(next);
   }
 
   function handleReset() {
-    setDraftFilters(EMPTY_FILTERS);
-    setAppliedFilters(EMPTY_FILTERS);
+    setRangeError('');
+    setDraftFilters(makeEmptyFilters());
+    setAppliedFilters(makeEmptyFilters());
   }
 
   return (
@@ -351,32 +391,38 @@ export default function CampMonitoringPage() {
         <div className="cm-filterbar__fields">
           <input
             className="cm-filter"
-            value={draftFilters.client}
-            onChange={(e) => updateDraft('client', e.target.value)}
-            placeholder="All Clients"
-            aria-label="Filter by client"
-          />
-          <input
-            className="cm-filter"
-            value={draftFilters.programme}
-            onChange={(e) => updateDraft('programme', e.target.value)}
-            placeholder="All Divisions / Client Codes"
-            aria-label="Filter by division or client code"
-          />
-          <input
-            className="cm-filter"
-            value={draftFilters.city}
-            onChange={(e) => updateDraft('city', e.target.value)}
-            placeholder="All Cities"
-            aria-label="Filter by city"
-          />
-          <input
-            className="cm-filter"
             value={draftFilters.hcw}
             onChange={(e) => updateDraft('hcw', e.target.value)}
-            placeholder="All HCWs"
-            aria-label="Filter by HCW"
+            placeholder="HCW Name"
+            aria-label="Filter by HCW name"
           />
+          <select
+            className="cm-filter cm-filter--select"
+            value={draftFilters.location}
+            onChange={(e) => updateDraft('location', e.target.value)}
+            aria-label="Filter by location"
+          >
+            {LOCATION_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>{opt.label}</option>
+            ))}
+          </select>
+          <div className="cm-filter-dates" role="group" aria-label="Date range">
+            <StdDateInput
+              className="cm-filter-date"
+              value={draftFilters.dateFrom}
+              max={draftFilters.dateTo || undefined}
+              onChange={(e) => updateDraft('dateFrom', e.target.value)}
+              aria-label="From date"
+            />
+            <span className="cm-filter-dates__sep muted">to</span>
+            <StdDateInput
+              className="cm-filter-date"
+              value={draftFilters.dateTo}
+              min={draftFilters.dateFrom || undefined}
+              onChange={(e) => updateDraft('dateTo', e.target.value)}
+              aria-label="To date"
+            />
+          </div>
           <select
             className="cm-filter cm-filter--select"
             value={draftFilters.attendance}
@@ -405,6 +451,7 @@ export default function CampMonitoringPage() {
           <Button type="submit" variant="success" size="compact">Apply</Button>
         </div>
       </form>
+      {rangeError ? <p className="cm-poll-warning" role="alert">{rangeError}</p> : null}
 
       <section className="cm-main" aria-label="Camp-wise monitoring">
           <div className="cm-main__head">
@@ -414,7 +461,7 @@ export default function CampMonitoringPage() {
                 <span className="cm-main__count">({totalCount})</span>
               </h2>
               <p className="cm-main__meta muted">
-                {dateLabel ? `IST ${dateLabel}` : 'Same-day IST'}
+                {rangeLabel ? `IST ${rangeLabel}` : 'Same-day IST'}
               </p>
             </div>
             <div className="cm-main__tools">
@@ -424,7 +471,7 @@ export default function CampMonitoringPage() {
                 onClick={() => setSortAsc((v) => !v)}
                 aria-label="Toggle scheduled time sort"
               >
-                Sort: Scheduled Time {sortAsc ? '↑' : '↓'}
+                Sort: {multiDay ? 'Date & Time' : 'Scheduled Time'} {sortAsc ? '↑' : '↓'}
               </button>
               <Button
                 type="button"
@@ -441,7 +488,10 @@ export default function CampMonitoringPage() {
           {error ? (
             <EmptyState title="Could not load monitoring" description={error} />
           ) : loading ? (
-            <EmptyState title="Loading…" description="Fetching today’s camp monitoring register." />
+            <EmptyState
+              title="Loading…"
+              description={isTodayOnly ? 'Fetching today’s camp monitoring register.' : `Fetching camps for ${rangeLabel}.`}
+            />
           ) : (
             <>
           {pollError ? (
@@ -453,10 +503,17 @@ export default function CampMonitoringPage() {
               </button>
             </p>
           ) : null}
+          {range.truncated ? (
+            <p className="cm-poll-warning" role="status">
+              Showing the first 2,000 camps only. Narrow the date range to see the rest.
+            </p>
+          ) : null}
           {sortedRows.length === 0 ? (
             <EmptyState
-              title="No camps in today’s monitoring cohort"
-              description="Same-day assigned camps (not cancelled) appear here once scheduled for IST today."
+              title={isTodayOnly ? 'No camps in today’s monitoring cohort' : `No camps for ${rangeLabel}`}
+              description={isTodayOnly
+                ? 'Same-day assigned camps (not cancelled) appear here once scheduled for IST today.'
+                : 'Assigned camps (not cancelled) matching these filters appear here.'}
               action={(
                 <Link to={CAMP_PATH.MANAGE} className="btn secondary">
                   Open {NAV.CAMP_MANAGE}
@@ -509,7 +566,12 @@ export default function CampMonitoringPage() {
                             ) : null}
                           </div>
                         </td>
-                        <td className="cm-mono">{formatScheduled(row.scheduledStartTime)}</td>
+                        <td className="cm-mono">
+                          {multiDay && row.campDate ? (
+                            <span className="cm-sched-date">{formatDate(row.campDate)}</span>
+                          ) : null}
+                          {formatScheduled(row.scheduledStartTime)}
+                        </td>
                         <td>
                           {hasSelfie && selfieAt !== '—' ? (
                             <span className="cm-selfie-time">

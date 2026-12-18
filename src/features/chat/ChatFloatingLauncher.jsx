@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { api } from '../../shared/api.js';
 import InternalChat from './InternalChat.jsx';
-import { CHAT_FAB_BLUE, CHAT_FAB_RED } from './chatFabAssets.js';
 import './chatFloating.css';
 
 const CHAT_UNREAD_POLL_MS = 15_000;
 
 /**
- * Persistent bottom-right Messages launcher for the authenticated app shell.
- * Blue when all caught up; red (+ badge) when unread chat messages exist.
- * Opens InternalChat as an on-page floating panel (no navigation).
+ * Messages launcher in the app header, beside Notifications.
+ * Shows a red count badge for unread chat messages and opens InternalChat as a
+ * dropdown panel under the header (no navigation). Zen owns the floating corner button.
  */
 export default function ChatFloatingLauncher() {
   const [open, setOpen] = useState(false);
@@ -48,52 +47,49 @@ export default function ChatFloatingLauncher() {
   }, [open]);
 
   const hasUnread = unread > 0;
-  const iconSrc = hasUnread ? CHAT_FAB_RED : CHAT_FAB_BLUE;
   const badgeLabel = unread > 99 ? '99+' : String(unread);
 
   return (
-    <div className="chat-fab-root" data-open={open ? '1' : '0'}>
+    <div className="chat-header-wrap" data-open={open ? '1' : '0'}>
+      <button
+        ref={btnRef}
+        type="button"
+        className={`header-icon-btn chat-header-btn${open ? ' is-active' : ''}${hasUnread ? ' has-unread' : ''}`}
+        aria-label={hasUnread ? `Messages, ${unread} unread` : 'Messages'}
+        title={hasUnread ? `${unread} unread message${unread === 1 ? '' : 's'}` : 'Messages'}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        aria-controls={open ? panelId : undefined}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+          <path
+            d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 19 17H10l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5Z"
+            strokeLinejoin="round"
+          />
+          <path d="M8 10h8M8 13h5" strokeLinecap="round" />
+        </svg>
+        {hasUnread ? (
+          <span className="header-bell-badge chat-header-btn__badge" aria-hidden="true">
+            {badgeLabel}
+          </span>
+        ) : null}
+      </button>
+
       {open ? (
         <section
           ref={panelRef}
           id={panelId}
-          className="chat-fab-panel"
+          className="chat-fab-panel chat-header-panel"
           role="dialog"
           aria-modal="false"
           aria-label="Messages"
         >
           <div className="chat-fab-panel__body">
-            <InternalChat
-              compact
-              onUnreadChange={(count) => setUnread(Number(count) || 0)}
-            />
+            <InternalChat compact onUnreadChange={(count) => setUnread(Number(count) || 0)} />
           </div>
         </section>
       ) : null}
-
-      <button
-        ref={btnRef}
-        type="button"
-        className={'chat-fab-btn' + (open ? ' is-open' : '')}
-        aria-label={hasUnread ? `Messages, ${unread} unread` : 'Messages'}
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <img
-          className="chat-fab-btn__img"
-          src={iconSrc}
-          alt=""
-          width={56}
-          height={56}
-          draggable={false}
-        />
-        {hasUnread && !open ? (
-          <span className="chat-fab-btn__badge" aria-hidden="true">
-            {badgeLabel}
-          </span>
-        ) : null}
-      </button>
     </div>
   );
 }

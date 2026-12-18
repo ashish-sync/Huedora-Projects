@@ -20,6 +20,7 @@ import {
   nextProformaNumber,
   saveProformaDraft,
 } from './proformaStorage.js';
+import { StdDateInput } from '../../../components/ui/StdDateTimeInputs.jsx';
 
 export default function ProformaGeneratorForm({ form, setForm, doc }) {
   const update = useCallback(
@@ -94,10 +95,10 @@ export default function ProformaGeneratorForm({ form, setForm, doc }) {
             <input className="doc-field-input" value={form.document.reference} onChange={(e) => update('document.reference', e.target.value)} />
           </Field>
           <Field label="Creation date">
-            <input type="date" className="doc-field-input" value={form.document.issueDate} onChange={(e) => update('document.issueDate', e.target.value)} />
+            <StdDateInput className="doc-field-input" value={form.document.issueDate} onChange={(e) => update('document.issueDate', e.target.value)} />
           </Field>
           <Field label="Due date">
-            <input type="date" className="doc-field-input" value={form.document.dueDate} onChange={(e) => update('document.dueDate', e.target.value)} />
+            <StdDateInput className="doc-field-input" value={form.document.dueDate} onChange={(e) => update('document.dueDate', e.target.value)} />
           </Field>
           <Field label="Payment terms (days)">
             <input type="number" className="doc-field-input" value={form.document.paymentTermsDays} onChange={(e) => update('document.paymentTermsDays', e.target.value)} />

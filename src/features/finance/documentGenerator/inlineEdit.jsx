@@ -10,6 +10,8 @@ export function clampTextLines(text, maxLines) {
   return parts.slice(0, maxLines).join('\n');
 }
 
+import { StdDateInput, StdTimeInput } from '../../../components/ui/StdDateTimeInputs.jsx';
+
 export function InlineField({
   value,
   onChange,
@@ -18,6 +20,12 @@ export function InlineField({
   type = 'text',
   mono = false,
 }) {
+  const inlineClass = `ei-inline${mono ? ' ei-inline--mono' : ''} ${className}`.trim();
+  // Dates/times always render in the Tylo One standard (DD-MM-YYYY, hh:mm AM/PM).
+  if (type === 'date' || type === 'time') {
+    const Comp = type === 'date' ? StdDateInput : StdTimeInput;
+    return <Comp className={inlineClass} value={value ?? ''} onChange={(e) => onChange?.(e.target.value)} />;
+  }
   return (
     <input
       type={type}

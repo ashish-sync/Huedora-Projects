@@ -12,6 +12,7 @@ import {
 } from '../invoiceGenerator/invoiceCalculations.js';
 import VendorMasterPicker from '../builder/VendorMasterPicker.jsx';
 import { MAX_PO_LINE_ITEMS } from './purchaseOrderStorage.js';
+import { StdDateInput } from '../../../components/ui/StdDateTimeInputs.jsx';
 
 function Section({ title, badge, defaultOpen = false, children }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -84,8 +85,8 @@ export default function PurchaseOrderBuilderPanel({
             />
           </Field>
           <Field label="PO date">
-            <input
-              type="date"
+            <StdDateInput
+             
               className={inputCls}
               value={form.po?.documentDate || ''}
               onChange={(e) => update('po.documentDate', e.target.value)}
@@ -106,8 +107,8 @@ export default function PurchaseOrderBuilderPanel({
             />
           </Field>
           <Field label="Vendor quote date">
-            <input
-              type="date"
+            <StdDateInput
+             
               className={inputCls}
               value={form.po?.vendorQuoteDate || ''}
               onChange={(e) => update('po.vendorQuoteDate', e.target.value)}
@@ -181,7 +182,7 @@ export default function PurchaseOrderBuilderPanel({
             <input className={inputCls} value={form.delivery?.mobile || ''} onChange={(e) => update('delivery.mobile', e.target.value)} />
           </Field>
           <Field label="Expected date">
-            <input type="date" className={inputCls} value={form.delivery?.expectedDate || ''} onChange={(e) => update('delivery.expectedDate', e.target.value)} />
+            <StdDateInput className={inputCls} value={form.delivery?.expectedDate || ''} onChange={(e) => update('delivery.expectedDate', e.target.value)} />
           </Field>
           <Field label="Instructions" span={2}>
             <input className={inputCls} value={form.delivery?.instructions || ''} onChange={(e) => update('delivery.instructions', e.target.value)} />

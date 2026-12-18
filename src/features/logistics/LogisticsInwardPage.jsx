@@ -4,6 +4,7 @@ import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import FilePicker from '../../components/ui/FilePicker.jsx';
 import PaginationBar from '../../components/ui/PaginationBar.jsx';
 import DateInput from '../../components/ui/DateInput.jsx';
+import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
 import { api, apiUrl } from '../../shared/api.js';
 import { fetchContactsList } from '../../shared/contactsApi.js';
 import { openUploadView } from '../../shared/uploadViewUrl.js';
@@ -50,8 +51,28 @@ const SOURCES = [
 
 const EMPTY_ARRAY = Object.freeze([]);
 
+/** Which source tab a saved receipt belongs to. */
+function sourceIdForRow(row) {
+  if (row?.entryType === 'Return') return 'return';
+  if (row?.supplierId) return 'seller';
+  return 'other';
+}
+
+/** Saved receipt → form values (strings, like the create form). */
+function formFromRow(base, row) {
+  const next = { ...base };
+  for (const key of Object.keys(base)) {
+    const value = row?.[key];
+    if (value === undefined || value === null) continue;
+    next[key] = typeof base[key] === 'string' && typeof value !== 'string' ? String(value) : value;
+  }
+  next.expiryDate = String(row?.expiryDate || '').slice(0, 10);
+  next.expiryApplicable = row?.expiryApplicable === true || row?.expiryApplicable === 'true';
+  return next;
+}
+
 export default function LogisticsInwardPage() {
-  const { can, user } = useAuth();
+  const { can, user, canDelete } = useAuth();
   const canWrite = can('logistics:write') || can('*');
   const [sourceId, setSourceId] = useState('seller');
   const [rows, setRows] = useState([]);
@@ -71,6 +92,10 @@ export default function LogisticsInwardPage() {
   const [limit, setLimit] = useState(25);
   const [listMeta, setListMeta] = useState({ page: 1, limit: 25, total: 0, pages: 0 });
   const [listLoading, setListLoading] = useState(false);
+  const [editingRow, setEditingRow] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const canDeleteRows = typeof canDelete === 'function' ? canDelete() : false;
 
   const source = SOURCES.find((s) => s.id === sourceId) || SOURCES[0];
   const cfg = meta?.inOut || {};
@@ -159,7 +184,52 @@ export default function LogisticsInwardPage() {
 
   const setField = (key, value) => setForm((f) => ({ ...f, [key]: value }));
 
+  const openEdit = (row) => {
+    const nextSource = SOURCES.find((s) => s.id === sourceIdForRow(row)) || SOURCES[0];
+    setSourceId(nextSource.id);
+    const base = emptyTxnForm(user, {
+      entryType: row.entryType || nextSource.entryType,
+      warehouseId: row.warehouseId || defaultWarehouseId,
+    });
+    setForm(formFromRow(base, row));
+    setEditingRow(row);
+    setProductPhoto(null);
+    setInvoiceDoc(null);
+    setDocsExtra([]);
+    setFormOpen(true);
+    setMsg('');
+    setError('');
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const closeForm = () => {
+    setFormOpen(false);
+    setEditingRow(null);
+  };
+
+  const confirmDelete = async (deletionReason) => {
+    if (!deleteTarget) return;
+    setDeleteBusy(true);
+    setError('');
+    setMsg('');
+    try {
+      await api(`/logistics/in-out/${deleteTarget._id}/delete`, {
+        method: 'POST',
+        body: deletionReasonBody(deletionReason),
+      });
+      setMsg(`Goods receipt ${deleteTarget.uniqueKey || ''} deleted. Warehouse stock reversed.`);
+      if (editingRow?._id === deleteTarget._id) closeForm();
+      setDeleteTarget(null);
+      load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setDeleteBusy(false);
+    }
+  };
+
   const openCreate = () => {
+    setEditingRow(null);
     const base = emptyTxnForm(user, {
       entryType: source.entryType,
       warehouseId: defaultWarehouseId,
@@ -342,14 +412,16 @@ export default function LogisticsInwardPage() {
           ? `${source.remarkPrefix}${form.remark ? `: ${form.remark}` : ''}`
           : form.remark;
 
-      const capturedAt = nowLocal();
+      const capturedAt = editingRow
+        ? (editingRow.transactionDateTime || editingRow.transactionDate || nowLocal())
+        : nowLocal();
       const submitKey =
         (typeof crypto !== 'undefined' && crypto.randomUUID && crypto.randomUUID())
         || `inout-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
       const fd = new FormData();
       const payload = {
         ...form,
-        uniqueKey: submitKey,
+        uniqueKey: editingRow ? editingRow.uniqueKey : submitKey,
         entryType: source.entryType,
         warehouseId: defaultWarehouseId || form.warehouseId || '',
         sourceWarehouseId: defaultWarehouseId || form.warehouseId || '',
@@ -379,9 +451,15 @@ export default function LogisticsInwardPage() {
       if (invoiceDoc) fd.append('invoiceDoc', invoiceDoc);
       for (const f of docsExtra) fd.append('docsExtra', f);
 
-      await api('/logistics/in-out', { method: 'POST', body: fd });
-      setMsg('Goods receipt saved. Warehouse stock updated.');
+      if (editingRow) {
+        await api(`/logistics/in-out/${editingRow._id}`, { method: 'PATCH', body: fd });
+        setMsg(`Goods receipt ${editingRow.uniqueKey || ''} updated. Warehouse stock adjusted.`);
+      } else {
+        await api('/logistics/in-out', { method: 'POST', body: fd });
+        setMsg('Goods receipt saved. Warehouse stock updated.');
+      }
       setFormOpen(false);
+      setEditingRow(null);
       setProductPhoto(null);
       setInvoiceDoc(null);
       setDocsExtra([]);
@@ -413,7 +491,7 @@ export default function LogisticsInwardPage() {
             className={`ilog-source-tab${sourceId === s.id ? ' is-active' : ''}`}
             onClick={() => {
               setSourceId(s.id);
-              setFormOpen(false);
+              closeForm();
             }}
             title={s.blurb}
           >
@@ -435,7 +513,7 @@ export default function LogisticsInwardPage() {
                 type="button"
                 onClick={() => {
                   if (formOpen) {
-                    setFormOpen(false);
+                    closeForm();
                     return;
                   }
                   openCreate();
@@ -458,7 +536,7 @@ export default function LogisticsInwardPage() {
 
       {canWrite && formOpen && (
         <form className="card logistics-form logistics-txn-form" onSubmit={save}>
-          <h3>Record goods receipt</h3>
+          <h3>{editingRow ? `Edit goods receipt ${editingRow.uniqueKey || ''}` : 'Record goods receipt'}</h3>
           <div className="logistics-form-grid logistics-form-grid--inout">
             {source.id === 'seller' && (
               <Field label="Source" required hint="Suppliers & Vendors from Master">
@@ -634,9 +712,9 @@ export default function LogisticsInwardPage() {
 
           <div className="logistics-form-actions">
             <button className="btn" type="submit" disabled={busy}>
-              {busy ? 'Saving…' : 'Save goods receipt'}
+              {busy ? 'Saving…' : editingRow ? 'Update goods receipt' : 'Save goods receipt'}
             </button>
-            <button className="btn secondary" type="button" onClick={() => setFormOpen(false)}>
+            <button className="btn secondary" type="button" onClick={closeForm}>
               Cancel
             </button>
           </div>
@@ -644,7 +722,7 @@ export default function LogisticsInwardPage() {
       )}
 
       <div className="card card--flush table-wrap">
-        <table className="inv-table">
+        <table className="inv-table ilog-txn-table">
           <thead>
             <tr>
               <th>TXN</th>
@@ -657,6 +735,7 @@ export default function LogisticsInwardPage() {
               <th>Source</th>
               <th>Attachments</th>
               <th>Remark</th>
+              {canWrite || canDeleteRows ? <th className="ilog-actions-col">Actions</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -665,7 +744,7 @@ export default function LogisticsInwardPage() {
                 <td className="mono-sm">{r.uniqueKey || '-'}</td>
                 <td>{r.entryType}</td>
                 <td className="mono-sm">{formatDate(r.transactionDate || r.transactionDateTime) || '-'}</td>
-                <td>
+                <td className="ilog-name-cell">
                   <strong>{r.productName || r.itemName || '-'}</strong>
                 </td>
                 <td>{uomLabel(r.uomId) || '-'}</td>
@@ -680,6 +759,7 @@ export default function LogisticsInwardPage() {
                 </td>
                 <td>{r.vendor || r.recipientName || r.employeeName || r.name || '-'}</td>
                 <td className="ilog-attach-cell">
+                  <div className="ilog-attach-list">
                   {r.productPhoto?.url && (
                     <a
                       href={apiUrl(r.productPhoto.url)}
@@ -723,13 +803,34 @@ export default function LogisticsInwardPage() {
                   {!r.productPhoto?.url && !r.invoiceDoc?.url && !(r.attachments || []).length && (
                     <span className="muted">-</span>
                   )}
+                  </div>
                 </td>
-                <td className="muted">{r.remark || '-'}</td>
+                <td className="muted ilog-remark-cell">{r.remark || '-'}</td>
+                {canWrite || canDeleteRows ? (
+                  <td className="ilog-actions-cell">
+                    <div className="ilog-row-actions">
+                      {canWrite ? (
+                        <button type="button" className="btn secondary btn-compact" onClick={() => openEdit(r)}>
+                          Edit
+                        </button>
+                      ) : null}
+                      {canDeleteRows ? (
+                        <button
+                          type="button"
+                          className="btn danger btn-compact"
+                          onClick={() => setDeleteTarget(r)}
+                        >
+                          Delete
+                        </button>
+                      ) : null}
+                    </div>
+                  </td>
+                ) : null}
               </tr>
             ))}
             {!rows.length && (
               <tr>
-                <td colSpan={10} className="muted">
+                <td colSpan={canWrite || canDeleteRows ? 11 : 10} className="muted">
                   No goods receipt transactions yet.
                 </td>
               </tr>
@@ -737,6 +838,18 @@ export default function LogisticsInwardPage() {
           </tbody>
         </table>
       </div>
+      <DeleteConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete goods receipt"
+        message={`Delete goods receipt ${deleteTarget?.uniqueKey || ''} (${deleteTarget?.productName || deleteTarget?.itemName || 'item'}, qty ${deleteTarget?.qty ?? ''})? The quantity will be removed from warehouse stock.`}
+        confirmLabel={deleteBusy ? 'Deleting…' : 'Delete receipt'}
+        confirmVariant="danger"
+        loading={deleteBusy}
+        onConfirm={confirmDelete}
+        onCancel={() => {
+          if (!deleteBusy) setDeleteTarget(null);
+        }}
+      />
       <PaginationBar
         page={listMeta.page || page}
         limit={limit}

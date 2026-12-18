@@ -1,6 +1,7 @@
 import { isValidCampMethod } from '../constants/campNames';
 import { emailListError, phoneError } from '../../../shared/validation.js';
 import { normalizeHealthcareWorkers } from './healthcareWorkers.js';
+import { parseBookingNoticeHours } from './campAdvanceBooking.js';
 import {
   CAMP_TERMS,
   campTermsFieldsFromRecord,
@@ -81,6 +82,11 @@ export function validateClientMasterForm(form) {
   const campDuration = String(form.campDuration || '').trim();
   if (campDuration && !DURATION_PATTERN.test(campDuration)) {
     errors.campDuration = 'Use duration format like 4:00 or 6:30';
+  }
+
+  const bookingNotice = String(form.requestTimeline || '').trim();
+  if (bookingNotice && parseBookingNoticeHours(bookingNotice) == null) {
+    errors.requestTimeline = "Booking Notice must state working hours or days, e.g. 'Minimum 18 working hours' or '2 working days' (max 360 hours)";
   }
 
   const spocNumber = String(form.spocNumber || '').trim();

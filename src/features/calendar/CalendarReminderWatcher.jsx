@@ -3,7 +3,7 @@ import ModalShell from '../../components/ui/ModalShell.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { api } from '../../shared/api.js';
 import { useAuth } from '../../shared/auth.jsx';
-import { formatTime } from '../../shared/dateFormat.js';
+import { formatTime, formatWeekdayDate } from '../../shared/dateFormat.js';
 import { playNotificationSound } from '../../shared/notificationSound.js';
 import './calendarReminder.css';
 
@@ -28,17 +28,9 @@ function shownKey(eventId, fireAtMs) {
 }
 
 function formatWhen(iso) {
-  try {
-    return new Intl.DateTimeFormat('en-IN', {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-      hour: 'numeric',
-      minute: '2-digit',
-    }).format(new Date(iso));
-  } catch {
-    return formatTime(iso) || '';
-  }
+  const day = formatWeekdayDate(iso, { weekday: 'short' });
+  const time = formatTime(iso);
+  return [day, time].filter(Boolean).join(' ');
 }
 
 export default function CalendarReminderWatcher() {

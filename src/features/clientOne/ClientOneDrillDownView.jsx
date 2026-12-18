@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 import Button from '../../components/ui/Button.jsx';
-import { formatDurationHhMm } from '../../shared/dateFormat.js';
+import { formatDurationHhMm, formatDate } from '../../shared/dateFormat.js';
 
 function formatCount(value) {
   const n = Number(value);
@@ -36,12 +36,7 @@ function formatStatus(value) {
 
 function formatDisplayDate(isoStr) {
   if (!isoStr) return '—';
-  const parts = String(isoStr).slice(0, 10).split('-');
-  if (parts.length !== 3) return isoStr;
-  const [y, m, d] = parts;
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const monthIdx = parseInt(m, 10) - 1;
-  return `${d}-${months[monthIdx] || m}-${y}`;
+  return formatDate(String(isoStr).slice(0, 10)) || isoStr;
 }
 
 function resolveMrName(camp = {}) {

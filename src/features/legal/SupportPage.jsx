@@ -8,6 +8,7 @@ import { FormGrid } from '../../components/ui/FormLayout.jsx';
 import { useAuth } from '../../shared/auth.jsx';
 import LegalPageShell from './LegalPageShell.jsx';
 import { supportApi } from './supportApi.js';
+import { formatDateTime } from '../../shared/dateFormat.js';
 
 const EMPTY = {
   requesterName: '',
@@ -296,7 +297,7 @@ export default function SupportPage() {
           </p>
           <p className="legal-page__hint">
             {lookupResult.subject}
-            {lookupResult.createdAt ? ` · submitted ${new Date(lookupResult.createdAt).toLocaleString()}` : ''}
+            {lookupResult.createdAt ? ` · submitted ${formatDateTime(lookupResult.createdAt)}` : ''}
           </p>
         </div>
       ) : null}

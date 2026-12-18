@@ -21,7 +21,10 @@ import AppErrorBoundary from '../components/AppErrorBoundary.jsx';
 import ConfirmDialog from '../components/ui/ConfirmDialog.jsx';
 import CalendarReminderWatcher from '../features/calendar/CalendarReminderWatcher.jsx';
 import ChatFloatingLauncher from '../features/chat/ChatFloatingLauncher.jsx';
-import { TIME_ZONE } from '../shared/dateFormat.js';
+import { ZenProvider } from '../features/zen/ZenContext.jsx';
+import ZenLauncherButton from '../features/zen/components/ZenLauncherButton.jsx';
+import ZenDrawerHost from '../features/zen/components/ZenDrawerHost.jsx';
+import { formatWeekdayDate } from '../shared/dateFormat.js';
 import '../features/notifications/notifications.css';
 
 function initials(name = '') {
@@ -55,17 +58,7 @@ export default function Layout({ children }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const headerDateDisplay = useMemo(() => {
-    try {
-      return new Intl.DateTimeFormat('en-US', {
-        timeZone: TIME_ZONE,
-        weekday: 'long',
-        month: 'long',
-        day: '2-digit',
-        year: 'numeric',
-      }).format(new Date());
-    } catch {
-      return 'Monday, November 02, 2026';
-    }
+    return formatWeekdayDate(new Date());
   }, []);
 
   const greetingFirstName = useMemo(() => {
@@ -300,6 +293,7 @@ export default function Layout({ children }) {
     unreadCount > 99 ? '99+' : unreadCount > 0 ? String(unreadCount) : '';
 
   return (
+    <ZenProvider user={user}>
     <div className={`app-shell${isHome ? ' app-shell--home' : ''}`}>
       <a className="skip-link" href="#main-content">
         Skip to content
@@ -458,6 +452,7 @@ export default function Layout({ children }) {
                 ) : null}
               </div>
             )}
+            <ChatFloatingLauncher />
             <div className="header-user" ref={menuRef}>
               <button
                 type="button"
@@ -530,7 +525,9 @@ export default function Layout({ children }) {
       />
 
       <CalendarReminderWatcher />
-      <ChatFloatingLauncher />
+      <ZenLauncherButton />
+      <ZenDrawerHost />
     </div>
+    </ZenProvider>
   );
 }

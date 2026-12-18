@@ -10,6 +10,7 @@ import {
 import Button from '../../components/ui/Button.jsx';
 import { apiUrl } from '../../shared/config.js';
 import { clientOneApi } from './clientOneApi.js';
+import { formatTime } from '../../shared/dateFormat.js';
 
 const ATTENDANCE_OPTIONS = [
   { value: 'all', label: 'All attendance' },
@@ -46,12 +47,7 @@ function formatSelfieTime(value) {
   try {
     const d = new Date(raw);
     if (Number.isNaN(d.getTime())) return raw;
-    return d.toLocaleTimeString('en-IN', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-      timeZone: 'Asia/Kolkata',
-    });
+    return formatTime(d) || raw;
   } catch {
     return raw;
   }

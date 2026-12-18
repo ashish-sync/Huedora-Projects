@@ -89,3 +89,16 @@ describe('Standardized Date and Time Formatting (Client)', () => {
   });
 });
 
+
+describe('standard date/time helpers', () => {
+  it('formats weekday headings as "Friday, DD-MM-YYYY"', async () => {
+    const { formatWeekdayDate } = await import('./dateFormat.js');
+    expect(formatWeekdayDate('2026-12-18')).toBe('Friday, 18-12-2026');
+    expect(formatWeekdayDate('2026-12-18', { weekday: 'short' })).toBe('Fri, 18-12-2026');
+  });
+  it('formats evidence stamps as DD-MM-YYYY hh:mm:ss AM/PM in IST', async () => {
+    const { formatDateTimeWithSeconds } = await import('./dateFormat.js');
+    expect(formatDateTimeWithSeconds('2026-12-18T08:05:07Z')).toBe('18-12-2026 01:35:07 PM');
+    expect(formatDateTimeWithSeconds('2026-12-18T18:35:59Z')).toBe('19-12-2026 12:05:59 AM');
+  });
+});

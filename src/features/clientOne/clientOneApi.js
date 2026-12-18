@@ -356,6 +356,11 @@ export const clientOneApi = {
     return authedFetch('/client-one/device-booking/requirements').then((r) => r.data || []);
   },
 
+  /** Programme Booking Notice → { bookingNotice, bookingNoticeHours }. */
+  deviceBookingNotice() {
+    return authedFetch('/client-one/device-booking/booking-notice').then((r) => r.data || {});
+  },
+
   deviceBookingCalendar({ deviceMasterId, fromDate, toDate, campCityId, campDistrictId } = {}) {
     const params = new URLSearchParams();
     if (deviceMasterId) params.set('deviceMasterId', deviceMasterId);

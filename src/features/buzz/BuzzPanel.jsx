@@ -6,7 +6,7 @@ import ModalShell from '../../components/ui/ModalShell.jsx';
 import TimeInput from '../../components/ui/TimeInput.jsx';
 import { useAuth } from '../../shared/auth.jsx';
 import { apiUrl } from '../../shared/config.js';
-import { normalizeTimeOfDay, toApiDateValue, todayIso } from '../../shared/dateFormat.js';
+import { normalizeTimeOfDay, toApiDateValue, todayIso, formatDate, formatDateTime } from '../../shared/dateFormat.js';
 import { buzzApi } from './buzzApi.js';
 import './buzz.css';
 
@@ -22,17 +22,7 @@ function formatPollClosesAt(iso) {
   if (!iso) return '';
   const ms = Date.parse(String(iso));
   if (!Number.isFinite(ms)) return '';
-  try {
-    return new Date(ms).toLocaleString(undefined, {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-    });
-  } catch {
-    return '';
-  }
+  return formatDateTime(new Date(ms));
 }
 
 function splitClosesAt(iso) {
@@ -84,11 +74,7 @@ function formatWhen(iso) {
   if (hours < 24) return `${hours}h ago`;
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days}d ago`;
-  try {
-    return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  } catch {
-    return '';
-  }
+  return formatDate(new Date(ms));
 }
 
 function CreatedByLine({ post }) {

@@ -45,7 +45,9 @@ import {
   visibleNav,
 } from './clientOneNav.js';
 import { clearClientOneSession, readClientOneSession, setClientOneSession } from './clientOneSession.js';
+import { formatDate, formatDateTime } from '../../shared/dateFormat.js';
 import './clientOne.css';
+import { StdDateInput } from '../../components/ui/StdDateTimeInputs.jsx';
 
 const NAV_ICONS = {
   dashboard: LayoutDashboard,
@@ -80,44 +82,24 @@ function formatStatus(value) {
   return raw.charAt(0).toUpperCase() + raw.slice(1);
 }
 
-const COMPACT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/** Display format for Client One date controls: 01-Nov-26 */
+/** Display format for Client One date controls: DD-MM-YYYY */
 function formatCompactDate(ymdStr) {
   const raw = String(ymdStr || '').slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return '—';
-  const d = new Date(`${raw}T12:00:00`);
-  if (Number.isNaN(d.getTime())) return '—';
-  return `${String(d.getDate()).padStart(2, '0')}-${COMPACT_MONTHS[d.getMonth()]}-${String(d.getFullYear()).slice(-2)}`;
+  return formatDate(raw) || '—';
 }
 
-function dayOrdinal(day) {
-  const n = Number(day);
-  if (!Number.isFinite(n)) return String(day || '');
-  const mod100 = n % 100;
-  if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
-  if (n % 10 === 1) return `${n}st`;
-  if (n % 10 === 2) return `${n}nd`;
-  if (n % 10 === 3) return `${n}rd`;
-  return `${n}th`;
-}
-
-/** Camp register date: 4th Dec 2026 */
+/** Camp register date: DD-MM-YYYY */
 export function formatCampRegisterDate(ymdStr) {
   const raw = String(ymdStr || '').slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return '—';
-  const d = new Date(`${raw}T12:00:00`);
-  if (Number.isNaN(d.getTime())) return '—';
-  return `${dayOrdinal(d.getDate())} ${COMPACT_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  return formatDate(raw) || '—';
 }
 
 function formatUploadTimestamp(iso) {
   if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  const datePart = `${String(d.getDate()).padStart(2, '0')}-${COMPACT_MONTHS[d.getMonth()]}-${String(d.getFullYear()).slice(-2)}`;
-  const timePart = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-  return `${datePart} ${timePart}`;
+  const text = formatDateTime(iso);
+  return text && text !== '-' ? text : '—';
 }
 
 /**
@@ -922,8 +904,8 @@ export default function ClientOneApp({
           <span className="client-one-date-field__value" aria-hidden="true">
             {formatCompactDate(draftRange.from)}
           </span>
-          <input
-            type="date"
+          <StdDateInput
+           
             className="client-one-date-field__input"
             value={draftRange.from}
             onChange={(e) => setDraftRange((r) => ({ ...r, from: e.target.value }))}
@@ -938,8 +920,8 @@ export default function ClientOneApp({
           <span className="client-one-date-field__value" aria-hidden="true">
             {formatCompactDate(draftRange.to)}
           </span>
-          <input
-            type="date"
+          <StdDateInput
+           
             className="client-one-date-field__input"
             value={draftRange.to}
             onChange={(e) => setDraftRange((r) => ({ ...r, to: e.target.value }))}

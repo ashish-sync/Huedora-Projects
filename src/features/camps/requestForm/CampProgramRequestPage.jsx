@@ -65,6 +65,8 @@ function seedFormFromProgram(ctx) {
 export default function CampProgramRequestPage() {
   const { token } = useParams();
   const [context, setContext] = useState(null);
+  // Programme Booking Notice (Client configuration > SPOC & Communication).
+  const bookingNoticeHours = context?.bookingNoticeHours ?? context?.bookingNotice;
   const [form, setForm] = useState(() => emptyLifecycleForm());
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -206,7 +208,7 @@ export default function CampProgramRequestPage() {
         requestDate: form.requestDate,
       },
       new Date(),
-      { checkAcceptanceWindow: false },
+      { checkAcceptanceWindow: false, requiredHours: bookingNoticeHours },
     );
     if (bookingErrors.length) {
       setError(bookingErrors[0] || ADVANCE_BOOKING_LEAD_TIME_ERROR);
@@ -256,8 +258,12 @@ export default function CampProgramRequestPage() {
   const campNameOptions = context?.campName ? [context.campName] : [];
 
   const minCampDate = useMemo(
-    () => minCampDateIsoSatisfyingAdvanceBooking(new Date(), form.startTime || '10:00'),
-    [form.startTime],
+    () => minCampDateIsoSatisfyingAdvanceBooking(
+      new Date(),
+      form.startTime || '10:00',
+      bookingNoticeHours,
+    ),
+    [form.startTime, bookingNoticeHours],
   );
 
   const advanceBookingEligibility = useMemo(
@@ -268,8 +274,9 @@ export default function CampProgramRequestPage() {
         requestDate: form.requestDate,
       },
       new Date(),
+      { requiredHours: bookingNoticeHours },
     ),
-    [form.campDate, form.startTime, form.requestDate],
+    [form.campDate, form.startTime, form.requestDate, bookingNoticeHours],
   );
 
   const advanceBookingError = advanceBookingEligibility.ready && !advanceBookingEligibility.ok

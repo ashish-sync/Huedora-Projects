@@ -16,6 +16,7 @@ import ClientMasterRecipientPicker from './ClientMasterRecipientPicker.jsx';
 import ClientMasterPoTracker from './ClientMasterPoTracker.jsx';
 import OriginalTaxInvoicePicker from './OriginalTaxInvoicePicker.jsx';
 import DocumentNumberField from './DocumentNumberField.jsx';
+import { StdDateInput } from '../../../components/ui/StdDateTimeInputs.jsx';
 
 function Section({ id, title, badge, defaultOpen = false, children }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -133,8 +134,8 @@ export default function InvoiceBuilderPanel({
                   />
                 </Field>
                 <Field label="PO / WO Date">
-                  <input
-                    type="date"
+                  <StdDateInput
+                   
                     className={inputCls}
                     value={form.invoice.poDate || ''}
                     onChange={(e) => update('invoice.poDate', e.target.value)}
@@ -221,8 +222,8 @@ export default function InvoiceBuilderPanel({
             label={dateLabel}
             title={datesFromApproval ? 'Same as approval date' : undefined}
           >
-            <input
-              type="date"
+            <StdDateInput
+             
               className={inputCls}
               value={form.invoice.issueDate || ''}
               onChange={(e) => update('invoice.issueDate', e.target.value)}
@@ -234,8 +235,8 @@ export default function InvoiceBuilderPanel({
             label={dueLabel}
             title={datesFromApproval ? '30 days from approval' : undefined}
           >
-            <input
-              type="date"
+            <StdDateInput
+             
               className={inputCls}
               value={form.invoice.dueDate || ''}
               onChange={(e) => update('invoice.dueDate', e.target.value)}
@@ -291,8 +292,8 @@ export default function InvoiceBuilderPanel({
                   : undefined
               }
             >
-              <input
-                type="date"
+              <StdDateInput
+               
                 className={inputCls}
                 value={form.invoice.originalInvoiceDate || ''}
                 onChange={(e) => update('invoice.originalInvoiceDate', e.target.value)}

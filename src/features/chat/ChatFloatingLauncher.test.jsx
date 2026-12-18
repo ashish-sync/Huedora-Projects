@@ -30,20 +30,19 @@ describe('ChatFloatingLauncher', () => {
     cleanup();
   });
 
-  it('shows blue icon when there are no unread messages', async () => {
+  it('shows a header Messages button with no badge when there are no unread messages', async () => {
     const { container } = render(<ChatFloatingLauncher />);
     const btn = await within(container).findByRole('button', { name: 'Messages' });
-    const img = btn.querySelector('img');
-    expect(img?.getAttribute('src')).toContain('chat-fab-blue.png');
+    expect(btn.classList.contains('header-icon-btn')).toBe(true);
+    expect(btn.querySelector('.chat-header-btn__badge')).toBeNull();
   });
 
-  it('shows red icon and badge when unread, and opens floating Messages panel', async () => {
+  it('shows red icon and badge when unread, and opens the Messages dropdown', async () => {
     api.mockResolvedValue({ data: { count: 3 } });
     const { container } = render(<ChatFloatingLauncher />);
     const btn = await within(container).findByRole('button', { name: /Messages, 3 unread/i });
-    const img = btn.querySelector('img');
-    expect(img?.getAttribute('src')).toContain('chat-fab-red.png');
-    expect(btn.querySelector('.chat-fab-btn__badge')?.textContent).toBe('3');
+    expect(btn.classList.contains('has-unread')).toBe(true);
+    expect(btn.querySelector('.chat-header-btn__badge')?.textContent).toBe('3');
 
     fireEvent.click(btn);
     expect(within(container).getByRole('dialog', { name: 'Messages' })).toBeTruthy();

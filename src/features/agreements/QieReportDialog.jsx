@@ -3,6 +3,7 @@ import { api } from '../../shared/api.js';
 import { useAuth } from '../../shared/auth.jsx';
 import FeedbackBanner from '../../components/ui/FeedbackBanner.jsx';
 import QieIndicatorMark from './QieIndicatorMark.jsx';
+import { formatDateTime } from '../../shared/dateFormat.js';
 
 const HR_ACTIONS = [
   { id: 'approve', label: 'Approve', variant: 'primary' },
@@ -636,7 +637,7 @@ export default function QieReportDialog({
                           <li key={`${entry.at}-${entry.action}-${idx}`}>
                             <strong>{entry.action}</strong>
                             <span className="muted">
-                              {entry.at ? ` · ${new Date(entry.at).toLocaleString()}` : ''}
+                              {entry.at ? ` · ${formatDateTime(entry.at)}` : ''}
                               {entry.actorEmail ? ` · ${entry.actorEmail}` : ''}
                             </span>
                           </li>

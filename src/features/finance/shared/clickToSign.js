@@ -1,9 +1,13 @@
 /**
  * Finance One Click-to-Sign — text digital signature block.
- * Visual: UPPERCASE NAME + "Digitally signed on DD-MM-YYYY HH:MM:SS"
+ * Visual: UPPERCASE NAME + "Digitally signed on DD-MM-YYYY hh:mm:ss AM/PM"
  */
 
-import { formatDate, parseToDate, TIME_ZONE } from '../../../shared/dateFormat.js';
+import {
+  formatDateTimeWithSeconds as formatStandardDateTimeWithSeconds,
+  parseToDate,
+  TIME_ZONE,
+} from '../../../shared/dateFormat.js';
 
 export const CLICK_TO_SIGN_MODE = 'click_to_sign';
 
@@ -31,9 +35,7 @@ export function formatTimeWithSeconds(value) {
 }
 
 export function formatDateTimeWithSeconds(value) {
-  const date = parseToDate(value);
-  if (!date) return '';
-  return `${formatDate(date)} ${formatTimeWithSeconds(date)}`;
+  return formatStandardDateTimeWithSeconds(value);
 }
 
 /** Line shown under the name — matches reference stamp. */

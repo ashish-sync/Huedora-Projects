@@ -10,7 +10,8 @@ import { useAuth } from '../../shared/auth.jsx';
 import MasterExcelToolbar from '../../components/masters/MasterExcelToolbar.jsx';
 import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
-import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
+import ContactDeleteFlow from './ContactDeleteFlow.jsx';
+import DeletedContactsDialog from './DeletedContactsDialog.jsx';
 import { masterExcelFor } from '../masters/masterExcelConfig.js';
 import PageShell from '../../components/ui/PageShell.jsx';
 import PaginationBar from '../../components/ui/PaginationBar.jsx';
@@ -38,7 +39,7 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerContact, setDrawerContact] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
-  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deletedOpen, setDeletedOpen] = useState(false);
   const excelConfig = masterExcelFor('contacts');
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(25);
@@ -81,31 +82,19 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
     setDeleteTarget(contact);
   };
 
-  const handleConfirmDeleteContact = async (deletionReason) => {
-    if (!deleteTarget?._id || !canDeleteContacts) return;
-    setDeleteBusy(true);
+  const handleContactDeleted = async (deleted) => {
+    invalidateContactsCaches();
+    setDeleteTarget(null);
     setError('');
-    try {
-      await api(`/contacts/${deleteTarget._id}/delete`, {
-        method: 'POST',
-        body: deletionReasonBody(deletionReason),
-      });
-      invalidateContactsCaches();
-      setDeleteTarget(null);
-      if (
-        drawerOpen
-        && drawerContact?._id
-        && String(drawerContact._id) === String(deleteTarget._id)
-      ) {
-        setDrawerOpen(false);
-        setDrawerContact(null);
-      }
-      await load();
-    } catch (e) {
-      setError(e.message || 'Could not delete contact');
-    } finally {
-      setDeleteBusy(false);
+    if (
+      drawerOpen
+      && drawerContact?._id
+      && String(drawerContact._id) === String(deleted?._id)
+    ) {
+      setDrawerOpen(false);
+      setDrawerContact(null);
     }
+    await load();
   };
 
   useEffect(() => {
@@ -178,6 +167,16 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
           className="cd-filter-shell"
         actions={
             <div className="cd-top-actions">
+            {canDeleteContacts ? (
+              <button
+                className="btn secondary btn-compact"
+                type="button"
+                onClick={() => setDeletedOpen(true)}
+                title="Super Admin: view and restore deleted contacts"
+              >
+                Deleted contacts
+              </button>
+            ) : null}
             {excelConfig ? (
               <MasterExcelToolbar
                 {...excelConfig}
@@ -487,22 +486,23 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
           onReload={load}
                     />
                   </div>
-      <DeleteConfirmDialog
-        open={Boolean(deleteTarget)}
-        title="Delete contact?"
-        message={
-          deleteTarget
-            ? `Remove “${deleteTarget.name || 'this contact'}” from the Contact Directory? This cannot be undone from the list.`
-            : ''
-        }
-        confirmLabel="Delete contact"
-        confirmVariant="danger"
-        loading={deleteBusy}
-        onConfirm={handleConfirmDeleteContact}
-        onCancel={() => {
-          if (!deleteBusy) setDeleteTarget(null);
-        }}
-      />
+      {deleteTarget ? (
+        <ContactDeleteFlow
+          contact={deleteTarget}
+          onCancel={() => setDeleteTarget(null)}
+          onDeleted={handleContactDeleted}
+        />
+      ) : null}
+      {canDeleteContacts ? (
+        <DeletedContactsDialog
+          open={deletedOpen}
+          onClose={() => setDeletedOpen(false)}
+          onRestored={() => {
+            invalidateContactsCaches();
+            load();
+          }}
+        />
+      ) : null}
       <QieReportDialog
         open={Boolean(qieReportId)}
         verificationId={qieReportId}

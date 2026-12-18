@@ -1,0 +1,75 @@
+/* Loaded with the launcher itself (zen.css only loads once the drawer opens) */
+
+/* Floating Zen button: bottom-right by default; people can drag it to either side and any height */
+.zen-fab {
+  --zen-fab-size: 52px;
+  --zen-fab-inset: 1.25rem;
+  --zen-fab-offset: 0px;
+  position: fixed;
+  right: var(--zen-fab-inset);
+  bottom: calc(var(--zen-fab-inset) + var(--zen-fab-offset));
+  /* Lets a touch drag move the button instead of scrolling the page */
+  touch-action: none;
+  z-index: 1180;
+  width: var(--zen-fab-size);
+  height: var(--zen-fab-size);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--accent-primary) 0%, color-mix(in srgb, var(--accent-primary) 55%, #a855f7) 100%);
+  color: var(--color-text-on-primary, #fff);
+  box-shadow: var(--shadow-lg);
+  cursor: pointer;
+  transition: transform 140ms ease, box-shadow 140ms ease, opacity 160ms ease;
+}
+
+.zen-fab--left {
+  right: auto;
+  left: var(--zen-fab-inset);
+}
+
+.zen-fab.is-dragging {
+  cursor: grabbing;
+  transition: none;
+  transform: scale(1.06);
+  box-shadow: var(--shadow-xl, var(--shadow-lg));
+}
+
+.zen-fab:hover {
+  transform: translateY(-2px);
+}
+
+.zen-fab:active {
+  transform: translateY(0);
+}
+
+.zen-fab:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--accent-primary));
+  outline-offset: 3px;
+}
+
+/* Hidden while Zen is open so it never covers the card */
+body.zen-is-open .zen-fab {
+  opacity: 0;
+  transform: scale(0.85);
+  pointer-events: none;
+  /* Fully hidden once the fade ends; shown again instantly on close so focus can return */
+  visibility: hidden;
+  transition: transform 140ms ease, opacity 160ms ease, visibility 0s linear 160ms;
+}
+
+@media (max-width: 640px) {
+  .zen-fab {
+    --zen-fab-size: 48px;
+    --zen-fab-inset: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zen-fab {
+    transition: none;
+  }
+}

@@ -457,3 +457,33 @@
     flex-direction: column;
   }
 }
+
+/* Date range filter (From — To) */
+.cm-filterbar .cm-filter-dates {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1.6 1 0;
+  min-width: 324px;
+}
+
+.cm-filterbar .cm-filter-dates > :not(.cm-filter-dates__sep) {
+  flex: 1 1 0;
+  min-width: 150px;
+}
+
+.cm-filterbar .cm-filter-dates .date-input-display {
+  height: 36px;
+  min-height: 36px;
+}
+
+.cm-filter-dates__sep {
+  flex: 0 0 auto;
+  font-size: 0.8rem;
+}
+
+.cm-sched-date {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-secondary, #64748b);
+}

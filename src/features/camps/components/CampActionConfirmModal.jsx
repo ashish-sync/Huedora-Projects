@@ -11,6 +11,7 @@ import {
   resolveClosureStage,
 } from '../constants/campClosure';
 import { closeCampModalCopy } from '../utils/campCancelRefuse';
+import { StdDateInput, StdTimeInput } from '../../../components/ui/StdDateTimeInputs.jsx';
 
 const ACTION_COPY = {
   approve: {
@@ -436,8 +437,8 @@ export function CampActionConfirmModal({
                         <div className="modal-cancel-when-row">
                           <label>
                             Date
-                            <input
-                              type="date"
+                            <StdDateInput
+                             
                               value={closureDetails.cancelledAtDate || ''}
                               onChange={(e) => onClosureDetailsChange({
                                 ...closureDetails,
@@ -448,8 +449,8 @@ export function CampActionConfirmModal({
                           </label>
                           <label>
                             Time
-                            <input
-                              type="time"
+                            <StdTimeInput
+                             
                               value={closureDetails.cancelledAtTime || ''}
                               onChange={(e) => onClosureDetailsChange({
                                 ...closureDetails,

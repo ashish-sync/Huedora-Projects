@@ -11,11 +11,17 @@ import {
   emptyContactPerson,
 } from '../camps/utils/campContactPersons.js';
 import { DOCTOR_SPECIALTY_OPTIONS } from '../camps/constants/doctorSpecialty.js';
+import {
+  formatAdvanceBookingWorkingHours,
+  getAdvanceBookingEligibility,
+  minCampDateIsoSatisfyingAdvanceBooking,
+  resolveBookingNoticeHours,
+} from '../camps/utils/campAdvanceBooking.js';
 import { clientOneApi } from './clientOneApi.js';
+import { formatDate, formatTime } from '../../shared/dateFormat.js';
 
 const POLL_MIN_MS = 3000;
 const POLL_MAX_MS = 8000;
-const COMPACT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function ymd(date) {
   const y = date.getFullYear();
@@ -33,9 +39,7 @@ function monthBounds(anchor) {
 function formatCompactDate(ymdStr) {
   const raw = String(ymdStr || '').slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return '—';
-  const d = new Date(`${raw}T12:00:00`);
-  if (Number.isNaN(d.getTime())) return '—';
-  return `${String(d.getDate()).padStart(2, '0')}-${COMPACT_MONTHS[d.getMonth()]}-${String(d.getFullYear()).slice(-2)}`;
+  return formatDate(raw) || '—';
 }
 
 function timeOptions() {
@@ -146,6 +150,33 @@ export default function ClientOneDeviceBooking({
   const lastPinRef = useRef('');
   const appliedRebookKeyRef = useRef('');
   const primaryTypeId = requirements[0]?.deviceMasterId || '';
+  // Programme Booking Notice — same lead-time rule as the Request Form.
+  const [bookingNotice, setBookingNotice] = useState(null);
+  const bookingNoticeHours = resolveBookingNoticeHours(
+    bookingNotice?.bookingNoticeHours ?? bookingNotice?.bookingNotice,
+  );
+  const bookingNoticeLabel = formatAdvanceBookingWorkingHours(bookingNoticeHours * 60 * 60 * 1000);
+  const minBookDate = useMemo(
+    () => minCampDateIsoSatisfyingAdvanceBooking(new Date(), startTime || '10:00', bookingNoticeHours),
+    [startTime, bookingNoticeHours],
+  );
+  const noticeEligibility = useMemo(
+    () => getAdvanceBookingEligibility(
+      { campDate: selectedDate, startTime },
+      new Date(),
+      { requiredHours: bookingNoticeHours },
+    ),
+    [selectedDate, startTime, bookingNoticeHours],
+  );
+  const noticeError = noticeEligibility.ready && !noticeEligibility.ok ? noticeEligibility.message : '';
+
+  useEffect(() => {
+    let cancelled = false;
+    clientOneApi.deviceBookingNotice()
+      .then((data) => { if (!cancelled) setBookingNotice(data || {}); })
+      .catch(() => { if (!cancelled) setBookingNotice({}); });
+    return () => { cancelled = true; };
+  }, []);
 
   const dayMap = useMemo(() => {
     const map = new Map();
@@ -453,6 +484,10 @@ export default function ClientOneDeviceBooking({
       setError('Fill all camp request details before reserving devices.');
       return;
     }
+    if (noticeError) {
+      setError(noticeError);
+      return;
+    }
     setBusy(true);
     setError('');
     setMsg('');
@@ -469,7 +504,7 @@ export default function ClientOneDeviceBooking({
         })),
       });
       setHold(data);
-      setMsg(`Devices reserved until ${new Date(data.softLockExpiresAt).toLocaleTimeString()}. Confirm to create the camp.`);
+      setMsg(`Devices reserved until ${formatTime(data.softLockExpiresAt)}. Confirm to create the camp.`);
       await loadCalendar();
     } catch (err) {
       setError(err.message || 'Could not reserve devices');
@@ -498,6 +533,10 @@ export default function ClientOneDeviceBooking({
     if (!hold?.softLockToken) return;
     if (!formReady) {
       setError('Fill all camp request details before confirming.');
+      return;
+    }
+    if (noticeError) {
+      setError(noticeError);
       return;
     }
     setBusy(true);
@@ -580,6 +619,9 @@ export default function ClientOneDeviceBooking({
           {!primaryTypeId ? (
             <p className="meta-text c1-book__hint">Add programme device requirements to see availability.</p>
           ) : null}
+          <p className="meta-text c1-book__hint">
+            Booking Notice: minimum {bookingNoticeLabel} (Mon–Sat, 10 AM–7 PM IST; Sundays excluded).
+          </p>
           {primaryTypeId && !hasAnyAvailability ? (
             <p className="meta-text c1-book__hint">
               No bookable serials for this month
@@ -600,8 +642,9 @@ export default function ClientOneDeviceBooking({
               const cell = dayMap.get(date);
               const selected = selectedDate === date;
               const past = date < TODAY;
+              const tooSoon = !past && date < minBookDate;
               const noStock = !cell?.total;
-              const blocked = past || noStock || cell?.tone === 'full';
+              const blocked = past || tooSoon || noStock || cell?.tone === 'full';
               const meta = dayMetaLabel(cell);
               const metaShort = cell?.tone === 'full'
                 ? 'Full'
@@ -610,12 +653,14 @@ export default function ClientOneDeviceBooking({
                 <button
                   key={date}
                   type="button"
-                  className={`c1-book-day ${toneClass(cell?.tone)} ${selected ? 'is-selected' : ''}${past ? ' is-past' : ''}`}
+                  className={`c1-book-day ${toneClass(cell?.tone)} ${selected ? 'is-selected' : ''}${past || tooSoon ? ' is-past' : ''}`}
                   onClick={() => setSelectedDate(date)}
                   disabled={busy || blocked}
-                  title={cell?.total
-                    ? `${cell.available} available · ${cell.booked} booked`
-                    : 'No devices'}
+                  title={tooSoon
+                    ? `Needs ${bookingNoticeLabel} notice`
+                    : (cell?.total
+                      ? `${cell.available} available · ${cell.booked} booked`
+                      : 'No devices')}
                 >
                   <span className="c1-book-day__num">{Number(date.slice(8, 10))}</span>
                   {meta ? (
@@ -672,6 +717,7 @@ export default function ClientOneDeviceBooking({
               <div className={`c1-book-date-chip${selectedDate ? ' has-value' : ''}`}>
                 {selectedDate ? formatCompactDate(selectedDate) : 'Pick a day on the calendar'}
               </div>
+              {noticeError ? <p className="error-text">{noticeError}</p> : null}
             </div>
 
             <label className="field">
@@ -839,7 +885,7 @@ export default function ClientOneDeviceBooking({
               <p className="meta-text">
                 Expires
                 {' '}
-                {new Date(hold.softLockExpiresAt).toLocaleTimeString()}
+                {formatTime(hold.softLockExpiresAt)}
               </p>
             </div>
           ) : null}
@@ -850,7 +896,7 @@ export default function ClientOneDeviceBooking({
                 type="button"
                 variant="primary"
                 loading={busy}
-                disabled={!selectedDate || !requirements.length || !hasAnyAvailability || !formReady}
+                disabled={!selectedDate || !requirements.length || !hasAnyAvailability || !formReady || Boolean(noticeError)}
                 onClick={createHold}
               >
                 Reserve devices

@@ -38,6 +38,7 @@ import {
   volumetricWeightKg,
 } from './logisticsTxnShared.jsx';
 import { quoteCourierRateCard } from './courierRateCard.js';
+import { StdDateInput } from '../../components/ui/StdDateTimeInputs.jsx';
 
 function normalizeIssueKind(raw) {
   const v = String(raw || '').trim();
@@ -472,7 +473,13 @@ const POD_TRACK_URL = 'https://www.dtdc.com/trackshipment';
 const EMPTY_ARRAY = Object.freeze([]);
 
 export default function LogisticsOutwardPage() {
-  const { can, user, isAdmin } = useAuth();
+  const { can, user, isAdmin, canDelete } = useAuth();
+  const canDeleteRows = typeof canDelete === 'function' ? canDelete() : false;
+  const [editIssue, setEditIssue] = useState(null);
+  const [editIssueForm, setEditIssueForm] = useState({});
+  const [editIssueBusy, setEditIssueBusy] = useState(false);
+  const [deleteIssueTarget, setDeleteIssueTarget] = useState(null);
+  const [deleteIssueBusy, setDeleteIssueBusy] = useState(false);
   const canWrite = can('logistics:write') || can('*');
   const adminUser = isAdmin();
   const canCompleteRequest =
@@ -1334,6 +1341,89 @@ export default function LogisticsOutwardPage() {
       perUnitCost: p.defaultPerUnitCost != null ? String(p.defaultPerUnitCost) : f.perUnitCost,
     }));
   };
+
+  const openEditIssue = (row) => {
+    setEditIssue(row);
+    setEditIssueForm({
+      qty: String(row.qty ?? ''),
+      recipientName: row.recipientName || row.employeeName || row.name || '',
+      city: row.city || '',
+      deliveryMode: mapDeliveryMode(row.deliveryMode || row.mode) || '',
+      awbNumber: row.awbNumber || '',
+      remark: row.remark || '',
+    });
+    setError('');
+    setMsg('');
+  };
+
+  const saveEditIssue = async () => {
+    if (!editIssue) return;
+    if (!(Number(editIssueForm.qty) > 0)) {
+      setError('Quantity must be greater than zero.');
+      return;
+    }
+    setEditIssueBusy(true);
+    setError('');
+    setMsg('');
+    try {
+      const recipient = String(editIssueForm.recipientName || '').trim();
+      await api(`/logistics/in-out/${editIssue._id}`, {
+        method: 'PATCH',
+        body: {
+          qty: String(Number(editIssueForm.qty)),
+          recipientName: recipient,
+          employeeName: recipient,
+          name: recipient,
+          city: String(editIssueForm.city || '').trim(),
+          deliveryMode: editIssueForm.deliveryMode,
+          awbNumber: String(editIssueForm.awbNumber || '').trim(),
+          remark: String(editIssueForm.remark || '').trim(),
+        },
+      });
+      setMsg(`Goods issue ${editIssue.uniqueKey || ''} updated. Warehouse stock adjusted.`);
+      setEditIssue(null);
+      loadRows();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setEditIssueBusy(false);
+    }
+  };
+
+  const confirmDeleteIssue = async (deletionReason) => {
+    if (!deleteIssueTarget) return;
+    setDeleteIssueBusy(true);
+    setError('');
+    setMsg('');
+    try {
+      await api(`/logistics/in-out/${deleteIssueTarget._id}/delete`, {
+        method: 'POST',
+        body: deletionReasonBody(deletionReason),
+      });
+      setMsg(`Goods issue ${deleteIssueTarget.uniqueKey || ''} deleted. Quantity returned to warehouse stock.`);
+      setDeleteIssueTarget(null);
+      loadRows();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setDeleteIssueBusy(false);
+    }
+  };
+
+  const issueRowActions = (r) => (
+    <>
+      {canWrite ? (
+        <button type="button" className="btn secondary btn-compact" onClick={() => openEditIssue(r)}>
+          Edit
+        </button>
+      ) : null}
+      {canDeleteRows ? (
+        <button type="button" className="btn danger btn-compact" onClick={() => setDeleteIssueTarget(r)}>
+          Delete
+        </button>
+      ) : null}
+    </>
+  );
 
   const save = async (e) => {
     e.preventDefault();
@@ -2768,7 +2858,7 @@ export default function LogisticsOutwardPage() {
           )}
 
           <div className="card card--flush table-wrap">
-            <table className="inv-table">
+            <table className="inv-table ilog-txn-table">
               <thead>
                 <tr>
                   <th>TXN</th>
@@ -2781,7 +2871,7 @@ export default function LogisticsOutwardPage() {
                   <th>Mode</th>
                   <th>AWB</th>
                   <th>Status</th>
-                  <th>Actions</th>
+                  <th className="ilog-actions-col">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -2796,7 +2886,7 @@ export default function LogisticsOutwardPage() {
                         {formatDate(r.transactionDate || r.transactionDateTime) || '-'}
                       </td>
                       <td>{kind}</td>
-                      <td>
+                      <td className="ilog-name-cell">
                         <strong>{r.productName || r.itemName || '-'}</strong>
                       </td>
                       <td className="num">{r.qty}</td>
@@ -2842,6 +2932,7 @@ export default function LogisticsOutwardPage() {
                             >
                               RTO
                             </button>
+                            {issueRowActions(r)}
                             <a
                               className="btn secondary btn-compact"
                               href={POD_TRACK_URL}
@@ -2871,10 +2962,11 @@ export default function LogisticsOutwardPage() {
                             >
                               Track
                             </a>
-                          <span className="muted">
-                            {r.deliveryOutcome || ds}
-                            {r.closedAt ? ` · ${formatDateTime(r.closedAt)}` : ''}
-                          </span>
+                            {issueRowActions(r)}
+                            <span className="muted">
+                              {r.deliveryOutcome || ds}
+                              {r.closedAt ? ` · ${formatDateTime(r.closedAt)}` : ''}
+                            </span>
                           </div>
                         )}
                       </td>
@@ -2991,8 +3083,8 @@ export default function LogisticsOutwardPage() {
               placeholder="Search TXN, AWB, product, recipient…"
               aria-label="Search PODs"
             />
-            <input
-              type="date"
+            <StdDateInput
+             
               className="master-filter-date"
               value={podDateFrom}
               onChange={(e) => {
@@ -3005,8 +3097,8 @@ export default function LogisticsOutwardPage() {
             <span className="master-filter-date-sep" aria-hidden="true">
               –
             </span>
-            <input
-              type="date"
+            <StdDateInput
+             
               className="master-filter-date"
               value={podDateTo}
               onChange={(e) => {
@@ -3300,6 +3392,84 @@ export default function LogisticsOutwardPage() {
         onConfirm={executeDeletePodsBulk}
         onCancel={() => {
           if (!podBulkBusy) setBulkPodsDeleteConfirm(false);
+        }}
+      />
+      <ConfirmDialog
+        open={Boolean(editIssue)}
+        title={`Edit goods issue ${editIssue?.uniqueKey || ''}`}
+        message={`${editIssue?.productName || editIssue?.itemName || 'Item'} · changing the quantity adjusts warehouse stock. To change the product, delete this issue and record a new one.`}
+        confirmLabel={editIssueBusy ? 'Saving…' : 'Save changes'}
+        confirmVariant="primary"
+        loading={editIssueBusy}
+        confirmDisabled={!(Number(editIssueForm.qty) > 0)}
+        onConfirm={saveEditIssue}
+        onCancel={() => {
+          if (!editIssueBusy) setEditIssue(null);
+        }}
+      >
+        <div className="logistics-form-grid ilog-edit-issue-grid">
+          <Field label="Qty" required>
+            <input
+              className="field-input"
+              type="number"
+              min="1"
+              value={editIssueForm.qty || ''}
+              onChange={(e) => setEditIssueForm((f) => ({ ...f, qty: e.target.value }))}
+            />
+          </Field>
+          <Field label="Recipient">
+            <input
+              className="field-input"
+              value={editIssueForm.recipientName || ''}
+              onChange={(e) => setEditIssueForm((f) => ({ ...f, recipientName: e.target.value }))}
+            />
+          </Field>
+          <Field label="City">
+            <input
+              className="field-input"
+              value={editIssueForm.city || ''}
+              onChange={(e) => setEditIssueForm((f) => ({ ...f, city: e.target.value }))}
+            />
+          </Field>
+          <Field label="Delivery mode">
+            <AdaptiveSelect
+              value={editIssueForm.deliveryMode || ''}
+              onChange={(e) => setEditIssueForm((f) => ({ ...f, deliveryMode: e.target.value }))}
+            >
+              <option value="">Select delivery mode</option>
+              {FALLBACK_DELIVERY.map((mode) => (
+                <option key={mode} value={mode}>
+                  {mode}
+                </option>
+              ))}
+            </AdaptiveSelect>
+          </Field>
+          <Field label="AWB">
+            <input
+              className="field-input"
+              value={editIssueForm.awbNumber || ''}
+              onChange={(e) => setEditIssueForm((f) => ({ ...f, awbNumber: e.target.value }))}
+            />
+          </Field>
+          <Field label="Remark">
+            <input
+              className="field-input"
+              value={editIssueForm.remark || ''}
+              onChange={(e) => setEditIssueForm((f) => ({ ...f, remark: e.target.value }))}
+            />
+          </Field>
+        </div>
+      </ConfirmDialog>
+      <DeleteConfirmDialog
+        open={Boolean(deleteIssueTarget)}
+        title="Delete goods issue"
+        message={`Delete goods issue ${deleteIssueTarget?.uniqueKey || ''} (${deleteIssueTarget?.productName || deleteIssueTarget?.itemName || 'item'}, qty ${deleteIssueTarget?.qty ?? ''})? The quantity will be returned to warehouse stock.`}
+        confirmLabel={deleteIssueBusy ? 'Deleting…' : 'Delete issue'}
+        confirmVariant="danger"
+        loading={deleteIssueBusy}
+        onConfirm={confirmDeleteIssue}
+        onCancel={() => {
+          if (!deleteIssueBusy) setDeleteIssueTarget(null);
         }}
       />
       <ConfirmDialog

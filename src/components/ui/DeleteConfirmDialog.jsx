@@ -20,6 +20,10 @@ export default function DeleteConfirmDialog({
   reasonPlaceholder = 'Why is this being deleted?',
   onConfirm,
   onCancel,
+  /** Optional content shown above the remark (e.g. what else the delete affects). */
+  details = null,
+  /** Keeps Delete disabled (e.g. until the user acknowledges warnings). */
+  confirmBlocked = false,
 }) {
   const [deletionReason, setDeletionReason] = useState('');
   const [touched, setTouched] = useState(false);
@@ -47,7 +51,7 @@ export default function DeleteConfirmDialog({
 
   const handleConfirm = () => {
     setTouched(true);
-    if (!valid || loading) return;
+    if (!valid || loading || confirmBlocked) return;
     onConfirm?.(trimmed);
   };
 
@@ -60,10 +64,11 @@ export default function DeleteConfirmDialog({
       cancelLabel={cancelLabel}
       confirmVariant={confirmVariant}
       loading={loading}
-      confirmDisabled={!valid}
+      confirmDisabled={!valid || confirmBlocked}
       onConfirm={handleConfirm}
       onCancel={loading ? undefined : onCancel}
     >
+      {details}
       <div className="field delete-confirm-reason">
         <label htmlFor="tylo-deletion-reason">
           {reasonLabel}

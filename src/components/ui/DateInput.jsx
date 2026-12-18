@@ -30,6 +30,7 @@ export function DateInput({
   inputClassName = '',
   hideLabel = false,
   placeholder = 'dd - mm - yyyy',
+  title,
   'aria-label': ariaLabel,
 }) {
   const autoId = useId();
@@ -89,6 +90,7 @@ export function DateInput({
         inputMode="numeric"
         className={`date-input-display${inputClassName ? ` ${inputClassName}` : ''}`}
         placeholder={placeholder}
+        title={title}
         value={displayValue}
         required={required}
         disabled={disabled}

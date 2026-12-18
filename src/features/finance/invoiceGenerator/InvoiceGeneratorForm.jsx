@@ -14,6 +14,7 @@ import {
   saveInvoiceDraft,
 } from './invoiceStorage.js';
 import { computeInvoiceTotals, resolveTaxMode } from './invoiceCalculations.js';
+import { StdDateInput } from '../../../components/ui/StdDateTimeInputs.jsx';
 
 /** Only fields the user fills — letterhead & bank come from Organisation master. */
 export default function InvoiceGeneratorForm({ form, setForm, totals }) {
@@ -109,10 +110,10 @@ export default function InvoiceGeneratorForm({ form, setForm, totals }) {
             <input className="doc-field-input" value={form.invoice.projectName} onChange={(e) => update('invoice.projectName', e.target.value)} placeholder="e.g. BMD Camp" />
           </Field>
           <Field label="Invoice date">
-            <input type="date" className="doc-field-input" value={form.invoice.issueDate} onChange={(e) => update('invoice.issueDate', e.target.value)} />
+            <StdDateInput className="doc-field-input" value={form.invoice.issueDate} onChange={(e) => update('invoice.issueDate', e.target.value)} />
           </Field>
           <Field label="Due date">
-            <input type="date" className="doc-field-input" value={form.invoice.dueDate} onChange={(e) => update('invoice.dueDate', e.target.value)} />
+            <StdDateInput className="doc-field-input" value={form.invoice.dueDate} onChange={(e) => update('invoice.dueDate', e.target.value)} />
           </Field>
           <Field label="Reverse charge">
             <select className="doc-field-input" value={form.invoice.reverseCharge} onChange={(e) => update('invoice.reverseCharge', e.target.value)}>

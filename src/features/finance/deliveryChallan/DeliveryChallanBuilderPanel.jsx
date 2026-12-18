@@ -5,6 +5,7 @@ import { canManageOrganisationMaster } from '../builder/commercialApproval.js';
 import ClientMasterRecipientPicker from '../builder/ClientMasterRecipientPicker.jsx';
 import { MAX_DELIVERY_CHALLAN_LINE_ITEMS } from './deliveryChallanStorage.js';
 import DocumentNumberField from '../builder/DocumentNumberField.jsx';
+import { StdDateInput } from '../../../components/ui/StdDateTimeInputs.jsx';
 
 function Section({ title, badge, defaultOpen = false, children }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -76,24 +77,24 @@ export default function DeliveryChallanBuilderPanel({
             />
           </Field>
           <Field label="Challan date">
-            <input
-              type="date"
+            <StdDateInput
+             
               className={inputCls}
               value={form.invoice?.issueDate || ''}
               onChange={(e) => update('invoice.issueDate', e.target.value)}
             />
           </Field>
           <Field label="Dispatch date">
-            <input
-              type="date"
+            <StdDateInput
+             
               className={inputCls}
               value={form.invoice?.dispatchDate || ''}
               onChange={(e) => update('invoice.dispatchDate', e.target.value)}
             />
           </Field>
           <Field label="Expected delivery">
-            <input
-              type="date"
+            <StdDateInput
+             
               className={inputCls}
               value={form.invoice?.expectedDeliveryDate || ''}
               onChange={(e) => update('invoice.expectedDeliveryDate', e.target.value)}
@@ -358,8 +359,8 @@ export default function DeliveryChallanBuilderPanel({
             />
           </Field>
           <Field label="Received date">
-            <input
-              type="date"
+            <StdDateInput
+             
               className={inputCls}
               value={form.acknowledgement?.receivedDate || ''}
               onChange={(e) => update('acknowledgement.receivedDate', e.target.value)}

@@ -12,6 +12,7 @@ import {
   PO_GST_RATE,
   sanitizePoNetInput,
 } from '../utils/clientMasterPo.js';
+import { StdDateInput } from '../../../components/ui/StdDateTimeInputs.jsx';
 
 function MultiFileField({
   files = [],
@@ -299,8 +300,8 @@ function PoRow({
         </div>
 
         <div className="client-master-po-cell client-master-po-cell--issue" data-label="PO Issue Date">
-          <input
-            type="date"
+          <StdDateInput
+           
             value={row.poIssueDate || ''}
             onChange={(e) => onChange?.('poIssueDate', e.target.value)}
             aria-label="PO Issue Date"
@@ -311,8 +312,8 @@ function PoRow({
         </div>
 
         <div className="client-master-po-cell client-master-po-cell--expiry" data-label="PO Expiry Date">
-          <input
-            type="date"
+          <StdDateInput
+           
             value={row.poExpiryDate || ''}
             onChange={(e) => onChange?.('poExpiryDate', e.target.value)}
             aria-label="PO Expiry Date"
@@ -463,8 +464,8 @@ export function ClientMasterCampTermsBox({
           <div className="client-master-camp-terms-grid has-upload">
             <label className="client-master-po-cell">
               <span className="client-master-po-cell-label">Agreement Start Date</span>
-              <input
-                type="date"
+              <StdDateInput
+               
                 value={form.agreementStartDate || ''}
                 onChange={(e) => onFieldChange?.('agreementStartDate', e.target.value)}
                 disabled={disabled}
@@ -474,8 +475,8 @@ export function ClientMasterCampTermsBox({
             </label>
             <label className="client-master-po-cell">
               <span className="client-master-po-cell-label">Agreement Effective Date</span>
-              <input
-                type="date"
+              <StdDateInput
+               
                 value={form.agreementEffectiveDate || ''}
                 onChange={(e) => onFieldChange?.('agreementEffectiveDate', e.target.value)}
                 disabled={disabled}
@@ -485,8 +486,8 @@ export function ClientMasterCampTermsBox({
             </label>
             <label className="client-master-po-cell">
               <span className="client-master-po-cell-label">Agreement End Date</span>
-              <input
-                type="date"
+              <StdDateInput
+               
                 value={form.agreementEndDate || ''}
                 onChange={(e) => onFieldChange?.('agreementEndDate', e.target.value)}
                 disabled={disabled}

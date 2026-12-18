@@ -108,6 +108,7 @@ import {
   CONTACT_KYC_ACCEPT_ATTR,
   CONTACT_KYC_HINT,
 } from '../agreements/contactKycUpload.js';
+import { StdDateTimeInput } from '../../components/ui/StdDateTimeInputs.jsx';
 
 const EMPTY_ARRAY = Object.freeze([]);
 
@@ -2840,11 +2841,11 @@ export default function AssetRequestsPage() {
               <>
                 <div className="field">
                   <label htmlFor="arq-process-schedule">Schedule date/time *</label>
-                  <input
+                  <StdDateTimeInput
                     id="arq-process-schedule"
                     className="field-input"
                 required
-                    type="datetime-local"
+                   
                     value={processForm.scheduledAt}
                     disabled={processBusy}
                 onChange={(e) =>

@@ -16,6 +16,7 @@ import Button from '../../components/ui/Button.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import WatchFollowButton from '../notifications/WatchFollowButton.jsx';
 import '../notifications/notifications.css';
+import { StdDateTimeInput } from '../../components/ui/StdDateTimeInputs.jsx';
 
 function currentPeriod() {
   return new Date().toISOString().slice(0, 7);
@@ -604,8 +605,8 @@ export default function VerificationsPage() {
                 {callOutcome === 'CALLBACK_LATER' && (
                   <div className="field">
                     <label>Callback date &amp; time *</label>
-                    <input
-                      type="datetime-local"
+                    <StdDateTimeInput
+                     
                       value={callbackAtLocal}
                       min={toDatetimeLocalValue(new Date(Date.now() + 60_000))}
                       onChange={(e) => setCallbackAtLocal(e.target.value)}

@@ -16920,12 +16920,45 @@ button.vf-summary-card.is-clickable:hover,
   text-align: right;
 }
 
+/* Keep the cell a real table cell (display:flex on a <td> breaks row borders/heights). */
 .ilog-attach-cell {
+  font-size: 0.82rem;
+}
+
+.ilog-attach-list {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  font-size: 0.82rem;
+}
+
+/* Goods Receipt / Goods Issue tables — consistent column widths and alignment. */
+.ilog-txn-table td,
+.ilog-txn-table th {
+  vertical-align: middle;
+}
+
+.ilog-txn-table .ilog-name-cell {
+  min-width: 180px;
+}
+
+.ilog-txn-table .ilog-remark-cell {
+  min-width: 220px;
+  max-width: 340px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ilog-txn-table th.ilog-actions-col,
+.ilog-txn-table td.ilog-actions-cell {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.ilog-txn-table td.ilog-actions-cell .ilog-row-actions {
+  justify-content: flex-end;
+  flex-wrap: nowrap;
 }
 
 .ilog-attach-cell a {
@@ -17271,17 +17304,18 @@ button.vf-summary-card.is-clickable:hover,
 .ilog-dash-map-wrap {
   position: relative;
   width: 100%;
-  max-width: 280px;
+  max-width: 420px;
   margin: 0 auto;
   flex: 1;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
 }
 
 .ilog-dash-map {
   width: 100%;
-  max-height: 240px;
+  max-height: 420px;
   height: auto;
   display: block;
 }
@@ -17289,6 +17323,8 @@ button.vf-summary-card.is-clickable:hover,
 .ilog-dash-map-route {
   stroke: color-mix(in srgb, var(--brand) 70%, #64748b);
   stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  pointer-events: stroke;
   stroke-linecap: round;
   stroke-opacity: 0.75;
   fill: none;
@@ -17353,12 +17389,74 @@ button.vf-summary-card.is-clickable:hover,
   opacity: 0.95;
 }
 
+/* India state shapes (Survey of India boundaries) — click a state to filter. */
+.ilog-dash-map-state {
+  fill: var(--ilog-map);
+  stroke: #9fb4c6;
+  stroke-width: 0.8;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+  outline: none;
+  transition: fill 120ms ease, fill-opacity 120ms ease;
+}
+
+.ilog-dash-map-state.has-volume {
+  fill: color-mix(in srgb, var(--brand) 22%, var(--ilog-map));
+}
+
+.ilog-dash-map-state:hover,
+.ilog-dash-map-state:focus-visible {
+  fill: color-mix(in srgb, var(--brand) 38%, var(--ilog-map));
+  stroke: var(--brand);
+  stroke-width: 1.4;
+}
+
+.ilog-dash-map-state.is-selected {
+  fill: color-mix(in srgb, var(--brand) 55%, var(--ilog-map));
+  stroke: var(--brand);
+  stroke-width: 1.8;
+}
+
+.ilog-dash-map-state.is-dimmed {
+  fill-opacity: 0.45;
+}
+
+.ilog-map-filter-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px 6px 12px;
+  font-size: 0.84rem;
+  background: color-mix(in srgb, var(--brand) 10%, var(--bg-elevated));
+  border: 1px solid color-mix(in srgb, var(--brand) 30%, transparent);
+  border-radius: var(--radius-sm);
+}
+
+.ilog-map-hint {
+  margin: 0;
+  width: 100%;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.ilog-map-attribution {
+  align-self: stretch;
+  margin: 4px 0 0;
+  text-align: right;
+  font-size: 0.62rem;
+  color: var(--ilog-muted, var(--muted));
+  pointer-events: none;
+}
+
 .ilog-dash-map-dot {
   fill: var(--ilog-dot);
   fill-opacity: 0.85;
   stroke: #fff;
   stroke-width: 1;
-  cursor: default;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
   transition: fill-opacity 120ms ease;
 }
 
@@ -20974,3 +21072,78 @@ html[data-theme='dark'] .module-content {
   }
 }
 
+
+/* Contact Directory — delete safeguards and Deleted contacts */
+.cd-delete-impact {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.84rem;
+}
+
+.cd-delete-impact--block {
+  background: color-mix(in srgb, var(--danger, #dc2626) 8%, var(--bg-elevated));
+  border: 1px solid color-mix(in srgb, var(--danger, #dc2626) 30%, transparent);
+}
+
+.cd-delete-impact--warn {
+  background: color-mix(in srgb, var(--warning, #d97706) 9%, var(--bg-elevated));
+  border: 1px solid color-mix(in srgb, var(--warning, #d97706) 32%, transparent);
+}
+
+.cd-delete-impact-group ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+.cd-delete-impact-group li {
+  margin: 2px 0;
+}
+
+.cd-delete-ack {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.cd-delete-ack input {
+  margin-top: 2px;
+}
+
+.cd-deleted-body {
+  display: grid;
+  gap: 12px;
+}
+
+.cd-deleted-intro {
+  margin: 0;
+  font-size: 0.84rem;
+}
+
+.cd-deleted-table-wrap {
+  max-height: 60vh;
+  overflow: auto;
+}
+
+.cd-deleted-table {
+  min-width: 860px;
+}
+
+.cd-deleted-table .cd-deleted-reason {
+  max-width: 260px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Disabled actions in confirm dialogs must look disabled (e.g. Delete before the remark is entered). */
+.confirm-dialog .btn:disabled,
+.confirm-dialog button:disabled {
+  opacity: 0.5;
+}

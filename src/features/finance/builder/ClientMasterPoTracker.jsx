@@ -10,6 +10,7 @@ import {
   projectPoUtilization,
   utilizationTone,
 } from './poUtilization.js';
+import { StdDateInput } from '../../../components/ui/StdDateTimeInputs.jsx';
 
 const EMPTY_ARRAY = Object.freeze([]);
 
@@ -234,8 +235,8 @@ export default function ClientMasterPoTracker({
           label="PO / WO Date"
           title={selected ? 'Taken from Client Master PO Issue Date' : undefined}
         >
-          <input
-            type="date"
+          <StdDateInput
+           
             className="ib-input"
             value={
               selected?.poIssueDate ? String(selected.poIssueDate).slice(0, 10) : poDate || ''

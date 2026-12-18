@@ -11,6 +11,8 @@ import {
   columnKeysForSections,
 } from '../constants/campExportPresets.js';
 import { buildCampDownloadExportFilters } from '../utils/campOperationsBoardQuery.js';
+import { defaultOrder, isDefaultOrder, keepKnownKeys, mergeSelection } from '../utils/exportColumnOrder.js';
+import { CampExportColumnOrder } from './CampExportColumnOrder.jsx';
 import {
   ASSIGNMENT_WORKFLOW_STATUSES,
   EXECUTION_WORKFLOW_STATUSES,
@@ -59,10 +61,6 @@ function allColumnKeys(sections = []) {
   return columnKeysForSections(sections, null);
 }
 
-function orderSelectedKeys(allKeys, selected) {
-  const selectedSet = new Set(selected);
-  return allKeys.filter((key) => selectedSet.has(key));
-}
 
 export function CampAdvancedExport({ dateFrom, dateTo, format }) {
   const [sections, setSections] = useState([]);
@@ -83,6 +81,15 @@ export function CampAdvancedExport({ dateFrom, dateTo, format }) {
 
   const columnKeys = useMemo(() => allColumnKeys(sections), [sections]);
   const selectedSet = useMemo(() => new Set(selectedColumns), [selectedColumns]);
+  const columnInfo = useMemo(() => {
+    const map = new Map();
+    for (const section of sections) {
+      for (const column of section.columns || []) {
+        map.set(column.key, { label: column.label || column.key, section: section.label || section.id });
+      }
+    }
+    return map;
+  }, [sections]);
   const normalizedSearch = trimString(headerSearch).toLowerCase();
   const hasDateRange = Boolean(dateFrom || dateTo);
   const canExport = hasDateRange && selectedColumns.length > 0 && !exportBusy;
@@ -170,8 +177,16 @@ export function CampAdvancedExport({ dateFrom, dateTo, format }) {
     setSelectedTemplateId('');
   }
 
+  /** Tick/untick: kept columns stay where they are; new ones are added at the end. */
   function setSelection(nextKeys) {
-    setSelectedColumns(orderSelectedKeys(columnKeys, nextKeys));
+    setSelectedColumns((prev) => mergeSelection(prev, nextKeys, columnKeys));
+    setActivePresetId('');
+    setSelectedTemplateId('');
+  }
+
+  /** Reorder from the Column order panel (the list order is the file header order). */
+  function setColumnOrder(nextKeys) {
+    setSelectedColumns(nextKeys);
     setActivePresetId('');
     setSelectedTemplateId('');
   }
@@ -217,7 +232,8 @@ export function CampAdvancedExport({ dateFrom, dateTo, format }) {
     const template = templates.find((item) => exportTemplateId(item) === String(templateId));
     if (!template) return;
     if (Array.isArray(template.columns) && template.columns.length) {
-      setSelectedColumns(orderSelectedKeys(columnKeys, template.columns));
+      // Keep the template's own header sequence
+      setSelectedColumns(keepKnownKeys(template.columns, columnKeys));
     }
     if (template.filters && typeof template.filters === 'object') {
       setFilters({
@@ -519,6 +535,16 @@ export function CampAdvancedExport({ dateFrom, dateTo, format }) {
             })}
           </div>
         </div>
+
+        <CampExportColumnOrder
+          columns={selectedColumns}
+          labelFor={(key) => columnInfo.get(key)?.label || key}
+          sectionFor={(key) => columnInfo.get(key)?.section || ''}
+          onChange={setColumnOrder}
+          onRemove={(key) => setSelection(selectedColumns.filter((item) => item !== key))}
+          onReset={() => setColumnOrder(defaultOrder(selectedColumns, columnKeys))}
+          canReset={!isDefaultOrder(selectedColumns, columnKeys)}
+        />
       </div>
 
       <PageAlerts items={notice ? [{ variant: 'error', message: notice }] : []} />

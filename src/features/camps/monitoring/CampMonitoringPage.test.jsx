@@ -76,14 +76,22 @@ describe('CampMonitoringPage', () => {
     renderPage();
     await screen.findByText('26-12-0001');
 
-    fireEvent.change(screen.getByLabelText('Filter by client'), { target: { value: 'Acme' } });
-    fireEvent.change(screen.getByLabelText('Filter by division or client code'), { target: { value: 'Demo' } });
+    expect(screen.queryByLabelText('Filter by client')).toBeNull();
+    expect(screen.queryByLabelText('Filter by city')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Filter by HCW name'), { target: { value: 'Anita' } });
+    fireEvent.change(screen.getByLabelText('Filter by location'), { target: { value: 'unavailable' } });
     fireEvent.change(screen.getByLabelText('Filter by attendance'), { target: { value: 'late' } });
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
 
     await waitFor(() => {
-      expect(todayMock).toHaveBeenCalledWith(
-        expect.objectContaining({ client: 'Acme', programme: 'Demo', attendance: 'late' }),
+      expect(todayMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          hcw: 'Anita',
+          location: 'unavailable',
+          attendance: 'late',
+          dateFrom: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+          dateTo: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        }),
         expect.objectContaining({ signal: expect.any(AbortSignal) }),
       );
     });

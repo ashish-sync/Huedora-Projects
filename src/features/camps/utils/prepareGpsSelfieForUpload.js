@@ -1,3 +1,4 @@
+import { formatDateTimeWithSeconds } from '../../../shared/dateFormat.js';
 /**
  * Shrink GPS selfie in the browser before upload so Render free-tier
  * does not need a heavy Sharp convert under memory pressure.
@@ -98,34 +99,24 @@ function formatCoord(value, digits = 6) {
 function formatWatermarkDate(value) {
   const d = value instanceof Date ? value : new Date(value || Date.now());
   if (Number.isNaN(d.getTime())) return String(value || '');
-  try {
-    return new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Asia/Kolkata',
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false,
-    }).format(d);
-  } catch {
-    return d.toISOString();
-  }
+  return formatDateTimeWithSeconds(d) || d.toISOString();
 }
 
 /**
  * Build watermark lines for GPS selfie.
- * @param {{ campId?: string, latitude?: number|string, longitude?: number|string, capturedAt?: Date|string|number }} meta
+ * @param {{ campId?: string, city?: string, pinCode?: string|number, latitude?: number|string, longitude?: number|string, capturedAt?: Date|string|number }} meta
  * @returns {string[]}
  */
 export function buildGpsSelfieWatermarkLines(meta = {}) {
   const campId = String(meta.campId || '').trim() || 'Camp ID unavailable';
+  const city = String(meta.city || '').trim() || 'Location unavailable';
+  const pinCode = String(meta.pinCode || '').trim() || '—';
   const lat = formatCoord(meta.latitude);
   const lng = formatCoord(meta.longitude);
   const when = formatWatermarkDate(meta.capturedAt || Date.now());
   return [
     `Camp: ${campId}`,
+    `City: ${city}  |  PIN: ${pinCode}`,
     `Lat: ${lat}° Long: ${lng}°`,
     `${when} (IST)`,
   ];
@@ -219,6 +210,30 @@ function drawClockIcon(ctx, cx, cy, size, color) {
   ctx.restore();
 }
 
+function drawTargetIcon(ctx, cx, cy, size, color) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(1.15, size * 0.1);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(0, 0, size * 0.32, 0, Math.PI * 2);
+  ctx.moveTo(-size * 0.5, 0);
+  ctx.lineTo(-size * 0.23, 0);
+  ctx.moveTo(size * 0.23, 0);
+  ctx.lineTo(size * 0.5, 0);
+  ctx.moveTo(0, -size * 0.5);
+  ctx.lineTo(0, -size * 0.23);
+  ctx.moveTo(0, size * 0.23);
+  ctx.lineTo(0, size * 0.5);
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(0, 0, Math.max(1, size * 0.075), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 /**
  * Premium circular emblem matching the GPS mock (red disc + white cross + cyan rings).
  * Drawn vector-style — flat wordmark PNGs looked dull in the badge.
@@ -298,7 +313,7 @@ export function gpsWatermarkScale(width) {
 }
 
 /**
- * Draw a bottom-left GPS verification card (logo + structured metadata).
+ * Draw a bottom-left GPS verification card (branded emblem + structured metadata).
  * @param {CanvasRenderingContext2D} ctx
  * @param {number} width
  * @param {number} height
@@ -322,8 +337,9 @@ export function drawGpsSelfieWatermark(ctx, width, height, lines, options = {}) 
   const radius = Math.round(12 * scale);
 
   const campLine = safeLines[0] || '';
-  const coordLine = safeLines[1] || '';
-  const timeLine = safeLines[2] || '';
+  const locationLine = safeLines[1] || '';
+  const coordLine = safeLines[2] || '';
+  const timeLine = safeLines[3] || '';
 
   ctx.save();
   ctx.font = `700 ${headerSize}px "Plus Jakarta Sans", Inter, system-ui, sans-serif`;
@@ -331,6 +347,7 @@ export function drawGpsSelfieWatermark(ctx, width, height, lines, options = {}) 
   ctx.font = `500 ${bodySize}px "Plus Jakarta Sans", Inter, system-ui, sans-serif`;
   const bodyW = Math.max(
     ctx.measureText(campLine).width,
+    ctx.measureText(locationLine).width,
     ctx.measureText(coordLine).width,
     ctx.measureText(timeLine).width,
   ) + iconSize + Math.round(10 * scale);
@@ -338,8 +355,8 @@ export function drawGpsSelfieWatermark(ctx, width, height, lines, options = {}) 
   const textColW = Math.max(headerW, bodyW);
   const contentH = headerSize
     + Math.round(9 * scale)
-    + bodySize * 3
-    + rowGap * 2
+    + bodySize * 4
+    + rowGap * 3
     + Math.round(2 * scale);
   const cardW = Math.min(
     width - pad * 2,
@@ -408,7 +425,8 @@ export function drawGpsSelfieWatermark(ctx, width, height, lines, options = {}) 
   textY = underlineY + Math.round(7 * scale);
   const rows = [
     { text: campLine, icon: 'calendar' },
-    { text: coordLine, icon: 'pin' },
+    { text: locationLine, icon: 'pin' },
+    { text: coordLine, icon: 'target' },
     { text: timeLine, icon: 'clock' },
   ];
   const muted = 'rgba(230, 240, 250, 0.95)';
@@ -417,6 +435,7 @@ export function drawGpsSelfieWatermark(ctx, width, height, lines, options = {}) 
     const iconCy = textY + bodySize * 0.48;
     if (row.icon === 'calendar') drawCalendarIcon(ctx, iconCx, iconCy, iconSize, muted);
     else if (row.icon === 'pin') drawPinIcon(ctx, iconCx, iconCy, iconSize * 0.85, muted, { filled: false });
+    else if (row.icon === 'target') drawTargetIcon(ctx, iconCx, iconCy, iconSize, muted);
     else drawClockIcon(ctx, iconCx, iconCy, iconSize, muted);
 
     ctx.font = `500 ${bodySize}px "Plus Jakarta Sans", Inter, system-ui, sans-serif`;
@@ -431,7 +450,7 @@ export function drawGpsSelfieWatermark(ctx, width, height, lines, options = {}) 
 
 /**
  * @param {File} file
- * @param {{ watermark?: { campId?: string, latitude?: number|string, longitude?: number|string, capturedAt?: Date|string|number } }} [options]
+ * @param {{ watermark?: { campId?: string, city?: string, pinCode?: string|number, latitude?: number|string, longitude?: number|string, capturedAt?: Date|string|number } }} [options]
  * @returns {Promise<File>}
  */
 export async function prepareGpsSelfieForUpload(file, options = {}) {

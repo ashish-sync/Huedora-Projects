@@ -8488,7 +8488,6 @@ body:has(.login-page),
 
 .cd-phone {
   display: block;
-  font-family: var(--font-mono, monospace);
   font-variant-numeric: tabular-nums;
   font-size: 0.82rem;
   font-weight: 550;
@@ -10004,6 +10003,11 @@ html[data-theme='dark'] .qie-report-scroll::-webkit-scrollbar-thumb:hover {
 .cd-employee-fields .field label {
   font-size: 0.78rem;
   margin-bottom: 4px;
+}
+
+.cd-employee-fields .field-error {
+  color: var(--color-danger);
+  font-weight: 500;
 }
 
 .cd-employee-remove {

@@ -1,5 +1,7 @@
 import FilePicker from '../../components/ui/FilePicker.jsx';
 import OtherAwareSelect from '../../components/ui/OtherAwareSelect.jsx';
+import FieldError from '../../components/ui/FieldError.jsx';
+import { cleanPhone, mobileError, phoneInputValue } from '../../shared/validation.js';
 import QieIndicator from './QieIndicator.jsx';
 import { HEALTHCARE_WORKER_PROFESSIONS } from './contactPicklists.js';
 
@@ -25,6 +27,7 @@ export function hydrateProviderEmployeesForForm(employees = [], providerCampAmou
     const amount = Number.isFinite(own) && own > 0 ? own : carry;
     return {
       ...emp,
+      mobile: cleanPhone(emp?.mobile || emp?.contact),
       campAmount: amount ? String(amount) : (emp?.campAmount === 0 || emp?.campAmount === '0' ? '0' : ''),
       educationalQualificationUrl: emp?.educationalQualificationUrl || '',
       educationalQie: emp?.educationalQie || null,
@@ -90,6 +93,8 @@ export default function ServiceProviderProfile({
             const canUploadStored = Boolean(editId && emp.id);
             const canPickPending = Boolean(allowPendingUploads && emp.id);
             const showPicker = canUploadStored || canPickPending;
+            // Wait for all 10 digits, so the message doesn't flash while typing
+            const mobileWarning = String(emp.mobile || '').length >= 10 ? mobileError(emp.mobile) : '';
             return (
               <li key={emp.id || index} className="cd-employee-card">
                 <div className="cd-employee-card-head">
@@ -129,13 +134,14 @@ export default function ServiceProviderProfile({
                       required
                       disabled={disabled}
                       inputMode="numeric"
-                      maxLength={10}
                       value={emp.mobile}
+                      aria-invalid={mobileWarning ? true : undefined}
                       onChange={(e) => updateEmployee(index, {
-                        mobile: e.target.value.replace(/\D+/g, '').slice(0, 10),
+                        mobile: phoneInputValue(e.target.value),
                       })}
                       placeholder="10-digit mobile"
                     />
+                    <FieldError message={mobileWarning} />
                   </div>
                   <div className="field">
                     <label>Profession / Role</label>

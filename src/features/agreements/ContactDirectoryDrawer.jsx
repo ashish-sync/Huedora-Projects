@@ -22,7 +22,7 @@ import {
 import ServiceProviderProfile, { hydrateProviderEmployeesForForm } from './ServiceProviderProfile.jsx';
 import QieIndicator from './QieIndicator.jsx';
 import QieReportDialog from './QieReportDialog.jsx';
-import { emailError, phoneError } from '../../shared/validation.js';
+import { cleanPhone, emailError, mobileError, phoneError, phoneInputValue } from '../../shared/validation.js';
 import { usePicklistOptions } from '../../shared/usePicklistOptions.js';
 import {
   HCW_RESOURCE_TYPES,
@@ -359,7 +359,7 @@ export default function ContactDirectoryDrawer({
           setError(`Employee ${i + 1}: name is required`);
           return;
         }
-        const empPhoneErr = phoneError(emp.mobile);
+        const empPhoneErr = mobileError(emp.mobile);
         if (empPhoneErr) {
           setError(`Employee ${i + 1}: ${empPhoneErr}`);
           return;
@@ -674,7 +674,7 @@ export default function ContactDirectoryDrawer({
       profession: c.profession || '',
       organization: c.organization || '',
       supplyCategory: c.supplyCategory || '',
-      contact: c.contact || c.mobile || '',
+      contact: cleanPhone(c.contact || c.mobile),
       city: c.city || '',
       state: c.state || '',
       district: c.district || '',
@@ -913,11 +913,10 @@ export default function ContactDirectoryDrawer({
                       <input
                         required
                         inputMode="numeric"
-                        maxLength={10}
                         value={form.contact}
                         onChange={(e) => setForm({
                           ...form,
-                          contact: e.target.value.replace(/\D+/g, '').slice(0, 10),
+                          contact: phoneInputValue(e.target.value),
                         })}
                         placeholder="10-digit mobile number"
                       />

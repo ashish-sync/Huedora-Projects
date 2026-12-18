@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../../shared/api.js';
 import { invalidateContactsCaches } from '../../shared/contactsApi.js';
 import { useDebouncedValue } from '../../shared/useDebouncedValue.js';
+import { cleanPhone } from '../../shared/validation.js';
 import { MODULE } from '../../shared/labels.js';
 import { useAuth } from '../../shared/auth.jsx';
 import MasterExcelToolbar from '../../components/masters/MasterExcelToolbar.jsx';
@@ -331,7 +332,7 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
                       </td>
                       <td className="cd-col-contact">
                         {c.contact || c.mobile ? (
-                          <span className="cd-phone">{c.contact || c.mobile}</span>
+                          <span className="cd-phone">{cleanPhone(c.contact || c.mobile)}</span>
                         ) : null}
                         {c.email ? (
                           <div className="cd-email-row">

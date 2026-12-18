@@ -434,13 +434,14 @@
   white-space: nowrap;
 }
 
-.finance-payout-col-check {
+.finance-payout-pivot-table .finance-payout-col-check {
   width: 2.25rem;
   text-align: center;
 }
 
-.finance-payout-col-amount {
+.finance-payout-pivot-table .finance-payout-col-amount {
   text-align: right;
+  padding-right: 1.1rem;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   white-space: nowrap;
@@ -456,6 +457,7 @@
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   padding: 0.15rem 0.35rem;
+  margin-right: -0.35rem;
   border-radius: 0.35rem;
   text-decoration: underline;
   text-underline-offset: 0.15em;
@@ -479,14 +481,6 @@
 .finance-payout-pivot-group-row td {
   background: color-mix(in srgb, var(--brand) 7%, var(--bg-sunken));
   border-bottom-color: color-mix(in srgb, var(--brand) 18%, var(--line));
-}
-
-.finance-payout-pivot-group-row.depth-1 td {
-  background: color-mix(in srgb, var(--brand) 3%, var(--bg-elevated));
-}
-
-.finance-payout-pivot-group-row.depth-1 .finance-payout-pivot-group-head {
-  padding-left: 0.75rem;
 }
 
 .finance-payout-pivot-group-head {
@@ -636,6 +630,54 @@
   font-weight: var(--text-h3-weight);
 }
 
+/*
+ * Side-by-side layout: the page (.main) is the scroller, so the payment panel and the
+ * column headers stick to its top. Every wrapper in between must not be a scroll
+ * container, hence clip (keeps the rounded corners) instead of hidden / auto.
+ */
+@media (min-width: 1101px) {
+  .finance-hub-panel.finance-camp-payouts {
+    overflow: clip;
+  }
+
+  .finance-camp-payouts-layout--pivot {
+    /* Cancels the top padding of .main, so nothing shows above the stuck parts. */
+    --payout-stick-top: calc(-1 * var(--space-3));
+    background: var(--bg-sunken);
+  }
+
+  .finance-camp-payouts-layout--pivot .finance-camp-payouts-detail {
+    position: sticky;
+    top: var(--payout-stick-top);
+    align-self: start;
+    box-sizing: border-box;
+    /* Leaves room at the bottom for the floating Ask Zen button. */
+    max-height: calc(100dvh - var(--header-h) - 4.25rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-4) var(--space-5) 0;
+  }
+
+  /* Pay / Return stay reachable even when the form is taller than the screen. */
+  .finance-camp-payouts-layout--pivot .finance-payout-settle__actions {
+    position: sticky;
+    bottom: 0;
+    padding: 0.5rem 0 var(--space-3);
+    background: var(--bg-sunken);
+  }
+}
+
+/* Column headers stick too once the table fits without its own sideways scroll. */
+@media (min-width: 1280px) {
+  .finance-camp-payouts-layout--pivot .finance-camp-payouts-list {
+    overflow: visible;
+  }
+
+  .finance-camp-payouts-layout--pivot .finance-payout-pivot-table thead th {
+    top: var(--payout-stick-top);
+  }
+}
+
 @media (max-width: 1100px) {
   .finance-camp-payouts-layout--pivot {
     grid-template-columns: 1fr;
@@ -670,8 +712,147 @@
   }
 
   .finance-camp-payouts-filters--pivot {
-    grid-template-columns: minmax(0, 1.3fr) minmax(118px, 0.65fr) minmax(130px, 0.75fr) minmax(130px, 0.75fr) auto;
+    grid-template-columns: minmax(0, 1.3fr) minmax(118px, 0.65fr) minmax(130px, 0.75fr) auto;
   }
+
+  .finance-camp-payouts-filters--pivot.finance-camp-payouts-filters--queue {
+    grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(118px, 0.6fr)) auto;
+  }
+}
+
+.finance-payout-pivot-table thead th.finance-payout-head-wrap {
+  white-space: normal;
+}
+
+/* Bill and request numbers can be long: wrap instead of running under the panel. */
+.finance-payout-pivot-table .finance-payout-col-ref {
+  min-width: 5.5rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.finance-payout-settle__sub {
+  margin: 0.15rem 0 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+/* Paid so far this year to the selected payee's PAN */
+.finance-payee-total {
+  padding: 0.55rem 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--brand) 30%, var(--line));
+  border-radius: var(--payout-radius);
+  background: color-mix(in srgb, var(--brand) 6%, var(--bg-elevated));
+}
+
+.finance-payee-total ul {
+  display: grid;
+  gap: 0.25rem;
+  max-height: 8rem;
+  margin: 0.3rem 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.finance-payee-total li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.82rem;
+}
+
+.finance-payee-total li strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.finance-payee-total p {
+  margin: 0.4rem 0 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+/* Payee Ledger */
+.finance-ledger-table-wrap {
+  overflow-x: auto;
+  background: var(--bg-elevated);
+}
+
+.finance-ledger-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: 0.75rem;
+  font-size: 0.85rem;
+}
+
+.finance-ledger-pending {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0.5rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--warn) 35%, var(--line));
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--warn) 8%, var(--bg-elevated));
+  font-size: 0.85rem;
+}
+
+.finance-ledger-pan {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.finance-ledger-note {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.finance-ledger-tag {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.finance-ledger-tag.is-only {
+  margin-left: 0;
+}
+
+.finance-ledger-tag.is-warn {
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--line));
+  background: color-mix(in srgb, var(--warn) 10%, var(--bg-elevated));
+  color: var(--ink);
+}
+
+.finance-payout-pivot-table .finance-ledger-detail > td {
+  padding: 0.25rem 0.7rem 0.75rem 2.95rem;
+  background: var(--bg-sunken);
+}
+
+.finance-payout-pivot-table .finance-ledger-payments {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.finance-payout-pivot-table .finance-ledger-payments thead th {
+  position: static;
+  background: transparent;
+}
+
+.finance-payout-pivot-table .finance-ledger-payments tr:last-child td {
+  border-bottom: 0;
 }
 
 .finance-payout-settle {

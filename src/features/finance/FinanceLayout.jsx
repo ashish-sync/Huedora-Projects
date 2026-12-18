@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { to: '/finance-one/billing', end: false, label: NAV.BILLING_CENTER },
   { to: '/finance-one/vendor-bills', end: false, label: NAV.VENDOR_BILLS },
   { to: '/finance-one/payouts', end: true, label: NAV.PAYOUT_QUEUE },
+  { to: '/finance-one/payee-ledger', end: true, label: NAV.PAYEE_LEDGER },
 ];
 
 const ORG_MASTER_NAV = { to: '/finance-one/organisation', end: true, label: NAV.ORG_MASTER };

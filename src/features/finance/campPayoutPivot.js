@@ -1,6 +1,10 @@
-import { financePaymentStatusLabel } from '../camps/constants/campLifecycle.js';
-
 export const PAYOUT_PIVOT_DIMENSIONS = [
+  {
+    id: 'type',
+    label: 'Type',
+    getKey: (row) => row.payoutTypeLabel || 'Camp',
+    getLabel: (key) => key,
+  },
   {
     id: 'client',
     label: 'Client',
@@ -26,28 +30,6 @@ export const PAYOUT_PIVOT_DIMENSIONS = [
     getLabel: (key) => key,
   },
   {
-    id: 'status',
-    label: 'Payment status',
-    getKey: (row) => String(row.financePaymentStatus || 'under_review').trim() || 'under_review',
-    getLabel: (key) => financePaymentStatusLabel(key),
-  },
-  {
-    id: 'month',
-    label: 'Camp month',
-    getKey: (row) => {
-      if (row.campMonth) return row.campMonth;
-      const raw = String(row.campDate || '').slice(0, 7);
-      return /^\d{4}-\d{2}$/.test(raw) ? raw : '—';
-    },
-    getLabel: (key) => {
-      if (!key || key === '—') return '—';
-      const [year, month] = key.split('-');
-      const date = new Date(Number(year), Number(month) - 1, 1);
-      if (Number.isNaN(date.getTime())) return key;
-      return date.toLocaleString('en-IN', { month: 'short', year: 'numeric' });
-    },
-  },
-  {
     id: 'division',
     label: 'Division',
     getKey: (row) => String(row.campaignType || '').trim() || '—',
@@ -56,7 +38,7 @@ export const PAYOUT_PIVOT_DIMENSIONS = [
 ];
 
 export function getPivotDimension(id) {
-  return PAYOUT_PIVOT_DIMENSIONS.find((dim) => dim.id === id) || PAYOUT_PIVOT_DIMENSIONS[0];
+  return PAYOUT_PIVOT_DIMENSIONS.find((dim) => dim.id === id) || null;
 }
 
 function sumPayout(rows = []) {
@@ -65,87 +47,67 @@ function sumPayout(rows = []) {
   ) / 100;
 }
 
+/** What is still owed: part payments already made are not counted as due. */
+function sumDue(rows = []) {
+  return Math.round(rows.reduce((sum, row) => {
+    const total = Number(row.totalPayout) || 0;
+    return sum + Math.max(0, row.balance == null ? total - (Number(row.paidAmount) || 0) : Number(row.balance) || 0);
+  }, 0) * 100) / 100;
+}
+
 function unpaidRows(rows = []) {
   return rows.filter((row) => String(row.financePaymentStatus || '') !== 'paid');
 }
 
-/**
- * Build Excel-style pivot groups (1 or 2 levels).
- */
-export function buildPayoutPivotGroups(rows = [], primaryId = 'client', secondaryId = '') {
-  const primary = getPivotDimension(primaryId);
-  const secondary = secondaryId && secondaryId !== primaryId
-    ? getPivotDimension(secondaryId)
-    : null;
+function newestFirst(rows = []) {
+  return [...rows].sort((a, b) =>
+    String(b.submittedToFinanceAt || '').localeCompare(String(a.submittedToFinanceAt || '')),
+  );
+}
 
-  const primaryMap = new Map();
-  for (const row of rows) {
-    const key = primary.getKey(row);
-    if (!primaryMap.has(key)) primaryMap.set(key, []);
-    primaryMap.get(key).push(row);
+/**
+ * Queue rows with totals, optionally grouped by one dimension.
+ * No groupBy (No Filter) → `groups` is empty and the page lists `rows` directly.
+ */
+export function buildPayoutPivotGroups(rows = [], groupBy = '') {
+  const dimension = getPivotDimension(groupBy);
+  const sorted = newestFirst(rows);
+
+  const byKey = new Map();
+  if (dimension) {
+    for (const row of sorted) {
+      const key = dimension.getKey(row);
+      if (!byKey.has(key)) byKey.set(key, []);
+      byKey.get(key).push(row);
+    }
   }
 
-  const groups = Array.from(primaryMap.entries())
+  const groups = Array.from(byKey.entries())
     .map(([key, groupRows]) => {
-      const sortedRows = [...groupRows].sort((a, b) =>
-        String(b.submittedToFinanceAt || '').localeCompare(String(a.submittedToFinanceAt || '')),
-      );
-      const unpaid = unpaidRows(sortedRows);
-      const children = secondary
-        ? buildSecondaryGroups(sortedRows, secondary)
-        : null;
-
+      const unpaid = unpaidRows(groupRows);
       return {
-        id: `${primary.id}:${key}`,
+        id: `${dimension.id}:${key}`,
         key,
-        label: primary.getLabel(key),
-        dimensionId: primary.id,
-        rows: sortedRows,
-        children,
-        campCount: sortedRows.length,
+        label: dimension.getLabel(key),
+        rows: groupRows,
+        campCount: groupRows.length,
         unpaidCount: unpaid.length,
-        totalPayout: sumPayout(sortedRows),
-        unpaidPayout: sumPayout(unpaid),
+        totalPayout: sumPayout(groupRows),
+        unpaidPayout: sumDue(unpaid),
       };
     })
     .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }));
 
   return {
-    primary,
-    secondary,
+    rows: sorted,
     groups,
     totals: {
       campCount: rows.length,
       unpaidCount: unpaidRows(rows).length,
       totalPayout: sumPayout(rows),
-      unpaidPayout: sumPayout(unpaidRows(rows)),
+      unpaidPayout: sumDue(unpaidRows(rows)),
     },
   };
-}
-
-function buildSecondaryGroups(rows, secondary) {
-  const map = new Map();
-  for (const row of rows) {
-    const key = secondary.getKey(row);
-    if (!map.has(key)) map.set(key, []);
-    map.get(key).push(row);
-  }
-  return Array.from(map.entries())
-    .map(([key, groupRows]) => {
-      const unpaid = unpaidRows(groupRows);
-      return {
-        id: `${secondary.id}:${key}`,
-        key,
-        label: secondary.getLabel(key),
-        dimensionId: secondary.id,
-        rows: groupRows,
-        campCount: groupRows.length,
-        unpaidCount: unpaid.length,
-        totalPayout: sumPayout(groupRows),
-        unpaidPayout: sumPayout(unpaid),
-      };
-    })
-    .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }));
 }
 
 export function formatInr(amount) {

@@ -9,9 +9,11 @@ import DateInput from '../../components/ui/DateInput.jsx';
 import { api, downloadExcel } from '../../shared/api.js';
 import { openUploadView } from '../../shared/uploadViewUrl.js';
 import { useDebouncedValue } from '../../shared/useDebouncedValue.js';
-import { todayIso, toApiDateValue } from '../../shared/dateFormat.js';
+import { formatDate, todayIso, toApiDateValue } from '../../shared/dateFormat.js';
 import { MODULE, ACTION, FILTER, NAV } from '../../shared/labels.js';
 import { useAuth } from '../../shared/auth.jsx';
+import PayeePaidTotal from './PayeePaidTotal.jsx';
+import { payoutColumnsFor } from './payoutColumns.js';
 import './finance-commercial.css';
 import {
   PAYOUT_PIVOT_DIMENSIONS,
@@ -32,6 +34,21 @@ const PAYOUT_STATUS_FILTERS = [
   { value: 'under_review', label: PAYOUT_SETTLEMENT_LABELS.under_review },
   { value: 'not_paid', label: PAYOUT_SETTLEMENT_LABELS.not_paid },
 ];
+
+const PAYOUT_TYPE_FILTERS = [
+  { value: 'camp', label: 'Camp' },
+  { value: 'vendor_bill', label: 'Vendor Bill' },
+  { value: 'reimbursement', label: 'Reimbursement' },
+];
+
+function typeOf(row) {
+  return row?.payoutType || 'camp';
+}
+
+/** Camps can be paid together; bills and reimbursements are paid one at a time. */
+function isCamp(row) {
+  return typeOf(row) === 'camp';
+}
 
 function emptyDraft() {
   return {
@@ -56,8 +73,9 @@ export default function FinanceCampPayoutsPage() {
   const [q, setQ] = useState('');
   const debouncedQ = useDebouncedValue(q, 300);
   const [statusFilter, setStatusFilter] = useState('');
-  const [groupBy, setGroupBy] = useState('client');
-  const [thenBy, setThenBy] = useState('');
+  const [typeFilter, setTypeFilter] = useState('');
+  const [truncatedAt, setTruncatedAt] = useState(0);
+  const [groupBy, setGroupBy] = useState('');
   const [collapsed, setCollapsed] = useState(() => new Set());
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [focusId, setFocusId] = useState('');
@@ -66,6 +84,8 @@ export default function FinanceCampPayoutsPage() {
   const [returnBusy, setReturnBusy] = useState(false);
   const [returnConfirmOpen, setReturnConfirmOpen] = useState(false);
   const [msg, setMsg] = useState('');
+  const [savedCount, setSavedCount] = useState(0);
+  const [pastPaymentsPending, setPastPaymentsPending] = useState(false);
   const [exportBusy, setExportBusy] = useState(false);
   const [rowExportBusy, setRowExportBusy] = useState(false);
 
@@ -73,30 +93,42 @@ export default function FinanceCampPayoutsPage() {
     setLoading(true);
     setError('');
     try {
-      const params = new URLSearchParams({ limit: '100' });
+      const params = new URLSearchParams();
       if (debouncedQ.trim()) params.set('q', debouncedQ.trim());
       if (statusFilter) params.set('status', statusFilter);
-      const { data } = await api(`/finance/camp-payouts?${params}`);
+      if (typeFilter) params.set('type', typeFilter);
+      const { data, meta } = await api(`/finance/payout-queue?${params}`);
       setRows(Array.isArray(data) ? data : []);
+      setTruncatedAt(meta?.truncated ? meta.limit : 0);
     } catch (err) {
-      setError(err.message || 'Could not load camp payouts');
+      setError(err.message || 'Could not load the payout queue');
       setRows([]);
     } finally {
       setLoading(false);
     }
-  }, [debouncedQ, statusFilter]);
+  }, [debouncedQ, statusFilter, typeFilter]);
 
   useEffect(() => {
     load();
   }, [load]);
 
   useEffect(() => {
+    let active = true;
+    api('/finance/payment-ledger/pending?recent=1')
+      .then(({ data }) => active && setPastPaymentsPending(data?.payments > 0))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     setCollapsed(new Set());
-  }, [groupBy, thenBy]);
+  }, [groupBy]);
 
   const pivot = useMemo(
-    () => buildPayoutPivotGroups(rows, groupBy, thenBy),
-    [rows, groupBy, thenBy],
+    () => buildPayoutPivotGroups(rows, groupBy),
+    [rows, groupBy],
   );
 
   const selectedRows = useMemo(
@@ -114,8 +146,14 @@ export default function FinanceCampPayoutsPage() {
     [selectedRows, focusRow],
   );
   const payMode = selectedRows.length > 1 ? 'bulk' : 'single';
+  const target = payTargetRows[0] || null;
+  const targetType = payMode === 'bulk' ? 'camp' : typeOf(target);
+  const targetPaid = payMode === 'single' && target?.financePaymentStatus === 'paid';
+  // Camps keep their existing edit rule; other types follow what the server allows this user.
+  const canEdit = targetType === 'camp' ? canWrite : Boolean(target?.canPay);
+  const columns = useMemo(() => payoutColumnsFor(rows, typeFilter), [rows, typeFilter]);
   const returnableRows = useMemo(
-    () => payTargetRows.filter((row) => String(row.financePaymentStatus || '') !== 'paid'),
+    () => payTargetRows.filter((row) => isCamp(row) && String(row.financePaymentStatus || '') !== 'paid'),
     [payTargetRows],
   );
 
@@ -140,6 +178,16 @@ export default function FinanceCampPayoutsPage() {
     }
     const row = payTargetRows[0];
     const existingPaid = toMoney(row.paidAmount);
+    if (!isCamp(row) && row.financePaymentStatus !== 'paid') {
+      // A new payment on top of anything already paid, so it starts with its own UTR.
+      setDraft({
+        paidAmount: String(toMoney(row.balance)),
+        transactionId: '',
+        paymentRemark: '',
+        paymentDate: todayIso(),
+      });
+      return;
+    }
     const defaultPaid = existingPaid > 0 ? existingPaid : toMoney(row.totalPayout);
     setDraft({
       paidAmount: String(defaultPaid),
@@ -154,19 +202,24 @@ export default function FinanceCampPayoutsPage() {
     if (payMode === 'bulk') {
       return toMoney(payTargetRows.reduce((sum, row) => sum + (Number(row.totalPayout) || 0), 0));
     }
-    return toMoney(payTargetRows[0]?.totalPayout);
+    const row = payTargetRows[0];
+    return toMoney(isCamp(row) || row.financePaymentStatus === 'paid' ? row.totalPayout : row.balance);
   }, [payMode, payTargetRows]);
 
-  const settlementStatus = useMemo(
-    () => derivePayoutSettlementStatus(draft.paidAmount, settlementTotal),
-    [draft.paidAmount, settlementTotal],
-  );
+  const settlementStatus = useMemo(() => {
+    if (targetPaid && targetType !== 'camp') return 'paid';
+    // One payment closes a reimbursement, whatever the amount.
+    if (targetType === 'reimbursement') return toMoney(draft.paidAmount) > 0 ? 'paid' : 'not_paid';
+    return derivePayoutSettlementStatus(draft.paidAmount, settlementTotal);
+  }, [draft.paidAmount, settlementTotal, targetPaid, targetType]);
   const settlementLabel = payoutSettlementLabel(settlementStatus);
   const needsPaymentProof = settlementRequiresPaymentProof(settlementStatus);
 
   const derivedBalance = useMemo(
-    () => toMoney(settlementTotal - toMoney(draft.paidAmount)),
-    [draft.paidAmount, settlementTotal],
+    () => (targetType === 'reimbursement' && settlementStatus === 'paid'
+      ? 0
+      : toMoney(settlementTotal - toMoney(draft.paidAmount))),
+    [draft.paidAmount, settlementStatus, settlementTotal, targetType],
   );
 
   function toggleCollapsed(groupId) {
@@ -205,7 +258,7 @@ export default function FinanceCampPayoutsPage() {
   }
 
   async function savePayout() {
-    if (!canWrite || !payTargetRows.length) return;
+    if (!canEdit || !payTargetRows.length) return;
     setError('');
     setMsg('');
 
@@ -216,6 +269,14 @@ export default function FinanceCampPayoutsPage() {
     }
     if (amount < 0) {
       setError('Paid Amount cannot be negative.');
+      return;
+    }
+    if (targetType !== 'camp' && amount <= 0) {
+      setError('Enter an amount greater than zero.');
+      return;
+    }
+    if (targetType === 'vendor_bill' && amount > settlementTotal) {
+      setError(`This bill has ${formatInr(settlementTotal)} left to pay.`);
       return;
     }
     if (needsPaymentProof) {
@@ -243,9 +304,34 @@ export default function FinanceCampPayoutsPage() {
           },
         });
         const byId = new Map((updated || []).map((row) => [rowId(row), row]));
-        setRows((prev) => prev.map((row) => byId.get(rowId(row)) || row));
+        setRows((prev) => prev.map((row) => ({ ...row, ...byId.get(rowId(row)) })));
         setMsg(message || `Updated ${payTargetRows.length} camp payouts (${settlementLabel}).`);
         clearSelection();
+      } else if (targetType !== 'camp') {
+        if (targetType === 'vendor_bill') {
+          await api(`/finance/vendor-bills/${target._id}/pay`, {
+            method: 'POST',
+            body: {
+              paidAmount: amount,
+              transactionId: draft.transactionId.trim(),
+              paymentRemark: draft.paymentRemark,
+              paymentDate: draft.paymentDate,
+              expectedUpdatedAt: target.updatedAt,
+            },
+          });
+        } else {
+          await api(`/asset-requests/${target._id}/process`, {
+            method: 'POST',
+            body: {
+              processAmount: amount,
+              processReference: draft.transactionId.trim(),
+              processRemark: draft.paymentRemark,
+              paymentDate: draft.paymentDate,
+            },
+          });
+        }
+        await load();
+        setMsg(`${target.payoutTypeLabel} ${target.campId} payment saved: ${settlementLabel}.`);
       } else {
         const selected = payTargetRows[0];
         const { data: updated } = await api(`/finance/camp-payouts/${selected._id}`, {
@@ -257,9 +343,10 @@ export default function FinanceCampPayoutsPage() {
             paymentDate: draft.paymentDate,
           },
         });
-        setRows((prev) => prev.map((r) => (rowId(r) === rowId(updated) ? updated : r)));
+        setRows((prev) => prev.map((r) => (rowId(r) === rowId(updated) ? { ...r, ...updated } : r)));
         setMsg(`Payment saved: ${settlementLabel}.`);
       }
+      setSavedCount((n) => n + 1);
     } catch (err) {
       setError(err.message || 'Failed to save payment');
     } finally {
@@ -274,11 +361,10 @@ export default function FinanceCampPayoutsPage() {
       const params = new URLSearchParams();
       if (q.trim()) params.set('q', q.trim());
       if (statusFilter) params.set('status', statusFilter);
-      const qs = params.toString();
-      const path = qs ? `/finance/camp-payouts/export?${qs}` : '/finance/camp-payouts/export';
-      await downloadExcel(path, 'Camp_Finance_Payouts.xlsx');
+      if (typeFilter) params.set('type', typeFilter);
+      await downloadExcel(`/finance/payout-queue/export?${params}`, 'Payout_Queue.xlsx');
     } catch (err) {
-      setError(err.message || 'Failed to download camp payouts');
+      setError(err.message || 'Failed to download the payout queue');
     } finally {
       setExportBusy(false);
     }
@@ -391,38 +477,48 @@ export default function FinanceCampPayoutsPage() {
           <input
             type="checkbox"
             checked={checked}
+            disabled={!isCamp(row)}
+            title={isCamp(row) ? undefined : 'Pay bills and reimbursements one at a time'}
             onChange={(e) => toggleRowSelected(id, e.target.checked)}
             aria-label={`Select ${row.campId || row.payeeName || row.hcwName || id}`}
           />
         </td>
-        <td>{row.clientName || '—'}</td>
-        <td>{row.campaignName || '—'}</td>
-        <td className="finance-payout-col-amount" onClick={(e) => e.stopPropagation()}>
-          <button
-            type="button"
-            className={`finance-payout-amount-btn${isPaid ? ' is-paid' : ''}`}
-            onClick={() => beginPay(row)}
-            title={isPaid ? 'View payment details' : 'Pay amount'}
-          >
-            {formatInr(row.totalPayout)}
-          </button>
-        </td>
-        <td>{row.payeeName || row.hcwName || '—'}</td>
-        <td className="finance-payout-col-date">{row.campId || '—'}</td>
-        <td>{row.expenseCategory || 'Healthcare Operations'}</td>
-        <td>{row.expenseSubCategory || 'Camp Operations & Home Visits'}</td>
+        {columns.map((column) => {
+          if (column.kind === 'amount') {
+            return (
+              <td key={column.label} className="finance-payout-col-amount" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  className={`finance-payout-amount-btn${isPaid ? ' is-paid' : ''}`}
+                  onClick={() => beginPay(row)}
+                  title={isPaid ? 'View payment details' : 'Pay amount'}
+                >
+                  {formatInr(row.totalPayout)}
+                </button>
+              </td>
+            );
+          }
+          const value = column.value(row);
+          return column.kind === 'money' ? (
+            <td key={column.label} className="finance-payout-col-amount">{formatInr(value)}</td>
+          ) : (
+            <td key={column.label} className={column.className}>{value || '—'}</td>
+          );
+        })}
       </tr>
     );
   }
 
-  function renderGroupRows(group, depth = 0) {
+  function renderGroupRows(group) {
     const isCollapsed = collapsed.has(group.id);
-    const allSelected = group.rows.length > 0
-      && group.rows.every((row) => selectedIds.has(rowId(row)));
+    const campRows = group.rows.filter(isCamp);
+    const unpaidCamps = campRows.filter((row) => row.financePaymentStatus !== 'paid');
+    const allSelected = campRows.length > 0
+      && campRows.every((row) => selectedIds.has(rowId(row)));
     const someSelected = group.rows.some((row) => selectedIds.has(rowId(row)));
 
     const header = (
-      <tr key={`${group.id}-head`} className={`finance-payout-pivot-group-row depth-${depth}`}>
+      <tr key={`${group.id}-head`} className="finance-payout-pivot-group-row">
         <td className="finance-payout-col-check">
           <input
             type="checkbox"
@@ -430,11 +526,12 @@ export default function FinanceCampPayoutsPage() {
             ref={(el) => {
               if (el) el.indeterminate = !allSelected && someSelected;
             }}
-            onChange={(e) => selectRows(group.rows, e.target.checked)}
+            disabled={!campRows.length}
+            onChange={(e) => selectRows(campRows, e.target.checked)}
             aria-label={`Select group ${group.label}`}
           />
         </td>
-        <td colSpan={7}>
+        <td colSpan={columns.length}>
           <div className="finance-payout-pivot-group-head">
             <button
               type="button"
@@ -454,16 +551,16 @@ export default function FinanceCampPayoutsPage() {
                 {group.unpaidCount ? <span className="is-warn">{formatInr(group.unpaidPayout)} due</span> : null}
               </div>
             </div>
-            {canWrite && group.unpaidCount > 0 ? (
+            {canWrite && unpaidCamps.length ? (
               <button
                 type="button"
                 className="btn secondary btn-compact"
                 onClick={() => {
-                  selectRows(group.rows.filter((r) => r.financePaymentStatus !== 'paid'), true);
+                  selectRows(unpaidCamps, true);
                   setFocusId('');
                 }}
               >
-                Select unpaid
+                {unpaidCamps.length === group.unpaidCount ? 'Select unpaid' : 'Select unpaid camps'}
               </button>
             ) : null}
           </div>
@@ -473,14 +570,8 @@ export default function FinanceCampPayoutsPage() {
 
     if (isCollapsed) return [header];
 
-    if (group.children?.length) {
-      return [header, ...group.children.flatMap((child) => renderGroupRows(child, depth + 1))];
-    }
-
     return [header, ...group.rows.map((row) => renderCampRow(row))];
   }
-
-  const secondaryOptions = PAYOUT_PIVOT_DIMENSIONS.filter((dim) => dim.id !== groupBy);
 
   return (
     <div className="finance-hub">
@@ -513,7 +604,7 @@ export default function FinanceCampPayoutsPage() {
           </div>
 
           <MasterFilterShell
-            className="finance-camp-payouts-filters finance-camp-payouts-filters--pivot"
+            className="finance-camp-payouts-filters finance-camp-payouts-filters--pivot finance-camp-payouts-filters--queue"
             actions={
               <>
                 <button type="button" className="btn secondary btn-compact" onClick={load} disabled={loading}>
@@ -537,6 +628,16 @@ export default function FinanceCampPayoutsPage() {
               aria-label="Search payout queue"
             />
             <AdaptiveSelect
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+              aria-label="Payout type"
+            >
+              <option value="">All Types</option>
+              {PAYOUT_TYPE_FILTERS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </AdaptiveSelect>
+            <AdaptiveSelect
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               aria-label="Payout status"
@@ -550,25 +651,11 @@ export default function FinanceCampPayoutsPage() {
             </AdaptiveSelect>
             <AdaptiveSelect
               value={groupBy}
-              onChange={(e) => {
-                setGroupBy(e.target.value);
-                if (e.target.value === thenBy) setThenBy('');
-              }}
+              onChange={(e) => setGroupBy(e.target.value)}
               aria-label="Group by"
             >
+              <option value="">No Filter</option>
               {PAYOUT_PIVOT_DIMENSIONS.map((dim) => (
-                <option key={dim.id} value={dim.id}>
-                  {dim.label}
-                </option>
-              ))}
-            </AdaptiveSelect>
-            <AdaptiveSelect
-              value={thenBy}
-              onChange={(e) => setThenBy(e.target.value)}
-              aria-label="Then by"
-            >
-              <option value="">No second group</option>
-              {secondaryOptions.map((dim) => (
                 <option key={dim.id} value={dim.id}>
                   {dim.label}
                 </option>
@@ -613,6 +700,10 @@ export default function FinanceCampPayoutsPage() {
           items={[
             error && { variant: 'error', message: error },
             msg && { variant: 'success', message: msg },
+            truncatedAt && {
+              variant: 'info',
+              message: `Showing the latest ${truncatedAt} of each type. Search or filter to find older ones.`,
+            },
           ].filter(Boolean)}
         />
 
@@ -626,17 +717,17 @@ export default function FinanceCampPayoutsPage() {
                 <thead>
                   <tr>
                     <th className="finance-payout-col-check" aria-label="Select" />
-                    <th>Client</th>
-                    <th>Method</th>
-                    <th className="finance-payout-col-amount">Amount</th>
-                    <th>Payee Name</th>
-                    <th>Camp ID</th>
-                    <th>Expense Category</th>
-                    <th>Expense Sub-Category</th>
+                    {columns.map((column) => (
+                      <th key={column.label} className={column.kind ? 'finance-payout-col-amount' : column.headClass}>
+                        {column.label}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {pivot.groups.flatMap((group) => renderGroupRows(group))}
+                  {groupBy
+                    ? pivot.groups.flatMap((group) => renderGroupRows(group))
+                    : pivot.rows.map((row) => renderCampRow(row))}
                 </tbody>
               </table>
             )}
@@ -659,15 +750,19 @@ export default function FinanceCampPayoutsPage() {
                   <header className="finance-payout-settle__head">
                     <div>
                   <p className="finance-camp-payouts-section-label">
-                    {payMode === 'bulk' ? 'Bulk payment' : 'Payment'}
+                    {payMode === 'bulk' ? 'Bulk payment' : (targetType === 'camp' ? 'Payment' : `${target.payoutTypeLabel} · ${target.campId}`)}
                   </p>
                   <h3>
                     {payMode === 'bulk'
                           ? `${payTargetRows.length} camps selected`
                       : (payTargetRows[0].payeeName || payTargetRows[0].hcwName || payTargetRows[0].campId || 'Payout')}
                   </h3>
+                  {target.description && payMode === 'single' ? <p className="finance-payout-settle__sub">{target.description}</p> : null}
                 </div>
-                {payMode === 'single' && focusRow ? (
+                {targetType === 'vendor_bill' ? (
+                    <Link className="btn secondary btn-compact" to={`/finance-one/vendor-bills/${target._id}`}>Open bill</Link>
+                ) : null}
+                {payMode === 'single' && focusRow && targetType === 'camp' ? (
                     <button
                       type="button"
                       className="btn secondary btn-compact"
@@ -678,6 +773,12 @@ export default function FinanceCampPayoutsPage() {
                     </button>
                 ) : null}
                   </header>
+
+                  <PayeePaidTotal
+                    rows={payTargetRows}
+                    refreshKey={savedCount}
+                    pastPaymentsPending={pastPaymentsPending}
+                  />
 
                   <div className="finance-payout-settle__grid">
                     {payMode === 'single' ? (
@@ -701,15 +802,17 @@ export default function FinanceCampPayoutsPage() {
                           </strong>
                         </div>
                         <div className="finance-payout-cell">
-                          <span className="finance-payout-cell__label">Status</span>
+                          <span className="finance-payout-cell__label">{targetPaid ? 'Status' : 'Status After Payment'}</span>
                           <strong className={`finance-payout-status-badge finance-payout-status-badge--${settlementStatus}`}>
                             {settlementLabel}
                           </strong>
                         </div>
                         <div className="finance-payout-cell finance-payout-cell--input">
                           <div className="finance-payout-cell__label-row">
-                            <label className="finance-payout-cell__label" htmlFor="finance-payout-paid-amount">Paid Amount</label>
-                            {canWrite ? (
+                            <label className="finance-payout-cell__label" htmlFor="finance-payout-paid-amount">
+                              {targetType === 'camp' || targetPaid ? 'Paid Amount' : 'Pay Now'}
+                            </label>
+                            {canEdit ? (
                               <button
                                 type="button"
                                 className="finance-payout-settle__fill-link"
@@ -731,7 +834,7 @@ export default function FinanceCampPayoutsPage() {
                               }
                               placeholder="0"
                               required
-                              disabled={!canWrite}
+                              disabled={!canEdit}
                             />
                           </div>
                         </div>
@@ -751,7 +854,7 @@ export default function FinanceCampPayoutsPage() {
                             }
                             required={needsPaymentProof}
                             max={todayIso()}
-                            disabled={!canWrite}
+                            disabled={!canEdit}
                           />
                         </div>
                         <div className={`finance-payout-cell finance-payout-cell--input${needsPaymentProof ? '' : ' is-optional'}`}>
@@ -764,7 +867,7 @@ export default function FinanceCampPayoutsPage() {
                             }
                             required={needsPaymentProof}
                             placeholder={needsPaymentProof ? 'Enter UTR' : 'Optional'}
-                            disabled={!canWrite}
+                            disabled={!canEdit}
                           />
                         </div>
                         <button
@@ -803,15 +906,17 @@ export default function FinanceCampPayoutsPage() {
                           </strong>
                         </div>
                         <div className="finance-payout-cell">
-                          <span className="finance-payout-cell__label">Status</span>
+                          <span className="finance-payout-cell__label">{targetPaid ? 'Status' : 'Status After Payment'}</span>
                           <strong className={`finance-payout-status-badge finance-payout-status-badge--${settlementStatus}`}>
                             {settlementLabel}
                           </strong>
                         </div>
                         <div className="finance-payout-cell finance-payout-cell--input">
                           <div className="finance-payout-cell__label-row">
-                            <label className="finance-payout-cell__label" htmlFor="finance-payout-paid-amount">Paid Amount</label>
-                            {canWrite ? (
+                            <label className="finance-payout-cell__label" htmlFor="finance-payout-paid-amount">
+                              {targetType === 'camp' || targetPaid ? 'Paid Amount' : 'Pay Now'}
+                            </label>
+                            {canEdit ? (
                               <button
                                 type="button"
                                 className="finance-payout-settle__fill-link"
@@ -833,7 +938,7 @@ export default function FinanceCampPayoutsPage() {
                               }
                               placeholder="0"
                               required
-                              disabled={!canWrite}
+                              disabled={!canEdit}
                             />
                           </div>
                         </div>
@@ -853,7 +958,7 @@ export default function FinanceCampPayoutsPage() {
                             }
                             required={needsPaymentProof}
                             max={todayIso()}
-                            disabled={!canWrite}
+                            disabled={!canEdit}
                           />
                         </div>
                         <div className={`finance-payout-cell finance-payout-cell--input${needsPaymentProof ? '' : ' is-optional'}`}>
@@ -866,12 +971,31 @@ export default function FinanceCampPayoutsPage() {
                             }
                             required={needsPaymentProof}
                             placeholder={needsPaymentProof ? 'Enter UTR' : 'Optional'}
-                            disabled={!canWrite}
+                            disabled={!canEdit}
                           />
                         </div>
                       </>
                     )}
                   </div>
+
+                  {canEdit && targetType === 'vendor_bill' && toMoney(target.paidAmount) > 0 ? (
+                    <p className="finance-payout-settle__hint">
+                      {formatInr(target.paidAmount)} of {formatInr(target.totalPayout)} already paid. Enter only this payment.
+                    </p>
+                  ) : null}
+                  {canEdit && targetType === 'reimbursement' ? (
+                    <p className="finance-payout-settle__hint">
+                      Saving closes this reimbursement.
+                      {toMoney(draft.paidAmount) > 0 && toMoney(draft.paidAmount) !== settlementTotal
+                        ? ` The approved amount is ${formatInr(settlementTotal)}.`
+                        : ''}
+                    </p>
+                  ) : null}
+                  {canWrite && targetType === 'camp' && payMode === 'single' && target.financePaymentStatus === 'under_review' ? (
+                    <p className="finance-payout-settle__hint">
+                      {formatInr(payTargetRows[0].paidAmount)} already paid. Enter the total paid so far, including this payment.
+                    </p>
+                  ) : null}
 
                   {payMode === 'bulk' ? (
                     <p className="finance-payout-settle__hint">
@@ -889,11 +1013,11 @@ export default function FinanceCampPayoutsPage() {
                               setDraft((d) => ({ ...d, paymentRemark: e.target.value }))
                             }
                       placeholder="Optional note"
-                      disabled={!canWrite}
+                      disabled={!canEdit}
                           />
                   </div>
 
-                  {canWrite ? (
+                  {canEdit ? (
                     <div className="finance-payout-settle__actions">
                       <button
                         type="button"
@@ -924,7 +1048,11 @@ export default function FinanceCampPayoutsPage() {
                   </div>
                 ) : (
                     <>
-                  <p className="muted">You have read-only access to camp payouts.</p>
+                  <p className="muted">
+                    {targetType === 'camp'
+                      ? 'You have read-only access to camp payouts.'
+                      : target.payBlockedReason || 'This payment is complete.'}
+                  </p>
                       {canReturn && returnableRows.length ? (
                         <div className="finance-payout-settle__actions">
                           <button

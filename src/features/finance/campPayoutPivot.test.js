@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPayoutPivotGroups, formatInr } from './campPayoutPivot.js';
+import { PAYOUT_PIVOT_DIMENSIONS, buildPayoutPivotGroups, formatInr } from './campPayoutPivot.js';
 
 const rows = [
   {
@@ -51,11 +51,15 @@ describe('campPayoutPivot', () => {
     expect(acme.unpaidPayout).toBe(1000);
   });
 
-  it('supports secondary grouping by role', () => {
-    const pivot = buildPayoutPivotGroups(rows, 'client', 'role');
-    const acme = pivot.groups.find((g) => g.key === 'Acme');
-    expect(acme.children).toHaveLength(2);
-    expect(acme.children.map((c) => c.key).sort()).toEqual(['Phlebotomist', 'Technician']);
+  it('lists every payout newest first when no group is chosen', () => {
+    const pivot = buildPayoutPivotGroups(rows);
+    expect(pivot.groups).toEqual([]);
+    expect(pivot.rows.map((row) => row._id)).toEqual(['2', '1', '3']);
+    expect(pivot.totals).toEqual({ campCount: 3, unpaidCount: 2, totalPayout: 2300, unpaidPayout: 1800 });
+  });
+
+  it('does not offer payment status or camp month', () => {
+    expect(PAYOUT_PIVOT_DIMENSIONS.map((dim) => dim.label)).toEqual(['Type', 'Client', 'Method', 'HCW Role', 'Payee', 'Division']);
   });
 
   it('formats INR amounts', () => {

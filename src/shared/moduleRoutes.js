@@ -38,6 +38,7 @@ export const FINANCE_PATH = {
   QUOTATION: `${MODULE_PATH.FINANCE_ONE}/billing/quotation`,
   ORGANISATION: `${MODULE_PATH.FINANCE_ONE}/organisation`,
   PAYOUTS: `${MODULE_PATH.FINANCE_ONE}/payouts`,
+  PAYEE_LEDGER: `${MODULE_PATH.FINANCE_ONE}/payee-ledger`,
   VENDOR_BILLS: `${MODULE_PATH.FINANCE_ONE}/vendor-bills`,
 };
 

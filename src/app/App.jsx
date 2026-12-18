@@ -73,6 +73,7 @@ const BillOfSupplyBuilderPage = lazy(() => import('../features/finance/builder/B
 const QuotationBuilderPage = lazy(() => import('../features/finance/builder/QuotationBuilderPage.jsx'));
 const FinanceCommercialMasterPage = lazy(() => import('../features/finance/FinanceCommercialMasterPage.jsx'));
 const FinanceCampPayoutsPage = lazy(() => import('../features/finance/FinanceCampPayoutsPage.jsx'));
+const FinancePayeeLedgerPage = lazy(() => import('../features/finance/FinancePayeeLedgerPage.jsx'));
 const FinanceVendorBillsPage = lazy(() => import('../features/finance/FinanceVendorBillsPage.jsx'));
 const FinanceVendorBillDetailPage = lazy(() => import('../features/finance/FinanceVendorBillDetailPage.jsx'));
 const FinanceGeneratePage = lazy(() => import('../features/finance/FinanceGeneratePage.jsx'));
@@ -345,6 +346,7 @@ export default function App() {
                   <Route path="billing/quotation/:id" element={<QuotationBuilderPage />} />
                   <Route path="organisation" element={<FinanceCommercialMasterPage />} />
                   <Route path="payouts" element={<FinanceCampPayoutsPage />} />
+                  <Route path="payee-ledger" element={<FinancePayeeLedgerPage />} />
                   <Route path="vendor-bills" element={<FinanceVendorBillsPage />} />
                   <Route path="vendor-bills/:id" element={<FinanceVendorBillDetailPage />} />
                   <Route path="generate" element={<FinanceGeneratePage />} />

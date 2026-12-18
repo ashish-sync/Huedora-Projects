@@ -56,6 +56,7 @@ export const NAV = {
   BILLING_CENTER: 'Billing Center',
   CAMP_PAYOUTS: 'Payout Queue',
   PAYOUT_QUEUE: 'Payout Queue',
+  PAYEE_LEDGER: 'Payee Ledger',
   VENDOR_BILLS: 'Vendor Bills',
   ORG_MASTER: 'Organisation',
   CHARGESHEET: 'Chargesheet',

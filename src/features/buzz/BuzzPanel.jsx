@@ -8,7 +8,13 @@ import { useAuth } from '../../shared/auth.jsx';
 import { apiUrl } from '../../shared/config.js';
 import { normalizeTimeOfDay, toApiDateValue, todayIso, formatDate, formatDateTime } from '../../shared/dateFormat.js';
 import { buzzApi } from './buzzApi.js';
+import { insertAtCaret } from './media/insertAtCaret.js';
+import MediaPicker, { MediaPickerButtons } from './media/MediaPicker.jsx';
+import PostMedia from './media/PostMedia.jsx';
 import './buzz.css';
+
+const MAX_BODY_LENGTH = 2000;
+const MAX_OPTION_LENGTH = 80;
 
 /** Combine YYYY-MM-DD + HH:mm into an Asia/Kolkata ISO timestamp. */
 function combinePollClosesAt(dateValue, timeValue) {
@@ -480,6 +486,7 @@ function PostCard({
           ) : null}
         </div>
         {!hasPreviewMedia ? <PostImages attachments={post.attachments} /> : null}
+        {post.media ? <div className="tylo-buzz-card__media"><PostMedia media={post.media} /></div> : null}
         {isPoll ? <PollBlock post={post} onVote={onVote} disabled={busy} compact /> : null}
       </div>
       {!isPoll && Array.isArray(post.recentComments) && post.recentComments.length > 0 ? (
@@ -540,6 +547,13 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
   const [closesTime, setClosesTime] = useState('23:59');
   const [existingAttachments, setExistingAttachments] = useState([]);
   const [pendingImages, setPendingImages] = useState([]);
+  const [media, setMedia] = useState(null);
+  const [pickerTab, setPickerTab] = useState(null);
+  const pickerId = useId();
+  const bodyRef = useRef(null);
+  const optionRefs = useRef([]);
+  /** Where emoji go: 'body' or a poll option index, whichever was typed in last. */
+  const emojiTargetRef = useRef('body');
   const [chhupaRustam, setChhupaRustam] = useState(false);
   const chhupaRustamRef = useRef(false);
   const composerSessionRef = useRef('');
@@ -590,6 +604,9 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
       });
       return [];
     });
+    setPickerTab(null);
+    setMedia(editPost?.media || null);
+    emojiTargetRef.current = 'body';
     if (editPostId) {
       setBody(editBody);
       const pollOpts = Array.isArray(editPost?.poll?.options) ? editPost.poll.options : [];
@@ -638,6 +655,45 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
     ? (isPoll ? 'Edit poll' : 'Edit post')
     : (isPoll ? 'Create poll' : 'Create post');
   const imageSlotsUsed = existingAttachments.length + pendingImages.length;
+
+  function insertEmoji(emoji) {
+    const index = emojiTargetRef.current;
+    const intoOption = isPoll && Number.isInteger(index) && index < options.length;
+    const field = intoOption ? optionRefs.current[index] : bodyRef.current;
+    const result = insertAtCaret(intoOption ? options[index] : body, emoji, {
+      start: field?.selectionStart,
+      end: field?.selectionEnd,
+      maxLength: intoOption ? MAX_OPTION_LENGTH : MAX_BODY_LENGTH,
+    });
+    if (!result) {
+      setError('No room left for another emoji there.');
+      return;
+    }
+    setError('');
+    if (intoOption) setOptions(options.map((text, i) => (i === index ? result.value : text)));
+    else setBody(result.value);
+    // Leave the caret after the emoji, so the next one (or typing) carries on from there
+    window.requestAnimationFrame(() => field?.setSelectionRange(result.caret, result.caret));
+  }
+
+  function closePicker() {
+    setPickerTab(null);
+    bodyRef.current?.focus({ preventScroll: true });
+  }
+
+  function chooseMedia(next) {
+    setMedia(next);
+    setError('');
+    closePicker();
+  }
+
+  /** Escape closes the picker first, then (next press) the window. */
+  function handlePickerEscape(event) {
+    if (event.key !== 'Escape' || !pickerTab) return;
+    event.preventDefault();
+    event.stopPropagation();
+    closePicker();
+  }
 
   function addImages(fileList) {
     const incoming = Array.from(fileList || []).filter((file) => String(file.type || '').startsWith('image/'));
@@ -691,14 +747,15 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
           type: 'poll',
           body: body.trim(),
           pollClosesAt,
+          media,
         };
         if (!pollHasVotes) {
           payload.pollMode = pollMode;
           payload.pollOptions = options.map((text) => ({ text: text.trim() })).filter((o) => o.text);
         }
       } else {
-        if (!body.trim() && !existingAttachments.length && !pendingImages.length) {
-          setError('Write an update or attach an image.');
+        if (!body.trim() && !existingAttachments.length && !pendingImages.length && !media) {
+          setError('Write an update, or add an image, sticker or GIF.');
           setSaving(false);
           return;
         }
@@ -711,6 +768,7 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
           type: 'post',
           body: body.trim(),
           attachments: [...existingAttachments, ...uploaded],
+          media,
         };
       }
       // Always send explicit flag on create (ref avoids stale state if publish races the toggle).
@@ -745,20 +803,35 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
           <IconClose />
         </button>
       </div>
-      <form className="tylo-buzz-modal__form" onSubmit={handleSubmit}>
+      <form className="tylo-buzz-modal__form" onSubmit={handleSubmit} onKeyDown={handlePickerEscape}>
         <div className="tylo-buzz-modal__body">
           <div className={`tylo-buzz-field${isPoll ? ' tylo-buzz-field--compact' : ''}`}>
             <label htmlFor="buzz-create-body">{isPoll ? 'Question' : 'What is happening?'}</label>
             <textarea
               id="buzz-create-body"
+              ref={bodyRef}
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              maxLength={2000}
+              onFocus={() => { emojiTargetRef.current = 'body'; }}
+              maxLength={MAX_BODY_LENGTH}
               rows={isPoll ? 3 : 5}
-              required={isPoll || (imageSlotsUsed === 0)}
+              required={isPoll || (imageSlotsUsed === 0 && !media)}
               placeholder={isPoll ? 'Ask your team…' : 'Share an update with the company…'}
             />
           </div>
+          {media ? (
+            <div className="tylo-buzz-media-chosen">
+              <PostMedia media={media} preview />
+              <button
+                type="button"
+                className="tylo-buzz-attach-remove"
+                onClick={() => setMedia(null)}
+                aria-label={media.kind === 'gif' ? 'Remove GIF' : 'Remove sticker'}
+              >
+                ×
+              </button>
+            </div>
+          ) : null}
           {!isPoll && (existingAttachments.length || pendingImages.length) ? (
             <div className="tylo-buzz-attach-previews" aria-label="Selected images">
               {existingAttachments.map((row) => {
@@ -862,13 +935,15 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
                       </span>
                       <input
                         id={idx === 0 ? 'buzz-poll-option-0' : undefined}
+                        ref={(node) => { optionRefs.current[idx] = node; }}
+                        onFocus={() => { emojiTargetRef.current = idx; }}
                         value={opt}
                         onChange={(e) => {
                           const next = [...options];
                           next[idx] = e.target.value;
                           setOptions(next);
                         }}
-                        maxLength={80}
+                        maxLength={MAX_OPTION_LENGTH}
                         placeholder={`Option ${idx + 1}`}
                         required
                         disabled={pollHasVotes}
@@ -877,7 +952,10 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
                         type="button"
                         className="tylo-buzz-poll-editor__remove"
                         disabled={pollHasVotes || options.length <= 2}
-                        onClick={() => setOptions(options.filter((_, i) => i !== idx))}
+                        onClick={() => {
+                          emojiTargetRef.current = 'body';
+                          setOptions(options.filter((_, i) => i !== idx));
+                        }}
                         aria-label={`Remove option ${idx + 1}`}
                       >
                         ×
@@ -901,6 +979,12 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
           ) : null}
           {error ? <p className="tylo-buzz-form-error">{error}</p> : null}
         </div>
+        <MediaPickerButtons
+          openTab={pickerTab}
+          onChange={setPickerTab}
+          controls={pickerId}
+          disabled={saving}
+        />
         <div className="tylo-buzz-modal__foot">
           <div className="tylo-buzz-modal__foot-left">
             {!isPoll ? (
@@ -964,6 +1048,18 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
           </div>
         </div>
       </form>
+      {pickerTab ? (
+        // Outside the form on purpose: Enter in a picker search box must not publish
+        <div className="tylo-buzz-picker-slot" onKeyDown={handlePickerEscape}>
+          <MediaPicker
+            id={pickerId}
+            tab={pickerTab}
+            onEmoji={insertEmoji}
+            onMedia={chooseMedia}
+            onClose={closePicker}
+          />
+        </div>
+      ) : null}
     </ModalShell>
   );
 }
@@ -1151,6 +1247,7 @@ function DetailModal({ postId, open, onClose, onPostUpdated }) {
               {post.body ? <p className="tylo-buzz-card__body">{post.body}</p> : null}
               {!post.body && post.title && post.type === 'poll' ? <p className="tylo-buzz-card__body">{post.title}</p> : null}
               <PostImages attachments={post.attachments} />
+              <PostMedia media={post.media} />
               {post.type === 'poll' ? <PollBlock post={post} onVote={handleVote} /> : null}
               <div className="tylo-buzz-detail-toolbar" aria-label="Post engagement">
                 <button

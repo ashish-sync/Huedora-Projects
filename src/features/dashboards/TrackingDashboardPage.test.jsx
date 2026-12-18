@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import TrackingDashboardPage from './TrackingDashboardPage.jsx';
@@ -33,6 +33,7 @@ const EMPTY_KPIS = {
   generatedAt: '2026-11-10T12:00:00.000Z',
   from: '2026-11-01',
   to: '2026-11-10',
+  comparison: { from: '2026-10-22', to: '2026-10-31', days: 10, camps: 2, cancellationRatePct: 0, revenue: 4000, cost: 400, newHcws: 0 },
   limitations: ['Asset status is a current-state snapshot'],
   modules: {
     assetOne: {
@@ -46,6 +47,16 @@ const EMPTY_KPIS = {
       ],
     },
     campOne: {
+      eligibleTotal: 1,
+      href: '/camp-one/manage',
+      trend: {
+        unit: 'day',
+        truncated: false,
+        points: [
+          { from: '2026-11-01', to: '2026-11-01', active: 1, cancelled: 0 },
+          { from: '2026-11-02', to: '2026-11-02', active: 0, cancelled: 2 },
+        ],
+      },
       chargeability: [{ key: 'Chargeable', label: 'Chargeable', qty: 1, pct: 100, href: '/camp-one/manage' }],
       punctuality: [{ key: 'Consistent', label: 'Consistent', qty: 1, pct: 100, href: '/camp-one/manage' }],
       cancellation: {
@@ -99,6 +110,18 @@ describe('Operations Dashboard runtime states and access', () => {
     apiMock.mockImplementation(async (path) => {
       if (path === '/dashboards/modules') return { data: [{ id: 'assets', label: 'Asset One' }] };
       if (String(path).startsWith('/dashboards/ops-overview-kpis')) return { data: EMPTY_KPIS };
+      if (String(path).startsWith('/dashboards/module-review?')) {
+        return {
+          data: {
+            moduleLabel: 'Asset One',
+            total: 1,
+            linkTo: '/asset-inventory',
+            summary: { total: 1, byStatus: { Available: 1 } },
+            columns: [{ key: 'tag', label: 'Asset tag' }],
+            rows: [{ id: 'a1', tag: 'TAG-1' }],
+          },
+        };
+      }
       throw new Error(`Unexpected API path: ${path}`);
     });
   });
@@ -137,6 +160,56 @@ describe('Operations Dashboard runtime states and access', () => {
       expect(screen.getByRole('tab', { name: 'Module review' }).getAttribute('aria-selected')).toBe('true');
     });
     expect(screen.getByRole('heading', { name: 'Choose a module to review' })).toBeTruthy();
+
+    await user.click(await screen.findByRole('button', { name: 'Asset One' }));
+    expect(await screen.findByText('TAG-1')).toBeTruthy();
+    expect(screen.getByText('Total assets')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'All modules' }));
+    expect(screen.getByRole('heading', { name: 'Choose a module to review' })).toBeTruthy();
+  });
+
+  it('opens the review named in the link', async () => {
+    renderDashboard('/dashboard?tab=drilldown&module=assets&from=2026-11-01&to=2026-11-10');
+    expect(await screen.findByText('TAG-1')).toBeTruthy();
+    expect(apiMock.mock.calls.some(([path]) => path === '/dashboards/module-review?module=assets&from=2026-11-01&to=2026-11-10')).toBe(true);
+  });
+
+  it('shows headline changes, follow-ups and the activity table', async () => {
+    const user = userEvent.setup();
+    renderDashboard();
+
+    const headlines = await screen.findByRole('group', { name: 'Headline figures' });
+    expect(within(headlines).getByText('Revenue').closest('a').textContent).toContain('25%');
+    expect(screen.getByText('Client invoices not fully paid')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Show table' }));
+    expect(screen.getByRole('cell', { name: '02-11-2026' })).toBeTruthy();
+
+    await user.selectOptions(screen.getByLabelText('Module'), 'financeOne');
+    expect(screen.queryByRole('heading', { name: 'Chargeability' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Finance One' })).toBeTruthy();
+  });
+
+  it('keeps the newest dates when an older answer arrives late', async () => {
+    const user = userEvent.setup();
+    const answers = [];
+    apiMock.mockImplementation((path) => {
+      if (path === '/dashboards/modules') return Promise.resolve({ data: [] });
+      return new Promise((resolve) => { answers.push(resolve); });
+    });
+    const withCamps = (n) => ({
+      data: { ...EMPTY_KPIS, modules: { ...EMPTY_KPIS.modules, campOne: { ...EMPTY_KPIS.modules.campOne, eligibleTotal: n } } },
+    });
+    renderDashboard();
+    await waitFor(() => expect(answers).toHaveLength(1));
+    await user.click(screen.getByRole('button', { name: 'All time' }));
+    await waitFor(() => expect(answers).toHaveLength(2));
+    answers[1](withCamps(222));
+    expect(await screen.findByText('222')).toBeTruthy();
+    answers[0](withCamps(111));
+    await waitFor(() => expect(screen.getByText('222')).toBeTruthy());
+    expect(screen.queryByText('111')).toBeNull();
   });
 
   it.each([

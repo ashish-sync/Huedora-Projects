@@ -655,12 +655,3 @@
     grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)) !important;
   }
 }
-
-/* ══ Operations Dashboard — phones ════════════════════════════════════════
-   The filter panel is sticky; on a phone it pinned ~1/3 of the screen over
-   the KPI cards while scrolling. Let it scroll away with the page. */
-@media (max-width: 640px) {
-  .app-shell main .ops-ov-filters {
-    position: static !important;
-  }
-}

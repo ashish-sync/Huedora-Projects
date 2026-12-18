@@ -1,371 +1,412 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  ArrowDownRight, ArrowUpRight, ChevronRight, CircleAlert, CircleCheck, Info, Minus, RefreshCw, TriangleAlert,
+} from 'lucide-react';
 import DateInput from '../../components/ui/DateInput.jsx';
 import { EmptyState } from '../../components/ui/PageShell.jsx';
 import FeedbackBanner from '../../components/ui/FeedbackBanner.jsx';
+import { formatDateRangeLabel, formatTime } from '../../shared/dateFormat.js';
+import CampTrendChart from './CampTrendChart.jsx';
+import { BarBreakdown, Panel, SplitBreakdown } from './opsDashboardParts.jsx';
+import {
+  buildAttention, describeChange, formatInr, formatInrCompact, formatPct, formatQty,
+} from './opsOverviewModel.js';
 
-const OVERVIEW_MODULE_OPTIONS = [
+const MODULE_OPTIONS = [
   { id: '', label: 'All modules' },
+  { id: 'campOne', label: 'Camp One' },
+  { id: 'financeOne', label: 'Finance One' },
+  { id: 'movementOne', label: 'Movement One' },
   { id: 'assetOne', label: 'Asset One' },
   { id: 'verificationOne', label: 'Verification One' },
   { id: 'masterOne', label: 'Master One' },
-  { id: 'movementOne', label: 'Movement One' },
-  { id: 'financeOne', label: 'Finance One' },
-  { id: 'campOne', label: 'Camp One' },
 ];
 
-function formatInr(n) {
-  const value = Number(n) || 0;
-  try {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0,
-    }).format(value);
-  } catch {
-    return `?${value.toLocaleString('en-IN')}`;
-  }
+/** Colour follows the meaning, so each name keeps its colour in every period. */
+const TONES = {
+  Chargeable: 'good',
+  'Non-Chargeable': 'bad',
+  Consistent: 'good',
+  Variable: 'warn',
+  Irregular: 'bad',
+  SAFE: 'good',
+  CAUTION: 'warn',
+  DANGER: 'bad',
+  Cancelled: 'muted',
+  Pending: 'idle',
+};
+
+const ATTENTION_ICONS = { critical: CircleAlert, warning: TriangleAlert, info: Info };
+const CHANGE_ICONS = { up: ArrowUpRight, down: ArrowDownRight, flat: Minus };
+const CHANGE_WORDS = { up: 'Up', down: 'Down', flat: '' };
+
+function plural(n, one, many = `${one}s`) {
+  return `${formatQty(n)} ${Number(n) === 1 ? one : many}`;
 }
 
-function formatQty(n) {
-  return Number(n || 0).toLocaleString('en-IN');
+function toParts(rows = []) {
+  return rows.map((row) => ({
+    key: row.key,
+    label: row.label,
+    qty: row.qty || 0,
+    pct: row.pct ?? row.pctQty,
+    href: row.href,
+    tone: TONES[row.key] || 'idle',
+    detail: row.value != null ? formatInr(row.value) : '',
+  }));
 }
 
-function formatPct(n) {
-  if (n == null || Number.isNaN(Number(n))) return '';
-  return `${Number(n).toLocaleString('en-IN', { maximumFractionDigits: 1 })}%`;
-}
-
-function KpiTile({ to, label, qty, value, pctQty, pctValue, showValue, meta }) {
+function Headline({ label, value, title, href, change, note }) {
+  const Icon = change ? CHANGE_ICONS[change.direction] : null;
   const body = (
     <>
-      <span className="ops-ov-tile-label">{label}</span>
-      <span className="ops-ov-tile-qty">{formatQty(qty)}</span>
-      <span className="ops-ov-tile-meta">
-        {showValue && value != null ? <em>{formatInr(value)}</em> : null}
-        {pctQty != null ? <span>{formatPct(pctQty)} qty</span> : null}
-        {showValue && pctValue != null ? <span>{formatPct(pctValue)} value</span> : null}
-        {meta ? <span>{meta}</span> : null}
+      <span className="opx-kpi__label">{label}</span>
+      <span className="opx-kpi__value" title={title}>{value}</span>
+      <span className="opx-kpi__foot">
+        {change ? (
+          <span className={`opx-change is-${change.tone}`}>
+            <Icon size={14} role="img" aria-label={CHANGE_WORDS[change.direction] || undefined} />
+            {change.text}
+          </span>
+        ) : null}
+        <span>{note}</span>
       </span>
     </>
   );
-  if (to) {
-    return (
-      <Link to={to} className="ops-ov-tile">
-        {body}
-      </Link>
-    );
-  }
-  return <div className="ops-ov-tile ops-ov-tile--static">{body}</div>;
+  return href
+    ? <Link to={href} className="opx-kpi is-link">{body}</Link>
+    : <div className="opx-kpi">{body}</div>;
 }
 
-function ModuleCard({ title, subtitle, children, className = '' }) {
+function buildHeadlines(modules, comparison) {
+  const { campOne, financeOne, masterOne } = modules;
+  const prev = comparison || {};
+  const noDates = Boolean(masterOne?.requiresDateRange);
+  return [
+    {
+      id: 'camps',
+      module: 'campOne',
+      label: 'Camps',
+      value: formatQty(campOne?.eligibleTotal),
+      href: campOne?.href,
+      change: describeChange(campOne?.eligibleTotal, prev.camps, { better: 'up' }),
+      note: 'including cancelled',
+    },
+    {
+      id: 'cancellation-rate',
+      module: 'campOne',
+      label: 'Cancellation rate',
+      value: formatPct(campOne?.cancellation?.ratePct),
+      href: campOne?.cancellation?.href,
+      change: describeChange(campOne?.cancellation?.ratePct, prev.cancellationRatePct, { better: 'down', kind: 'points' }),
+      note: `${formatQty(campOne?.cancellation?.cancelledTotal)} cancelled`,
+    },
+    {
+      id: 'revenue',
+      module: 'financeOne',
+      label: 'Revenue',
+      value: formatInrCompact(financeOne?.revenue?.value),
+      title: formatInr(financeOne?.revenue?.value),
+      href: financeOne?.revenue?.href,
+      change: describeChange(financeOne?.revenue?.value, prev.revenue, { better: 'up' }),
+      note: plural(financeOne?.revenue?.qty, 'invoice'),
+    },
+    {
+      id: 'cost',
+      module: 'financeOne',
+      label: 'Cost',
+      value: formatInrCompact(financeOne?.cost?.value),
+      title: formatInr(financeOne?.cost?.value),
+      href: financeOne?.cost?.href,
+      change: describeChange(financeOne?.cost?.value, prev.cost),
+      note: plural(financeOne?.cost?.qty, 'expense'),
+    },
+    {
+      id: 'outstanding',
+      module: 'financeOne',
+      label: 'Outstanding today',
+      value: formatInrCompact(financeOne?.outstanding?.value),
+      title: formatInr(financeOne?.outstanding?.value),
+      href: financeOne?.outstanding?.href,
+      note: plural(financeOne?.outstanding?.qty, 'open invoice'),
+    },
+    {
+      id: 'new-hcws',
+      module: 'masterOne',
+      label: 'New healthcare workers',
+      value: noDates ? '-' : formatQty(masterOne?.newHcws?.qty),
+      href: noDates ? '' : masterOne?.newHcws?.href,
+      change: noDates ? null : describeChange(masterOne?.newHcws?.qty, prev.newHcws, { better: 'up' }),
+      note: noDates ? 'pick dates to count' : 'added',
+    },
+  ];
+}
+
+function Toolbar({
+  from, to, preset, presets, onFrom, onTo, onPreset, module, onModule, loading, onRefresh, generatedAt,
+}) {
   return (
-    <section className={`ops-ov-module${className ? ` ${className}` : ''}`} aria-label={title}>
-      <header className="ops-ov-module-head">
-        <h3>{title}</h3>
-        {subtitle ? <p>{subtitle}</p> : null}
-      </header>
-      <div className="ops-ov-module-body">{children}</div>
+    <section className="opx-toolbar" aria-label="Reporting period">
+      <div className="opx-presets" role="group" aria-label="Quick ranges">
+        {(presets || []).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={preset === item.id}
+            className={preset === item.id ? 'is-active' : ''}
+            onClick={() => onPreset(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      <div className="opx-toolbar__fields">
+        <label className="opx-field">
+          <span>From</span>
+          <DateInput hideLabel aria-label="Date From" value={from || ''} max={to || undefined} onChange={onFrom} />
+        </label>
+        <label className="opx-field">
+          <span>To</span>
+          <DateInput hideLabel aria-label="Date To" value={to || ''} min={from || undefined} onChange={onTo} />
+        </label>
+        <label className="opx-field opx-field--module">
+          <span>Module</span>
+          <select value={module} onChange={(e) => onModule(e.target.value)} aria-label="Module">
+            {MODULE_OPTIONS.map((item) => <option key={item.id || 'all'} value={item.id}>{item.label}</option>)}
+          </select>
+        </label>
+        <div className="opx-refresh">
+          <button type="button" className="btn secondary" disabled={loading} onClick={onRefresh}>
+            <RefreshCw size={15} aria-hidden="true" className={loading ? 'is-spinning' : ''} />
+            {loading ? 'Refreshing…' : 'Refresh'}
+          </button>
+          {generatedAt ? <span>Updated {formatTime(generatedAt)}</span> : null}
+        </div>
+      </div>
     </section>
   );
 }
 
-export default function OpsOverviewBoard({
-  data,
-  loading,
-  error,
-  showValue,
-  from,
-  to,
-  preset,
-  presets,
-  onFrom,
-  onTo,
-  onPreset,
-  onRefresh,
-}) {
-  const modules = data?.modules;
-  const [overviewModule, setOverviewModule] = useState('');
-  const showModule = (id) => !overviewModule || overviewModule === id;
+function AttentionPanel({ items }) {
+  return (
+    <Panel title="Needs attention" subtitle="Open an item to see its records" className="is-third">
+      {items.length ? (
+        <ul className="opx-attention">
+          {items.map((item) => {
+            const Icon = ATTENTION_ICONS[item.tone];
+            return (
+              <li key={item.id}>
+                <Link to={item.href} className={`is-${item.tone}`}>
+                  <Icon size={17} aria-hidden="true" />
+                  <span>
+                    {item.label}
+                    {item.detail ? <small>{item.detail}</small> : null}
+                  </span>
+                  <strong>{formatQty(item.qty)}</strong>
+                  <ChevronRight size={15} aria-hidden="true" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="opx-empty"><CircleCheck size={18} aria-hidden="true" /> Nothing needs attention.</p>
+      )}
+    </Panel>
+  );
+}
+
+function OverviewContent({ data, showValue, module }) {
+  const [trendTable, setTrendTable] = useState(false);
+  const { modules, comparison } = data;
+  const { campOne, financeOne, movementOne, assetOne, verificationOne, masterOne } = modules;
+  const show = (id) => !module || module === id;
+
+  const headlines = buildHeadlines(modules, comparison).filter((item) => show(item.module));
+  const attention = buildAttention(modules).filter((item) => show(item.module));
+  const cancellation = campOne?.cancellation || {};
+  const eligible = cancellation.eligibleTotal || 0;
+  const notCancelled = Math.max(0, eligible - (cancellation.cancelledTotal || 0));
+
+  const money = (key, label, row, detail) => ({
+    key, label, detail, size: row?.value || 0, value: formatInr(row?.value), href: row?.href,
+  });
+  const stock = (key, label, row) => ({
+    key, label, detail: formatInr(row?.value), size: row?.qty || 0, value: formatQty(row?.qty), href: row?.href,
+  });
 
   return (
-    <div className="ops-overview ops-ov">
-      <section className="ops-ov-filters" aria-label="Reporting period">
-        <div className="ops-ov-filter-row">
-          <label className="ops-ov-field">
-            <span>Date From</span>
-            <DateInput
-              hideLabel
-              aria-label="Date From"
-              value={from || ''}
-              max={to || undefined}
-              onChange={onFrom}
-            />
-          </label>
-          <label className="ops-ov-field">
-            <span>Date To</span>
-            <DateInput
-              hideLabel
-              aria-label="Date To"
-              value={to || ''}
-              min={from || undefined}
-              onChange={onTo}
-            />
-          </label>
-          <label className="ops-ov-field">
-            <span>Preset</span>
-            <select
-              className="adaptive-select"
-              value={preset || 'custom'}
-              onChange={(e) => onPreset(e.target.value)}
-              aria-label="Date preset"
-            >
-              {(presets || []).map((item) => (
-                <option key={item.id} value={item.id}>{item.label}</option>
-              ))}
-            </select>
-          </label>
-          <label className="ops-ov-field">
-            <span>Module</span>
-            <select
-              className="adaptive-select"
-              value={overviewModule}
-              onChange={(e) => setOverviewModule(e.target.value)}
-              aria-label="Module"
-            >
-              {OVERVIEW_MODULE_OPTIONS.map((item) => (
-                <option key={item.id || 'all'} value={item.id}>{item.label}</option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            className="btn secondary"
-            disabled={loading}
-            onClick={onRefresh}
-          >
-            {loading ? 'Refreshing…' : 'Refresh'}
-          </button>
-        </div>
-      </section>
-
-      {error ? <FeedbackBanner variant="error">{error}</FeedbackBanner> : null}
-
-      {loading && !modules ? (
-        <div className="ops-ov-skel" aria-busy="true" aria-label="Loading overview KPIs">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="ops-skel ops-skel--panel" />
+    <>
+      {headlines.length ? (
+        <div className="opx-kpis" role="group" aria-label="Headline figures">
+          {headlines.map(({ id, label, value, title, href, change, note }) => (
+            <Headline key={id} {...{ label, value, title, href, change, note }} />
           ))}
         </div>
       ) : null}
+      {headlines.length && comparison ? (
+        <p className="opx-note opx-note--compare">
+          Arrows compare with the previous {comparison.days === 1 ? 'day' : `${comparison.days} days`}
+          {' '}({formatDateRangeLabel(comparison.from, comparison.to)}).
+        </p>
+      ) : null}
 
-      {!loading && !modules && !error ? (
+      <div className={`opx-grid${module ? ' opx-grid--one-module' : ''}`}>
+        {show('campOne') ? (
+          <Panel
+            title="Camp activity"
+            subtitle={`Camps per ${campOne?.trend?.unit || 'day'}, by camp date`}
+            className="is-two-thirds"
+            action={campOne?.trend?.points?.length ? (
+              <button type="button" className="opx-text-btn" onClick={() => setTrendTable((v) => !v)}>
+                {trendTable ? 'Show chart' : 'Show table'}
+              </button>
+            ) : null}
+          >
+            <CampTrendChart key={`${data.from}-${data.to}`} trend={campOne?.trend} asTable={trendTable} />
+          </Panel>
+        ) : null}
+        <AttentionPanel items={attention} />
+
+        {show('campOne') ? (
+          <>
+            <Panel title="Chargeability" subtitle="Camp One" className="is-third">
+              <SplitBreakdown parts={toParts(campOne?.chargeability)} />
+            </Panel>
+            <Panel title="Punctuality" subtitle="Camp One" className="is-third">
+              <SplitBreakdown parts={toParts(campOne?.punctuality)} />
+            </Panel>
+            <Panel title="Cancellation" subtitle="Camp One" className="is-third">
+              <SplitBreakdown
+                parts={[
+                  { key: 'tylo', label: 'Cancelled by Tylo', tone: 'bad', ...cancellation.byTylo },
+                  { key: 'client', label: 'Cancelled by Client', tone: 'warn', ...cancellation.byClient },
+                  {
+                    key: 'kept',
+                    label: 'Not cancelled',
+                    tone: 'good',
+                    qty: notCancelled,
+                    pct: eligible ? (notCancelled / eligible) * 100 : 0,
+                  },
+                ]}
+              />
+            </Panel>
+          </>
+        ) : null}
+
+        {show('financeOne') ? (
+          <Panel title="Finance One" subtitle="Client invoices and expenses" className="is-half">
+            <BarBreakdown
+              rows={[
+                money('revenue', 'Revenue', financeOne?.revenue, plural(financeOne?.revenue?.qty, 'invoice')),
+                money('cost', 'Cost', financeOne?.cost, plural(financeOne?.cost?.qty, 'expense')),
+                money('outstanding', 'Outstanding', financeOne?.outstanding, plural(financeOne?.outstanding?.qty, 'open invoice')),
+              ]}
+            />
+            <p className="opx-note">
+              Outstanding covers every open invoice, whatever dates you pick
+              {financeOne?.outstanding?.creditsApplied
+                ? `, after ${formatInr(financeOne.outstanding.creditsApplied)} of credit notes` : ''}.
+            </p>
+          </Panel>
+        ) : null}
+        {show('movementOne') ? (
+          <Panel title="Movement One" subtitle="Units and value, all warehouses combined" className="is-half">
+            <BarBreakdown
+              rows={[
+                stock('inward', 'Inward', movementOne?.inward),
+                stock('outward', 'Outward', movementOne?.outward),
+                stock('closing', 'Closing balance', movementOne?.closingBalance),
+              ]}
+            />
+            <p className="opx-note">Closing balance is inward minus outward for the dates you pick.</p>
+          </Panel>
+        ) : null}
+
+        {show('assetOne') ? (
+          <Panel
+            title="Asset One"
+            subtitle={assetOne?.totalQty != null ? `${plural(assetOne.totalQty, 'asset')}, status as of today` : 'Status as of today'}
+            className="is-third"
+          >
+            <BarBreakdown
+              rows={(assetOne?.statuses || []).map((row) => ({
+                key: row.status,
+                label: row.status,
+                detail: [showValue && row.value != null ? formatInr(row.value) : '', formatPct(row.pctQty)]
+                  .filter(Boolean).join(' · '),
+                size: row.qty || 0,
+                value: formatQty(row.qty),
+                href: row.href,
+              }))}
+            />
+          </Panel>
+        ) : null}
+        {show('verificationOne') ? (
+          <Panel title="Verification One" subtitle="Asset condition" className="is-third">
+            <SplitBreakdown parts={toParts(verificationOne?.conditions)} />
+          </Panel>
+        ) : null}
+        {show('masterOne') ? (
+          <Panel title="Master One" subtitle="Healthcare workers" className="is-third">
+            <BarBreakdown
+              max={100}
+              rows={[
+                ...(masterOne?.requiresDateRange ? [] : [
+                  ['new', 'New in these dates', masterOne?.newHcws],
+                  ['existing', 'Existing before them', masterOne?.existingHcws],
+                ]),
+                ['verified', 'Verified', masterOne?.verifiedHcws],
+              ].map(([key, label, row]) => ({
+                key, label, detail: formatPct(row?.pct), size: row?.pct || 0, value: formatQty(row?.qty), href: row?.href,
+              }))}
+            />
+            <p className="opx-note">
+              {masterOne?.requiresDateRange
+                ? 'Pick a From date to see new and existing workers.'
+                : 'Verified is a share of every healthcare worker in the directory.'}
+            </p>
+          </Panel>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+export default function OpsOverviewBoard({
+  data, loading, error, showValue, from, to, preset, presets, onFrom, onTo, onPreset, onRefresh,
+}) {
+  const [module, setModule] = useState('');
+  const ready = Boolean(data?.modules);
+
+  return (
+    <div className="opx">
+      <Toolbar
+        {...{ from, to, preset, presets, onFrom, onTo, onPreset, module, loading, onRefresh }}
+        onModule={setModule}
+        generatedAt={data?.generatedAt}
+      />
+
+      {error ? <FeedbackBanner variant="error">{error}</FeedbackBanner> : null}
+
+      {loading && !ready ? (
+        <div className="opx-skeleton" aria-busy="true" aria-label="Loading the dashboard">
+          {Array.from({ length: 6 }).map((_, i) => <div key={i} className="ops-skel" />)}
+        </div>
+      ) : null}
+
+      {!loading && !ready && !error ? (
         <EmptyState
-          title="No overview KPIs"
-          description="Refresh to load module KPIs for the selected period."
-          action={(
-            <button type="button" className="btn" onClick={onRefresh}>
-              Refresh
-            </button>
-          )}
+          title="No figures yet"
+          description="Refresh to load the figures for these dates."
+          action={<button type="button" className="btn" onClick={onRefresh}>Refresh</button>}
         />
       ) : null}
 
-      {modules ? (
-        <div className={`ops-ov-grid${overviewModule ? ' ops-ov-grid--filtered' : ''}`}>
-          {/* Row 1 — Chargeability | Cancellation */}
-          {showModule('campOne') ? (
-            <ModuleCard title="Chargeability" subtitle="Camp One">
-              <div className="ops-ov-tiles">
-                {(modules.campOne?.chargeability || []).map((row) => (
-                  <KpiTile
-                    key={`charge-${row.key}`}
-                    to={row.href}
-                    label={row.label}
-                    qty={row.qty}
-                    pctQty={row.pct}
-                    showValue={false}
-                  />
-                ))}
-              </div>
-            </ModuleCard>
-          ) : null}
-          {showModule('campOne') ? (
-            <ModuleCard title="Cancellation" subtitle="Camp One">
-              <div className="ops-ov-tiles">
-                <KpiTile
-                  to={modules.campOne?.cancellation?.byTylo?.href}
-                  label="Cancelled by Tylo"
-                  qty={modules.campOne?.cancellation?.byTylo?.qty}
-                  pctQty={modules.campOne?.cancellation?.byTylo?.pct}
-                  showValue={false}
-                />
-                <KpiTile
-                  to={modules.campOne?.cancellation?.byClient?.href}
-                  label="Cancelled by Client"
-                  qty={modules.campOne?.cancellation?.byClient?.qty}
-                  pctQty={modules.campOne?.cancellation?.byClient?.pct}
-                  showValue={false}
-                />
-                <KpiTile
-                  to={modules.campOne?.cancellation?.href}
-                  label="Cancellation rate"
-                  qty={modules.campOne?.cancellation?.cancelledTotal}
-                  pctQty={modules.campOne?.cancellation?.ratePct}
-                  showValue={false}
-                  meta={`of ${formatQty(modules.campOne?.cancellation?.eligibleTotal || 0)} eligible`}
-                />
-              </div>
-            </ModuleCard>
-          ) : null}
-
-          {/* Row 2 — Movement One | Finance One */}
-          {showModule('movementOne') ? (
-            <ModuleCard title="Movement One" subtitle="All warehouses combined">
-              <div className="ops-ov-tiles">
-                <KpiTile
-                  to={modules.movementOne?.inward?.href}
-                  label="Inward"
-                  qty={modules.movementOne?.inward?.qty}
-                  value={modules.movementOne?.inward?.value}
-                  showValue
-                />
-                <KpiTile
-                  to={modules.movementOne?.outward?.href}
-                  label="Outward"
-                  qty={modules.movementOne?.outward?.qty}
-                  value={modules.movementOne?.outward?.value}
-                  showValue
-                />
-                <KpiTile
-                  to={modules.movementOne?.closingBalance?.href}
-                  label="Closing Balance"
-                  qty={modules.movementOne?.closingBalance?.qty}
-                  value={modules.movementOne?.closingBalance?.value}
-                  showValue
-                />
-              </div>
-            </ModuleCard>
-          ) : null}
-          {showModule('financeOne') ? (
-            <ModuleCard title="Finance One" subtitle="Client invoices · Expenses">
-              <div className="ops-ov-tiles">
-                <KpiTile
-                  to={modules.financeOne?.revenue?.href}
-                  label="Revenue"
-                  qty={modules.financeOne?.revenue?.qty}
-                  value={modules.financeOne?.revenue?.value}
-                  showValue
-                />
-                <KpiTile
-                  to={modules.financeOne?.outstanding?.href}
-                  label="Outstanding"
-                  qty={modules.financeOne?.outstanding?.qty}
-                  value={modules.financeOne?.outstanding?.value}
-                  showValue
-                  meta={
-                    modules.financeOne?.outstanding?.creditsApplied
-                      ? `Credits ${formatInr(modules.financeOne.outstanding.creditsApplied)}`
-                      : null
-                  }
-                />
-                <KpiTile
-                  to={modules.financeOne?.cost?.href}
-                  label="Cost"
-                  qty={modules.financeOne?.cost?.qty}
-                  value={modules.financeOne?.cost?.value}
-                  showValue
-                />
-              </div>
-            </ModuleCard>
-          ) : null}
-
-          {/* Row 3 — Verification One | Master One */}
-          {showModule('verificationOne') ? (
-            <ModuleCard title="Verification One" subtitle="Safe · Caution · Danger">
-              <div className="ops-ov-tiles">
-                {(modules.verificationOne?.conditions || []).map((row) => (
-                  <KpiTile
-                    key={row.key}
-                    to={row.href}
-                    label={row.label}
-                    qty={row.qty}
-                    value={row.value}
-                    pctQty={row.pctQty}
-                    pctValue={row.pctValue}
-                    showValue={showValue}
-                  />
-                ))}
-              </div>
-            </ModuleCard>
-          ) : null}
-          {showModule('masterOne') ? (
-            <ModuleCard title="Master One" subtitle="New · Existing · Verified HCWs">
-              <div className="ops-ov-tiles">
-                <KpiTile
-                  to={modules.masterOne?.newHcws?.href}
-                  label="New HCWs"
-                  qty={modules.masterOne?.newHcws?.qty}
-                  pctQty={modules.masterOne?.newHcws?.pct}
-                  showValue={false}
-                />
-                <KpiTile
-                  to={modules.masterOne?.existingHcws?.href}
-                  label="Existing HCWs"
-                  qty={modules.masterOne?.existingHcws?.qty}
-                  pctQty={modules.masterOne?.existingHcws?.pct}
-                  showValue={false}
-                />
-                <KpiTile
-                  to={modules.masterOne?.verifiedHcws?.href}
-                  label="Verified HCWs"
-                  qty={modules.masterOne?.verifiedHcws?.qty}
-                  pctQty={modules.masterOne?.verifiedHcws?.pct}
-                  showValue={false}
-                />
-              </div>
-            </ModuleCard>
-          ) : null}
-
-          {/* Row 4 — Asset One | Punctuality */}
-          {showModule('assetOne') ? (
-            <ModuleCard
-              title="Asset One"
-              subtitle={showValue ? 'Quantity · Value · % of inventory' : 'Quantity · % of inventory'}
-            >
-              <div className="ops-ov-tiles">
-                {(modules.assetOne?.statuses || []).map((row) => (
-                  <KpiTile
-                    key={row.status}
-                    to={row.href}
-                    label={row.status}
-                    qty={row.qty}
-                    value={row.value}
-                    pctQty={row.pctQty}
-                    pctValue={row.pctValue}
-                    showValue={showValue}
-                  />
-                ))}
-              </div>
-            </ModuleCard>
-          ) : null}
-          {showModule('campOne') ? (
-            <ModuleCard title="Punctuality" subtitle="Camp One">
-              <div className="ops-ov-tiles">
-                {(modules.campOne?.punctuality || []).map((row) => (
-                  <KpiTile
-                    key={`punct-${row.key}`}
-                    to={row.href}
-                    label={row.label}
-                    qty={row.qty}
-                    pctQty={row.pct}
-                    showValue={false}
-                  />
-                ))}
-              </div>
-            </ModuleCard>
-          ) : null}
+      {ready ? (
+        <div className={`opx-content${loading ? ' is-refreshing' : ''}`} aria-busy={loading}>
+          <OverviewContent data={data} showValue={showValue} module={module} />
         </div>
       ) : null}
     </div>

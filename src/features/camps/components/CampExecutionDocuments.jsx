@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog.jsx';
 import { apiUrl } from '../../../shared/config.js';
+import { editUploadFiles } from '../../../components/uploadEditor/uploadEditorBridge.js';
 import { EXECUTION_DOC_TYPES, isGpsSelfieDocType, normalizeExecutionDocType } from '../constants/campLifecycle.js';
 import { executionDocumentDisplayName } from '../utils/executionDocumentName.js';
 
@@ -120,7 +121,7 @@ export function CampExecutionDocuments({
     if (dragOverType === docType) setDragOverType('');
   }
 
-  function onDrop(e, docType) {
+  async function onDrop(e, docType) {
     e.preventDefault();
     e.stopPropagation();
     setDragOverType('');
@@ -131,7 +132,10 @@ export function CampExecutionDocuments({
       }
       return;
     }
-    const files = e.dataTransfer?.files;
+    const dropped = e.dataTransfer?.files;
+    if (!dropped?.length) return;
+    // GPS selfies are evidence, so they are never edited
+    const files = isGpsSelfieDocType(docType) ? dropped : await editUploadFiles(dropped);
     if (files?.length) handleUpload(docType, files);
   }
 
@@ -196,6 +200,7 @@ export function CampExecutionDocuments({
                   inputRefs.current[type.value] = node;
                 }}
                 type="file"
+                data-no-edit={isGpsSelfie || undefined}
                 className="camp-execution-doc-upload-input"
                 multiple={!isGpsSelfie}
                 accept={isGpsSelfie ? GPS_SELFIE_ACCEPT : EXEC_DOC_ACCEPT}

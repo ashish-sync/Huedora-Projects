@@ -7,6 +7,8 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    // Loaded only when a file is picked; prepared up front so the dev server doesn't reload the page then
+    optimizeDeps: { include: ['pdf-lib', 'pdfjs-dist/legacy/build/pdf.mjs'] },
     test: {
       environment: 'jsdom',
       // Busy build machines can need more than the default 5s for the heavier screens

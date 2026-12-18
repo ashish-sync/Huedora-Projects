@@ -1,0 +1,211 @@
+/* Crop and rotate window for picked files. Sits above drawers, modals and the chat. */
+.upload-editor-overlay {
+  z-index: calc(var(--z-menu) + 1);
+  padding: var(--space-3);
+}
+
+.modal-card.upload-editor {
+  width: min(100%, 760px);
+  max-height: 94vh;
+}
+
+.upload-editor .modal-shell-title {
+  margin: 0 0 var(--space-2);
+}
+
+.upload-editor__name {
+  margin: 0 0 var(--space-3);
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: var(--text-body-sm-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-editor__files {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding-bottom: 2px;
+  overflow-x: auto;
+}
+
+.upload-editor__file {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  max-width: 220px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--text-body-sm-size);
+  cursor: pointer;
+}
+
+.upload-editor__file[aria-pressed='true'] {
+  border-color: currentcolor;
+  background: var(--color-bg-sunken);
+  color: var(--color-text-primary);
+}
+
+.upload-editor__file span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-editor__file em {
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.upload-editor__stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: min(54vh, 520px);
+  overflow: hidden;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-sunken);
+}
+
+.upload-editor__page {
+  position: relative;
+  overflow: hidden;
+  line-height: 0;
+}
+
+/* The shadow darkens everything outside the area to keep */
+.upload-editor__crop {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid #fff;
+  outline: 1px solid rgb(0 0 0 / 65%);
+  box-shadow: 0 0 0 9999px rgb(0 0 0 / 55%);
+  touch-action: none;
+}
+
+.upload-editor__crop.is-cropped {
+  cursor: move;
+}
+
+/* 30px to hold, 12px to see */
+.upload-editor__grip {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  touch-action: none;
+}
+
+.upload-editor__grip::after {
+  position: absolute;
+  inset: 0;
+  width: 12px;
+  height: 12px;
+  margin: auto;
+  border: 1px solid rgb(0 0 0 / 65%);
+  border-radius: 2px;
+  background: #fff;
+  content: '';
+}
+
+.upload-editor__grip:focus-visible {
+  outline: none;
+}
+
+.upload-editor__grip:focus-visible::after {
+  outline: 3px solid #2563eb;
+}
+
+.upload-editor__grip:is(.is-nw, .is-n, .is-ne) { top: 0; }
+.upload-editor__grip:is(.is-sw, .is-s, .is-se) { bottom: 0; }
+.upload-editor__grip:is(.is-nw, .is-w, .is-sw) { left: 0; }
+.upload-editor__grip:is(.is-ne, .is-e, .is-se) { right: 0; }
+.upload-editor__grip:is(.is-n, .is-s) { left: calc(50% - 15px); cursor: ns-resize; }
+.upload-editor__grip:is(.is-e, .is-w) { top: calc(50% - 15px); cursor: ew-resize; }
+.upload-editor__grip:is(.is-nw, .is-se) { cursor: nwse-resize; }
+.upload-editor__grip:is(.is-ne, .is-sw) { cursor: nesw-resize; }
+.upload-editor__grip:is(.is-nw, .is-n, .is-ne)::after { margin-top: 0; }
+.upload-editor__grip:is(.is-sw, .is-s, .is-se)::after { margin-bottom: 0; }
+.upload-editor__grip:is(.is-nw, .is-w, .is-sw)::after { margin-left: 0; }
+.upload-editor__grip:is(.is-ne, .is-e, .is-se)::after { margin-right: 0; }
+
+.upload-editor__note,
+.upload-editor__problem {
+  margin: var(--space-2) var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--text-body-sm-size);
+  line-height: 1.5;
+  text-align: center;
+}
+
+.upload-editor__problem {
+  color: var(--color-danger-text, #b42318);
+}
+
+.upload-editor__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.upload-editor__pages {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+  color: var(--color-text-secondary);
+  font-size: var(--text-body-sm-size);
+}
+
+.upload-editor__pages label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 var(--space-2) 0 0;
+}
+
+.upload-editor__pages button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.upload-editor__pages button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (max-width: 600px) {
+  .upload-editor__stage {
+    height: 48vh;
+  }
+
+  .upload-editor__pages {
+    justify-content: space-between;
+    width: 100%;
+    margin-left: 0;
+  }
+}

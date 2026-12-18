@@ -1,3 +1,4 @@
+import { editUploadFiles } from '../../components/uploadEditor/uploadEditorBridge.js';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PhoneField } from '../../components/ui/PhoneField.jsx';
@@ -193,11 +194,11 @@ function OrgMediaUpload({
     setIsDragging(false);
   };
 
-  const onDrop = (e) => {
+  const onDrop = async (e) => {
     e.preventDefault();
     setIsDragging(false);
     if (disabled) return;
-    const file = e.dataTransfer.files?.[0];
+    const [file] = (await editUploadFiles(Array.from(e.dataTransfer.files || []).slice(0, 1))) || [];
     if (file) handleFile(file);
   };
 

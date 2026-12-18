@@ -36,11 +36,15 @@ import './styles/patches/responsive.css';
 import { applyFinanceLocalResetIfNeeded } from './features/finance/clearFinanceLocalData.js';
 import { installMobileTableLabels } from './shared/mobileTableLabels.js';
 import { installImageUploadLimit } from './shared/imageCompression.js';
+import UploadEditorHost from './components/uploadEditor/UploadEditorHost.jsx';
+import { installUploadEditor } from './components/uploadEditor/uploadEditorBridge.js';
 
 applyFinanceLocalResetIfNeeded();
 installMobileTableLabels();
 // Every image uploaded anywhere in the app is compressed to ≤ 1 MB first.
 installImageUploadLimit();
+// Images and PDFs picked anywhere in the app can be cropped and rotated first.
+installUploadEditor();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
@@ -52,6 +56,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
               <App />
             </AuthProvider>
           </ServerGate>
+          <UploadEditorHost />
         </ThemeProvider>
       </BrowserRouter>
     </AppErrorBoundary>

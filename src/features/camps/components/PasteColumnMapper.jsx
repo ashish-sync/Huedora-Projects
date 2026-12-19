@@ -1,7 +1,20 @@
 /**
  * Manual column mapping for Camp One paste Excel/CSV import.
  */
+import DataTable, { CellStatus, CellText } from '../../../components/ui/DataTable.jsx';
 import FeedbackBanner from '../../../components/ui/FeedbackBanner.jsx';
+
+const COLUMNS = [
+  { key: 'column', label: 'File Column', render: (c) => <CellText>{c.header}</CellText> },
+  { key: 'field', label: 'Matched Field', render: (c) => <CellText>{c.fieldLabel}</CellText> },
+  {
+    key: 'status',
+    label: 'Status',
+    render: (c) => (
+      <CellStatus tone={c.status === 'mapped' ? 'ok' : 'warn'}>{c.status === 'mapped' ? 'Mapped' : 'Unmapped'}</CellStatus>
+    ),
+  },
+];
 
 export default function PasteColumnMapper({
   fields = [],
@@ -51,28 +64,7 @@ export default function PasteColumnMapper({
       </div>
 
       {columnResults.length ? (
-        <table className="paste-column-mapper-table">
-          <thead>
-            <tr>
-              <th>File column</th>
-              <th>Matched field</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {columnResults.map((item) => (
-              <tr key={item.header}>
-                <td>{item.header}</td>
-                <td>{item.fieldLabel || '—'}</td>
-                <td>
-                  <span className={`paste-map-status paste-map-status--${item.status}`}>
-                    {item.status === 'mapped' ? 'Mapped' : 'Unmapped'}
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable label="Column mapping" columns={COLUMNS} rows={columnResults} rowKey={(c) => c.header} />
       ) : null}
     </div>
   );

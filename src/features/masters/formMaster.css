@@ -293,14 +293,6 @@
   font-size: 0.85rem;
 }
 
-.form-master-table-wrap {
-  margin-top: 4px;
-}
-
-.form-master-table-wrap .muted {
-  margin: 8px 0 0;
-}
-
 @media (max-width: 980px) {
   .form-master__layout {
     grid-template-columns: 1fr;

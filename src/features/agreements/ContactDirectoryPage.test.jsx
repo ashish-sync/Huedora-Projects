@@ -1,0 +1,33 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import ContactDirectoryPage from './ContactDirectoryPage.jsx';
+
+const allowed = vi.hoisted(() => ({ write: false, remove: false }));
+vi.mock('../../shared/auth.jsx', () => ({
+  useAuth: () => ({ can: () => allowed.write, canDelete: () => allowed.remove, isSuperAdmin: () => allowed.remove }),
+}));
+vi.mock('../../shared/api.js', () => ({
+  api: async (path) => ({
+    data: path.startsWith('/contacts?') ? [{ _id: 'a', name: 'Asha', contact: '9000000001', email: 'a@x.test' }] : [],
+  }),
+  apiFetch: vi.fn(),
+}));
+afterEach(cleanup);
+
+it.each([
+  { write: true, remove: true, buttons: ['Email Asha', 'Edit: Asha', 'Delete: Asha'] },
+  { write: true, remove: false, buttons: ['Email Asha', 'Edit: Asha'] },
+  { write: false, remove: true, buttons: ['Delete: Asha'] },
+  { write: false, remove: false, buttons: [] },
+])('shows only the row buttons allowed: write $write, delete $remove', async ({ buttons, ...rights }) => {
+  Object.assign(allowed, rights);
+  render(
+    <MemoryRouter>
+      <ContactDirectoryPage embedded />
+    </MemoryRouter>
+  );
+  await screen.findByText('Asha');
+  const shown = [...document.querySelectorAll('tbody button')].map((b) => b.getAttribute('aria-label'));
+  expect(shown).toEqual(buttons);
+});

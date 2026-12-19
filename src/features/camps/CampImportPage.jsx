@@ -3,9 +3,10 @@ import FeedbackBanner, { PageAlerts } from '../../components/ui/FeedbackBanner.j
 import ImportInProgressGuard from '../../components/ui/ImportInProgressGuard.jsx';
 import { Link } from 'react-router-dom';
 import { useAuth } from './useCampOpsAuth.js';
-import { ClientPaginatedTable } from './components/ClientPaginatedTable';
+import DataTable, { CellText } from '../../components/ui/DataTable.jsx';
 import { dashboardApi, importApi } from './campOpsApi.js';
-import { DEFAULT_PAGE_SIZE } from './constants/pagination';
+import { DEFAULT_PAGE_SIZE, paginateClientRows } from './constants/pagination';
+import { campPager } from './utils/pager.js';
 import ImportActionButton from '../../components/ui/ImportActionButton.jsx';
 import { trimString } from './utils/trimInput';
 import { formatDateDDMMYYYY } from './utils/dateFormat';
@@ -16,6 +17,45 @@ import { importDuplicateRowView, importInvalidRowView, importPreviewSummary } fr
 
 const STEPS_ADMIN = ['Upload', 'Map Headers', 'Preview', 'Import'];
 const STEPS_EMPLOYEE = ['Upload', 'Preview', 'Import'];
+
+const date = (value) => (value ? formatDateDDMMYYYY(value) : '');
+const column = (key, label, value, width) => ({ key, label, width, render: (row) => <CellText>{value(row)}</CellText> });
+const ROW = { ...column('row', 'Row', (r) => r.rowNumber, '10%') };
+
+const DUPLICATE_COLUMNS = [
+  ROW,
+  column('client', 'Client', (r) => r.clientName),
+  column('date', 'Camp Date', (r) => r.campDate, '14%'),
+  { key: 'camp', label: 'Existing Camp', width: '16%', render: (r) => <CellText code>{r.campId}</CellText> },
+  { key: 'reason', label: 'Reason', width: '34%', render: (r) => r.reason },
+];
+const INVALID_COLUMNS = [
+  ROW,
+  column('client', 'Client', (r) => r.clientName, '24%'),
+  column('date', 'Camp Date', (r) => date(r.campDate), '14%'),
+  { key: 'errors', label: 'Errors', render: (r) => r.errors.join(', ') || '-' },
+];
+const VALID_COLUMNS = [
+  column('client', 'Client', (r) => r.clientName),
+  column('campaign', 'Campaign', (r) => r.campaignType),
+  column('doctor', 'Doctor', (r) => r.doctorName),
+  column('city', 'City', (r) => r.city),
+  column('date', 'Camp Date', (r) => date(r.campDate), '14%'),
+];
+const byPosition = (row, index) => `${row.rowNumber ?? ''}-${index}`;
+
+/** All rows of a file are already here: page through them in the browser. */
+function PagedTable({ rows, page, pageSize, onPageChange, onPageSizeChange, toRow = (row) => row, ...table }) {
+  const { rows: pageRows, pagination } = paginateClientRows(rows, page, pageSize);
+  return (
+    <DataTable
+      rows={pageRows.map(toRow)}
+      rowKey={byPosition}
+      pagination={campPager(pagination, pageSize, onPageChange, onPageSizeChange)}
+      {...table}
+    />
+  );
+}
 
 async function parseApiErrorMessage(err, fallback) {
   const data = err.response?.data;
@@ -410,24 +450,17 @@ export default function ImportPage() {
           {fileMeta.sampleRows?.length > 0 && (
             <div style={{ marginTop: 20 }}>
               <h3>Sample rows from file</h3>
-              <div className="table-card">
-                <div className="table-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        {headers.map((header) => <th key={header}>{header}</th>)}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {fileMeta.sampleRows.map((row, index) => (
-                        <tr key={index}>
-                          {headers.map((header) => <td key={header}>{String(row[header] ?? '')}</td>)}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+              <DataTable
+                label="Sample rows from file"
+                columns={headers.map((header) => ({
+                  key: header,
+                  label: header,
+                  render: (row) => <CellText>{String(row[header] ?? '')}</CellText>,
+                }))}
+                rows={fileMeta.sampleRows}
+                rowKey={(_, index) => String(index)}
+                minWidth={headers.length * 140}
+              />
             </div>
           )}
         </div>
@@ -467,77 +500,28 @@ export default function ImportPage() {
                 These rows match an existing camp (Client, Doctor, Division/Campaign Type, Camp Date, Start Time).
                 They will be skipped — existing records stay unchanged.
               </FeedbackBanner>
-              <div className="table-card">
-                <div className="table-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Row</th>
-                        <th>Client</th>
-                        <th>Camp Date</th>
-                        <th>Existing camp</th>
-                        <th>Reason</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {previewDisplay.duplicateRows.map((row, index) => {
-                        const view = importDuplicateRowView(row, index);
-                        return (
-                          <tr key={`dup-${view.rowNumber}-${index}`}>
-                            <td>{view.rowNumber}</td>
-                            <td>{view.clientName}</td>
-                            <td>{view.campDate || '—'}</td>
-                            <td className="mono-sm">{view.campId || '—'}</td>
-                            <td>{view.reason}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+              <DataTable
+                label="Duplicate rows"
+                columns={DUPLICATE_COLUMNS}
+                rows={previewDisplay.duplicateRows.map(importDuplicateRowView)}
+                rowKey={byPosition}
+              />
             </>
           )}
 
           {previewDisplay.invalidRows.length > 0 && (
             <>
               <h3>Validation report</h3>
-              <ClientPaginatedTable
+              <PagedTable
+                label="Rows with errors"
+                columns={INVALID_COLUMNS}
                 rows={previewDisplay.invalidRows}
+                toRow={importInvalidRowView}
+                rowTone={() => 'warn'}
                 page={invalidPage}
                 pageSize={invalidPageSize}
                 onPageChange={setInvalidPage}
                 onPageSizeChange={(size) => { setInvalidPageSize(size); setInvalidPage(1); }}
-                itemLabel="invalid rows"
-                renderTable={(pageRows) => (
-                  <div className="table-card">
-                    <div className="table-scroll">
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>Row</th>
-                            <th>Client</th>
-                            <th>Camp Date</th>
-                            <th>Errors</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {pageRows.map((row, index) => {
-                            const view = importInvalidRowView(row, index);
-                            return (
-                              <tr key={view.rowNumber} className="validation-row-error">
-                                <td>{view.rowNumber}</td>
-                                <td>{view.clientName}</td>
-                                <td>{view.campDate ? formatDateDDMMYYYY(view.campDate) : '-'}</td>
-                                <td>{view.errors.join(', ') || '—'}</td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                )}
               />
             </>
           )}
@@ -545,41 +529,14 @@ export default function ImportPage() {
           {previewDisplay.validRows.length > 0 && (
             <>
               <h3>Valid preview</h3>
-              <ClientPaginatedTable
+              <PagedTable
+                label="Rows ready to import"
+                columns={VALID_COLUMNS}
                 rows={previewDisplay.validRows}
                 page={validPage}
                 pageSize={validPageSize}
                 onPageChange={setValidPage}
                 onPageSizeChange={(size) => { setValidPageSize(size); setValidPage(1); }}
-                itemLabel="valid rows"
-                renderTable={(pageRows) => (
-                  <div className="table-card">
-                    <div className="table-scroll">
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>Client</th>
-                            <th>Campaign</th>
-                            <th>Doctor</th>
-                            <th>City</th>
-                            <th>Camp Date</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {pageRows.map((row) => (
-                            <tr key={row.rowNumber ?? `${row.clientName}-${row.campDate}`}>
-                              <td>{row.clientName}</td>
-                              <td>{row.campaignType}</td>
-                              <td>{row.doctorName}</td>
-                              <td>{row.city}</td>
-                              <td>{row.campDate ? formatDateDDMMYYYY(row.campDate) : '-'}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                )}
               />
             </>
           )}
@@ -620,32 +577,14 @@ export default function ImportPage() {
             </FeedbackBanner>
           )}
           {result.skipped?.some((s) => s.skipReason === 'duplicate') && (
-            <div className="table-card" style={{ marginTop: 12 }}>
-              <div className="table-scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Row</th>
-                      <th>Client</th>
-                      <th>Existing camp</th>
-                      <th>Reason</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {result.skipped
-                      .filter((s) => s.skipReason === 'duplicate')
-                      .map((s, index) => (
-                        <tr key={`skip-dup-${s.rowNumber}-${index}`}>
-                          <td>{s.rowNumber}</td>
-                          <td>{s.clientName || '—'}</td>
-                          <td className="mono-sm">{s.campId || '—'}</td>
-                          <td>{s.reason || 'Duplicate'}</td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <DataTable
+              label="Duplicates skipped"
+              columns={DUPLICATE_COLUMNS.filter((c) => c.key !== 'date')}
+              rows={result.skipped
+                .filter((s) => s.skipReason === 'duplicate')
+                .map((s) => ({ ...s, reason: s.reason || 'Duplicate' }))}
+              rowKey={byPosition}
+            />
           )}
           <div className="form-actions">
             <Link className="btn" to="/camp-one/manage">View Imported Camps</Link>

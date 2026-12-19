@@ -5,17 +5,64 @@ import { api, downloadExcel } from '../../shared/api.js';
 import { useAuth } from '../../shared/auth.jsx';
 import { MODULE, FILTER, ACTION } from '../../shared/labels.js';
 import { formatDateTime } from '../../shared/dateFormat.js';
-import PageShell, { EmptyState } from '../../components/ui/PageShell.jsx';
+import PageShell from '../../components/ui/PageShell.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
-import PaginationBar from '../../components/ui/PaginationBar.jsx';
+import DataTable, { CellStatus, CellText } from '../../components/ui/DataTable.jsx';
 import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 import Button from '../../components/ui/Button.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
-import Skeleton from '../../components/ui/Skeleton.jsx';
 import { displayAgreementDocumentName } from './documentFileName.js';
 import { AGREEMENT_STATUS_META as STATUS_META } from './agreementsMeta.js';
+
+const DOCUMENT_COLUMNS = [
+  {
+    key: 'document',
+    label: 'Document',
+    width: '26%',
+    render: (a) => (
+      <CellText strong code sub={a.agreementNumber}>
+        {displayAgreementDocumentName(a.title, 'Untitled')}
+      </CellText>
+    ),
+  },
+  {
+    key: 'type',
+    label: 'Type',
+    width: '12%',
+    render: (a) => <CellText>{a.type === 'TEMPORARY_OWNERSHIP' ? 'Temporary ownership' : 'Lease'}</CellText>,
+  },
+  {
+    key: 'party',
+    label: 'Counterparty',
+    render: (a) => <CellText sub={a.partyEmail}>{a.partyName}</CellText>,
+  },
+  {
+    key: 'signers',
+    label: 'Signers',
+    width: '8%',
+    render: ({ signers = [] }) => {
+      const done = signers.filter((s) => s.status === 'SIGNED' || s.status === 'ACKNOWLEDGED').length;
+      return <CellText>{signers.length ? `${done}/${signers.length}` : '-'}</CellText>;
+    },
+  },
+  {
+    key: 'status',
+    label: 'Status',
+    width: '13%',
+    render: (a) => {
+      const meta = STATUS_META[a.status] || { label: a.status, tone: 'neutral' };
+      return <CellStatus tone={meta.tone}>{meta.label}</CellStatus>;
+    },
+  },
+  {
+    key: 'updated',
+    label: 'Updated',
+    width: '13%',
+    render: (a) => <CellText>{a.updatedAt ? formatDateTime(a.updatedAt) : '-'}</CellText>,
+  },
+];
 
 export default function AgreementsPage() {
   const { can, canDelete } = useAuth();
@@ -112,8 +159,7 @@ export default function AgreementsPage() {
 
   const filteredEmpty = !rows.length && (!!status || !!q.trim());
 
-  const requestDeleteDocument = (agreement, event) => {
-    event?.stopPropagation?.();
+  const requestDeleteDocument = (agreement) => {
     if (!canDeleteDocuments || !agreement?._id) return;
     setDeleteTarget(agreement);
   };
@@ -229,133 +275,46 @@ export default function AgreementsPage() {
         </AdaptiveSelect>
       </MasterFilterShell>
 
-      <div className="card card--flush table-wrap esign-table">
-        <table>
-          <thead>
-            <tr>
-              <th>Document</th>
-              <th>Type</th>
-              <th>Counterparty</th>
-              <th>Signers</th>
-              <th>Status</th>
-              <th>Updated</th>
-              {showRowActions ? <th>Actions</th> : null}
-            </tr>
-          </thead>
-          <tbody>
-            {listLoading && !rows.length ? (
-              Array.from({ length: 5 }).map((_, r) => (
-                <tr key={`skeleton-${r}`}>
-                  <td style={{ padding: '12px 14px' }}><Skeleton width="80%" height="16px" /><Skeleton width="50%" height="12px" style={{ marginTop: '4px' }} /></td>
-                  <td style={{ padding: '12px 14px' }}><Skeleton width="70%" height="14px" /></td>
-                  <td style={{ padding: '12px 14px' }}><Skeleton width="65%" height="14px" /><Skeleton width="45%" height="12px" style={{ marginTop: '4px' }} /></td>
-                  <td style={{ padding: '12px 14px' }}><Skeleton width="40px" height="14px" /></td>
-                  <td style={{ padding: '12px 14px' }}><Skeleton width="70px" height="22px" borderRadius="999px" /></td>
-                  <td style={{ padding: '12px 14px' }}><Skeleton width="90px" height="14px" /></td>
-                  {showRowActions ? (
-                    <td style={{ padding: '12px 14px' }}><Skeleton width="64px" height="28px" /></td>
-                  ) : null}
-                </tr>
-              ))
-            ) : (
-              rows.map((a) => {
-              const meta = STATUS_META[a.status] || { label: a.status, tone: 'neutral' };
-              const done = (a.signers || []).filter(
-                (s) => s.status === 'SIGNED' || s.status === 'ACKNOWLEDGED'
-              ).length;
-              const total = (a.signers || []).length;
-              return (
-                <tr key={a._id} className="esign-row" onClick={() => navigate(`/document-one/${a._id}`)}>
-                  <td>
-                    <div className="esign-doc-title">
-                      {displayAgreementDocumentName(a.title, 'Untitled')}
-                    </div>
-                    <div className="esign-doc-meta">{a.agreementNumber}</div>
-                  </td>
-                  <td>{a.type === 'TEMPORARY_OWNERSHIP' ? 'Temporary ownership' : 'Lease'}</td>
-                  <td>
-                    <div>{a.partyName}</div>
-                    <div className="esign-party-meta">{a.partyEmail || '-'}</div>
-                  </td>
-                  <td>{total ? `${done}/${total}` : '-'}</td>
-                  <td>
-                    <span className={`badge tone-${meta.tone}`}>{meta.label}</span>
-                  </td>
-                  <td className="muted">{a.updatedAt ? formatDateTime(a.updatedAt) : '-'}</td>
-                  {showRowActions ? (
-                    <td onClick={(e) => e.stopPropagation()}>
-                      <div className="esign-row-actions">
-                        {canWriteDocuments && a.partyEmail ? (
-                          <button
-                            type="button"
-                            className="esign-icon-btn"
-                            title={`Email ${a.title || a.agreementNumber || 'document'}`}
-                            aria-label={`Email ${a.title || a.agreementNumber || 'document'}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setEmailTarget(a);
-                            }}
-                          >
-                            <Mail size={16} strokeWidth={2.25} aria-hidden="true" />
-                          </button>
-                        ) : null}
-                        {canDeleteDocuments ? (
-                          <button
-                            type="button"
-                            className="esign-icon-btn esign-icon-btn--danger"
-                            title={`Delete ${a.title || a.agreementNumber || 'document'}`}
-                            aria-label={`Delete ${a.title || a.agreementNumber || 'document'}`}
-                            onClick={(e) => requestDeleteDocument(a, e)}
-                          >
-                            <Trash2 size={16} strokeWidth={2.25} aria-hidden="true" />
-                          </button>
-                        ) : null}
-                      </div>
-                    </td>
-                  ) : null}
-                </tr>
-              );
-              })
-            )}
-          </tbody>
-        </table>
-        <PaginationBar
-          page={listMeta.page || page}
-          limit={limit}
-          total={listMeta.total || 0}
-          pages={listMeta.pages || 0}
-          loading={listLoading}
-          onPageChange={setPage}
-          onLimitChange={(n) => {
+      <DataTable
+        label="Documents"
+        columns={DOCUMENT_COLUMNS}
+        rows={rows}
+        loading={listLoading}
+        rowName={(a) => a.title || a.agreementNumber || 'document'}
+        onRowClick={(a) => navigate(`/document-one/${a._id}`)}
+        actions={
+          showRowActions
+            ? (a) => [
+                canWriteDocuments && a.partyEmail && { label: 'Email', icon: Mail, onClick: () => setEmailTarget(a) },
+                canDeleteDocuments && { label: 'Delete', icon: Trash2, danger: true, onClick: () => requestDeleteDocument(a) },
+              ]
+            : undefined
+        }
+        empty={{
+          title: filteredEmpty ? 'No matching documents' : 'No documents yet',
+          description: filteredEmpty
+            ? 'Try another pipeline tab or clear the filter.'
+            : 'Create a document from a template and send it for signature or acknowledgement.',
+          action: filteredEmpty ? (
+            <Button variant="secondary" onClick={() => setFilter('')}>
+              Clear filter
+            </Button>
+          ) : (
+            can('agreements:write') && <Button onClick={() => navigate('/document-one/new')}>New document</Button>
+          ),
+        }}
+        pagination={{
+          page: listMeta.page || page,
+          limit,
+          total: listMeta.total || 0,
+          pages: listMeta.pages || 0,
+          onPageChange: setPage,
+          onLimitChange: (n) => {
             setLimit(n);
             setPage(1);
-          }}
-        />
-        {!rows.length && (
-          <EmptyState
-            variant="inline"
-            title={filteredEmpty ? 'No matching documents' : 'No documents yet'}
-            description={
-              filteredEmpty
-                ? 'Try another pipeline tab or clear the filter.'
-                : 'Create a document from a template and send it for signature or acknowledgement.'
-            }
-            action={
-              filteredEmpty ? (
-                <button className="btn secondary" type="button" onClick={() => setFilter('')}>
-                  Clear filter
-                </button>
-              ) : (
-                can('agreements:write') && (
-                  <button className="btn" type="button" onClick={() => navigate('/document-one/new')}>
-                    New document
-                  </button>
-                )
-              )
-            }
-          />
-        )}
-      </div>
+          },
+        }}
+      />
 
       <ConfirmDialog
         open={Boolean(emailTarget)}

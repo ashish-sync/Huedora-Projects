@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Pencil, Trash2 } from 'lucide-react';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
-import PaginationBar from '../../components/ui/PaginationBar.jsx';
+import DataTable, { CellText } from '../../components/ui/DataTable.jsx';
 import { api } from '../../shared/api.js';
 import { fetchContactsList } from '../../shared/contactsApi.js';
 import { useDebouncedValue } from '../../shared/useDebouncedValue.js';
@@ -200,6 +201,9 @@ const FIELD_LABELS = {
   direction: 'Direction',
   covers: 'Covers',
 };
+
+/** Fields that are numbers or IDs, shown in the code font. */
+const CODE_FIELDS = new Set(['code', 'gstin', 'panCard', 'ifscCode', 'accountNumber', 'pinCode']);
 
 const LOCATION_LEVELS = ['Zone', 'Room', 'Rack', 'Shelf', 'Bin'];
 const TEXTAREA_FIELDS = new Set(['description', 'address', 'covers']);
@@ -1027,84 +1031,64 @@ export default function LogisticsMasterPage({
         />
       </MasterFilterShell>
 
-      <div className="card card--flush table-wrap">
-        <table className="inv-table">
-          <thead>
-            <tr>
-              {tableFields.map((f) => (
-                <th key={f}>{FIELD_LABELS[f] || f}</th>
-              ))}
-              {entity.pdfUpload ? <th>PDF</th> : null}
-              <th className="inv-col-actions">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row._id}>
-                {tableFields.map((f) => (
-                  <td key={f}>
-                    {f === 'warehouseId'
-                      ? warehouseName(row.warehouseId)
-                      : row[f] == null || row[f] === ''
-                        ? '-'
-                        : String(row[f])}
-                  </td>
-                ))}
-                {entity.pdfUpload ? (
-                  <td>
-                    {row.document?.url ? (
+      <DataTable
+        label={entity.label}
+        rows={rows}
+        loading={listLoading}
+        minWidth={1040}
+        rowName={(row) => row.name || row.code || ''}
+        columns={[
+          ...tableFields.map((f) => ({
+            key: f,
+            label: FIELD_LABELS[f] || f,
+            width: { name: '17%', email: '17%', gstin: '14%' }[f],
+            render: (row) => (
+              <CellText strong={f === 'name'} code={CODE_FIELDS.has(f)}>
+                {f === 'warehouseId' ? warehouseName(row.warehouseId) : row[f] == null ? '' : String(row[f])}
+              </CellText>
+            ),
+          })),
+          ...(entity.pdfUpload
+            ? [
+                {
+                  key: 'pdf',
+                  label: 'PDF',
+                  width: '10%',
+                  render: (row) =>
+                    row.document?.url ? (
                       <button
                         type="button"
                         className="inv-link"
-                        onClick={() =>
-                          openUploadView(row.document.url).catch((err) => setError(err.message))
-                        }
+                        onClick={() => openUploadView(row.document.url).catch((err) => setError(err.message))}
                       >
-                        {row.document.name || 'View PDF'}
+                        <CellText>{row.document.name || 'View PDF'}</CellText>
                       </button>
                     ) : (
                       '-'
-                    )}
-                  </td>
-                ) : null}
-                <td className="inv-col-actions">
-                  <div className="inv-row-actions">
-                    {canWrite && (
-                      <button type="button" className="inv-link" onClick={() => startEdit(row)}>
-                        Edit
-                      </button>
-                    )}
-                    {canDelete && !row.isSystem && (
-                      <button type="button" className="inv-link" onClick={() => remove(row)}>
-                        Delete
-                      </button>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {!rows.length && (
-              <tr>
-                <td colSpan={tableFields.length + (entity.pdfUpload ? 1 : 0) + 1}>
-                  <p className="muted" style={{ padding: 16, margin: 0 }}>
-                    No records yet.
-                  </p>
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-      <PaginationBar
-        page={listMeta.page || page}
-        limit={limit}
-        total={listMeta.total || 0}
-        pages={listMeta.pages || 0}
-        loading={listLoading}
-        onPageChange={setPage}
-        onLimitChange={(n) => {
-          setLimit(n);
-          setPage(1);
+                    ),
+                },
+              ]
+            : []),
+        ]}
+        actions={
+          canWrite || canDelete
+            ? (row) => [
+                canWrite && { label: 'Edit', icon: Pencil, onClick: () => startEdit(row) },
+                canDelete && !row.isSystem && { label: 'Delete', icon: Trash2, danger: true, onClick: () => remove(row) },
+              ]
+            : undefined
+        }
+        empty={{ title: 'No records yet' }}
+        pagination={{
+          page: listMeta.page || page,
+          limit,
+          total: listMeta.total || 0,
+          pages: listMeta.pages || 0,
+          onPageChange: setPage,
+          onLimitChange: (n) => {
+            setLimit(n);
+            setPage(1);
+          },
         }}
       />
             </>

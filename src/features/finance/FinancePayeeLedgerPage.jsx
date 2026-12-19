@@ -1,6 +1,7 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PageAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
+import DataTable, { CellStatus, CellText } from '../../components/ui/DataTable.jsx';
 import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 import { api, downloadExcel } from '../../shared/api.js';
@@ -14,45 +15,59 @@ import './finance-commercial.css';
 /** Payees drawn at a time; totals and search always cover all of them. */
 const PAGE_SIZE = 100;
 
-function PaymentRows({ payee }) {
-  return (
-    <table className="finance-ledger-payments">
-      <thead>
-        <tr>
-          <th>Payment Date</th>
-          <th>Type</th>
-          <th>Reference</th>
-          <th>Details</th>
-          <th>UTR</th>
-          <th className="finance-payout-col-amount">Amount</th>
-        </tr>
-      </thead>
-      <tbody>
-        {payee.payments.map((row) => (
-          <tr key={row._id}>
-            <td className="finance-payout-col-date">{row.paidOn ? formatDate(row.paidOn) : '—'}</td>
-            <td>{row.sourceLabel}</td>
-            <td>{row.sourceRef || '—'}</td>
-            <td>
-              {row.description || '—'}
-              {row.remark ? <span className="finance-ledger-note">{row.remark}</span> : null}
-            </td>
-            <td>
-              {row.transactionId || '—'}
-              {row.kind === 'correction' ? <span className="finance-ledger-tag is-warn">Correction</span> : null}
-              {row.kind !== 'correction' && row.imported ? (
-                <span className="finance-ledger-tag" title="Made before the ledger existed. Earlier part payments may be combined here.">
-                  Imported
-                </span>
-              ) : null}
-            </td>
-            <td className="finance-payout-col-amount">{formatInr(row.amount)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
+const PAYMENT_COLUMNS = [
+  { key: 'date', label: 'Payment Date', width: '12%', render: (row) => (row.paidOn ? formatDate(row.paidOn) : '—') },
+  { key: 'type', label: 'Type', width: '13%', render: (row) => row.sourceLabel },
+  { key: 'reference', label: 'Reference', width: '16%', render: (row) => <CellText>{row.sourceRef || '—'}</CellText> },
+  { key: 'details', label: 'Details', render: (row) => <CellText sub={row.remark}>{row.description || '—'}</CellText> },
+  {
+    key: 'utr',
+    label: 'UTR',
+    width: '20%',
+    render: (row) => (
+      <div className="finance-ledger-tagged">
+        <span>{row.transactionId || '—'}</span>
+        {row.kind === 'correction' ? <CellStatus tone="warn">Correction</CellStatus> : null}
+        {row.kind !== 'correction' && row.imported ? (
+          <CellStatus title="Made before the ledger existed. Earlier part payments may be combined here.">Imported</CellStatus>
+        ) : null}
+      </div>
+    ),
+  },
+  { key: 'amount', label: 'Amount', width: '13%', align: 'right', render: (row) => formatInr(row.amount) },
+];
+
+const PAYEE_COLUMNS = [
+  {
+    key: 'pan',
+    label: 'PAN',
+    width: '15%',
+    render: (payee) => (
+      <div className="finance-ledger-tagged">
+        {payee.pan ? <span>{payee.pan}</span> : <CellStatus tone="warn">PAN missing</CellStatus>}
+        {payee.panInvalid ? <CellStatus tone="warn">Check PAN</CellStatus> : null}
+      </div>
+    ),
+  },
+  {
+    key: 'name',
+    label: 'Payee Name',
+    render: (payee) => (
+      <CellText strong sub={payee.otherNames.length ? `Also paid as ${payee.otherNames.join(', ')}` : ''}>
+        {payee.payeeName}
+      </CellText>
+    ),
+  },
+  ...PAYMENT_TYPES.map((item) => ({
+    key: item.id,
+    label: item.label,
+    width: '12%',
+    align: 'right',
+    render: (payee) => (payee.byType[item.id] ? formatInr(payee.byType[item.id]) : '—'),
+  })),
+  { key: 'total', label: 'Total Paid', width: '13%', align: 'right', render: (payee) => <strong>{formatInr(payee.total)}</strong> },
+  { key: 'last', label: 'Last Paid On', width: '11%', render: (payee) => (payee.lastPaidOn ? formatDate(payee.lastPaidOn) : '—') },
+];
 
 export default function FinancePayeeLedgerPage() {
   const { can } = useAuth();
@@ -232,72 +247,32 @@ export default function FinancePayeeLedgerPage() {
           ].filter(Boolean)}
         />
 
-        <div className="finance-ledger-table-wrap">
-          {loading && !ledger ? <p className="muted finance-camp-payouts-empty">Loading…</p> : null}
-          {ledger && !payees.length ? (
-            <p className="muted finance-camp-payouts-empty">
-              {ledger.payees.length ? 'No payees match these filters.' : 'No payments recorded for this period yet.'}
-            </p>
-          ) : null}
-          {payees.length ? (
-            <table className="finance-payout-pivot-table finance-ledger-table">
-              <thead>
-                <tr>
-                  <th className="finance-payout-col-check" aria-label="Expand" />
-                  <th>PAN</th>
-                  <th>Payee Name</th>
-                  {PAYMENT_TYPES.map((item) => (
-                    <th key={item.id} className="finance-payout-col-amount">{item.label}</th>
-                  ))}
-                  <th className="finance-payout-col-amount">Total Paid</th>
-                  <th>Last Paid On</th>
-                </tr>
-              </thead>
-              <tbody>
-                {payees.slice(0, shown).map((payee) => {
-                  const open = openKeys.has(payee.key);
-                  return (
-                    <Fragment key={payee.key}>
-                      <tr className="finance-payout-pivot-row" onClick={() => toggle(payee.key)}>
-                        <td className="finance-payout-col-check">
-                          <button
-                            type="button"
-                            className="finance-payout-pivot-toggle"
-                            aria-expanded={open}
-                            aria-label={`${open ? 'Hide' : 'Show'} payments to ${payee.payeeName}`}
-                          >
-                            <span className={`finance-payout-chevron${open ? ' is-open' : ''}`} aria-hidden="true" />
-                          </button>
-                        </td>
-                        <td className="finance-ledger-pan">
-                          {payee.pan || <span className="finance-ledger-tag is-warn is-only">PAN missing</span>}
-                          {payee.panInvalid ? <span className="finance-ledger-tag is-warn">Check PAN</span> : null}
-                        </td>
-                        <td>
-                          {payee.payeeName}
-                          {payee.otherNames.length ? (
-                            <span className="finance-ledger-note">Also paid as {payee.otherNames.join(', ')}</span>
-                          ) : null}
-                        </td>
-                        {PAYMENT_TYPES.map((item) => (
-                          <td key={item.id} className="finance-payout-col-amount">
-                            {payee.byType[item.id] ? formatInr(payee.byType[item.id]) : '—'}
-                          </td>
-                        ))}
-                        <td className="finance-payout-col-amount"><strong>{formatInr(payee.total)}</strong></td>
-                        <td className="finance-payout-col-date">{payee.lastPaidOn ? formatDate(payee.lastPaidOn) : '—'}</td>
-                      </tr>
-                      {open ? (
-                        <tr className="finance-ledger-detail">
-                          <td colSpan={5 + PAYMENT_TYPES.length}><PaymentRows payee={payee} /></td>
-                        </tr>
-                      ) : null}
-                    </Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
-          ) : null}
+        <div className="finance-ledger-list">
+          <DataTable
+            label={NAV.PAYEE_LEDGER}
+            embedded
+            minWidth={960}
+            columns={PAYEE_COLUMNS}
+            rows={payees.slice(0, shown)}
+            rowKey={(payee) => payee.key}
+            loading={loading}
+            empty={ledger ? {
+              title: ledger.payees.length ? 'No payees match these filters.' : 'No payments recorded for this period yet.',
+            } : undefined}
+            expand={{
+              open: openKeys,
+              onToggle: toggle,
+              label: (payee, open) => `${open ? 'Hide' : 'Show'} payments to ${payee.payeeName}`,
+              render: (payee) => (
+                <DataTable
+                  label={`Payments to ${payee.payeeName}`}
+                  embedded
+                  columns={PAYMENT_COLUMNS}
+                  rows={payee.payments}
+                />
+              ),
+            }}
+          />
           {payees.length > shown ? (
             <div className="finance-ledger-more">
               <span className="muted">Showing {shown} of {payees.length} payees</span>

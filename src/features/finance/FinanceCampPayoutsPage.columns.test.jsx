@@ -42,11 +42,11 @@ describe('Payout queue columns', () => {
     expect(group.value).toBe('');
     expect([...group.options].map((o) => o.textContent)).toEqual(['No Filter', 'Type', 'Client', 'Method', 'HCW Role', 'Payee', 'Division']);
     expect(screen.queryByRole('combobox', { name: 'Then by' })).toBeNull();
-    expect(table.querySelector('.finance-payout-pivot-group-row')).toBeNull();
+    expect(table.querySelector('.list-table__group')).toBeNull();
     fireEvent.change(group, { target: { value: 'client' } });
 
     // Group header row still spans the full table width.
-    const groupCells = [...table.querySelector('.finance-payout-pivot-group-row').children];
+    const groupCells = [...table.querySelector('.list-table__group').children];
     expect(groupCells.reduce((sum, td) => sum + td.colSpan, 0)).toBe(headers.length);
   });
 });

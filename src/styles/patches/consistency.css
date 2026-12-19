@@ -119,8 +119,6 @@
 .inv-table,
 .vf-table,
 .data-table,
-.pm-table,
-.camps-table,
 .track-table,
 .camp-ops-root table {
   font-size: var(--text-table-cell-size) !important;
@@ -133,9 +131,7 @@ table th,
 .inv-table th,
 .vf-table th,
 .data-table th,
-.pm-table th,
 .track-table th,
-.camps-table th,
 .camp-ops-root table th {
   font-size: var(--text-table-header-size) !important;
   font-weight: var(--text-table-header-weight) !important;
@@ -151,7 +147,6 @@ table td,
 .inv-table td,
 .vf-table td,
 .data-table td,
-.pm-table td,
 .camp-ops-root table td {
   font-size: var(--text-table-cell-size);
   line-height: var(--text-body-sm-leading);

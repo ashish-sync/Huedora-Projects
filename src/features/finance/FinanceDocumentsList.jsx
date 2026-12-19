@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { CircleCheck, Copy, Hash, IndianRupee, Pencil, Printer, Trash2 } from 'lucide-react';
 import FeedbackBanner from '../../components/ui/FeedbackBanner.jsx';
 import { Link, useNavigate } from 'react-router-dom';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
-import PaginationBar from '../../components/ui/PaginationBar.jsx';
+import DataTable, { CellText } from '../../components/ui/DataTable.jsx';
 import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
 import DeleteConfirmDialog from '../../components/ui/DeleteConfirmDialog.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
@@ -79,160 +79,6 @@ function canRecordPayment(row) {
 
 function canEditLifecycleStatus(row) {
   return isIssuedStage(row?.status) && isManualLifecycleStatusType(row?.documentType);
-}
-
-const MENU_WIDTH = 200;
-const MENU_GAP = 4;
-
-function FinanceDocActionsMenu({
-  row,
-  canWrite,
-  admin,
-  canDeleteDocs = false,
-  busy,
-  onEdit,
-  onPrint,
-  onDuplicate,
-  onPayment,
-  onUpdateStatus,
-  onCorrectNumber,
-  onDelete,
-}) {
-  const [open, setOpen] = useState(false);
-  const [coords, setCoords] = useState({ top: 0, left: 0 });
-  const triggerRef = useRef(null);
-  const panelRef = useRef(null);
-
-  const showPayment = canWrite && canRecordPayment(row);
-  const showStatus = canWrite && canEditLifecycleStatus(row);
-  const showDuplicate = canWrite;
-  const showCorrect =
-    admin && (isIssuedStage(row?.status) || normalizeCommercialStage(row?.status) === 'Cancelled');
-  const showDelete = Boolean(canDeleteDocs);
-
-  const placeMenu = useCallback(() => {
-    const trigger = triggerRef.current;
-    if (!trigger) return;
-    const rect = trigger.getBoundingClientRect();
-    const panelHeight = panelRef.current?.offsetHeight || 280;
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const openUp = spaceBelow < panelHeight + MENU_GAP && rect.top > spaceBelow;
-    const top = openUp
-      ? Math.max(8, rect.top - panelHeight - MENU_GAP)
-      : Math.min(window.innerHeight - panelHeight - 8, rect.bottom + MENU_GAP);
-    const left = Math.min(
-      window.innerWidth - MENU_WIDTH - 8,
-      Math.max(8, rect.right - MENU_WIDTH),
-    );
-    setCoords({ top, left });
-  }, []);
-
-  useLayoutEffect(() => {
-    if (!open) return undefined;
-    placeMenu();
-    const raf = window.requestAnimationFrame(() => placeMenu());
-    const onReposition = () => placeMenu();
-    window.addEventListener('resize', onReposition);
-    window.addEventListener('scroll', onReposition, true);
-    return () => {
-      window.cancelAnimationFrame(raf);
-      window.removeEventListener('resize', onReposition);
-      window.removeEventListener('scroll', onReposition, true);
-    };
-  }, [open, placeMenu, showPayment, showStatus, showDuplicate, showCorrect, showDelete]);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    function onPointerDown(event) {
-      const t = event.target;
-      if (triggerRef.current?.contains(t) || panelRef.current?.contains(t)) return;
-      setOpen(false);
-    }
-    function onKeyDown(event) {
-      if (event.key === 'Escape') setOpen(false);
-    }
-    document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open]);
-
-  function run(action) {
-    setOpen(false);
-    action?.();
-  }
-
-  const menu = open
-    ? createPortal(
-        <div
-          ref={panelRef}
-          className="finance-docs-actions-panel finance-docs-actions-panel--portal"
-          role="menu"
-          aria-label="Document actions"
-          style={{ top: coords.top, left: coords.left, width: MENU_WIDTH }}
-        >
-          <button type="button" role="menuitem" onClick={() => run(onEdit)}>
-            Edit Document
-          </button>
-          {onPrint ? (
-            <button type="button" role="menuitem" onClick={() => run(onPrint)}>
-              Print Document
-            </button>
-          ) : null}
-          {showDuplicate ? (
-            <button type="button" role="menuitem" onClick={() => run(onDuplicate)}>
-              Create Duplicate
-            </button>
-          ) : null}
-          {showPayment ? (
-            <button type="button" role="menuitem" onClick={() => run(onPayment)}>
-              Update Payment
-            </button>
-          ) : null}
-          {showStatus ? (
-            <button type="button" role="menuitem" onClick={() => run(onUpdateStatus)}>
-              Update Status
-            </button>
-          ) : null}
-          {showCorrect ? (
-            <button type="button" role="menuitem" onClick={() => run(onCorrectNumber)}>
-              Correct number
-            </button>
-          ) : null}
-          {showDelete ? (
-            <button
-              type="button"
-              role="menuitem"
-              className="finance-docs-actions-danger"
-              onClick={() => run(onDelete)}
-            >
-              Delete
-            </button>
-          ) : null}
-        </div>,
-        document.body,
-      )
-    : null;
-
-  return (
-    <div className="finance-docs-actions-menu">
-      <button
-        ref={triggerRef}
-        type="button"
-        className="finance-docs-actions-trigger"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label="Document actions"
-        disabled={busy}
-        onClick={() => setOpen((v) => !v)}
-      >
-        ⋯
-      </button>
-      {menu}
-    </div>
-  );
 }
 
 export default function FinanceDocumentsList({ embedded = false, showCreateLink = true }) {
@@ -539,6 +385,77 @@ export default function FinanceDocumentsList({ embedded = false, showCreateLink 
     ? COMMERCIAL_STATUS_BY_TYPE[statusRow.documentType]?.options || []
     : [];
 
+  const columns = [
+    {
+      key: 'number',
+      label: 'Number',
+      width: '14%',
+      render: (row) => {
+        const number = displayDocumentNumber(row);
+        if (!row._id || !row.documentType) return <CellText strong>{number}</CellText>;
+        return (
+          <button
+            type="button"
+            className="finance-docs-number-link"
+            onClick={() => handleViewDocument(row)}
+            disabled={viewBusyId === row._id}
+            title={`View ${number}`}
+            aria-label={`View document ${number}`}
+          >
+            {viewBusyId === row._id ? 'Opening…' : number}
+          </button>
+        );
+      },
+    },
+    { key: 'type', label: 'Type', width: '8%', render: (row) => <CellText>{docTypeLabel(row.documentType)}</CellText> },
+    { key: 'recipient', label: 'Recipient', width: '14%', render: (row) => <CellText>{row.recipientName || '—'}</CellText> },
+    { key: 'reference', label: 'Reference', render: (row) => <CellText>{displayProjectServicePeriod(row)}</CellText> },
+    { key: 'date', label: 'Date', width: '8%', render: (row) => formatDate(row.documentDate) },
+    { key: 'amount', label: 'Amount', width: '10%', align: 'right', render: (row) => `₹ ${formatMoney(row.grandTotal)}` },
+    { key: 'received', label: 'Received', width: '8%', align: 'right', render: displayPaidReceived },
+    {
+      key: 'stage',
+      label: 'Stage',
+      width: '8%',
+      render: (row) => (
+        <span className={`status-pill status-pill--${normalizeCommercialStage(row.status).toLowerCase()}`}>
+          {displayCommercialStage(row.status)}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      width: '13%',
+      render: (row) => {
+        const value = resolveCommercialDisplayStatus(row);
+        return value ? <span className={paymentStatusPillClass(value)}>{value}</span> : '—';
+      },
+    },
+  ];
+
+  const rowActions = (row) => {
+    const canPrint = Boolean(row._id && row.documentType);
+    const canCorrect = admin && (isIssuedStage(row.status) || normalizeCommercialStage(row.status) === 'Cancelled');
+    const disabled = [deleteBusyId, duplicateBusyId, statusBusyId, viewBusyId, printBusyId].includes(row._id);
+    return [
+      { label: 'Edit Document', icon: Pencil, onClick: () => navigate(buildEditPath(row.documentType, row._id)) },
+      canPrint && { label: 'Print Document', icon: Printer, onClick: () => handlePrintDocument(row) },
+      canWrite && { label: 'Create Duplicate', icon: Copy, onClick: () => handleDuplicate(row) },
+      canWrite && canRecordPayment(row) && { label: 'Update Payment', icon: IndianRupee, onClick: () => openPayment(row) },
+      canWrite && canEditLifecycleStatus(row) && { label: 'Update Status', icon: CircleCheck, onClick: () => openStatusUpdate(row) },
+      canCorrect && {
+        label: 'Correct number',
+        icon: Hash,
+        onClick: () => {
+          setCorrectError('');
+          setCorrectRow(row);
+        },
+      },
+      canDeleteDocs && { label: 'Delete', icon: Trash2, danger: true, onClick: () => handleDelete(row) },
+    ].map((item) => item && { ...item, disabled });
+  };
+
   const content = (
     <>
       <div className={`finance-docs-head${embedded ? ' finance-docs-head--embedded' : ''}`}>
@@ -631,154 +548,31 @@ export default function FinanceDocumentsList({ embedded = false, showCreateLink 
       {error ? <FeedbackBanner variant="error">{error}</FeedbackBanner> : null}
       {payMsg ? <FeedbackBanner variant="success">{payMsg}</FeedbackBanner> : null}
 
-      <div className="table-wrap finance-docs-table-wrap">
-        <table className="data-table finance-docs-table">
-          <thead>
-            <tr>
-              <th className="finance-docs-col-number">Number</th>
-              <th className="finance-docs-col-type">Type</th>
-              <th className="finance-docs-col-recipient">Recipient</th>
-              <th className="finance-docs-col-period" title="Project / Service Period">
-                Reference
-              </th>
-              <th className="finance-docs-col-date">Date</th>
-              <th className="num finance-docs-col-amount">Amount</th>
-              <th className="num finance-docs-col-paid" title="Received">
-                Received
-              </th>
-              <th className="finance-docs-col-stage">Stage</th>
-              <th className="finance-docs-col-status">Status</th>
-              <th className="finance-docs-col-actions">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {listLoading ? (
-              <tr>
-                <td colSpan={10} className="muted">
-                  Loading…
-                </td>
-              </tr>
-            ) : rows.length === 0 ? (
-              <tr>
-                <td colSpan={10} className="muted">
-                  {orgProfileId
-                    ? 'No saved documents for this organisation.'
-                    : 'No saved documents yet.'}
-                  {!orgProfileId && showCreateLink && canWrite ? (
-                    <>
-                      {' '}
-                      Open <strong>Billing Center</strong> to create a new document.
-                    </>
-                  ) : null}
-                </td>
-              </tr>
-            ) : (
-              rows.map((row) => {
-                const paidReceived = displayPaidReceived(row);
-                const stageLabel = displayCommercialStage(row.status);
-                const stageSlug = normalizeCommercialStage(row.status).toLowerCase();
-                const statusDisplay = resolveCommercialDisplayStatus(row);
-                const rowBusy =
-                  deleteBusyId === row._id ||
-                  duplicateBusyId === row._id ||
-                  statusBusyId === row._id ||
-                  viewBusyId === row._id ||
-                  printBusyId === row._id;
-                const numberLabel = displayDocumentNumber(row);
-                const canView = Boolean(row._id && row.documentType);
-                return (
-                  <tr key={row._id}>
-                    <td
-                      className="mono-sm finance-docs-col-number"
-                      title={canView ? `View ${numberLabel}` : numberLabel}
-                    >
-                      {canView ? (
-                        <button
-                          type="button"
-                          className="finance-docs-number-link"
-                          onClick={() => handleViewDocument(row)}
-                          disabled={viewBusyId === row._id}
-                          aria-label={`View document ${numberLabel}`}
-                        >
-                          {viewBusyId === row._id ? 'Opening…' : numberLabel}
-                        </button>
-                      ) : (
-                        numberLabel
-                      )}
-                    </td>
-                    <td
-                      className="finance-docs-col-type"
-                      title={docTypeLabel(row.documentType)}
-                    >
-                      {docTypeLabel(row.documentType)}
-                    </td>
-                    <td
-                      className="finance-docs-col-recipient"
-                      title={row.recipientName || '—'}
-                    >
-                      {row.recipientName || '—'}
-                    </td>
-                    <td
-                      className="finance-docs-col-period"
-                      title={displayProjectServicePeriod(row)}
-                    >
-                      {displayProjectServicePeriod(row)}
-                    </td>
-                    <td className="finance-docs-col-date">{formatDate(row.documentDate)}</td>
-                    <td className="num finance-docs-col-amount" title={`₹ ${formatMoney(row.grandTotal)}`}>
-                      ₹ {formatMoney(row.grandTotal)}
-                    </td>
-                    <td className="num finance-docs-col-paid" title={paidReceived}>
-                      {paidReceived}
-                    </td>
-                    <td className="finance-docs-col-stage" title={stageLabel}>
-                      <span className={`status-pill status-pill--${stageSlug}`}>
-                        {stageLabel}
-                      </span>
-                    </td>
-                    <td className="finance-docs-col-status" title={statusDisplay || '—'}>
-                      {statusDisplay ? (
-                        <span className={paymentStatusPillClass(statusDisplay)}>{statusDisplay}</span>
-                      ) : (
-                        <span className="muted">—</span>
-                      )}
-                    </td>
-                    <td className="finance-docs-col-actions">
-                      <FinanceDocActionsMenu
-                        row={row}
-                        canWrite={canWrite}
-                        admin={admin}
-                        canDeleteDocs={canDeleteDocs}
-                        busy={rowBusy}
-                        onEdit={() => navigate(buildEditPath(row.documentType, row._id))}
-                        onPrint={canView ? () => handlePrintDocument(row) : null}
-                        onDuplicate={() => handleDuplicate(row)}
-                        onPayment={() => openPayment(row)}
-                        onUpdateStatus={() => openStatusUpdate(row)}
-                        onCorrectNumber={() => {
-                          setCorrectError('');
-                          setCorrectRow(row);
-                        }}
-                        onDelete={() => handleDelete(row)}
-                      />
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      <PaginationBar
-        page={listMeta.page}
-        pages={listMeta.pages}
-        total={listMeta.total}
-        limit={limit}
-        onPageChange={setPage}
-        onLimitChange={(n) => {
-          setLimit(n);
-          setPage(1);
+      <DataTable
+        label="Saved documents"
+        embedded
+        minWidth={1200}
+        columns={columns}
+        rows={rows}
+        actions={rowActions}
+        rowName={displayDocumentNumber}
+        loading={listLoading}
+        empty={{
+          title: orgProfileId ? 'No saved documents for this organisation.' : 'No saved documents yet.',
+          description: !orgProfileId && showCreateLink && canWrite
+            ? 'Open Billing Center to create a new document.'
+            : undefined,
+        }}
+        pagination={{
+          page: listMeta.page,
+          pages: listMeta.pages,
+          total: listMeta.total,
+          limit,
+          onPageChange: setPage,
+          onLimitChange: (n) => {
+            setLimit(n);
+            setPage(1);
+          },
         }}
       />
 

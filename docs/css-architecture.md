@@ -168,3 +168,26 @@ and drives the installed Chrome headless through Playwright. Snapshots go to
 Signing in as the same user elsewhere ends the snapshot's session; the script
 detects the login page and signs in again, but avoid using that account while a
 snapshot runs.
+
+## 7. Design rules for screens
+
+**List tables** use `components/ui/DataTable.jsx`. A screen lists its columns; everything else is fixed:
+
+| Part | Rule |
+|---|---|
+| Name of the row | 14px semi-bold, at most two lines (`<CellText strong>`) |
+| Line under it | 12px, grey (`sub`) |
+| Serial and agreement numbers | Monospace (`code`) |
+| Other cells | 13px |
+| Status | `<CellStatus tone>`; tones are ok, warn, danger, info, neutral. Active or Inactive: `<CellActive>` |
+| Empty cell | `-` |
+| Alignment | Middle; numbers to add up go right (`align: 'right'`) |
+| Actions | Last column, right. One or two as icons, three or more in a "…" menu; a row's main action (`primary`) keeps its icon |
+
+**Automatic check** (`scripts/design-check/`, part of `npm test`, so it also runs before each deploy).
+It counts fixed text sizes, fixed colours, `!important`, hand-built tables and text styles set in
+`style={{}}`. Files that had them before are listed in `baseline.json` and may not get more; new
+files may have none. `npm run design:check` shows the numbers. After a clean-up run
+`npm run design:lower`, which saves the smaller numbers. It never raises them.
+
+Moved to the standard table: Asset One, Document One, Camp One, Sab Theek, Finance One, Master One (all but the Excel import preview).

@@ -77,7 +77,7 @@ describe('One payout queue for every type', () => {
 
   it('matches the headings to the type listed', async () => {
     await open('B-7');
-    const headings = () => [...document.querySelectorAll('.finance-payout-pivot-table thead th')].slice(1).map((th) => th.textContent);
+    const headings = () => [...document.querySelectorAll('.list-table thead th')].slice(1).map((th) => th.textContent);
     expect(headings()).toEqual(['Type', 'Date', 'Client', 'Method / Category', 'Amount', 'Payee Name', 'Division', 'Reference']);
     const expected = {
       camp: ['Camp Date', 'Client', 'Method', 'Amount', 'Payee Name', 'Division', 'Camp ID'],

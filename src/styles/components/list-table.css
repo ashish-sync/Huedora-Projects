@@ -1,0 +1,286 @@
+/**
+ * Standard list table (components/ui/DataTable.jsx) and its row actions.
+ * The only place these are styled: screens choose columns, not sizes.
+ */
+.list-table {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.list-table__scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* The class is doubled where a module's own `table`, `th` and `td` rules would otherwise win. */
+.list-table.list-table table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.list-table.list-table th,
+.list-table.list-table td {
+  padding: var(--space-2) var(--space-3);
+  vertical-align: middle;
+}
+
+.list-table.list-table th { white-space: normal; }
+
+.list-table.card .inv-pagination {
+  margin-top: 0;
+  border: 0;
+}
+
+.list-table td {
+  height: 52px;
+  color: var(--color-text-primary);
+  font-size: var(--text-body-sm-size);
+  line-height: var(--text-body-sm-leading);
+  overflow-wrap: anywhere;
+}
+
+.list-table .is-right { text-align: right; font-variant-numeric: tabular-nums; }
+
+.list-table td.is-nowrap { white-space: nowrap; }
+
+.list-table.is-auto-width table { table-layout: auto; }
+.list-table.is-auto-width :is(th, td) { padding-inline: var(--space-2); }
+.list-table.is-auto-width td { overflow-wrap: break-word; }
+.list-table.is-auto-width td.is-right { white-space: nowrap; }
+
+.list-table tr.is-clickable { cursor: pointer; }
+
+/* Rows that need attention: a light tint and a bar on the left */
+.list-table tbody tr:is(.is-tone-danger, .is-tone-warn, .is-tone-info) {
+  background: color-mix(in srgb, var(--row-tone) 8%, transparent);
+  box-shadow: inset 4px 0 0 var(--row-tone);
+}
+
+.list-table tr.is-tone-danger { --row-tone: var(--danger); }
+.list-table tr.is-tone-warn { --row-tone: var(--warn); }
+.list-table tr.is-tone-info { --row-tone: var(--info); }
+.list-table tbody tr.is-current { background: var(--brand-soft); }
+
+.list-table .list-table__check {
+  width: 44px;
+  text-align: center;
+}
+
+.list-table .list-table__actions {
+  width: 104px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* A table inside a card, a dialog or another row */
+.list-table.is-embedded .inv-pagination { margin-top: 0; }
+
+/* Rows under headings, and rows that open */
+.list-table__toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.list-table__toggle:hover { background: var(--color-bg-hover); }
+.list-table__toggle svg { transition: transform 0.15s ease; }
+.list-table__toggle[aria-expanded='true'] svg { transform: rotate(90deg); }
+
+.list-table .list-table__group > td { background: var(--color-bg-sunken); }
+
+.list-table__group-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.list-table__group-head .cell-text { flex: 1 1 auto; }
+.list-table__group-head .btn { flex: none; }
+.cell-text__sub .is-warn { color: var(--warn); font-weight: var(--text-label-weight); }
+
+.list-table.list-table .list-table__detail > td {
+  padding: 0 0 var(--space-2) 44px;
+  background: var(--color-bg-sunken);
+}
+
+/* Headings that stay in view; `--list-table-stick-top` moves them to the edge of the page's scroller */
+@media (min-width: 1280px) {
+  .list-table.has-sticky-header .list-table__scroll { overflow: visible; }
+
+  /* Nothing scrolls sideways here, so on smaller screens a long word may break to fit */
+  @media (max-width: 1439px) {
+    .list-table.has-sticky-header td { overflow-wrap: anywhere; }
+  }
+
+  .list-table.has-sticky-header thead th {
+    position: sticky;
+    top: var(--list-table-stick-top, 0);
+    z-index: 2;
+  }
+}
+
+.list-table .list-table__empty:hover { background: transparent; }
+.list-table .list-table__empty .empty-state { border-top: 0; }
+
+/* Rows being replaced (next page, new search) fade and can't be clicked */
+.list-table[aria-busy='true'] tbody {
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+/* Camp One's status pills keep their colours and take the size of every other status */
+.list-table.list-table .status-pill {
+  display: inline-flex;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  font-size: var(--text-caption-size);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+/* ── Cell text ── */
+.cell-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cell-text__main {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.cell-text__main.is-strong {
+  font-size: var(--text-body-size);
+  font-weight: var(--text-label-weight);
+}
+
+.cell-text a { color: var(--color-brand-primary); text-decoration: none; }
+.cell-text a:hover { text-decoration: underline; }
+
+.cell-text__sub {
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: var(--text-label-size);
+  font-weight: var(--text-body-weight);
+  line-height: var(--text-label-leading);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cell-text .is-code {
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Text with a button beside it, such as a phone number and "send email" */
+.cell-with-action {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* ── Row actions ── */
+.row-actions-std {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.row-action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height-sm);
+  height: var(--control-height-sm);
+  padding: 0;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-elevated);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.row-action:hover:not(:disabled),
+.row-action[aria-expanded='true'] {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.row-action.is-danger,
+.row-actions-menu .is-danger { color: var(--danger); }
+
+.row-action.is-danger { border-color: color-mix(in srgb, var(--danger) 35%, var(--color-border-default)); }
+
+.row-action.is-danger:hover:not(:disabled),
+.row-actions-menu .is-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 10%, var(--color-bg-elevated));
+  color: var(--danger);
+}
+
+.row-action:disabled,
+.row-actions-menu :is(a, button):disabled { opacity: 0.5; cursor: not-allowed; }
+
+.row-actions-menu {
+  position: fixed;
+  z-index: var(--z-popover);
+  display: flex;
+  flex-direction: column;
+  min-width: 168px;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-elevated);
+  box-shadow: var(--shadow-lg);
+}
+
+.row-actions-menu :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--text-body-sm-size);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.row-actions-menu :is(a, button):hover:not(:disabled),
+.row-actions-menu :is(a, button):focus-visible { background: var(--color-bg-hover); }
+
+@media (pointer: coarse) {
+  .row-action { width: 40px; height: 40px; }
+  .row-actions-menu :is(a, button) { min-height: 44px; }
+}
+
+/* Phones show each row as a card (styles/patches/responsive.css): as tall as its text */
+@media (max-width: 640px) {
+  /* tables in dialogs, and those that opt out of cards, stay tables and scroll */
+  main .list-table:not([data-no-mobile-cards]) > .list-table__scroll { overflow-x: visible; }
+  .cell-text__main { display: block; }
+  .list-table .list-table__actions { text-align: left; }
+}

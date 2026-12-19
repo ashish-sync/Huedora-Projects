@@ -160,6 +160,7 @@ export const dashboardApi = {
 /** Camp Monitoring (Sab Theek?) — same-day IST register */
 export const monitoringApi = {
   today: (params, options) => get(`${BASE}/monitoring/today`, params, options),
+  exportExcel: (params, filename) => downloadExcel(`${BASE}/monitoring/export${toQuery(params)}`, filename),
 };
 
 export const campApi = {

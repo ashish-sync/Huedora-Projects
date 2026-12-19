@@ -3,8 +3,7 @@
  *
  * Create / Edit open `ClientFormDrawer` (identity + billing + portal brand).
  * Biller Organisation stays on the Program Config form, not in this drawer.
- * Row Actions (Edit / Deactivate|Activate / Archive) live in the shared
- * `ClientMasterRowActions` ⋯ menu (same pattern as Program Configuration).
+ * The list and its row actions (Edit / Deactivate|Activate / Archive) are the standard `DataTable`.
  *
  * Payload contracts are unchanged: list/search still use `clientApi`, and save
  * flows live in the drawer so this panel can stay a thin list + dialog shell.
@@ -19,21 +18,28 @@
  * and form shells can evolve independently without duplicating company CRUD.
  *
  * Filters + pagination: `ClientsFilters` owns search/page-size; this panel maps
- * those into `clientApi.list` query params and keeps `Pagination` in sync with
+ * those into `clientApi.list` query params and keeps the page controls in sync with
  * the server `pagination` envelope. Empty search clears the query string so the
  * list falls back to the default company page rather than an empty filter.
  */
 import { useEffect, useState } from 'react';
+import { Archive, Pencil, Power, PowerOff } from 'lucide-react';
 import FeedbackBanner from '../../../components/ui/FeedbackBanner.jsx';
 import DeleteConfirmDialog, { deletionReasonBody } from '../../../components/ui/DeleteConfirmDialog.jsx';
 import { clientApi } from '../campOpsApi.js';
 import { trimString } from '../utils/trimInput';
-import { Pagination } from './Pagination';
 import { DEFAULT_PAGE_SIZE } from '../constants/pagination';
+import { campPager } from '../utils/pager.js';
 import { ClientsFilters } from './ClientsFilters';
-import { EmptyState } from '../../../components/ui/PageShell.jsx';
+import DataTable, { CellActive, CellText } from '../../../components/ui/DataTable.jsx';
 import { ClientFormDrawer } from './ClientFormDrawer.jsx';
-import { ClientMasterRowActions } from './ClientMasterRowActions.jsx';
+
+const CLIENT_COLUMNS = [
+  { key: 'name', label: 'Client Name', width: '36%', render: (c) => <CellText strong>{c.name}</CellText> },
+  { key: 'code', label: 'Code', render: (c) => <CellText code>{c.code}</CellText> },
+  { key: 'gstin', label: 'GSTIN', width: '24%', render: (c) => <CellText code>{c.gstin}</CellText> },
+  { key: 'status', label: 'Status', width: '12%', render: (c) => <CellActive active={c.isActive} /> },
+];
 
 export function ClientsPanel({
   initialSearch = '',
@@ -152,77 +158,35 @@ export function ClientsPanel({
 
       {error && <FeedbackBanner variant="error">{error}</FeedbackBanner>}
 
-      <div className="card card--flush table-wrap">
-        {loading ? (
-          <EmptyState title="Loading…" description="Fetching Clients." />
-        ) : clients.length === 0 ? (
-          <EmptyState
-            title="No Clients found"
-            description="Add a Client to link program configurations."
-            action={canCreate ? (
-              <button type="button" className="btn" onClick={startCreate}>New Client</button>
-            ) : null}
-          />
-        ) : (
-          <div className="table-scroll">
-            <table className="clients-panel-table">
-              <colgroup>
-                <col className="cm-clients-col-name" />
-                <col className="cm-clients-col-code" />
-                <col className="cm-clients-col-gstin" />
-                <col className="cm-clients-col-status" />
-                {(canUpdate || canDelete) ? <col className="cm-clients-col-actions" /> : null}
-              </colgroup>
-              <thead>
-                <tr>
-                  <th scope="col">Client Name</th>
-                  <th scope="col">Code</th>
-                  <th scope="col">GSTIN</th>
-                  <th scope="col">Status</th>
-                  {(canUpdate || canDelete) && (
-                    <th scope="col" className="inv-col-actions">Actions</th>
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {clients.map((client) => (
-                  <tr key={client._id}>
-                    <td title={client.name || undefined}><strong>{client.name}</strong></td>
-                    <td className="mono-sm" title={client.code || undefined}>{client.code || '—'}</td>
-                    <td className="mono-sm" title={client.gstin || undefined}>{client.gstin || '—'}</td>
-                    <td>
-                      <span className={`badge ${client.isActive ? 'tone-ok' : 'tone-neutral'}`}>
-                        {client.isActive ? 'Active' : 'Inactive'}
-                      </span>
-                    </td>
-                    {(canUpdate || canDelete) && (
-                      <td className="inv-col-actions">
-                        <ClientMasterRowActions
-                          ariaLabel="Client actions"
-                          canEdit={canUpdate}
-                          onEdit={() => startEdit(client)}
-                          canToggleStatus={canUpdate}
-                          statusActive={Boolean(client.isActive)}
-                          onToggleStatus={() => handleToggleStatus(client)}
-                          canArchive={canDelete}
-                          onArchive={() => setArchiveTarget(client)}
-                        />
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      <Pagination
-        pagination={pagination}
-        pageSize={pageSize}
-        onPageChange={(nextPage) => loadClients(nextPage, pageSize)}
-        onPageSizeChange={(nextPageSize) => { setPage(1); loadClients(1, nextPageSize); }}
-        itemLabel="clients"
+      <DataTable
+        label="Clients"
+        columns={CLIENT_COLUMNS}
+        rows={clients}
+        loading={loading}
+        rowName={(c) => c.name}
+        actions={
+          canUpdate || canDelete
+            ? (c) => [
+                canUpdate && { label: 'Edit', icon: Pencil, onClick: () => startEdit(c) },
+                canUpdate && {
+                  label: c.isActive ? 'Deactivate' : 'Activate',
+                  icon: c.isActive ? PowerOff : Power,
+                  onClick: () => handleToggleStatus(c),
+                },
+                canDelete && { label: 'Archive', icon: Archive, danger: true, onClick: () => setArchiveTarget(c) },
+              ]
+            : undefined
+        }
+        empty={{
+          title: 'No Clients found',
+          description: 'Add a Client to link program configurations.',
+          action: canCreate ? (
+            <button type="button" className="btn" onClick={startCreate}>
+              New Client
+            </button>
+          ) : null,
+        }}
+        pagination={campPager(pagination, pageSize, (nextPage) => loadClients(nextPage, pageSize), (nextSize) => loadClients(1, nextSize))}
       />
 
       <ClientFormDrawer

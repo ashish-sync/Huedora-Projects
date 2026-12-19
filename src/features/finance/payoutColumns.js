@@ -1,11 +1,9 @@
 import { formatDate } from '../../shared/dateFormat.js';
 
-const DATE = 'finance-payout-col-date';
-const REF = 'finance-payout-col-date finance-payout-col-ref';
 const category = (row) => row.description;
 const payee = (row) => row.payeeName || row.hcwName;
-const date = (label) => ({ label, className: DATE, value: (row) => (row.campDate ? formatDate(row.campDate) : '') });
-const reference = (label) => ({ label, className: REF, value: (row) => row.campId });
+const date = (label) => ({ label, kind: 'date', value: (row) => (row.campDate ? formatDate(row.campDate) : '') });
+const reference = (label) => ({ label, kind: 'reference', value: (row) => row.campId });
 const text = (label, value) => ({ label, value });
 const client = text('Client', (row) => row.clientName);
 const division = text('Division', (row) => row.campaignType);
@@ -29,7 +27,7 @@ export const PAYOUT_COLUMNS = {
   ],
   '': [
     text('Type', (row) => row.payoutTypeLabel || 'Camp'), date('Date'), client,
-    { ...text('Method / Category', (row) => row.campaignName || row.description), headClass: 'finance-payout-head-wrap' }, amount,
+    text('Method / Category', (row) => row.campaignName || row.description), amount,
     text('Payee Name', payee), division, reference('Reference'),
   ],
 };

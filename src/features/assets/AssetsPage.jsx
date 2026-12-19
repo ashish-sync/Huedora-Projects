@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { FileText, History, Pencil } from 'lucide-react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { api, apiFetch, downloadExcel } from '../../shared/api.js';
 import { fetchContactsList } from '../../shared/contactsApi.js';
@@ -12,13 +13,12 @@ import { useAuth } from '../../shared/auth.jsx';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import ProductImagesPanel from '../../components/products/ProductImagesPanel.jsx';
-import PaginationBar from '../../components/ui/PaginationBar.jsx';
+import DataTable, { CellStatus, CellText } from '../../components/ui/DataTable.jsx';
 import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 import Button from '../../components/ui/Button.jsx';
 import FormShell from '../../components/ui/FormShell.jsx';
 import { FormSection, FormGrid } from '../../components/ui/FormLayout.jsx';
-import Skeleton from '../../components/ui/Skeleton.jsx';
 import { isTopOverlay, popOverlay, pushOverlay } from '../../components/ui/overlayStack.js';
 import {
   OWNERSHIP_TYPE_OPTIONS,
@@ -96,119 +96,49 @@ function custodianName(row) {
   return row.custodianName || row.contactId?.name || '-';
 }
 
-const ASSET_MENU_WIDTH = 168;
-const ASSET_MENU_GAP = 6;
-
-function AssetRowActionsMenu({ canWrite, onEdit, onView, auditTo }) {
-  const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
-  const [coords, setCoords] = useState({ top: 0, left: 0 });
-  const triggerRef = useRef(null);
-  const panelRef = useRef(null);
-
-  const placeMenu = useCallback(() => {
-    const trigger = triggerRef.current;
-    if (!trigger) return;
-    const rect = trigger.getBoundingClientRect();
-    const panelHeight = panelRef.current?.offsetHeight || 140;
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const openUp = spaceBelow < panelHeight + ASSET_MENU_GAP && rect.top > spaceBelow;
-    const top = openUp
-      ? Math.max(8, rect.top - panelHeight - ASSET_MENU_GAP)
-      : Math.min(window.innerHeight - panelHeight - 8, rect.bottom + ASSET_MENU_GAP);
-    const left = Math.min(
-      window.innerWidth - ASSET_MENU_WIDTH - 8,
-      Math.max(8, rect.right - ASSET_MENU_WIDTH),
-    );
-    setCoords({ top, left });
-  }, []);
-
-  useLayoutEffect(() => {
-    if (!open) return undefined;
-    placeMenu();
-    const raf = window.requestAnimationFrame(() => placeMenu());
-    const onReposition = () => placeMenu();
-    window.addEventListener('resize', onReposition);
-    window.addEventListener('scroll', onReposition, true);
-    return () => {
-      window.cancelAnimationFrame(raf);
-      window.removeEventListener('resize', onReposition);
-      window.removeEventListener('scroll', onReposition, true);
-    };
-  }, [open, placeMenu, canWrite]);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    function onPointerDown(event) {
-      const t = event.target;
-      if (triggerRef.current?.contains(t) || panelRef.current?.contains(t)) return;
-      setOpen(false);
-    }
-    function onKeyDown(event) {
-      if (event.key === 'Escape') setOpen(false);
-    }
-    document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open]);
-
-  function run(action) {
-    setOpen(false);
-    action?.();
-  }
-
-  const menu = open
-    ? createPortal(
-        <div
-          ref={panelRef}
-          className="inv-actions-panel inv-actions-panel--portal"
-          role="menu"
-          aria-label="Asset actions"
-          style={{ top: coords.top, left: coords.left, width: ASSET_MENU_WIDTH }}
-        >
-          {canWrite ? (
-            <button type="button" role="menuitem" onClick={() => run(onEdit)}>
-              Edit
-            </button>
-          ) : null}
-          <button type="button" role="menuitem" onClick={() => run(onView)}>
-            Agreement
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => run(() => navigate(auditTo))}
-          >
-            Audit Trail
-          </button>
-        </div>,
-        document.body,
-      )
-    : null;
-
-  return (
-    <div className="inv-actions-menu">
-      <button
-        ref={triggerRef}
-        type="button"
-        className="inv-actions-trigger"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label="Asset actions"
-        title="More actions"
-        onClick={() => setOpen((v) => !v)}
+const ASSET_COLUMNS = [
+  {
+    key: 'name',
+    label: FIELD.ASSET_NAME,
+    width: '28%',
+    render: (a) => (
+      <CellText
+        strong
+        sub={
+          [
+            assetClassificationLabel(a.productType || 'Medical Device'),
+            formatOwnershipType(a.assetType || a.deviceMasterId?.assetType),
+          ]
+            .filter(Boolean)
+            .join(' · ') || '—'
+        }
       >
-        ⋯
-      </button>
-      {menu}
-    </div>
-  );
-}
+        {a.deviceNameSnapshot}
+      </CellText>
+    ),
+  },
+  { key: 'serial', label: 'Serial No.', width: '16%', render: (a) => <CellText code>{a.serialNumber}</CellText> },
+  {
+    key: 'status',
+    label: FIELD.ASSET_STATUS,
+    width: '16%',
+    render: (a) => (
+      <CellStatus tone={assetStatusTone(a.agreementStatus)}>{a.agreementStatus || 'Not Initiated'}</CellStatus>
+    ),
+  },
+  { key: 'custody', label: FIELD.ASSET_CUSTODY, width: '14%', render: (a) => <CellText>{a.custody}</CellText> },
+  {
+    key: 'custodian',
+    label: FIELD.CUSTODIAN,
+    render: (a) => {
+      const city = custodianCity(a);
+      return <CellText sub={city === '-' ? '' : city}>{custodianName(a)}</CellText>;
+    },
+  },
+];
 
 export default function AssetsPage({ embedded = false, productType = '' } = {}) {
+  const navigate = useNavigate();
   const outletContext = useOutletContext() || {};
   const setPageActions = outletContext.setPageActions;
   const { can } = useAuth();
@@ -1056,108 +986,43 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
         </AdaptiveSelect>
       </MasterFilterShell>
 
-      <section className="inv-catalog card card--flush asset-one-register">
-        <div className="inv-table-wrap asset-one-table-wrap">
-          <table className="inv-table asset-one-table">
-            <thead>
-              <tr>
-                <th>{FIELD.ASSET_NAME}</th>
-                <th>Serial No.</th>
-                <th>{FIELD.ASSET_STATUS}</th>
-                <th>{FIELD.ASSET_CUSTODY}</th>
-                <th>{FIELD.CUSTODIAN}</th>
-                <th className="inv-col-actions">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading && !rows.length ? (
-                Array.from({ length: 5 }).map((_, r) => (
-                  <tr key={`skeleton-${r}`}>
-                    <td style={{ padding: '12px 14px' }}><Skeleton width="85%" height="28px" /></td>
-                    <td style={{ padding: '12px 14px' }}><Skeleton width="75%" height="14px" /></td>
-                    <td style={{ padding: '12px 14px' }}><Skeleton width="90px" height="22px" borderRadius="999px" /></td>
-                    <td style={{ padding: '12px 14px' }}><Skeleton width="60%" height="14px" /></td>
-                    <td style={{ padding: '12px 14px' }}><Skeleton width="70%" height="28px" /></td>
-                    <td style={{ padding: '12px 14px' }}><Skeleton width="32px" height="28px" /></td>
-                  </tr>
-                ))
-              ) : (
-                rows.map((a) => {
-                  const ownership = formatOwnershipType(a.assetType || a.deviceMasterId?.assetType) || '';
-                  const typeLabel = assetClassificationLabel(a.productType || 'Medical Device');
-                  const city = custodianCity(a);
-                  return (
-                <tr key={a._id}>
-                  <td>
-                    <div className="asset-one-cell-stack">
-                      <strong className="inv-device">{a.deviceNameSnapshot || '-'}</strong>
-                      <span className="asset-one-cell-meta">
-                        {[typeLabel, ownership].filter(Boolean).join(' · ') || '—'}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="mono-sm">{a.serialNumber || '-'}</td>
-                  <td>
-                    <span className={`badge tone-${assetStatusTone(a.agreementStatus)}`}>
-                      {a.agreementStatus || 'Not Initiated'}
-                    </span>
-                  </td>
-                  <td className="inv-muted-cell">{a.custody || '-'}</td>
-                  <td>
-                    <div className="asset-one-cell-stack">
-                      <span>{custodianName(a)}</span>
-                      {city && city !== '-' ? (
-                        <span className="asset-one-cell-meta">{city}</span>
-                      ) : null}
-                    </div>
-                  </td>
-                  <td className="inv-col-actions">
-                    <AssetRowActionsMenu
-                      canWrite={canWrite}
-                      onEdit={() => openEdit(a)}
-                      onView={() => openView(a)}
-                      auditTo={`/asset-one/assets/${a._id}`}
-                    />
-                  </td>
-                </tr>
-                  );
-                })
-              )}
-              {!loading && !rows.length && (
-                <tr>
-                  <td colSpan={6}>
-                    <div className="inv-empty">
-                      <strong>No assets found</strong>
-                      <p className="muted">
-                        {agreementStatus || custody || q
-                          ? 'Try clearing filters or search.'
-                          : 'Add an asset or import Excel to start the inventory.'}
-                      </p>
-                      {canWrite && !agreementStatus && !custody && !q && (
-                        <Button variant="primary" onClick={openCreate}>+ Add asset</Button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        <PaginationBar
-          page={meta.page || page}
-          limit={limit}
-          total={meta.total || 0}
-          pages={meta.pages || 0}
-          loading={loading}
-          pageSizes={PAGE_SIZES}
-          onPageChange={setPage}
-          onLimitChange={(n) => {
+      <DataTable
+        label="Assets"
+        columns={ASSET_COLUMNS}
+        rows={rows}
+        loading={loading}
+        rowName={(a) => a.deviceNameSnapshot || a.serialNumber || ''}
+        actions={(a) => [
+          canWrite && { label: 'Edit', icon: Pencil, onClick: () => openEdit(a) },
+          { label: 'Agreement', icon: FileText, onClick: () => openView(a) },
+          { label: 'Audit Trail', icon: History, onClick: () => navigate(`/asset-one/assets/${a._id}`) },
+        ]}
+        empty={{
+          title: 'No assets found',
+          description:
+            agreementStatus || custody || q
+              ? 'Try clearing filters or search.'
+              : 'Add an asset or import Excel to start the inventory.',
+          action:
+            canWrite && !agreementStatus && !custody && !q ? (
+              <Button variant="primary" onClick={openCreate}>
+                + Add asset
+              </Button>
+            ) : null,
+        }}
+        pagination={{
+          page: meta.page || page,
+          limit,
+          total: meta.total || 0,
+          pages: meta.pages || 0,
+          pageSizes: PAGE_SIZES,
+          onPageChange: setPage,
+          onLimitChange: (n) => {
             setLimit(n);
             setPage(1);
-          }}
-        />
-      </section>
+          },
+        }}
+      />
 
       {viewRow
         ? createPortal(

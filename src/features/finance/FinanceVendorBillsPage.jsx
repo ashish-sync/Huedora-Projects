@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import FeedbackBanner from '../../components/ui/FeedbackBanner.jsx';
-import PaginationBar from '../../components/ui/PaginationBar.jsx';
+import DataTable, { CellStatus, CellText } from '../../components/ui/DataTable.jsx';
 import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 import { api, downloadExcel } from '../../shared/api.js';
@@ -14,8 +14,42 @@ import {
   VENDOR_BILL_STATUSES,
   formatVendorBillMoney,
   vendorBillStatusLabel,
+  vendorBillStatusTone,
 } from './vendorBillConstants.js';
 import './finance-commercial.css';
+
+const COLUMNS = [
+  {
+    key: 'id',
+    label: 'Bill ID',
+    width: '12%',
+    render: (row) => (
+      <CellText strong>
+        <Link to={`/finance-one/vendor-bills/${row._id}`}>{row.invoiceKey || '—'}</Link>
+      </CellText>
+    ),
+  },
+  { key: 'number', label: 'Bill #', width: '10%', render: (row) => <CellText>{row.billNumber || row.invoiceNumber || '—'}</CellText> },
+  { key: 'vendor', label: 'Vendor', width: '15%', render: (row) => <CellText>{row.vendorName || '—'}</CellText> },
+  { key: 'date', label: 'Bill date', width: '9%', render: (row) => formatDate(row.billDate || row.invoiceDate) || '—' },
+  { key: 'due', label: 'Due', width: '9%', render: (row) => formatDate(row.dueDate) || '—' },
+  {
+    key: 'category',
+    label: 'Category',
+    width: '15%',
+    render: (row) => <CellText>{[row.expenseCategory, row.expenseSubCategory].filter(Boolean).join(' · ') || '—'}</CellText>,
+  },
+  { key: 'total', label: 'Total', width: '9%', align: 'right', render: (row) => formatVendorBillMoney(row.totalAmount) },
+  { key: 'balance', label: 'Balance', width: '8%', align: 'right', render: (row) => formatVendorBillMoney(row.balance) },
+  {
+    key: 'status',
+    label: 'Status',
+    width: '13%',
+    render: (row) => (
+      <CellStatus tone={vendorBillStatusTone(row.status)}>{row.statusLabel || vendorBillStatusLabel(row.status)}</CellStatus>
+    ),
+  },
+];
 
 export default function FinanceVendorBillsPage() {
   const { can } = useAuth();
@@ -157,66 +191,24 @@ export default function FinanceVendorBillsPage() {
           </MasterFilterShell>
         </div>
 
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Bill ID</th>
-                <th>Bill #</th>
-                <th>Vendor</th>
-                <th>Bill date</th>
-                <th>Due</th>
-                <th>Category</th>
-                <th>Total</th>
-                <th>Balance</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading && !rows.length ? (
-                <tr>
-                  <td colSpan={9} className="muted">
-                    Loading…
-                  </td>
-                </tr>
-              ) : null}
-              {!loading && !rows.length ? (
-                <tr>
-                  <td colSpan={9} className="muted">
-                    No vendor bills found.
-                  </td>
-                </tr>
-              ) : null}
-              {rows.map((row) => (
-                <tr key={row._id}>
-                  <td>
-                    <Link to={`/finance-one/vendor-bills/${row._id}`}>{row.invoiceKey || '—'}</Link>
-                  </td>
-                  <td>{row.billNumber || row.invoiceNumber || '—'}</td>
-                  <td>{row.vendorName || '—'}</td>
-                  <td>{formatDate(row.billDate || row.invoiceDate) || '—'}</td>
-                  <td>{formatDate(row.dueDate) || '—'}</td>
-                  <td>
-                    {[row.expenseCategory, row.expenseSubCategory].filter(Boolean).join(' · ') || '—'}
-                  </td>
-                  <td>{formatVendorBillMoney(row.totalAmount)}</td>
-                  <td>{formatVendorBillMoney(row.balance)}</td>
-                  <td>{row.statusLabel || vendorBillStatusLabel(row.status)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <PaginationBar
-          page={listMeta.page || page}
-          pages={listMeta.pages || 1}
-          limit={listMeta.limit || limit}
-          total={listMeta.total || 0}
-          onPageChange={setPage}
-          onLimitChange={(next) => {
-            setPage(1);
-            setLimit(next);
+        <DataTable
+          label={NAV.VENDOR_BILLS}
+          embedded
+          minWidth={1120}
+          columns={COLUMNS}
+          rows={rows}
+          loading={loading}
+          empty={{ title: 'No vendor bills found.' }}
+          pagination={{
+            page: listMeta.page || page,
+            pages: listMeta.pages || 1,
+            limit: listMeta.limit || limit,
+            total: listMeta.total || 0,
+            onPageChange: setPage,
+            onLimitChange: (next) => {
+              setPage(1);
+              setLimit(next);
+            },
           }}
         />
       </section>

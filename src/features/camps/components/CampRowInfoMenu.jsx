@@ -27,19 +27,11 @@ function SectionDivider() {
   return <div className="camp-info-divider" role="separator" />;
 }
 
-export function CampRowInfoMenu({
-  camp,
-  hasPermission,
-  onAction,
-  showStageActions = true,
-}) {
-  const [open, setOpen] = useState(false);
-
+/** Read-only details of one camp, and asking its requester for more information. */
+export function CampInfoDialog({ camp, hasPermission, onAction, showStageActions = true, onClose }) {
   useEffect(() => {
-    if (!open) return undefined;
-
     function handleEscape(event) {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') onClose();
     }
 
     document.addEventListener('keydown', handleEscape);
@@ -49,7 +41,8 @@ export function CampRowInfoMenu({
       document.removeEventListener('keydown', handleEscape);
       document.body.style.overflow = '';
     };
-  }, [open]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening
+  }, []);
 
   const approvalBlockers = camp.status === 'pending_review' ? (camp.approvalBlockers || []) : [];
   const hasApprovalAlert = approvalBlockers.length > 0;
@@ -70,15 +63,15 @@ export function CampRowInfoMenu({
   const showEmptyState = !hasApprovalAlert && !hasDetails && !hasActions;
 
   function runAction(action) {
-    setOpen(false);
+    onClose();
     onAction(camp._id, action);
   }
 
-  const modal = open ? (
+  return createPortal(
     <div className="camp-ops-root camp-info-portal-root">
       <div
         className="modal-overlay camp-info-modal-overlay"
-        onClick={() => setOpen(false)}
+        onClick={onClose}
       >
         <div
           className="modal-card camp-info-modal"
@@ -98,7 +91,7 @@ export function CampRowInfoMenu({
               type="button"
               className="camp-info-modal-close"
               aria-label="Close camp details"
-              onClick={() => setOpen(false)}
+              onClick={onClose}
             >
               ×
             </button>
@@ -183,9 +176,14 @@ export function CampRowInfoMenu({
           )}
         </div>
       </div>
-    </div>
-  ) : null;
+    </div>,
+    document.body,
+  );
+}
 
+/** The "i" button that opens the details of a camp. */
+export function CampRowInfoMenu(props) {
+  const [open, setOpen] = useState(false);
   return (
     <div className="camp-info-menu">
       <button
@@ -193,11 +191,11 @@ export function CampRowInfoMenu({
         className="camp-info-btn"
         aria-label="Camp details and actions"
         aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => setOpen(true)}
       >
         i
       </button>
-      {modal && createPortal(modal, document.body)}
+      {open ? <CampInfoDialog {...props} onClose={() => setOpen(false)} /> : null}
     </div>
   );
 }

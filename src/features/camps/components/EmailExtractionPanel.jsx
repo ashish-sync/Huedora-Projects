@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import DataTable, { CellText } from '../../../components/ui/DataTable.jsx';
 import { formatDateDDMMYYYY } from '../utils/dateFormat';
 import { DateInput } from './DateInput';
 import {
@@ -7,6 +8,14 @@ import {
   refreshPastePreviewEligibility,
   withPasteCreationFlags,
 } from '../utils/pasteCreationEligibility';
+
+const EXCEL_COLUMNS = [
+  { key: 'row', label: 'Row', width: '10%', render: (r) => r.rowNumber },
+  { key: 'client', label: 'Client', render: (r) => <CellText>{r.clientName}</CellText> },
+  { key: 'division', label: 'Division', render: (r) => <CellText>{r.campaignType}</CellText> },
+  { key: 'date', label: 'Camp Date', render: (r) => <CellText>{r.campDate ? formatDateDDMMYYYY(r.campDate) : ''}</CellText> },
+  { key: 'city', label: 'City', render: (r) => <CellText>{r.city}</CellText> },
+];
 
 const PASTE_MANDATORY_KEYS = new Set(['doctorName', 'pincode', 'campDate', 'startTime']);
 
@@ -97,32 +106,12 @@ function ExcelPreview({ excelPreview, mode, onChange }) {
       </div>
       <p className="meta-text">{file.validRows.length} valid row(s), {file.invalidRows.length} invalid row(s)</p>
       {file.validRows.length > 0 ? (
-        <div className="table-card">
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Row</th>
-                  <th>Client</th>
-                  <th>Division</th>
-                  <th>Camp Date</th>
-                  <th>City</th>
-                </tr>
-              </thead>
-              <tbody>
-                {file.validRows.map((row) => (
-                  <tr key={row.rowNumber}>
-                    <td>{row.rowNumber}</td>
-                    <td>{row.clientName || '—'}</td>
-                    <td>{row.campaignType || '—'}</td>
-                    <td>{row.campDate ? formatDateDDMMYYYY(row.campDate) : '—'}</td>
-                    <td>{row.city || '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <DataTable
+          label={`Rows in ${file.fileName}`}
+          columns={EXCEL_COLUMNS}
+          rows={file.validRows}
+          rowKey={(row) => row.rowNumber}
+        />
       ) : (
         <div className="email-detail-empty">No valid rows found in the Excel file.</div>
       )}

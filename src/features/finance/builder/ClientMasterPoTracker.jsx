@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Eye } from 'lucide-react';
 import { api } from '../../../shared/api.js';
+import DataTable, { CellText } from '../../../components/ui/DataTable.jsx';
 import ModalShell from '../../../components/ui/ModalShell.jsx';
+import { formatDate } from '../../../shared/dateFormat.js';
 import {
   formatPoInr,
   invoiceAmountAgainstPo,
@@ -51,12 +53,17 @@ function docTypeLabel(type) {
   }
 }
 
-function formatDocDate(value) {
-  const raw = String(value || '').slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return '—';
-  const [y, m, d] = raw.split('-');
-  return `${d}/${m}/${y}`;
-}
+const BILLED_COLUMNS = [
+  {
+    key: 'document',
+    label: 'Document',
+    width: '36%',
+    render: (doc) => <CellText strong sub={doc.documentNumber || '—'}>{docTypeLabel(doc.documentType)}</CellText>,
+  },
+  { key: 'date', label: 'Date', width: '20%', render: (doc) => formatDate(doc.documentDate) || '—' },
+  { key: 'status', label: 'Status', width: '19%', render: (doc) => doc.status || '—' },
+  { key: 'amount', label: 'Amount', align: 'right', render: (doc) => formatPoInr(doc.amount) },
+];
 
 const minRemainingLabel = `₹${MIN_PO_REMAINING_TO_BILL.toLocaleString('en-IN')}`;
 
@@ -362,29 +369,7 @@ export default function ClientMasterPoTracker({
             <strong>{formatPoInr(projection?.billedAmount ?? selected?.billedAmount)}</strong>
           </p>
           {billedDocs.length ? (
-            <table className="ib-po-billed-table">
-              <thead>
-                <tr>
-                  <th>Document</th>
-                  <th>Date</th>
-                  <th>Status</th>
-                  <th className="is-num">Amount</th>
-                </tr>
-              </thead>
-              <tbody>
-                {billedDocs.map((doc) => (
-                  <tr key={doc.id}>
-                    <td>
-                      <span className="ib-po-billed-doc-type">{docTypeLabel(doc.documentType)}</span>
-                      <span className="ib-po-billed-doc-no">{doc.documentNumber || '—'}</span>
-                    </td>
-                    <td>{formatDocDate(doc.documentDate)}</td>
-                    <td>{doc.status || '—'}</td>
-                    <td className="is-num">{formatPoInr(doc.amount)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <DataTable label="Documents billed against this PO" embedded columns={BILLED_COLUMNS} rows={billedDocs} rowKey={(doc) => doc.id} />
           ) : (
             <p className="ib-po-tracker-empty">No documents billed against this PO yet.</p>
           )}

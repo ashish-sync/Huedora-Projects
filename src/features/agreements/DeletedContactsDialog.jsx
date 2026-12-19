@@ -1,10 +1,42 @@
 import { useCallback, useEffect, useState } from 'react';
+import { RotateCcw } from 'lucide-react';
 import ModalShell from '../../components/ui/ModalShell.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import DataTable, { CellText } from '../../components/ui/DataTable.jsx';
 import FeedbackBanner from '../../components/ui/FeedbackBanner.jsx';
 import { api } from '../../shared/api.js';
 import { formatDateTime } from '../../shared/dateFormat.js';
 import { useDebouncedValue } from '../../shared/useDebouncedValue.js';
+
+const COLUMNS = [
+  {
+    key: 'name',
+    label: 'Name',
+    width: '15%',
+    render: (row) => (
+      <CellText strong sub={row.city ? [row.city, row.state].filter(Boolean).join(', ') : ''}>
+        {row.name}
+      </CellText>
+    ),
+  },
+  {
+    key: 'category',
+    label: 'Category',
+    width: '15%',
+    render: (row) => <CellText>{[row.contactCategory, row.resourceType].filter(Boolean).join(' · ')}</CellText>,
+  },
+  { key: 'phone', label: 'Phone', width: '11%', render: (row) => <CellText>{row.contact}</CellText> },
+  {
+    key: 'deleted',
+    label: 'Deleted',
+    width: '12%',
+    render: (row) => <CellText>{row.deletedAt ? formatDateTime(row.deletedAt) : ''}</CellText>,
+  },
+  { key: 'by', label: 'Deleted By', width: '16%', render: (row) => <CellText>{row.deletedByEmail}</CellText> },
+  // Shown in full: it is the record of why the contact was deleted
+  { key: 'reason', label: 'Reason', render: (row) => row.deletionReason || '-' },
+  { key: 'docs', label: 'Docs', width: '6%', align: 'right', render: (row) => row.documentCount },
+];
 
 /** Super Admin view of soft-deleted contacts, with Restore. */
 export default function DeletedContactsDialog({ open, onClose, onRestored }) {
@@ -84,49 +116,17 @@ export default function DeletedContactsDialog({ open, onClose, onRestored }) {
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
-          <div className="table-wrap cd-deleted-table-wrap">
-            <table className="inv-table cd-deleted-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Category</th>
-                  <th>Phone</th>
-                  <th>Deleted</th>
-                  <th>Deleted by</th>
-                  <th>Reason</th>
-                  <th className="num">Docs</th>
-                  <th className="ilog-actions-col">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row._id}>
-                    <td>
-                      <strong>{row.name || '-'}</strong>
-                      {row.city ? <div className="muted">{[row.city, row.state].filter(Boolean).join(', ')}</div> : null}
-                    </td>
-                    <td>{[row.contactCategory, row.resourceType].filter(Boolean).join(' · ') || '-'}</td>
-                    <td className="mono-sm">{row.contact || '-'}</td>
-                    <td className="mono-sm">{row.deletedAt ? formatDateTime(row.deletedAt) : '-'}</td>
-                    <td>{row.deletedByEmail || '-'}</td>
-                    <td className="cd-deleted-reason">{row.deletionReason || '-'}</td>
-                    <td className="num">{row.documentCount}</td>
-                    <td className="ilog-actions-cell">
-                      <button type="button" className="btn secondary btn-compact" onClick={() => setRestoreTarget(row)}>
-                        Restore
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-                {!rows.length ? (
-                  <tr>
-                    <td colSpan={8} className="muted">
-                      {loading ? 'Loading…' : debouncedQ ? 'No deleted contacts match.' : 'No deleted contacts.'}
-                    </td>
-                  </tr>
-                ) : null}
-              </tbody>
-            </table>
+          <div className="cd-deleted-list">
+            <DataTable
+              label="Deleted contacts"
+              columns={COLUMNS}
+              rows={rows}
+              loading={loading}
+              minWidth={980}
+              rowName={(row) => row.name}
+              actions={(row) => [{ label: 'Restore', icon: RotateCcw, onClick: () => setRestoreTarget(row) }]}
+              empty={{ title: debouncedQ ? 'No deleted contacts match' : 'No deleted contacts' }}
+            />
           </div>
           {total > rows.length ? (
             <p className="muted">Showing the {rows.length} most recently deleted of {total}. Search to narrow down.</p>

@@ -1,14 +1,21 @@
 import { useEffect, useState } from 'react';
+import { Check, X } from 'lucide-react';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import { api } from '../../shared/api.js';
 import { useDebouncedValue } from '../../shared/useDebouncedValue.js';
 import { useAuth } from '../../shared/auth.jsx';
 import { formatDateTime } from '../../shared/dateFormat.js';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
-import PaginationBar from '../../components/ui/PaginationBar.jsx';
+import DataTable, { CellStatus, CellText } from '../../components/ui/DataTable.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
+
+const STATUS = {
+  PENDING: { label: 'Pending', tone: 'warn' },
+  APPROVED: { label: 'Approved', tone: 'ok' },
+  REJECTED: { label: 'Rejected', tone: 'danger' },
+};
 
 export default function PicklistApprovalsPage({ embedded = false } = {}) {
   const { can } = useAuth();
@@ -149,79 +156,82 @@ export default function PicklistApprovalsPage({ embedded = false } = {}) {
         </AdaptiveSelect>
       </MasterFilterShell>
 
-      <div className="card card--flush table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Dropdown</th>
-              <th>Value</th>
-              <th>Status</th>
-              <th>Source</th>
-              <th>Requested</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r._id}>
-                <td>{labelFor(r.picklistKey)}</td>
-                <td>
-                  <strong>{r.value}</strong>
-                </td>
-                <td>
-                  <span className="badge tone-neutral">{r.status}</span>
-                </td>
-                <td className="muted">{r.source || '-'}</td>
-                <td className="muted mono-sm">
-                  {r.createdAt ? formatDateTime(r.createdAt) : '-'}
-                </td>
-                <td>
-                  {r.status === 'PENDING' && (
-                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                      <button
-                        className="btn btn-compact"
-                        type="button"
-                        disabled={busyId === r._id}
-                        onClick={() => act(r._id, 'approve')}
-                      >
-                        Approve
-                      </button>
-                      <button
-                        className="btn secondary btn-compact"
-                        type="button"
-                        disabled={busyId === r._id}
-                        onClick={() => act(r._id, 'reject')}
-                      >
-                        Reject
-                      </button>
-                    </div>
-                  )}
-                  {r.status === 'REJECTED' && r.rejectReason ? (
-                    <span className="muted mono-sm">{r.rejectReason}</span>
-                  ) : null}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <PaginationBar
-          page={meta.page || page}
-          limit={limit}
-          total={meta.total || 0}
-          pages={meta.pages || 0}
-          loading={loading}
-          onPageChange={setPage}
-          onLimitChange={(n) => {
+      <DataTable
+        label="Picklist suggestions"
+        rows={rows}
+        loading={loading}
+        rowName={(r) => r.value}
+        columns={[
+          {
+            key: 'value',
+            label: 'Value',
+            width: '28%',
+            render: (r) => (
+              <CellText strong sub={r.status === 'REJECTED' && r.rejectReason ? `Reason: ${r.rejectReason}` : ''}>
+                {r.value}
+              </CellText>
+            ),
+          },
+          { key: 'list', label: 'Dropdown', render: (r) => <CellText>{labelFor(r.picklistKey)}</CellText> },
+          {
+            key: 'status',
+            label: 'Status',
+            width: '12%',
+            render: (r) => <CellStatus tone={STATUS[r.status]?.tone}>{STATUS[r.status]?.label || r.status}</CellStatus>,
+          },
+          { key: 'source', label: 'Source', render: (r) => <CellText>{r.source}</CellText> },
+          {
+            key: 'requested',
+            label: 'Requested',
+            render: (r) => <CellText>{r.createdAt ? formatDateTime(r.createdAt) : ''}</CellText>,
+          },
+        ]}
+        actions={(r) =>
+          r.status === 'PENDING'
+            ? [
+                { label: 'Approve', icon: Check, disabled: busyId === r._id, onClick: () => act(r._id, 'approve') },
+                {
+                  label: 'Reject',
+                  icon: X,
+                  danger: true,
+                  disabled: busyId === r._id,
+                  onClick: () => act(r._id, 'reject'),
+                },
+              ]
+            : []
+        }
+        empty={{ title: `No suggestions${status ? ` with status ${STATUS[status]?.label || status}` : ''}` }}
+        pagination={{
+          page: meta.page || page,
+          limit,
+          total: meta.total || 0,
+          pages: meta.pages || 0,
+          onPageChange: setPage,
+          onLimitChange: (n) => {
             setLimit(n);
             setPage(1);
-          }}
-        />
-        {!rows.length && !loading && (
-          <p className="muted" style={{ padding: '1rem' }}>
-            No suggestions{status ? ` with status ${status}` : ''}.
-          </p>
-        )}
-      </div>
+          },
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(rejectingId)}
+        title="Reject Suggestion"
+        message={`Reject “${rows.find((r) => r._id === rejectingId)?.value || 'this value'}”? It will not be added to the dropdown.`}
+        confirmLabel="Reject"
+        onConfirm={handleConfirmReject}
+        onCancel={() => setRejectingId('')}
+      >
+        <div className="field">
+          <label htmlFor="picklist-reject-reason">Reason (optional, shared with the person who suggested it)</label>
+          <textarea
+            id="picklist-reject-reason"
+            rows={3}
+            value={rejectReason}
+            onChange={(e) => setRejectReason(e.target.value)}
+          />
+        </div>
+      </ConfirmDialog>
     </div>
   );
 }

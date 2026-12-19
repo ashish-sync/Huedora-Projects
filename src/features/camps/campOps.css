@@ -184,23 +184,6 @@
   align-items: center;
 }
 
-.camp-ops-root .communications-table-card {
-  margin-bottom: 16px;
-}
-
-.camp-ops-root .communications-cell-from, .camp-ops-root .communications-cell-subject {
-  max-width: 260px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.camp-ops-root .communications-row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 .camp-ops-root .communications-filter-dates {
   display: grid;
   grid-template-columns: repeat(2, minmax(180px, 220px));
@@ -3408,64 +3391,6 @@
 /* page-tabs: see styles/components/module-sub-nav.css */
 
 /* Client Master list — full-width columns; ellipsis for long values */
-.camp-ops-root .client-masters-page .client-masters-table,
-.client-masters-page .client-masters-table {
-  width: 100%;
-  min-width: 100%;
-  table-layout: fixed;
-  border-collapse: separate;
-  border-spacing: 0;
-}
-
-.camp-ops-root .client-masters-page .client-masters-table .cm-col-client,
-.client-masters-page .client-masters-table .cm-col-client { width: 22%; }
-.camp-ops-root .client-masters-page .client-masters-table .cm-col-division,
-.client-masters-page .client-masters-table .cm-col-division { width: 16%; }
-.camp-ops-root .client-masters-page .client-masters-table .cm-col-method,
-.client-masters-page .client-masters-table .cm-col-method { width: 14%; }
-.camp-ops-root .client-masters-page .client-masters-table .cm-col-spoc,
-.client-masters-page .client-masters-table .cm-col-spoc { width: 12%; }
-.camp-ops-root .client-masters-page .client-masters-table .cm-col-spoc-number,
-.client-masters-page .client-masters-table .cm-col-spoc-number { width: 12%; }
-.camp-ops-root .client-masters-page .client-masters-table .cm-col-po,
-.client-masters-page .client-masters-table .cm-col-po { width: 11%; }
-.camp-ops-root .client-masters-page .client-masters-table .cm-col-status,
-.client-masters-page .client-masters-table .cm-col-status { width: 8%; }
-.camp-ops-root .client-masters-page .client-masters-table .cm-col-actions,
-.client-masters-page .client-masters-table .cm-col-actions { width: 5%; }
-
-.camp-ops-root .client-masters-page .client-masters-table th,
-.camp-ops-root .client-masters-page .client-masters-table td,
-.client-masters-page .client-masters-table th,
-.client-masters-page .client-masters-table td {
-  white-space: nowrap;
-  vertical-align: middle;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding-inline: 0.85rem;
-}
-
-.camp-ops-root .client-masters-page .client-masters-table th,
-.client-masters-page .client-masters-table th {
-  letter-spacing: 0.04em;
-}
-
-.camp-ops-root .client-masters-page .client-masters-table .inv-col-actions,
-.client-masters-page .client-masters-table .inv-col-actions {
-  width: 3.25rem;
-  min-width: 3.25rem;
-  text-align: right;
-  padding-right: 0.75rem;
-  overflow: visible;
-}
-
-.camp-ops-root .client-masters-page .client-masters-table .actions,
-.client-masters-page .client-masters-table .actions {
-  display: inline-flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 0.5rem;
-}
 
 .camp-ops-root .camps-filter-chips {
   display: flex;
@@ -3746,7 +3671,6 @@
 .camp-ops-root .execution-marked-executed { background: var(--warn-soft); color: var(--warn); }
 .camp-ops-root .execution-camp-completed { background: var(--ok-soft); color: var(--ok); }
 .camp-ops-root .camp-execution-action-note { color: var(--warn); font-weight: 600; }
-.camp-ops-root tr.camp-row-execution-action { background: color-mix(in srgb, var(--warn) 8%, var(--bg-elevated)); }
 
 .camp-ops-root .form-grid.camp-execution-fields-grid {
   --camp-exec-label-h: 1.25rem;
@@ -4845,28 +4769,6 @@
   margin-top: 12px;
 }
 
-.camp-ops-root .paste-column-mapper-table {
-  width: 100%;
-  margin-top: 16px;
-  border-collapse: collapse;
-  font-size: 0.88rem;
-}
-
-.camp-ops-root .paste-column-mapper-table th,
-.camp-ops-root .paste-column-mapper-table td {
-  border-bottom: 1px solid #e2e8f0;
-  padding: 8px 10px;
-  text-align: left;
-}
-
-.camp-ops-root .paste-map-status--mapped {
-  color: #15803d;
-}
-
-.camp-ops-root .paste-map-status--unmapped {
-  color: #b45309;
-}
-
 .camp-ops-root .form-actions {
   display: flex;
   gap: 12px;
@@ -5021,14 +4923,6 @@
   height: 2rem;
   min-width: 2rem;
   border-radius: var(--radius-md);
-}
-
-.camp-ops-root .camp-row-icon-actions {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  flex-wrap: nowrap;
 }
 
 .camp-ops-root .camp-row-icon-btn {
@@ -5273,41 +5167,6 @@
   color: var(--danger, #b42318);
 }
 
-.camp-ops-root .hcw-same-day-camps-table-wrap {
-  margin: 0;
-  border: 1px solid var(--line, var(--border));
-  border-radius: var(--radius-sm);
-  background: var(--bg-elevated);
-  overflow: auto;
-}
-
-.camp-ops-root .hcw-same-day-camps-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.84rem;
-}
-
-.camp-ops-root .hcw-same-day-camps-table th,
-.camp-ops-root .hcw-same-day-camps-table td {
-  padding: 8px 10px;
-  text-align: left;
-  border-bottom: 1px solid var(--line, var(--border));
-  white-space: nowrap;
-}
-
-.camp-ops-root .hcw-same-day-camps-table th {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  background: transparent;
-}
-
-.camp-ops-root .hcw-same-day-camps-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
 .camp-ops-root .camp-form-alerts .feedback-banner.hcw-gap-alert-banner,
 .camp-ops-root .camp-form-alerts .error-banner.hcw-gap-alert-banner {
   padding: 0;
@@ -5415,11 +5274,6 @@
   background: var(--brand);
   color: var(--brand-ink);
   border-color: var(--brand-hover);
-}
-
-.camp-ops-root .camp-row-actions {
-  align-items: center;
-  width: 100%;
 }
 
 .camp-ops-root .camp-info-menu {
@@ -6318,26 +6172,6 @@
   display: block;
   font-size: 1.4rem;
   margin-top: 4px;
-}
-
-.camp-ops-root .validation-row-error, .camp-ops-root .camp-row-overdue {
-  background: var(--warn-soft);
-  box-shadow: inset 4px 0 0 #ea580c;
-}
-
-.camp-ops-root .camp-row-reaction {
-  background: #fef2f2;
-  box-shadow: inset 4px 0 0 #dc2626;
-}
-
-.camp-ops-root .camp-row-weekend {
-  background: #faf5ff;
-  box-shadow: inset 4px 0 0 #9333ea;
-}
-
-.camp-ops-root .camp-row-off-hours {
-  background: var(--warn-soft);
-  box-shadow: inset 4px 0 0 #d97706;
 }
 
 .camp-ops-root .alert-pill {
@@ -8687,14 +8521,6 @@
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-x: contain;
   }
-
-  .camp-ops-root .camps-table {
-    min-width: 42rem;
-  }
-
-  .camp-ops-root .camps-table th {
-    white-space: nowrap;
-  }
 }
 
 @media (max-width: 560px) {
@@ -8736,199 +8562,11 @@
   }
 }
 
-/* Camps manage table Ã¢ÂÂ compact request-stage layout */
-.camp-ops-root .camps-table {
-  width: 100%;
-  min-width: 0;
-  border-collapse: separate;
-  border-spacing: 0;
-}
-
-.camp-ops-root .camps-table th {
-  padding: 9px 10px;
-  font-size: 0.68rem;
-  font-weight: 650;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #64748b;
-  background: var(--bg-sunken);
-  border-bottom: 1px solid #e2e8f0;
-  vertical-align: middle;
-  white-space: nowrap;
-}
-
-.camp-ops-root .camps-table td {
-  padding: 10px 10px;
-  vertical-align: middle;
-  font-size: 0.84rem;
-  color: var(--ink-soft);
-  line-height: 1.35;
-  border-bottom: 1px solid #eef2f6;
-}
-
-.camp-ops-root .camps-table tbody tr:hover td {
-  background: var(--bg-sunken);
-}
-
-.camp-ops-root .camps-table--request .col-client {
-  min-width: 9.5rem;
-  max-width: 13rem;
-}
-
-.camp-ops-root .camps-table--request .col-division,
-.camp-ops-root .camps-table--request .col-method {
-  width: 6.5rem;
-}
-
 /* Keep DD-MM-YYYY on one line in every lifecycle stage (Request, Assignment, Ã¢ÂÂ¦). */
-.camp-ops-root .camps-table .col-date,
-.camp-ops-root .camps-table .date-cell {
-  width: 6.75rem;
-  min-width: 6.75rem;
-  white-space: nowrap;
-  word-break: normal;
-  overflow-wrap: normal;
-}
-.camp-ops-root .camps-table .col-timeframe {
-  width: 9.5rem;
-  min-width: 9.5rem;
-}
-
-.camp-ops-root .camps-table .col-doctor {
-  min-width: 7rem;
-  max-width: 11rem;
-  width: 9.5rem;
-}
-.camp-ops-root .camps-table .col-location {
-  min-width: 7.5rem;
-  max-width: 12rem;
-}
-
-.camp-ops-root .camps-cell-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  min-width: 0;
-}
-
-.camp-ops-root .camps-cell-location-city {
-  font-weight: 650;
-  color: var(--ink);
-  line-height: 1.25;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.camp-ops-root .camps-cell-location-state {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--text-muted, var(--muted));
-  line-height: 1.25;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  width: 5rem;
-}
-
-.camp-ops-root .camps-table--request .col-status {
-  width: 7.5rem;
-}
-
-.camp-ops-root .camps-table--request .col-actions {
-  width: 1%;
-  white-space: nowrap;
-}
-
-.camp-ops-root .camps-cell-client {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-weight: 600;
-  color: var(--ink);
-}
 
 .camp-ops-root .camps-cell-empty {
   color: var(--muted-soft);
   font-weight: 400;
-}
-
-.camp-ops-root .camp-time-frame {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.camp-ops-root .camp-time-frame-label {
-  display: block;
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #64748b;
-  line-height: 1.2;
-}
-
-.camp-ops-root .camp-time-frame-card {
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  background: #fffbeb;
-  border: 1px solid #fde68a;
-}
-
-.camp-ops-root .camp-time-frame-top {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: nowrap;
-  gap: 8px;
-  margin-bottom: 2px;
-}
-
-.camp-ops-root .camp-time-frame-slot {
-  display: inline-flex;
-  align-items: baseline;
-  flex-wrap: nowrap;
-  gap: 8px;
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: var(--color-brand-primary);
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.camp-ops-root .camp-time-frame-duration {
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: #94a3b8;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.camp-ops-root .camp-time-frame-range {
-  font-size: 0.92rem;
-  font-weight: 500;
-  color: #475569;
-  white-space: nowrap;
-  line-height: 1.3;
-}
-
-.camp-ops-root .camp-time-frame--compact .camp-time-frame-card {
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
-}
-
-.camp-ops-root .camp-time-frame--compact .camp-time-frame-slot {
-  font-size: 0.8rem;
-}
-
-.camp-ops-root .camp-time-frame--compact .camp-time-frame-duration {
-  font-size: 0.74rem;
-}
-
-.camp-ops-root .camp-time-frame--compact .camp-time-frame-range {
-  font-size: 0.84rem;
 }
 
 .camp-ops-root .camp-lifecycle-form {
@@ -8939,52 +8577,6 @@
 
 .camp-ops-root .camp-lifecycle-panel {
   padding-top: 0;
-}
-
-.camp-ops-root .camps-table .camp-time-frame {
-  width: 100%;
-}
-
-.camp-ops-root .camps-table .col-status {
-  text-align: left;
-}
-
-.camp-ops-root .camps-table .status-pill {
-  font-size: 0.68rem;
-  padding: 3px 8px;
-  letter-spacing: 0.01em;
-}
-
-.camp-ops-root .camps-table td .actions.camp-row-actions {
-  min-width: 0;
-  width: auto;
-  flex-wrap: nowrap;
-  gap: 8px;
-  align-items: center;
-  justify-content: flex-end;
-}
-
-.camp-ops-root .camps-table td.col-actions {
-  vertical-align: middle;
-  text-align: right;
-  padding-top: 0.5rem;
-  padding-bottom: 0.5rem;
-}
-
-.camp-ops-root .camps-table .camp-info-menu {
-  margin-left: 0;
-}
-
-.camp-ops-root .camps-table .btn-sm {
-  padding: 5px 10px;
-  font-size: 0.78rem;
-  border-radius: var(--radius-sm);
-}
-
-.camp-ops-root .camps-table .checkbox-col {
-  width: 2.25rem;
-  padding-left: 8px;
-  padding-right: 4px;
 }
 
 .camp-ops-root .camps-manage-card .table-scroll {
@@ -9791,53 +9383,6 @@
 
 .camp-ops-root .client-master-commercial-consumables .assigned-user-picker-chips {
   gap: 4px;
-}
-
-.camp-ops-root .client-masters-page .clients-panel-table,
-.client-masters-page .clients-panel-table {
-  width: 100%;
-  min-width: 100%;
-  table-layout: fixed;
-  border-collapse: separate;
-  border-spacing: 0;
-}
-
-.camp-ops-root .client-masters-page .clients-panel-table .cm-clients-col-name,
-.client-masters-page .clients-panel-table .cm-clients-col-name { width: 36%; }
-.camp-ops-root .client-masters-page .clients-panel-table .cm-clients-col-code,
-.client-masters-page .clients-panel-table .cm-clients-col-code { width: 18%; }
-.camp-ops-root .client-masters-page .clients-panel-table .cm-clients-col-gstin,
-.client-masters-page .clients-panel-table .cm-clients-col-gstin { width: 24%; }
-.camp-ops-root .client-masters-page .clients-panel-table .cm-clients-col-status,
-.client-masters-page .clients-panel-table .cm-clients-col-status { width: 14%; }
-.camp-ops-root .client-masters-page .clients-panel-table .cm-clients-col-actions,
-.client-masters-page .clients-panel-table .cm-clients-col-actions { width: 8%; }
-
-.camp-ops-root .client-masters-page .clients-panel-table th,
-.camp-ops-root .client-masters-page .clients-panel-table td,
-.client-masters-page .clients-panel-table th,
-.client-masters-page .clients-panel-table td {
-  white-space: nowrap;
-  vertical-align: middle;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding-inline: 0.85rem;
-}
-
-.camp-ops-root .client-masters-page .clients-panel-table th,
-.client-masters-page .clients-panel-table th {
-  letter-spacing: 0.04em;
-}
-
-.camp-ops-root .client-masters-page .clients-panel-table th.inv-col-actions,
-.camp-ops-root .client-masters-page .clients-panel-table td.inv-col-actions,
-.client-masters-page .clients-panel-table th.inv-col-actions,
-.client-masters-page .clients-panel-table td.inv-col-actions {
-  width: 3.25rem;
-  min-width: 3.25rem;
-  text-align: right;
-  padding-right: 0.75rem;
-  overflow: visible;
 }
 
 .client-form-drawer-row.cd-form-grid,

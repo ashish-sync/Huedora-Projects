@@ -191,17 +191,15 @@ export function AlertBadge({ alertLevel, alertReason }) {
   );
 }
 
-export function getCampRowClassName(camp) {
-  if (camp.alertLevel === 'reaction_required') return 'camp-row-reaction';
-  if (camp.alertLevel === 'weekend_attention') return 'camp-row-weekend';
-  if (camp.alertLevel === 'off_hours') return 'camp-row-off-hours';
-  if (camp.isReviewOverdue || camp.requestReviewStatus === 'review_overdue') return 'camp-row-overdue';
+/** Colour of a camp's row in the camps list; undefined when nothing needs attention. */
+export function campRowTone(camp) {
+  if (camp.alertLevel === 'reaction_required') return 'danger';
+  if (camp.alertLevel === 'weekend_attention') return 'info';
+  if (camp.alertLevel === 'off_hours') return 'warn';
+  if (camp.isReviewOverdue || camp.requestReviewStatus === 'review_overdue') return 'warn';
   const executionStatus = resolveEffectiveExecutionStatus(camp);
-  if (camp.lifecycleStage === 'execution' && executionStatus === EXECUTION_STATUS.MARKED_EXECUTED) {
-    return 'camp-row-execution-action';
-  }
-  if (camp.isOverdue) return 'camp-row-overdue';
-  return '';
+  if (camp.lifecycleStage === 'execution' && executionStatus === EXECUTION_STATUS.MARKED_EXECUTED) return 'info';
+  return camp.isOverdue ? 'warn' : undefined;
 }
 
 export function RequestReviewStatusBadge({ camp }) {

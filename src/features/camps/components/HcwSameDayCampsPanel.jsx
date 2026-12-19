@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react';
+import DataTable, { CellText } from '../../../components/ui/DataTable.jsx';
 import { campApi } from '../campOpsApi.js';
 import { buildHcwSameDayCampRows } from '../utils/hcwSameDayCamps.js';
+
+const COLUMNS = [
+  { key: 'id', label: 'Camp ID', render: (r) => <CellText code>{r.campId}</CellText> },
+  { key: 'start', label: 'Start Time', render: (r) => r.startLabel },
+  { key: 'end', label: 'End Time', render: (r) => r.endLabel },
+  { key: 'pin', label: 'PIN Code', render: (r) => r.pincode },
+];
 
 function toIsoDate(value) {
   const text = String(value || '').trim();
@@ -101,28 +109,12 @@ export function HcwSameDayCampsPanel({
       ) : null}
 
       {!loading && !loadError && rows.length > 0 ? (
-        <div className="table-wrap hcw-same-day-camps-table-wrap">
-          <table className="hcw-same-day-camps-table">
-            <thead>
-              <tr>
-                <th>Camp ID</th>
-                <th>Start Time</th>
-                <th>End Time</th>
-                <th>PIN Code</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id || `${row.campId}-${row.startTime}`}>
-                  <td>{row.campId}</td>
-                  <td>{row.startLabel}</td>
-                  <td>{row.endLabel}</td>
-                  <td>{row.pincode}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          label="Assigned camps on this date"
+          columns={COLUMNS}
+          rows={rows}
+          rowKey={(row) => row.id || `${row.campId}-${row.startTime}`}
+        />
       ) : null}
     </div>
   );

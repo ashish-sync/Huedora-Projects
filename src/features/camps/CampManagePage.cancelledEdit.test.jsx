@@ -79,6 +79,6 @@ describe('CampManagePage existing cancelled Edit on Execution', () => {
     );
 
     expect(await screen.findByText('Legacy Brand')).toBeTruthy();
-    expect(screen.getByLabelText('Edit Other Payouts')).toBeTruthy();
+    expect(screen.getByLabelText(/^Edit Other Payouts/)).toBeTruthy();
   });
 });

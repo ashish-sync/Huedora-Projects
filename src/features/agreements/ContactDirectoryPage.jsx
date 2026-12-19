@@ -15,7 +15,7 @@ import ContactDeleteFlow from './ContactDeleteFlow.jsx';
 import DeletedContactsDialog from './DeletedContactsDialog.jsx';
 import { masterExcelFor } from '../masters/masterExcelConfig.js';
 import PageShell from '../../components/ui/PageShell.jsx';
-import PaginationBar from '../../components/ui/PaginationBar.jsx';
+import DataTable, { CellStatus, CellText } from '../../components/ui/DataTable.jsx';
 import ComposeContactEmailDialog from '../notifications/ComposeContactEmailDialog.jsx';
 import QieIndicator from './QieIndicator.jsx';
 import QieReportDialog from './QieReportDialog.jsx';
@@ -28,6 +28,16 @@ const CATEGORY_TABS = [
   { id: 'Resource', label: 'Resources', tone: 'tone-info' },
   { id: 'Client', label: 'Clients', tone: 'tone-medical' },
 ];
+
+const CATEGORY_TONE = { 'Healthcare Worker': 'ok', Resource: 'info', Client: 'medical', Vendor: 'warn' };
+
+/** Older contacts have no category: work it out from the resource type. */
+function categoryOf({ contactCategory, resourceType }) {
+  if (contactCategory) return contactCategory;
+  if (['Vendor', 'Supplier'].includes(resourceType)) return 'Vendor';
+  if (resourceType === 'Client') return 'Client';
+  return resourceType ? 'Resource' : '';
+}
 
 export default function ContactDirectoryPage({ embedded = false } = {}) {
   const { can, canDelete } = useAuth();
@@ -123,13 +133,100 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
 
   const editingId = drawerOpen && drawerContact?._id ? drawerContact._id : null;
 
-  const getCategoryBadgeTone = (cat) => {
-    if (cat === 'Healthcare Worker') return 'tone-ok';
-    if (cat === 'Resource') return 'tone-info';
-    if (cat === 'Client') return 'tone-medical';
-    if (cat === 'Vendor') return 'tone-warn';
-    return 'tone-neutral';
+  const filtered = Boolean(q || categoryFilter);
+  const clearFilters = () => {
+    setQ('');
+    setCategoryFilter('');
+    setPage(1);
   };
+
+  const columns = [
+    {
+      key: 'name',
+      label: 'Contact Name',
+      width: '22%',
+      render: (c) => (
+        <div className="cell-with-action">
+          <CellText strong sub={c.profession}>
+            {c.name}
+          </CellText>
+          <QieIndicator
+            url={c.educationalQualificationUrl}
+            summary={c.educationalQie}
+            tyloCertified={Boolean(c.tyloCertified)}
+            onOpen={setQieReportId}
+          />
+        </div>
+      ),
+    },
+    {
+      key: 'category',
+      label: 'Category',
+      width: '14%',
+      render: (c) => {
+        const category = categoryOf(c);
+        return category ? <CellStatus tone={CATEGORY_TONE[category]}>{category}</CellStatus> : '-';
+      },
+    },
+    {
+      key: 'type',
+      label: 'Resource Type',
+      render: (c) => (
+        <CellText>{['Resource', 'Healthcare Worker'].includes(categoryOf(c)) ? c.resourceType : ''}</CellText>
+      ),
+    },
+    {
+      key: 'provider',
+      label: 'Service Provider',
+      render: (c) => {
+        if (c.serviceProviderName) return <CellText>{c.serviceProviderName}</CellText>;
+        if (!isServiceProviderContact(c)) return '-';
+        const staff = (c.providerEmployees || []).length + (staffCountByProvider[String(c._id)] || 0);
+        return <CellStatus tone="ok">{staff} staff</CellStatus>;
+      },
+    },
+    {
+      key: 'contact',
+      label: 'Contact Details',
+      width: '20%',
+      render: (c) => {
+        const phone = c.contact || c.mobile ? cleanPhone(c.contact || c.mobile) : '';
+        const email = c.email || '';
+        return (
+          <div className="cell-with-action">
+            <CellText sub={phone ? email : ''}>{phone || email}</CellText>
+            {c.email && canWriteContacts ? (
+              <button
+                type="button"
+                className="row-action"
+                onClick={() =>
+                  setMailTarget({
+                    email: c.email,
+                    name: c.name || '',
+                    contactId: c._id,
+                    source: 'contact-directory',
+                  })
+                }
+                title={`Email ${c.name || c.email}`}
+                aria-label={`Email ${c.name || c.email}`}
+              >
+                <Mail size={16} aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
+        );
+      },
+    },
+    {
+      key: 'location',
+      label: 'Location',
+      width: '13%',
+      render: (c) => {
+        const city = c.city || c.district;
+        return <CellText sub={city ? c.state : ''}>{city || c.state}</CellText>;
+      },
+    },
+  ];
 
   return (
     <PageShell
@@ -256,227 +353,54 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
           </div>
       </MasterFilterShell>
 
-        {/* Full-Width Master Data Table */}
-        <div className={`cd-table-card card card--flush${listLoading && rows.length ? ' is-loading' : ''}`}>
-          <div className="table-wrap cd-table-wrap">
-            <table className="inv-table cd-table">
-              <thead>
-                <tr>
-                  <th className="cd-col-name">Contact Name</th>
-                  <th className="cd-col-category">Category</th>
-                  <th className="cd-col-type">Resource Type</th>
-                  <th className="cd-col-provider">Service Provider</th>
-                  <th className="cd-col-contact">Contact Details</th>
-                  <th className="cd-col-location">Location</th>
-                  <th className="inv-col-actions">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((c) => {
-                  const resolvedCategory = c.contactCategory || (
-                    ['Vendor', 'Supplier'].includes(c.resourceType)
-                          ? 'Vendor'
-                          : c.resourceType === 'Client'
-                            ? 'Client'
-                            : c.resourceType
-                              ? 'Resource'
-                          : '-'
-                  );
-                  const isProvider = isServiceProviderContact(c);
-                  const staffCount = (c.providerEmployees || []).length + (staffCountByProvider[String(c._id)] || 0);
-
-                  return (
-                    <tr key={c._id} className={editingId === c._id ? 'is-selected' : undefined}>
-                      <td className="cd-col-name">
-                        <div className="cd-col-name-stack">
-                          <div className="cd-name-row">
-                            <strong className="cd-name">{c.name}</strong>
-                            <QieIndicator
-                              url={c.educationalQualificationUrl}
-                              summary={c.educationalQie}
-                              tyloCertified={Boolean(c.tyloCertified)}
-                              onOpen={setQieReportId}
-                            />
-                          </div>
-                          {c.profession ? (
-                            <span className="cd-name-meta">{c.profession}</span>
-                          ) : null}
-                        </div>
-                      </td>
-                      <td className="cd-col-category">
-                        <span className={`badge ${getCategoryBadgeTone(resolvedCategory)}`}>
-                          {resolvedCategory}
-                        </span>
-                    </td>
-                    <td className="cd-col-type">
-                      {c.contactCategory === 'Resource' ||
-                      c.contactCategory === 'Healthcare Worker' ||
-                      (!c.contactCategory &&
-                        c.resourceType &&
-                        !['Vendor', 'Supplier', 'Client'].includes(c.resourceType))
-                          ? c.resourceType || '-'
-                          : '-'}
-                    </td>
-                    <td className="cd-col-provider">
-                        {c.serviceProviderName ? (
-                          <span className="cd-provider-link" title={`Agency: ${c.serviceProviderName}`}>
-                            {c.serviceProviderName}
-                          </span>
-                        ) : isProvider ? (
-                          <span className="badge tone-ok cd-staff-badge" title="Service Provider agency">
-                            {staffCount} staff
-                          </span>
-                        ) : (
-                          '-'
-                        )}
-                      </td>
-                      <td className="cd-col-contact">
-                        {c.contact || c.mobile ? (
-                          <span className="cd-phone">{cleanPhone(c.contact || c.mobile)}</span>
-                        ) : null}
-                        {c.email ? (
-                          <div className="cd-email-row">
-                            <span className="cd-email" title={c.email}>
-                              {c.email}
-                            </span>
-                            {canWriteContacts ? (
-                              <button
-                                type="button"
-                                className="esign-icon-btn cd-mail-btn"
-                                onClick={() =>
-                                  setMailTarget({
-                                    email: c.email,
-                                    name: c.name || '',
-                                    contactId: c._id,
-                                    source: 'contact-directory',
-                                  })
-                                }
-                                title={`Email ${c.name || c.email}`}
-                                aria-label={`Email ${c.name || c.email}`}
-                              >
-                                <Mail size={15} strokeWidth={2.25} aria-hidden="true" />
-                              </button>
-                            ) : null}
-                          </div>
-                        ) : null}
-                        {!c.contact && !c.mobile && !c.email ? '-' : null}
-                      </td>
-                      <td className="cd-col-location">
-                        {c.city || c.district || c.state ? (
-                          <div className="cd-location-stack">
-                            {c.city || c.district ? (
-                              <span className="cd-location-city">{c.city || c.district}</span>
-                            ) : null}
-                            {c.state ? <span className="cd-location-state">{c.state}</span> : null}
-                          </div>
-                        ) : (
-                          '-'
-                        )}
-                    </td>
-                    <td className="inv-col-actions">
-                        <div className="cd-row-actions">
-                          {canWriteContacts ? (
-                        <button
-                          type="button"
-                              className="esign-icon-btn"
-                          onClick={() => startEdit(c)}
-                              title={`Edit ${c.name}`}
-                              aria-label={`Edit ${c.name}`}
-                            >
-                              <Pencil size={16} strokeWidth={2.25} aria-hidden="true" />
-                            </button>
-                          ) : null}
-                          {canDeleteContacts ? (
-                            <button
-                              type="button"
-                              className="esign-icon-btn esign-icon-btn--danger"
-                              onClick={() => requestDeleteContact(c)}
-                              title={`Delete ${c.name}`}
-                              aria-label={`Delete ${c.name}`}
-                            >
-                              <Trash2 size={16} strokeWidth={2.25} aria-hidden="true" />
-                        </button>
-                          ) : null}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-                {listLoading && !rows.length && (
-                  <tr>
-                    <td colSpan={7}>
-                      <div className="cd-loading-state">
-                        <span className="spinner" aria-hidden="true" />
-                        <span className="muted">Loading contacts…</span>
-                      </div>
-                    </td>
-                  </tr>
-                )}
-                {!rows.length && !listLoading && (
-                  <tr>
-                    <td colSpan={7}>
-                      <div className="cd-empty-state">
-                        <div className="cd-empty-icon" aria-hidden="true">
-                          <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" strokeWidth="1.75">
-                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                            <circle cx="9" cy="7" r="4" />
-                            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                          </svg>
-                        </div>
-                        <p className="cd-empty-title">
-                          {q || categoryFilter ? 'No matching contacts found' : 'No contacts in directory'}
-                        </p>
-                        <p className="cd-empty-sub muted">
-                          {q || categoryFilter
-                            ? 'Try adjusting your search query or switching category tabs.'
-                            : 'Get started by adding a new contact or importing records via Excel.'}
-                        </p>
-                        {canWriteContacts && (
-                          <div className="cd-empty-actions">
-                            {q || categoryFilter ? (
-                              <button
-                                type="button"
-                                className="btn secondary btn-compact"
-                                onClick={() => {
-                                  setQ('');
-                                  setCategoryFilter('');
-                                  setPage(1);
-                                }}
-                              >
-                                Clear filters
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                className="btn btn-compact"
-                                onClick={startCreate}
-                              >
-                                + Add contact
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-          <PaginationBar
-            page={listMeta.page || page}
-            limit={limit}
-            total={listMeta.total || 0}
-            pages={listMeta.pages || 0}
-            loading={listLoading}
-            onPageChange={setPage}
-            onLimitChange={(n) => {
+        <DataTable
+          label="Contacts"
+          columns={columns}
+          rows={rows}
+          loading={listLoading}
+          minWidth={1000}
+          rowName={(c) => c.name}
+          isCurrent={(c) => editingId === c._id}
+          actions={
+            canWriteContacts || canDeleteContacts
+              ? (c) => [
+                  canWriteContacts && { label: 'Edit', icon: Pencil, onClick: () => startEdit(c) },
+                  canDeleteContacts && {
+                    label: 'Delete',
+                    icon: Trash2,
+                    danger: true,
+                    onClick: () => requestDeleteContact(c),
+                  },
+                ]
+              : undefined
+          }
+          empty={{
+            title: filtered ? 'No matching contacts found' : 'No contacts in directory',
+            description: filtered
+              ? 'Try adjusting your search query or switching category tabs.'
+              : 'Get started by adding a new contact or importing records via Excel.',
+            action: canWriteContacts ? (
+              <button
+                type="button"
+                className={`btn btn-compact${filtered ? ' secondary' : ''}`}
+                onClick={filtered ? clearFilters : startCreate}
+              >
+                {filtered ? 'Clear filters' : '+ Add contact'}
+              </button>
+            ) : null,
+          }}
+          pagination={{
+            page: listMeta.page || page,
+            limit,
+            total: listMeta.total || 0,
+            pages: listMeta.pages || 0,
+            onPageChange: setPage,
+            onLimitChange: (n) => {
               setLimit(n);
               setPage(1);
-            }}
-          />
-        </div>
+            },
+          }}
+        />
 
         <ContactDirectoryDrawer
           open={drawerOpen}

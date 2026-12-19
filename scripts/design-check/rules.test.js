@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { countAll, countIn, findNew, lowered, readBaseline } from './rules.js';
+
+describe('design rules', () => {
+  it('the app has no new off-standard sizes, colours, overrides or hand-built tables', () => {
+    expect(findNew(countAll(), readBaseline())).toEqual([]);
+  });
+
+  it('counts fixed values and ignores standard ones and comments', () => {
+    const css = `
+      /* font-size: 11px; color: #fff; */
+      .a { font-size: 0.72rem; color: #64748b !important; }
+      .b { font-size: var(--text-body-size); color: var(--color-text-primary); }
+      .c { font-size: inherit }
+      #add { margin: 0 }`;
+    expect(countIn('src/x.css', css)).toEqual({ fontSize: 1, color: 1, important: 1 });
+    expect(countIn('src/styles/tokens/colors.css', css)).toEqual({});
+    expect(countIn('src/x.jsx', '<table className="y"><td style={{ fontSize: 11 }} /></table>')).toEqual({
+      table: 1,
+      inlineText: 1,
+    });
+  });
+
+  it('allows old exceptions, and nothing on top of them', () => {
+    const allowed = { 'a.css': { fontSize: 2 } };
+    expect(findNew({ 'a.css': { fontSize: 2 } }, allowed)).toEqual([]);
+    expect(findNew({ 'a.css': { fontSize: 3 } }, allowed)).toHaveLength(1);
+    expect(findNew({ 'new.css': { fontSize: 1 } }, allowed)).toHaveLength(1);
+  });
+
+  it('only ever lowers the limits', () => {
+    const allowed = { 'a.css': { fontSize: 2, color: 1 }, 'gone.css': { color: 4 } };
+    expect(lowered({ 'a.css': { fontSize: 1, color: 9 }, 'b.css': { color: 1 } }, allowed)).toEqual({
+      'a.css': { fontSize: 1, color: 1 },
+    });
+  });
+});

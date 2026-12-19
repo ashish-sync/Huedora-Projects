@@ -566,45 +566,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.ib-po-billed-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--text-caption-size);
-}
-
-.ib-po-billed-table th,
-.ib-po-billed-table td {
-  padding: 8px 6px;
-  border-bottom: 1px solid var(--color-border-default);
-  text-align: left;
-  vertical-align: top;
-}
-
-.ib-po-billed-table th {
-  font-weight: 650;
-  color: var(--color-text-tertiary);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-
-.ib-po-billed-table .is-num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.ib-po-billed-doc-type {
-  display: block;
-  font-weight: 600;
-  color: var(--color-text-primary);
-}
-
-.ib-po-billed-doc-no {
-  display: block;
-  color: var(--color-text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
 @media (max-width: 640px) {
   .ib-po-block-fields {
     grid-template-columns: 1fr;

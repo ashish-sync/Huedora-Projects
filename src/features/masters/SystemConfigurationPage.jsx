@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { History, Pencil, Power, PowerOff, Trash2 } from 'lucide-react';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -8,7 +9,7 @@ import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/Del
 import FormShell from '../../components/ui/FormShell.jsx';
 import { FormGrid, FormFieldSpan } from '../../components/ui/FormLayout.jsx';
 import Input from '../../components/ui/Input.jsx';
-import PaginationBar from '../../components/ui/PaginationBar.jsx';
+import DataTable, { CellStatus, CellText } from '../../components/ui/DataTable.jsx';
 import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 import { api } from '../../shared/api.js';
@@ -41,10 +42,40 @@ function statusLabel(row) {
 }
 
 function statusTone(label) {
-  if (label === 'Active') return 'tone-success';
-  if (label === 'Expired') return 'tone-warning';
-  return 'tone-neutral';
+  if (label === 'Active') return 'ok';
+  if (label === 'Expired') return 'warn';
+  return 'neutral';
 }
+
+const when = (value) => <CellText>{value ? formatDateTime(value) : ''}</CellText>;
+
+const CHANGE_COLUMNS = [
+  { key: 'at', label: 'When', width: '26%', render: (e) => when(e.at) },
+  { key: 'action', label: 'Action', render: (e) => <CellText>{e.action}</CellText> },
+  { key: 'by', label: 'By', width: '30%', render: (e) => <CellText>{e.actorEmail}</CellText> },
+  { key: 'reason', label: 'Reason', render: (e) => <CellText>{e.reason}</CellText> },
+];
+
+const HIT_COLUMNS = [
+  { key: 'at', label: 'When', width: '26%', render: (e) => when(e.at) },
+  { key: 'request', label: 'Request', render: (e) => <CellText code>{e.requestPath}</CellText> },
+  { key: 'landed', label: 'Landed On', render: (e) => <CellText code>{e.destination}</CellText> },
+  { key: 'hops', label: 'Hops', width: '12%', align: 'right', render: (e) => e.hops || 1 },
+];
+
+const REDIRECT_COLUMNS = [
+  { key: 'source', label: 'Source URL', width: '24%', render: (r) => <CellText code>{r.sourceUrl || r.sourceKey}</CellText> },
+  { key: 'destination', label: 'Destination', width: '24%', render: (r) => <CellText code>{r.destinationUrl}</CellText> },
+  {
+    key: 'status',
+    label: 'Status',
+    width: '10%',
+    render: (r) => <CellStatus tone={statusTone(statusLabel(r))}>{statusLabel(r)}</CellStatus>,
+  },
+  { key: 'expires', label: 'Expires', render: (r) => when(r.expiresAt) },
+  { key: 'hits', label: 'Hits', width: '7%', align: 'right', render: (r) => Number(r.hitCount || 0) },
+  { key: 'reason', label: 'Reason', render: (r) => <CellText>{r.reason}</CellText> },
+];
 
 export default function SystemConfigurationPage({ embedded = false } = {}) {
   const { can, canDelete } = useAuth();
@@ -270,102 +301,46 @@ export default function SystemConfigurationPage({ embedded = false } = {}) {
           </AdaptiveSelect>
         </MasterFilterShell>
 
-        <div className="card card--flush table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Source URL</th>
-                <th>Destination</th>
-                <th>Status</th>
-                <th>Expires</th>
-                <th>Hits</th>
-                <th>Reason</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => {
-                const label = statusLabel(row);
-                return (
-                  <tr key={row._id}>
-                    <td>
-                      <code className="mono-sm">{row.sourceUrl || row.sourceKey}</code>
-                    </td>
-                    <td>
-                      <code className="mono-sm">{row.destinationUrl}</code>
-                    </td>
-                    <td>
-                      <span className={`badge ${statusTone(label)}`}>{label}</span>
-                    </td>
-                    <td className="muted mono-sm">
-                      {row.expiresAt ? formatDateTime(row.expiresAt) : '—'}
-                    </td>
-                    <td className="muted mono-sm">{Number(row.hitCount || 0)}</td>
-                    <td className="muted">{row.reason || '—'}</td>
-                    <td>
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                        <button
-                          type="button"
-                          className="btn secondary btn-compact"
-                          onClick={() => openHistory(row)}
-                        >
-                          History
-                        </button>
-                        {canWrite ? (
-                          <>
-                            <button
-                              type="button"
-                              className="btn secondary btn-compact"
-                              disabled={busyId === row._id}
-                              onClick={() => openEdit(row)}
-                            >
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              className="btn secondary btn-compact"
-                              disabled={busyId === row._id}
-                              onClick={() => setToggleTarget(row)}
-                            >
-                              {row.isEnabled === false ? 'Enable' : 'Disable'}
-                            </button>
-                          </>
-                        ) : null}
-                        {allowDelete ? (
-                          <button
-                            type="button"
-                            className="btn danger btn-compact"
-                            disabled={busyId === row._id}
-                            onClick={() => setDeleteTarget(row)}
-                          >
-                            Delete
-                          </button>
-                        ) : null}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          <PaginationBar
-            page={meta.page || page}
-            limit={limit}
-            total={meta.total || 0}
-            pages={meta.pages || 0}
-            loading={loading}
-            onPageChange={setPage}
-            onLimitChange={(n) => {
+        <DataTable
+          label="Redirects"
+          columns={REDIRECT_COLUMNS}
+          rows={rows}
+          loading={loading}
+          minWidth={1000}
+          rowName={(row) => row.sourceUrl || row.sourceKey}
+          actions={(row) => [
+            { label: 'History', icon: History, onClick: () => openHistory(row) },
+            canWrite && { label: 'Edit', icon: Pencil, disabled: busyId === row._id, onClick: () => openEdit(row) },
+            canWrite && {
+              label: row.isEnabled === false ? 'Enable' : 'Disable',
+              icon: row.isEnabled === false ? Power : PowerOff,
+              disabled: busyId === row._id,
+              onClick: () => setToggleTarget(row),
+            },
+            allowDelete && {
+              label: 'Delete',
+              icon: Trash2,
+              danger: true,
+              disabled: busyId === row._id,
+              onClick: () => setDeleteTarget(row),
+            },
+          ]}
+          empty={{
+            title: 'No redirects yet',
+            description: 'Add a mapping when a shared client link needs a new destination.',
+          }}
+          pagination={{
+            page: meta.page || page,
+            limit,
+            total: meta.total || 0,
+            pages: meta.pages || 0,
+            onPageChange: setPage,
+            onLimitChange: (n) => {
               setLimit(n);
               setPage(1);
-            }}
-          />
-          {!rows.length && !loading ? (
-            <p className="muted" style={{ padding: '1rem' }}>
-              No redirects yet. Add a mapping when a shared client link needs a new destination.
-            </p>
-          ) : null}
-        </div>
+            },
+          }}
+        />
       </section>
 
       <FormShell
@@ -501,60 +476,24 @@ export default function SystemConfigurationPage({ embedded = false } = {}) {
 
             <FormFieldSpan span="full">
               <h5 style={{ margin: '0 0 0.5rem' }}>Configuration changes</h5>
-              <div className="card card--flush table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>When</th>
-                      <th>Action</th>
-                      <th>By</th>
-                      <th>Reason</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(historyData.changeHistory || []).map((entry, idx) => (
-                      <tr key={`chg-${entry.at}-${idx}`}>
-                        <td className="muted mono-sm">{entry.at ? formatDateTime(entry.at) : '—'}</td>
-                        <td>{entry.action}</td>
-                        <td className="muted">{entry.actorEmail || '—'}</td>
-                        <td className="muted">{entry.reason || '—'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {!(historyData.changeHistory || []).length ? (
-                  <p className="muted" style={{ padding: '0.75rem' }}>No configuration changes recorded.</p>
-                ) : null}
-              </div>
+              <DataTable
+                label="Configuration changes"
+                columns={CHANGE_COLUMNS}
+                rows={historyData.changeHistory || []}
+                rowKey={(entry, i) => `${entry.at}-${i}`}
+                empty={{ title: 'No configuration changes recorded' }}
+              />
             </FormFieldSpan>
 
             <FormFieldSpan span="full">
               <h5 style={{ margin: '0 0 0.5rem' }}>Redirect hits</h5>
-              <div className="card card--flush table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>When</th>
-                      <th>Request</th>
-                      <th>Landed on</th>
-                      <th>Hops</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(historyData.hitHistory || []).map((entry, idx) => (
-                      <tr key={`hit-${entry.at}-${idx}`}>
-                        <td className="muted mono-sm">{entry.at ? formatDateTime(entry.at) : '—'}</td>
-                        <td><code className="mono-sm">{entry.requestPath || '—'}</code></td>
-                        <td><code className="mono-sm">{entry.destination || '—'}</code></td>
-                        <td className="muted mono-sm">{entry.hops || 1}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {!(historyData.hitHistory || []).length ? (
-                  <p className="muted" style={{ padding: '0.75rem' }}>No redirect hits yet.</p>
-                ) : null}
-              </div>
+              <DataTable
+                label="Redirect hits"
+                columns={HIT_COLUMNS}
+                rows={historyData.hitHistory || []}
+                rowKey={(entry, i) => `${entry.at}-${i}`}
+                empty={{ title: 'No redirect hits yet' }}
+              />
             </FormFieldSpan>
           </FormGrid>
         ) : null}

@@ -34,20 +34,13 @@ function normalizeRequestStatusFilter(value) {
   if (REQUEST_STATUS_LABELS[raw]) return raw;
   return '';
 }
-import { CampTimeFrame } from './components/CampTimeFrame';
-import { CampRowInfoMenu } from './components/CampRowInfoMenu';
-import { CampRequestRowActions } from './components/CampRequestRowActions';
-import { CampAssignmentRowActions } from './components/CampAssignmentRowActions';
-import { CampExecutionRowActions } from './components/CampExecutionRowActions';
-import { CampFinancialRowActions } from './components/CampFinancialRowActions';
-import { CampAdminDeleteButton } from './components/CampAdminDeleteButton';
+import { useCampRowActions } from './components/useCampRowActions.jsx';
 import { CampActionConfirmModal } from './components/CampActionConfirmModal';
 import { api } from '../../shared/api.js';
-import { Pagination } from './components/Pagination';
+import DataTable, { CellText } from '../../components/ui/DataTable.jsx';
 import { DEFAULT_PAGE_SIZE } from './constants/pagination';
 import {
-  getCampRowClassName,
-  StatusBadge,
+  campRowTone,
   AssignmentStatusBadge,
   ExecutionStatusBadge,
   FinanceSettlementStatusBadge,
@@ -57,7 +50,9 @@ import { useAuth } from './useCampOpsAuth.js';
 import { campApi } from './campOpsApi.js';
 import { trimString } from './utils/trimInput';
 import { validateBulkCampAction } from './utils/campBulkActions';
-import { canMarkCampExecuted, getExecutionBlockers } from './utils/campExecutionActions';
+import { getCampTimeFrameDisplay } from './utils/campTimeFrame.js';
+import { campPager } from './utils/pager.js';
+import { formatDurationHhMm } from '../../shared/dateFormat.js';
 import { useAutoDismiss } from './hooks/useAutoDismiss';
 
 import { formatDateDDMMYYYY, formatDateRangeLabel } from './utils/dateFormat';
@@ -71,7 +66,6 @@ import { EmptyState } from '../../components/ui/PageShell.jsx';
 import { useCampWorkingStage } from './CampWorkingStageContext.jsx';
 import { buildClosureDetails, buildClosurePayload } from './constants/campClosure';
 import {
-  canSurfaceCancelledOtherPayoutsEdit,
   isExecutionCancellationForFinance,
 } from './constants/campLifecycle.js';
 
@@ -85,11 +79,6 @@ function cancelledFinancialFilterForCamp(camp = {}) {
   return '';
 }
 
-/** Edit on Execution/Financial boards for Cancelled by Tylo/Client (incl. legacy rows). */
-function canEditCancelledOtherPayoutsCamp(camp = {}) {
-  return canSurfaceCancelledOtherPayoutsEdit(camp);
-}
-
 function buildReasonDetails() {
   return { reason: '' };
 }
@@ -98,9 +87,50 @@ function buildCancelDetails() {
   return { cancelledBy: 'brand', remarks: '' };
 }
 
-function cellText(value) {
-  const text = String(value || '').trim();
-  return text || <span className="camps-cell-empty">—</span>;
+const text = (key, label, field, width) => ({
+  key,
+  label,
+  width,
+  render: (camp) => <CellText>{String(camp[field] || '').trim()}</CellText>,
+});
+
+const CLIENT = {
+  key: 'client',
+  label: 'Client Name',
+  width: '17%',
+  render: (camp) => <CellText strong>{camp.clientName}</CellText>,
+};
+
+/** Morning, 3h 30m over 09:00 – 12:30 */
+function timeFrame(camp) {
+  const { slot, durationHours, timeRange } = getCampTimeFrameDisplay({ camp });
+  const main = [slot, formatDurationHhMm(durationHours)].filter(Boolean).join(' · ');
+  return <CellText sub={main ? timeRange : ''}>{main || timeRange}</CellText>;
+}
+
+const STATUS_BADGE = {
+  request: RequestReviewStatusBadge,
+  assignment: AssignmentStatusBadge,
+  execution: ExecutionStatusBadge,
+  financial: FinanceSettlementStatusBadge,
+};
+
+function campColumns(stage) {
+  const Status = STATUS_BADGE[stage];
+  return [
+    CLIENT,
+    text('division', 'Division / Therapy', 'campaignType'),
+    text('method', 'Method', 'campaignName'),
+    { key: 'date', label: 'Date', width: '9%', render: (camp) => <CellText>{formatDateDDMMYYYY(camp.campDate)}</CellText> },
+    { key: 'time', label: 'Time Frame', width: '12%', render: timeFrame },
+    stage !== 'request' && text('doctor', 'Doctor', 'doctorName'),
+    {
+      key: 'location',
+      label: 'Location',
+      render: (camp) => <CellText sub={camp.city ? camp.state : ''}>{camp.city || camp.state}</CellText>,
+    },
+    { key: 'status', label: 'Status', width: '12%', render: (camp) => <Status camp={camp} /> },
+  ].filter(Boolean);
 }
 
 export default function CampsPage() {
@@ -920,119 +950,15 @@ export default function CampsPage() {
     || showBulkFinanceActions;
   const showBulkBar = selectedIds.length > 0 && showRowSelection;
 
-  function renderCampActions(camp) {
-    if (isRequestStage) {
-      return (
-        <CampRequestRowActions
-          camp={camp}
-          canEdit={canEditCampRecord(camp)}
-          canApprove={canApproveCamps()}
-          canRejectCamps={canRejectCamps()}
-          hasPermission={hasPermission}
-          canDelete={canAdminDeleteCamps}
-          onApprove={() => openCampActionConfirm('approve', camp)}
-          onAction={requestCampAction}
-        />
-      );
-    }
-
-    if (isAssignmentStage) {
-      return (
-        <CampAssignmentRowActions
-          camp={camp}
-          canEdit={canEditCampRecord(camp)}
-          canRejectCamps={canRejectCamps()}
-          hasPermission={hasPermission}
-          canDelete={canAdminDeleteCamps}
-          onAction={requestCampAction}
-        />
-      );
-    }
-
-    if (isExecutionStage) {
-      const canEditCancelled = canEditCancelledOtherPayoutsCamp(camp);
-      return (
-        <CampExecutionRowActions
-          camp={camp}
-          canEdit={canEditCampRecord(camp) || canEditCancelled}
-          editLabel={canEditCancelled && !canEditCampRecord(camp) ? 'Edit Other Payouts' : 'Edit camp'}
-          canRejectCamps={canRejectCamps()}
-          hasPermission={hasPermission}
-          canDelete={canAdminDeleteCamps}
-          onAction={requestCampAction}
-        />
-      );
-    }
-
-    if (isFinancialStage) {
-      const canEditCancelled = canEditCancelledOtherPayoutsCamp(camp);
-      return (
-        <CampFinancialRowActions
-          camp={camp}
-          canEdit={canEditCampRecord(camp) || canEditCancelled}
-          editLabel={canEditCancelled && !canEditCampRecord(camp) ? 'Edit Other Payouts' : 'Edit payouts / financial'}
-          canDelete={canAdminDeleteCamps}
-          onAction={requestCampAction}
-        />
-      );
-    }
-
-    return (
-      <div className="actions camp-row-actions">
-        {canEditCampRecord(camp) && (
-          <Link to={`/camp-one/manage/${camp._id}/edit`} className="btn secondary btn-compact">
-            Edit
-          </Link>
-        )}
-        {camp.status === 'pending_review' && canApproveCamps() && (
-          <button
-            className="btn btn-compact"
-            disabled={camp.canApprove === false}
-            title={camp.canApprove === false ? (camp.approvalBlockers || []).join(' ') : undefined}
-            onClick={() => openCampActionConfirm('approve', camp)}
-          >
-            Approve
-          </button>
-        )}
-        {camp.status === 'approved' && hasPermission('camps:execute') && (
-          <button
-            className="btn btn-compact"
-            disabled={!canMarkCampExecuted(camp)}
-            title={canMarkCampExecuted(camp) ? undefined : getExecutionBlockers(camp).join(' · ')}
-            onClick={() => openCampActionConfirm('execute', camp)}
-          >
-            Mark Executed
-          </button>
-        )}
-        <CampAdminDeleteButton
-          canDelete={canAdminDeleteCamps}
-          campId={camp._id}
-          onDelete={requestCampAction}
-        />
-        <CampRowInfoMenu
-          camp={camp}
-          hasPermission={hasPermission}
-          onAction={requestCampAction}
-        />
-      </div>
-    );
-  }
-
-  function renderCampStatus(camp) {
-    if (isAssignmentStage) {
-      return <AssignmentStatusBadge camp={camp} />;
-    }
-    if (isExecutionStage) {
-      return <ExecutionStatusBadge camp={camp} />;
-    }
-    if (isFinancialStage) {
-      return <FinanceSettlementStatusBadge camp={camp} />;
-    }
-    if (isRequestStage) {
-      return <RequestReviewStatusBadge camp={camp} />;
-    }
-    return <StatusBadge status={camp.status} />;
-  }
+  const { actionsFor, dialogs } = useCampRowActions({
+    stage: workingStage,
+    canEdit: canEditCampRecord,
+    canApprove: canApproveCamps(),
+    canDelete: canAdminDeleteCamps,
+    hasPermission,
+    onApprove: (camp) => openCampActionConfirm('approve', camp),
+    onAction: requestCampAction,
+  });
 
   return (
     <>
@@ -1176,102 +1102,38 @@ export default function CampsPage() {
             title="Select your working stage"
             description="Choose a lifecycle view from the dropdown in the header."
           />
-        ) : loading ? (
-          <EmptyState title="Loading…" description="Fetching camps." />
-        ) : camps.length === 0 ? (
-          <EmptyState
-            title={`No camps in ${workingStageMeta?.label || 'this stage'}`}
-            description={
-              isRequestStage
-                ? 'Create a camp or import from Excel to see records here.'
-                : 'Camps appear here as they progress from Request. Switch to Request to add a new camp.'
-            }
-            action={
-              isRequestStage && (hasPermission('camps:create') || hasPermission('camps:update')) ? (
-                <Link to="/camp-one/manage/new" className="btn">New Camp</Link>
-              ) : null
-            }
-          />
-        ) : (
-          <div className="table-scroll">
-            <table className={isRequestStage ? 'camps-table camps-table--request' : 'camps-table'}>
-              <thead>
-                <tr>
-                  {showRowSelection && (
-                    <th className="checkbox-col">
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.length === camps.length && camps.length > 0}
-                        onChange={toggleSelectAll}
-                      />
-                    </th>
-                  )}
-                  <th className="col-client">Client Name</th>
-                  <th className="col-division">Division / Therapy</th>
-                  <th className="col-method">Method</th>
-                  <th className="col-date">Date</th>
-                  <th className="col-timeframe">Time Frame</th>
-                  {!isRequestStage ? <th className="col-doctor">Doctor</th> : null}
-                  <th className="col-location">Location</th>
-                  <th className="col-status">Status</th>
-                  <th className="col-actions">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {camps.map((camp) => (
-                  <tr key={camp._id} className={getCampRowClassName(camp)}>
-                    {showRowSelection && (
-                      <td className="checkbox-col">
-                        <input
-                          type="checkbox"
-                          checked={selectedIds.includes(camp._id)}
-                          onChange={() => toggleSelect(camp._id)}
-                        />
-                      </td>
-                    )}
-                    <td className="col-client">
-                      <span className="camps-cell-client" title={camp.clientName || undefined}>
-                        {cellText(camp.clientName)}
-                      </span>
-                    </td>
-                    <td className="col-division">{cellText(camp.campaignType)}</td>
-                    <td className="col-method">{cellText(camp.campaignName)}</td>
-                    <td className="col-date date-cell">{formatDateDDMMYYYY(camp.campDate) || '—'}</td>
-                    <td className="col-timeframe">
-                      <CampTimeFrame camp={camp} compact />
-                    </td>
-                    {!isRequestStage ? (
-                      <td className="col-doctor">{cellText(camp.doctorName)}</td>
-                    ) : null}
-                    <td className="col-location">
-                      <div className="camps-cell-stack">
-                        <span className="camps-cell-location-city" title={camp.city || undefined}>
-                          {cellText(camp.city)}
-                        </span>
-                        <span className="camps-cell-location-state" title={camp.state || undefined}>
-                          {cellText(camp.state)}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="col-status">
-                      {renderCampStatus(camp)}
-                    </td>
-                    <td className="col-actions">{renderCampActions(camp)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        ) : null}
       </div>
 
-      <Pagination
-        pagination={pagination}
-        pageSize={pageSize}
-        onPageChange={handlePageChange}
-        onPageSizeChange={handlePageSizeChange}
-        itemLabel="camps"
-      />
+      {workingStage ? (
+        <DataTable
+          label={`Camps in ${workingStageMeta?.label || 'this stage'}`}
+          columns={campColumns(workingStage)}
+          rows={loading ? [] : camps}
+          loading={loading}
+          minWidth={1100}
+          rowName={(camp) => camp.campId || camp.clientName || ''}
+          rowTone={campRowTone}
+          selection={
+            showRowSelection
+              ? { selected: new Set(selectedIds), onToggle: toggleSelect, onToggleAll: toggleSelectAll }
+              : undefined
+          }
+          actions={actionsFor}
+          empty={{
+            title: `No camps in ${workingStageMeta?.label || 'this stage'}`,
+            description: isRequestStage
+              ? 'Create a camp or import from Excel to see records here.'
+              : 'Camps appear here as they progress from Request. Switch to Request to add a new camp.',
+            action:
+              isRequestStage && (hasPermission('camps:create') || hasPermission('camps:update')) ? (
+                <Link to="/camp-one/manage/new" className="btn">New Camp</Link>
+              ) : null,
+          }}
+          pagination={campPager(pagination, pageSize, handlePageChange, handlePageSizeChange)}
+        />
+      ) : null}
+      {dialogs}
 
       <CampActionConfirmModal
         request={confirmRequest}

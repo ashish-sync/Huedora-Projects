@@ -368,13 +368,11 @@
 }
 
 .camp-ops-root .data-table,
-.camp-ops-root .camps-table,
 .camp-ops-root table {
   font-size: var(--text-table-cell-size) !important;
 }
 
 .camp-ops-root .data-table th,
-.camp-ops-root .camps-table th,
 .camp-ops-root table th {
   font-size: var(--text-table-header-size) !important;
   font-weight: var(--text-table-header-weight) !important;

@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Pencil, Trash2 } from 'lucide-react';
 import { api } from '../../shared/api.js';
 import { useAuth } from '../../shared/auth.jsx';
 import { MODULE } from '../../shared/labels.js';
 import PageShell from '../../components/ui/PageShell.jsx';
 import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
 import LocationCascade from '../../components/ui/LocationCascade.jsx';
-import PaginationBar from '../../components/ui/PaginationBar.jsx';
+import DataTable, { CellText } from '../../components/ui/DataTable.jsx';
 import MasterExcelToolbar from '../../components/masters/MasterExcelToolbar.jsx';
 import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
@@ -201,50 +202,42 @@ export default function LocationMasterPage({ embedded = false } = {}) {
         />
       </MasterFilterShell>
 
-      <div className="card card--flush table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>PIN Code</th>
-              <th>State</th>
-              <th>Zone</th>
-              <th>District</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r._id}>
-                <td>
-                  <strong>{r.pinCode}</strong>
-                </td>
-                <td>{r.stateName || '-'}</td>
-                <td>{r.zone || '-'}</td>
-                <td>{r.districtName || '-'}</td>
-                <td>
-                  {canWrite ? (
-                    <>
-                      <button className="btn secondary btn-compact" type="button" onClick={() => startEdit(r)}>
-                        Edit
-                      </button>{' '}
-                      {canDelete ? (
-                        <button className="btn secondary btn-compact" type="button" onClick={() => remove(r._id)}>
-                          Remove
-                        </button>
-                      ) : null}
-                    </>
-                  ) : null}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {!rows.length ? (
-          <p className="muted" style={{ padding: '1rem' }}>
-            No PIN codes yet. Add mappings below or import Excel with columns: State, District, Pin Codes.
-          </p>
-        ) : null}
-      </div>
+      <DataTable
+        label="PIN codes"
+        rows={rows}
+        loading={loading}
+        rowName={(r) => r.pinCode}
+        isCurrent={(r) => editId === r._id}
+        columns={[
+          { key: 'pin', label: 'PIN Code', render: (r) => <CellText strong>{r.pinCode}</CellText> },
+          { key: 'state', label: 'State', render: (r) => <CellText>{r.stateName}</CellText> },
+          { key: 'zone', label: 'Zone', render: (r) => <CellText>{r.zone}</CellText> },
+          { key: 'district', label: 'District', render: (r) => <CellText>{r.districtName}</CellText> },
+        ]}
+        actions={
+          canWrite
+            ? (r) => [
+                { label: 'Edit', icon: Pencil, onClick: () => startEdit(r) },
+                canDelete && { label: 'Remove', icon: Trash2, danger: true, onClick: () => remove(r._id) },
+              ]
+            : undefined
+        }
+        empty={{
+          title: 'No PIN codes yet',
+          description: 'Add mappings below or import Excel with columns: State, District, Pin Codes.',
+        }}
+        pagination={{
+          page: listMeta.page,
+          limit,
+          total: listMeta.total,
+          pages: listMeta.pages,
+          onPageChange: setPage,
+          onLimitChange: (n) => {
+            setLimit(n);
+            setPage(1);
+          },
+        }}
+      />
 
       {canWrite ? (
         <form className="card pin-master-form" onSubmit={save}>
@@ -282,18 +275,6 @@ export default function LocationMasterPage({ embedded = false } = {}) {
           </div>
         </form>
       ) : null}
-      <PaginationBar
-        page={listMeta.page}
-        limit={limit}
-        total={listMeta.total}
-        pages={listMeta.pages}
-        loading={loading}
-        onPageChange={setPage}
-        onLimitChange={(n) => {
-          setLimit(n);
-          setPage(1);
-        }}
-      />
       <DeleteConfirmDialog
         open={Boolean(deleteTargetId)}
         title="Remove PIN Mapping"

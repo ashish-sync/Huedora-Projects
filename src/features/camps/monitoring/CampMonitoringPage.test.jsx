@@ -4,10 +4,12 @@ import { MemoryRouter } from 'react-router-dom';
 import CampMonitoringPage from './CampMonitoringPage.jsx';
 
 const todayMock = vi.fn();
+const exportMock = vi.fn();
 
 vi.mock('../campOpsApi.js', () => ({
   monitoringApi: {
     today: (...args) => todayMock(...args),
+    exportExcel: (...args) => exportMock(...args),
   },
 }));
 
@@ -123,6 +125,42 @@ describe('CampMonitoringPage', () => {
         expect.objectContaining({ signal: expect.any(AbortSignal) }),
       );
     });
+  });
+
+  it('exports a date range of its own with the filters in use', async () => {
+    exportMock.mockRejectedValueOnce(new Error('No camps found for these dates and filters')).mockResolvedValueOnce();
+    renderPage();
+    await screen.findByText('26-12-0001');
+    fireEvent.change(screen.getByLabelText('Filter by HCW name'), { target: { value: 'Anita' } });
+    fireEvent.change(screen.getByLabelText('Filter by attendance'), { target: { value: 'late' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Export' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Export to Excel' });
+    expect(dialog.textContent).toContain('HCW Anita, Attendance Late');
+    const setDates = (from, to) => {
+      for (const [label, value] of [['Export from date', from], ['Export to date', to]]) {
+        const input = screen.getByLabelText(label);
+        fireEvent.change(input, { target: { value } });
+        fireEvent.blur(input);
+      }
+    };
+    const download = () => fireEvent.click(screen.getByRole('button', { name: 'Download Excel' }));
+
+    setDates('10-03-2026', '01-03-2026');
+    download();
+    expect(await screen.findByText(/on or after the From date/)).toBeTruthy();
+    expect(exportMock).not.toHaveBeenCalled();
+
+    setDates('01-01-2026', '31-03-2026');
+    download();
+    expect(await screen.findByText('No camps found for these dates and filters')).toBeTruthy();
+    download();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(exportMock).toHaveBeenLastCalledWith(
+      { hcw: 'Anita', attendance: 'late', dateFrom: '2026-01-01', dateTo: '2026-03-31' },
+      'Sab Theek 01-01-2026 to 31-03-2026.xlsx',
+    );
   });
 
   it('shows 20 camps per page with Camp One style pagination', async () => {

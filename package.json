@@ -12,6 +12,8 @@
     "lint:camps": "eslint src/features/camps",
     "test": "vitest run",
     "test:camps": "vitest run src/features/camps",
+    "design:check": "node scripts/design-check/run.mjs",
+    "design:lower": "node scripts/design-check/run.mjs --lower",
     "check:integrity": "node scripts/check-source-file-integrity.mjs",
     "backup:protected": "node scripts/backup-protected-sources.mjs",
     "watch:protected": "node scripts/watch-protected-sources.mjs",

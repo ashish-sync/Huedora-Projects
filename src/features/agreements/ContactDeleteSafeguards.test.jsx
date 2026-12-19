@@ -89,9 +89,8 @@ describe('DeletedContactsDialog', () => {
     expect(screen.getByText('Duplicate entry')).toBeTruthy();
     expect(screen.getByText('admin@tylo.test')).toBeTruthy();
 
+    await user.click(screen.getByRole('button', { name: 'Restore: Ravi Old' }));
     await user.click(screen.getByRole('button', { name: 'Restore' }));
-    const dialogs = screen.getAllByRole('button', { name: 'Restore' });
-    await user.click(dialogs[dialogs.length - 1]);
 
     await waitFor(() => expect(onRestored).toHaveBeenCalled());
     expect(api).toHaveBeenCalledWith('/contacts/d1/restore', { method: 'POST', body: {} });

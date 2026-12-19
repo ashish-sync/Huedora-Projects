@@ -38,6 +38,20 @@ export function vendorBillStatusLabel(status) {
   return VENDOR_BILL_STATUS_LABELS[normalizeVendorBillStatus(status)] || status || '—';
 }
 
+const VENDOR_BILL_STATUS_TONES = {
+  submitted: 'info',
+  under_verification: 'info',
+  verified: 'info',
+  approved: 'ok',
+  rejected: 'danger',
+  partially_paid: 'warn',
+  paid: 'ok',
+};
+
+export function vendorBillStatusTone(status) {
+  return VENDOR_BILL_STATUS_TONES[normalizeVendorBillStatus(status)] || 'neutral';
+}
+
 export const VENDOR_BILL_EDITABLE_STATUSES = new Set(['draft', 'rejected']);
 export const VENDOR_BILL_PAYABLE_STATUSES = new Set(['approved', 'partially_paid']);
 

@@ -9,6 +9,7 @@ import { formatDate } from '../../shared/dateFormat.js';
 import DocxNativePreview from '../../components/DocxNativePreview.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import Button from '../../components/ui/Button.jsx';
+import DataTable, { CellStatus, CellText } from '../../components/ui/DataTable.jsx';
 import FilePicker from '../../components/ui/FilePicker.jsx';
 import FormShell from '../../components/ui/FormShell.jsx';
 import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
@@ -34,6 +35,39 @@ function pdfIframeSrc(blobUrl) {
 function signingLabel(s) {
   return s === 'NON_SIGNING' ? 'Non-signing' : 'Signing';
 }
+
+const TEMPLATE_COLUMNS = [
+  {
+    key: 'name',
+    label: 'Name',
+    width: '40%',
+    render: (t) => (
+      <CellText strong sub={t.originalFileName}>
+        {t.name}
+      </CellText>
+    ),
+  },
+  {
+    key: 'type',
+    label: 'Document Type',
+    render: (t) => <CellText>{typeLabel(t.documentType || t.agreementType)}</CellText>,
+  },
+  { key: 'signing', label: 'Signing', render: (t) => <CellText>{signingLabel(t.signingType)}</CellText> },
+  {
+    key: 'fields',
+    label: 'Fields',
+    render: ({ placeholders = [], repeatableTables = [] }) => {
+      if (!placeholders.length && !repeatableTables.length) return '-';
+      const lines = repeatableTables.reduce((n, tbl) => n + (tbl.columns?.length || 0), 0);
+      return (
+        <CellStatus tone="ok">
+          {placeholders.length}
+          {repeatableTables.length ? ` + ${lines} line` : ''}
+        </CellStatus>
+      );
+    },
+  },
+];
 
 /** Wrap a long word that exceeds the line width. */
 function chunkWord(word, width) {
@@ -773,68 +807,20 @@ export default function DocumentMasterPage({ embedded = false } = {}) {
                 aria-label="Search templates"
               />
             </MasterFilterShell>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Document type</th>
-                    <th>Signing</th>
-                    <th>Fields</th>
-                    {canDelete ? <th className="inv-col-actions">Actions</th> : null}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((t) => (
-                    <tr
-                      key={t._id}
-                      className={selectedId === t._id && previewOpen ? 'row-selected' : ''}
-                      onClick={() => openPreview(t._id)}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <td>
-                        <strong>{t.name}</strong>
-                        {t.originalFileName && (
-                          <div className="muted mono-sm">{t.originalFileName}</div>
-                        )}
-                      </td>
-                      <td>{typeLabel(t.documentType || t.agreementType)}</td>
-                      <td>{signingLabel(t.signingType)}</td>
-                      <td>
-                        {(t.placeholders || []).length || (t.repeatableTables || []).length ? (
-                          <span className="badge tone-ok">
-                            {(t.placeholders || []).length}
-                            {(t.repeatableTables || []).length
-                              ? ` + ${(t.repeatableTables || []).reduce((n, tbl) => n + (tbl.columns?.length || 0), 0)} line`
-                              : ''}
-                          </span>
-                        ) : (
-                          <span className="muted">-</span>
-                        )}
-                      </td>
-                      {canDelete ? (
-                        <td className="inv-col-actions" onClick={(e) => e.stopPropagation()}>
-                          <button
-                            type="button"
-                            className="esign-icon-btn esign-icon-btn--danger"
-                            title={`Delete ${t.name || 'template'}`}
-                            aria-label={`Delete ${t.name || 'template'}`}
-                            onClick={() => deleteTemplate(t._id, t.name)}
-                          >
-                            <Trash2 size={16} strokeWidth={2.25} aria-hidden="true" />
-                          </button>
-                        </td>
-                      ) : null}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!rows.length && (
-                <p className="muted" style={{ padding: 'var(--space-4)' }}>
-                  No templates yet. Upload a Word file to get started.
-                </p>
-              )}
-            </div>
+            <DataTable
+              label="Document templates"
+              columns={TEMPLATE_COLUMNS}
+              rows={rows}
+              rowName={(t) => t.name || 'template'}
+              onRowClick={(t) => openPreview(t._id)}
+              isCurrent={(t) => selectedId === t._id && previewOpen}
+              actions={
+                canDelete
+                  ? (t) => [{ label: 'Delete', icon: Trash2, danger: true, onClick: () => deleteTemplate(t._id, t.name) }]
+                  : undefined
+              }
+              empty={{ title: 'No templates yet', description: 'Upload a Word file to get started.' }}
+            />
           </div>
 
           <div className="master-side">

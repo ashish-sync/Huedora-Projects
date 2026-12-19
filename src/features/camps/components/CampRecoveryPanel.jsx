@@ -2,21 +2,36 @@ import { useCallback, useEffect, useState } from 'react';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog.jsx';
 import Input from '../../../components/ui/Input.jsx';
 import { PageAlerts } from '../../../components/ui/FeedbackBanner.jsx';
-import { EmptyState } from '../../../components/ui/PageShell.jsx';
+import DataTable, { CellText } from '../../../components/ui/DataTable.jsx';
 import { campApi } from '../campOpsApi.js';
 import { apiErrorMessage } from '../useCampOpsAuth.js';
 import { useCampRecoveryActions } from '../CampRecoveryActionsContext.jsx';
 import { CampsFilters } from './CampsFilters.jsx';
-import { Pagination } from './Pagination.jsx';
+import { campPager } from '../utils/pager.js';
 import { DEFAULT_PAGE_SIZE } from '../constants/pagination.js';
 import { formatDateDDMMYYYY, formatDateTimeDDMMYYYY } from '../utils/dateFormat.js';
 import { StatusBadge } from './DashboardWidgets.jsx';
 import { NAV } from '../../../shared/labels.js';
 
-function cellText(value) {
-  const text = String(value || '').trim();
-  return text || '—';
-}
+const COLUMNS = [
+  { key: 'client', label: 'Client Name', width: '16%', render: (c) => <CellText strong>{c.clientName}</CellText> },
+  { key: 'id', label: 'Camp ID', render: (c) => <CellText code>{c.campId}</CellText> },
+  { key: 'division', label: 'Division / Therapy', width: '14%', render: (c) => <CellText>{c.campaignType}</CellText> },
+  { key: 'method', label: 'Method', render: (c) => <CellText>{c.campaignName}</CellText> },
+  { key: 'date', label: 'Camp Date', render: (c) => <CellText>{formatDateDDMMYYYY(c.campDate)}</CellText> },
+  { key: 'status', label: 'Status', render: (c) => <StatusBadge status={c.status} /> },
+  {
+    key: 'deleted',
+    label: 'Deleted',
+    width: '13%',
+    render: (c) => (
+      <CellText>
+        {c.deletedAt ? formatDateTimeDDMMYYYY(c.deletedAt) || String(c.deletedAt).slice(0, 19) : ''}
+      </CellText>
+    ),
+  },
+  { key: 'reason', label: 'Reason', width: '17%', render: (c) => <CellText>{c.deletionReason}</CellText> },
+];
 
 function campRowId(camp) {
   return String(camp?._id || camp?.id || '');
@@ -291,80 +306,28 @@ export function CampRecoveryPanel({ enabled = false, standalone = true, onRestor
           onClearAll={clearFilters}
         />
 
-        {loading ? (
-          <EmptyState title="Loading…" description={`Fetching ${NAV.CAMP_RECOVERY.toLowerCase()}.`} />
-        ) : deletedRows.length === 0 ? (
-          <EmptyState
-            title={`No ${NAV.CAMP_RECOVERY.toLowerCase()}`}
-            description="Soft-deleted camps appear here. Adjust search or date range, or restore from export inventory if needed."
-          />
-        ) : (
-          <div className="table-scroll">
-            <table className="camps-table">
-              <thead>
-                <tr>
-                  <th className="checkbox-col">
-                    <input
-                      type="checkbox"
-                      checked={selected.length === deletedRows.length && deletedRows.length > 0}
-                      onChange={toggleSelectAll}
-                      aria-label="Select all deleted camps"
-                    />
-                  </th>
-                  <th className="col-client">Client Name</th>
-                  <th>Camp ID</th>
-                  <th className="col-division">Division / Therapy</th>
-                  <th className="col-method">Method</th>
-                  <th className="col-date">Camp Date</th>
-                  <th className="col-status">Status</th>
-                  <th className="col-date">Deleted</th>
-                  <th>Reason</th>
-                </tr>
-              </thead>
-              <tbody>
-                {deletedRows.map((camp) => {
-                  const id = campRowId(camp);
-                  return (
-                    <tr key={id}>
-                      <td className="checkbox-col">
-                        <input
-                          type="checkbox"
-                          checked={selected.includes(id)}
-                          onChange={() => toggleSelect(id)}
-                          aria-label={`Select ${camp.campId || id}`}
-                        />
-                      </td>
-                      <td className="col-client">
-                        <span className="camps-cell-client" title={camp.clientName || undefined}>
-                          {cellText(camp.clientName)}
-                        </span>
-                      </td>
-                      <td>{cellText(camp.campId)}</td>
-                      <td className="col-division">{cellText(camp.campaignType)}</td>
-                      <td className="col-method">{cellText(camp.campaignName)}</td>
-                      <td className="col-date date-cell">{formatDateDDMMYYYY(camp.campDate) || '—'}</td>
-                      <td className="col-status">
-                        <StatusBadge status={camp.status} />
-                      </td>
-                      <td className="col-date date-cell">
-                        {camp.deletedAt ? formatDateTimeDDMMYYYY(camp.deletedAt) || String(camp.deletedAt).slice(0, 19) : '—'}
-                      </td>
-                      <td title={camp.deletionReason || undefined}>{cellText(camp.deletionReason)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
       </div>
 
-      <Pagination
-        pagination={pagination}
-        pageSize={pageSize}
-        onPageChange={(nextPage) => load(nextPage, pageSize)}
-        onPageSizeChange={(nextSize) => load(1, nextSize)}
-        itemLabel="camps"
+      <DataTable
+        label={NAV.CAMP_RECOVERY}
+        columns={COLUMNS}
+        rows={loading ? [] : deletedRows}
+        rowKey={campRowId}
+        loading={loading}
+        minWidth={1000}
+        rowName={(camp) => camp.campId || campRowId(camp)}
+        selection={{ selected: new Set(selected), onToggle: toggleSelect, onToggleAll: toggleSelectAll }}
+        empty={{
+          title: `No ${NAV.CAMP_RECOVERY.toLowerCase()}`,
+          description:
+            'Soft-deleted camps appear here. Adjust search or date range, or restore from export inventory if needed.',
+        }}
+        pagination={campPager(
+          pagination,
+          pageSize,
+          (nextPage) => load(nextPage, pageSize),
+          (nextSize) => load(1, nextSize),
+        )}
       />
 
       <ConfirmDialog

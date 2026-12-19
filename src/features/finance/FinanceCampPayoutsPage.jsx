@@ -3,6 +3,7 @@ import { PageAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import { Link } from 'react-router-dom';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
+import DataTable from '../../components/ui/DataTable.jsx';
 import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 import DateInput from '../../components/ui/DateInput.jsx';
@@ -151,7 +152,6 @@ export default function FinanceCampPayoutsPage() {
   const targetPaid = payMode === 'single' && target?.financePaymentStatus === 'paid';
   // Camps keep their existing edit rule; other types follow what the server allows this user.
   const canEdit = targetType === 'camp' ? canWrite : Boolean(target?.canPay);
-  const columns = useMemo(() => payoutColumnsFor(rows, typeFilter), [rows, typeFilter]);
   const returnableRows = useMemo(
     () => payTargetRows.filter((row) => isCamp(row) && String(row.financePaymentStatus || '') !== 'paid'),
     [payTargetRows],
@@ -231,21 +231,14 @@ export default function FinanceCampPayoutsPage() {
     });
   }
 
-  function toggleRowSelected(id, checked) {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (checked) next.add(String(id));
-      else next.delete(String(id));
-      return next;
-    });
+  function toggleRowSelected(id) {
+    selectIds([id], !selectedIds.has(id));
   }
 
-  function selectRows(list, checked) {
+  function selectIds(ids, checked) {
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      for (const row of list) {
-        const id = rowId(row);
-        if (!id) continue;
+      for (const id of ids) {
         if (checked) next.add(id);
         else next.delete(id);
       }
@@ -462,115 +455,61 @@ export default function FinanceCampPayoutsPage() {
     }
   }
 
-  function renderCampRow(row) {
-    const id = rowId(row);
-    const checked = selectedIds.has(id);
-    const isFocus = String(focusId) === id;
-    const isPaid = String(row.financePaymentStatus || '') === 'paid';
-    return (
-      <tr
-        key={id}
-        className={`finance-payout-pivot-row${isFocus ? ' is-focus' : ''}${checked ? ' is-selected' : ''}`}
-        onClick={() => setFocusId(id)}
-      >
-        <td className="finance-payout-col-check" onClick={(e) => e.stopPropagation()}>
-          <input
-            type="checkbox"
-            checked={checked}
-            disabled={!isCamp(row)}
-            title={isCamp(row) ? undefined : 'Pay bills and reimbursements one at a time'}
-            onChange={(e) => toggleRowSelected(id, e.target.checked)}
-            aria-label={`Select ${row.campId || row.payeeName || row.hcwName || id}`}
-          />
-        </td>
-        {columns.map((column) => {
-          if (column.kind === 'amount') {
-            return (
-              <td key={column.label} className="finance-payout-col-amount" onClick={(e) => e.stopPropagation()}>
-                <button
-                  type="button"
-                  className={`finance-payout-amount-btn${isPaid ? ' is-paid' : ''}`}
-                  onClick={() => beginPay(row)}
-                  title={isPaid ? 'View payment details' : 'Pay amount'}
-                >
-                  {formatInr(row.totalPayout)}
-                </button>
-              </td>
-            );
-          }
-          const value = column.value(row);
-          return column.kind === 'money' ? (
-            <td key={column.label} className="finance-payout-col-amount">{formatInr(value)}</td>
-          ) : (
-            <td key={column.label} className={column.className}>{value || '—'}</td>
-          );
-        })}
-      </tr>
-    );
-  }
-
-  function renderGroupRows(group) {
-    const isCollapsed = collapsed.has(group.id);
-    const campRows = group.rows.filter(isCamp);
-    const unpaidCamps = campRows.filter((row) => row.financePaymentStatus !== 'paid');
-    const allSelected = campRows.length > 0
-      && campRows.every((row) => selectedIds.has(rowId(row)));
-    const someSelected = group.rows.some((row) => selectedIds.has(rowId(row)));
-
-    const header = (
-      <tr key={`${group.id}-head`} className="finance-payout-pivot-group-row">
-        <td className="finance-payout-col-check">
-          <input
-            type="checkbox"
-            checked={allSelected}
-            ref={(el) => {
-              if (el) el.indeterminate = !allSelected && someSelected;
+  const columns = payoutColumnsFor(rows, typeFilter).map((column) => ({
+    key: column.label,
+    label: column.label,
+    align: column.kind === 'amount' || column.kind === 'money' ? 'right' : undefined,
+    nowrap: column.kind === 'date',
+    render: (row) => {
+      if (column.kind === 'amount') {
+        const isPaid = row.financePaymentStatus === 'paid';
+        return (
+          <button
+            type="button"
+            className={`finance-payout-amount-btn${isPaid ? ' is-paid' : ''}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              beginPay(row);
             }}
-            disabled={!campRows.length}
-            onChange={(e) => selectRows(campRows, e.target.checked)}
-            aria-label={`Select group ${group.label}`}
-          />
-        </td>
-        <td colSpan={columns.length}>
-          <div className="finance-payout-pivot-group-head">
-            <button
-              type="button"
-              className="finance-payout-pivot-toggle"
-              onClick={() => toggleCollapsed(group.id)}
-              aria-expanded={!isCollapsed}
-              aria-label={isCollapsed ? 'Expand group' : 'Collapse group'}
-            >
-              <span className={`finance-payout-chevron${isCollapsed ? '' : ' is-open'}`} aria-hidden="true" />
-            </button>
-            <div className="finance-payout-pivot-group-title">
-              <strong>{group.label}</strong>
-              <div className="finance-payout-pivot-group-meta">
-                <span>{group.campCount} item{group.campCount === 1 ? '' : 's'}</span>
-                <span>{group.unpaidCount} unpaid</span>
-                <span>{formatInr(group.totalPayout)}</span>
-                {group.unpaidCount ? <span className="is-warn">{formatInr(group.unpaidPayout)} due</span> : null}
-              </div>
-            </div>
-            {canWrite && unpaidCamps.length ? (
-              <button
-                type="button"
-                className="btn secondary btn-compact"
-                onClick={() => {
-                  selectRows(unpaidCamps, true);
-                  setFocusId('');
-                }}
-              >
-                {unpaidCamps.length === group.unpaidCount ? 'Select unpaid' : 'Select unpaid camps'}
-              </button>
-            ) : null}
-          </div>
-        </td>
-      </tr>
-    );
+            title={isPaid ? 'View payment details' : 'Pay amount'}
+          >
+            {formatInr(row.totalPayout)}
+          </button>
+        );
+      }
+      const value = column.value(row);
+      if (column.kind === 'money') return formatInr(value);
+      return column.kind === 'reference' ? <div className="finance-payout-ref">{value || '—'}</div> : value || '—';
+    },
+  }));
 
-    if (isCollapsed) return [header];
-
-    return [header, ...group.rows.map((row) => renderCampRow(row))];
+  function groupProps(group) {
+    const unpaidCamps = group.rows.filter((row) => isCamp(row) && row.financePaymentStatus !== 'paid');
+    return {
+      key: group.id,
+      label: group.label,
+      rows: group.rows,
+      open: !collapsed.has(group.id),
+      onToggle: () => toggleCollapsed(group.id),
+      meta: (
+        <>
+          {group.campCount} item{group.campCount === 1 ? '' : 's'} · {group.unpaidCount} unpaid · {formatInr(group.totalPayout)}
+          {group.unpaidCount ? <> · <span className="is-warn">{formatInr(group.unpaidPayout)} due</span></> : null}
+        </>
+      ),
+      action: canWrite && unpaidCamps.length ? (
+        <button
+          type="button"
+          className="btn secondary btn-compact"
+          onClick={() => {
+            selectIds(unpaidCamps.map(rowId), true);
+            setFocusId('');
+          }}
+        >
+          {unpaidCamps.length === group.unpaidCount ? 'Select unpaid' : 'Select unpaid camps'}
+        </button>
+      ) : null,
+    };
   }
 
   return (
@@ -707,30 +646,30 @@ export default function FinanceCampPayoutsPage() {
         />
 
         <div className="finance-camp-payouts-layout finance-camp-payouts-layout--pivot">
-          <section className="finance-camp-payouts-list finance-payout-pivot-table-wrap" aria-label="Payout pivot queue">
-            {loading && !rows.length ? <p className="muted finance-camp-payouts-empty">Loading…</p> : null}
-            {!loading && !rows.length ? (
-              <p className="muted finance-camp-payouts-empty">No payouts in the queue yet.</p>
-            ) : (
-              <table className="finance-payout-pivot-table">
-                <thead>
-                  <tr>
-                    <th className="finance-payout-col-check" aria-label="Select" />
-                    {columns.map((column) => (
-                      <th key={column.label} className={column.kind ? 'finance-payout-col-amount' : column.headClass}>
-                        {column.label}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {groupBy
-                    ? pivot.groups.flatMap((group) => renderGroupRows(group))
-                    : pivot.rows.map((row) => renderCampRow(row))}
-                </tbody>
-              </table>
-            )}
-          </section>
+          <div className="finance-camp-payouts-list">
+            <DataTable
+              label="Payout pivot queue"
+              embedded
+              autoWidth
+              stickyHeader
+              cards={false}
+              columns={columns}
+              rows={pivot.rows}
+              groups={groupBy ? pivot.groups.map(groupProps) : undefined}
+              rowKey={rowId}
+              rowName={(row) => row.campId || row.payeeName || row.hcwName || rowId(row)}
+              onRowClick={(row) => setFocusId(rowId(row))}
+              isCurrent={(row) => rowId(row) === String(focusId)}
+              selection={{
+                selected: selectedIds,
+                onToggle: toggleRowSelected,
+                onToggleMany: selectIds,
+                blocked: (row) => !isCamp(row) && 'Pay bills and reimbursements one at a time',
+              }}
+              loading={loading}
+              empty={{ title: 'No payouts in the queue yet.' }}
+            />
+          </div>
 
           <section
             className={`finance-camp-payouts-detail${payTargetRows.length ? '' : ' finance-camp-payouts-detail--empty'}`}

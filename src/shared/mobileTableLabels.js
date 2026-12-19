@@ -13,11 +13,9 @@
 
 const EXCLUDE_SELECTOR = [
   '[data-no-mobile-cards]',
-  '.camps-table', // Camp One has its own card layout
   '.tylo-home', // home dashboard mini tables
   '.ib-canvas', // invoice / document builders (A4 preview)
   '.entity-table-mock-card', // finance document style preview
-  '.finance-payout-pivot-table-wrap', // pivot grid reads better scrolled
   '.docx-wrapper',
 ].join(', ');
 

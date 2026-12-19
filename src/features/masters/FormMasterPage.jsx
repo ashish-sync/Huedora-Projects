@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import Button from '../../components/ui/Button.jsx';
+import DataTable, { CellActive, CellText } from '../../components/ui/DataTable.jsx';
 import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
 import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
@@ -1048,54 +1050,38 @@ export default function FormMasterPage({ embedded = false } = {}) {
         <p className="muted">You can view form formats. Write access requires Document One permissions.</p>
       )}
 
-      <div className="form-master__panel form-master-table-wrap">
-        <h4 className="form-master__panel-title">Saved formats</h4>
-        {!rows.length ? (
-          <p className="muted">No form formats yet. Save a format, then attach it under Client Master → Program Configuration.</p>
-        ) : (
-          <div className="table-wrap" style={{ marginTop: 8 }}>
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Code</th>
-                  <th>Category</th>
-                  <th>Fields</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row._id}>
-                    <td>
-                      <strong>{row.name}</strong>
-                    </td>
-                    <td><code>{row.code}</code></td>
-                    <td>{categoryLabel(categories, row.category)}</td>
-                    <td>{Array.isArray(row.fields) ? row.fields.length : 0}</td>
-                    <td>{row.isActive === false ? 'Inactive' : 'Active'}</td>
-                    <td>
-                      <div className="form-master__actions">
-                        {canWrite ? (
-                          <Button type="button" variant="secondary" size="compact" onClick={() => startEdit(row)}>
-                            Edit
-                          </Button>
-                        ) : null}
-                        {canDelete ? (
-                          <Button type="button" variant="danger" size="compact" onClick={() => setRemoveTarget(row)}>
-                            Delete
-                          </Button>
-                        ) : null}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      <h4 className="form-master__panel-title">Saved formats</h4>
+      <DataTable
+        label="Saved formats"
+        rows={rows}
+        rowName={(row) => row.name}
+        isCurrent={(row) => editId === row._id}
+        columns={[
+          { key: 'name', label: 'Name', width: '30%', render: (row) => <CellText strong>{row.name}</CellText> },
+          { key: 'code', label: 'Code', width: '22%', render: (row) => <CellText code>{row.code}</CellText> },
+          { key: 'category', label: 'Category', render: (row) => <CellText>{categoryLabel(categories, row.category)}</CellText> },
+          {
+            key: 'fields',
+            label: 'Fields',
+            width: '10%',
+            align: 'right',
+            render: (row) => (Array.isArray(row.fields) ? row.fields.length : 0),
+          },
+          { key: 'status', label: 'Status', width: '12%', render: (row) => <CellActive active={row.isActive !== false} /> },
+        ]}
+        actions={
+          canWrite || canDelete
+            ? (row) => [
+                canWrite && { label: 'Edit', icon: Pencil, onClick: () => startEdit(row) },
+                canDelete && { label: 'Delete', icon: Trash2, danger: true, onClick: () => setRemoveTarget(row) },
+              ]
+            : undefined
+        }
+        empty={{
+          title: 'No form formats yet',
+          description: 'Save a format, then attach it under Client Master → Program Configuration.',
+        }}
+      />
 
       <DeleteConfirmDialog
         open={Boolean(removeTarget)}

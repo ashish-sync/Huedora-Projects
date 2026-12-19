@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import Button from '../../components/ui/Button.jsx';
+import DataTable, { CellActive, CellText } from '../../components/ui/DataTable.jsx';
 import FormShell from '../../components/ui/FormShell.jsx';
 import { FormGrid } from '../../components/ui/FormLayout.jsx';
 import MasterExcelToolbar from '../../components/masters/MasterExcelToolbar.jsx';
@@ -377,111 +379,66 @@ export default function ExpenseMasterPage() {
         </FormShell>
       ) : null}
 
-      <div className="card card--flush table-wrap expense-master-table-wrap">
-        {tab === 'categories' ? (
-          <table className="inv-table expense-master-table">
-            <thead>
-              <tr>
-                <th>Code</th>
-                <th>Expense Category</th>
-                <th className="num">Subs</th>
-                <th>Status</th>
-                <th className="inv-col-actions">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredCategories.map((row) => (
-                <tr key={row._id}>
-                  <td className="mono-sm">{row.code || '—'}</td>
-                  <td>
-                    <strong>{row.name}</strong>
-                  </td>
-                  <td className="num">{subCountByCategory.get(String(row._id)) || 0}</td>
-                  <td>{row.isActive === false ? 'Inactive' : 'Active'}</td>
-                  <td className="inv-col-actions">
-                    <div className="inv-row-actions">
-                      {canWrite ? (
-                        <>
-                          <button type="button" className="inv-link" onClick={() => startEditCategory(row)}>
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            className="inv-link"
-                            onClick={() => removeRow('/logistics/expense-categories', row._id, row.name)}
-                          >
-                            Delete
-                          </button>
-                        </>
-                      ) : null}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {!filteredCategories.length ? (
-                <tr>
-                  <td colSpan={5}>
-                    <p className="muted" style={{ padding: 16, margin: 0 }}>
-                      No categories yet.
-                    </p>
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
-        ) : null}
+      {tab === 'categories' ? (
+        <DataTable
+          label="Expense categories"
+          rows={filteredCategories}
+          rowName={(row) => row.name}
+          columns={[
+            { key: 'name', label: 'Expense Category', render: (row) => <CellText strong>{row.name}</CellText> },
+            { key: 'code', label: 'Code', width: '20%', render: (row) => <CellText code>{row.code}</CellText> },
+            {
+              key: 'subs',
+              label: 'Sub-Categories',
+              width: '16%',
+              align: 'right',
+              render: (row) => subCountByCategory.get(String(row._id)) || 0,
+            },
+            { key: 'status', label: 'Status', width: '14%', render: (row) => <CellActive active={row.isActive !== false} /> },
+          ]}
+          actions={
+            canWrite
+              ? (row) => [
+                  { label: 'Edit', icon: Pencil, onClick: () => startEditCategory(row) },
+                  {
+                    label: 'Delete',
+                    icon: Trash2,
+                    danger: true,
+                    onClick: () => removeRow('/logistics/expense-categories', row._id, row.name),
+                  },
+                ]
+              : undefined
+          }
+          empty={{ title: 'No categories yet' }}
+        />
+      ) : null}
 
-        {tab === 'subcategories' ? (
-          <table className="inv-table expense-master-table">
-            <thead>
-              <tr>
-                <th>Expense Category</th>
-                <th>Expense Sub-Category</th>
-                <th>Status</th>
-                <th className="inv-col-actions">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredSubs.map((row) => (
-                <tr key={row._id}>
-                  <td>{row.categoryName || '—'}</td>
-                  <td>
-                    <strong>{row.name}</strong>
-                  </td>
-                  <td>{row.isActive === false ? 'Inactive' : 'Active'}</td>
-                  <td className="inv-col-actions">
-                    <div className="inv-row-actions">
-                      {canWrite ? (
-                        <>
-                          <button type="button" className="inv-link" onClick={() => startEditSub(row)}>
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            className="inv-link"
-                            onClick={() => removeRow('/logistics/expense-subcategories', row._id, row.name)}
-                          >
-                            Delete
-                          </button>
-                        </>
-                      ) : null}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {!filteredSubs.length ? (
-                <tr>
-                  <td colSpan={4}>
-                    <p className="muted" style={{ padding: 16, margin: 0 }}>
-                      No sub categories yet.
-                    </p>
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
-        ) : null}
-      </div>
+      {tab === 'subcategories' ? (
+        <DataTable
+          label="Expense sub-categories"
+          rows={filteredSubs}
+          rowName={(row) => row.name}
+          columns={[
+            { key: 'name', label: 'Expense Sub-Category', render: (row) => <CellText strong>{row.name}</CellText> },
+            { key: 'category', label: 'Expense Category', render: (row) => <CellText>{row.categoryName}</CellText> },
+            { key: 'status', label: 'Status', width: '14%', render: (row) => <CellActive active={row.isActive !== false} /> },
+          ]}
+          actions={
+            canWrite
+              ? (row) => [
+                  { label: 'Edit', icon: Pencil, onClick: () => startEditSub(row) },
+                  {
+                    label: 'Delete',
+                    icon: Trash2,
+                    danger: true,
+                    onClick: () => removeRow('/logistics/expense-subcategories', row._id, row.name),
+                  },
+                ]
+              : undefined
+          }
+          empty={{ title: 'No sub-categories yet' }}
+        />
+      ) : null}
 
       <DeleteConfirmDialog
         open={Boolean(removeRowTarget)}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Eye, Pencil } from 'lucide-react';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import ProductImagesPanel from '../../components/products/ProductImagesPanel.jsx';
@@ -14,7 +15,7 @@ import Button from '../../components/ui/Button.jsx';
 import FormShell from '../../components/ui/FormShell.jsx';
 import MasterListHeader from '../../components/masters/MasterListHeader.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
-import PaginationBar from '../../components/ui/PaginationBar.jsx';
+import DataTable, { CellActive, CellText } from '../../components/ui/DataTable.jsx';
 import { masterExcelFor } from '../masters/masterExcelConfig.js';
 import {
   INVENTORY_TRACKING_OPTIONS,
@@ -392,6 +393,36 @@ export default function ProductMasterPage() {
     else setSelected(new Set(rows.map((r) => r._id)));
   };
 
+  const productColumns = [
+    {
+      key: 'name',
+      label: 'Display Name',
+      width: '22%',
+      render: (row) => (
+        <CellText strong sub={row.model}>
+          {row.name}
+        </CellText>
+      ),
+    },
+    { key: 'code', label: 'Code', width: '11%', render: (row) => <CellText code>{row.code}</CellText> },
+    {
+      key: 'classification',
+      label: 'Classification',
+      width: '11%',
+      render: (row) => decomposeProductType(row.productType, row.productClassification).classification,
+    },
+    {
+      key: 'category',
+      label: 'Category',
+      render: (row) => decomposeProductType(row.productType, row.productClassification).categoryKind,
+    },
+    { key: 'method', label: 'Method', render: (row) => <CellText>{row.productCategory}</CellText> },
+    { key: 'brand', label: 'Brand', render: (row) => <CellText>{row.brand || row.manufacturer}</CellText> },
+    { key: 'uom', label: 'UOM', render: (row) => <CellText>{uomLabel(row.uomId)}</CellText> },
+    { key: 'track', label: 'Track By', render: (row) => <CellText>{inventoryTrackingLabel(row.trackingKind)}</CellText> },
+    { key: 'status', label: 'Status', width: '8%', render: (row) => <CellActive active={row.isActive !== false} /> },
+  ];
+
   const formOpen = mode === 'create' || mode === 'edit';
   const showAssoc = associatedProductTypesFor(form.productType).length > 0;
   const assocSelected = (form.associatedProductIds || []).length;
@@ -493,101 +524,25 @@ export default function ProductMasterPage() {
           </div>
         )}
 
-        <div className="card card--flush table-wrap">
-          <table className="inv-table pm-table">
-            <thead>
-              <tr>
-                {canWrite && (
-                  <th className="pm-col-check">
-                    <input
-                      type="checkbox"
-                      checked={rows.length > 0 && selected.size === rows.length}
-                      onChange={toggleAll}
-                      aria-label="Select all"
-                    />
-                  </th>
-                )}
-                <th>Classification</th>
-                <th>Category</th>
-                <th>Method</th>
-                <th>Code</th>
-                <th>Display Name</th>
-                <th>Brand</th>
-                <th>UOM</th>
-                <th>Track By</th>
-                <th>Status</th>
-                <th className="inv-col-actions">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row._id} className={selected.has(row._id) ? 'is-selected' : ''}>
-                  {canWrite && (
-                    <td className="pm-col-check">
-                      <input
-                        type="checkbox"
-                        checked={selected.has(row._id)}
-                        onChange={() => toggleRow(row._id)}
-                        aria-label={`Select ${row.code || row.name}`}
-                      />
-                    </td>
-                  )}
-                  <td>
-                    {
-                      decomposeProductType(row.productType, row.productClassification)
-                        .classification
-                    }
-                  </td>
-                  <td>
-                    {
-                      decomposeProductType(row.productType, row.productClassification)
-                        .categoryKind
-                    }
-                  </td>
-                  <td>{row.productCategory || '-'}</td>
-                  <td className="mono-sm">{row.code || '-'}</td>
-                  <td>
-                    <strong>{row.name || '-'}</strong>
-                    {row.model ? (
-                      <div className="muted pm-cell-sub">{row.model}</div>
-                    ) : null}
-                  </td>
-                  <td>{row.brand || row.manufacturer || '-'}</td>
-                  <td>{uomLabel(row.uomId)}</td>
-                  <td>{inventoryTrackingLabel(row.trackingKind)}</td>
-                  <td>
-                    <span className={`pm-status ${row.isActive === false ? 'is-inactive' : 'is-active'}`}>
-                      {row.isActive === false ? 'Inactive' : 'Active'}
-                    </span>
-                  </td>
-                  <td className="inv-col-actions">
-                    <div className="inv-row-actions">
-                      <button type="button" className="inv-link" onClick={() => startEdit(row)}>
-                        {canWrite ? 'Edit' : 'View'}
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {!rows.length && (
-                <tr>
-                  <td colSpan={canWrite ? 10 : 9}>
-                    <p className="muted pm-empty">No products match your filters.</p>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <PaginationBar
-          page={listMeta.page || page}
-          limit={listMeta.limit || limit}
-          total={listMeta.total || 0}
-          pages={listMeta.pages || 0}
-          onPageChange={setPage}
-          onLimitChange={(n) => {
-            setLimit(n);
-            setPage(1);
+        <DataTable
+          label="Products"
+          columns={productColumns}
+          rows={rows}
+          minWidth={1120}
+          rowName={(row) => row.name || row.code || ''}
+          selection={canWrite ? { selected, onToggle: toggleRow, onToggleAll: toggleAll } : undefined}
+          actions={(row) => [{ label: canWrite ? 'Edit' : 'View', icon: canWrite ? Pencil : Eye, onClick: () => startEdit(row) }]}
+          empty={{ title: 'No products match your filters' }}
+          pagination={{
+            page: listMeta.page || page,
+            limit: listMeta.limit || limit,
+            total: listMeta.total || 0,
+            pages: listMeta.pages || 0,
+            onPageChange: setPage,
+            onLimitChange: (n) => {
+              setLimit(n);
+              setPage(1);
+            },
           }}
         />
 

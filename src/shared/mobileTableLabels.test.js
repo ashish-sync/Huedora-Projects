@@ -22,7 +22,7 @@ describe('mobileTableLabels', () => {
 
   it('skips excluded tables and tables with too few columns', () => {
     const root = mount(`<main>
-      <table class="camps-table"><thead><tr><th>A</th><th>B</th><th>C</th></tr></thead><tbody><tr><td>1</td><td>2</td><td>3</td></tr></tbody></table>
+      <table class="docx-wrapper"><thead><tr><th>A</th><th>B</th><th>C</th></tr></thead><tbody><tr><td>1</td><td>2</td><td>3</td></tr></tbody></table>
       <table id="small"><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>
       <div data-no-mobile-cards><table id="opt"><thead><tr><th>A</th><th>B</th><th>C</th></tr></thead><tbody><tr><td>1</td><td>2</td><td>3</td></tr></tbody></table></div>
     </main>`);

@@ -306,123 +306,6 @@
     padding: 0;
     font-size: 0.8rem;
   }
-
-  /* ── Camp list as cards ─────────────────────────────────────────────── */
-  .app-shell .camp-ops-root .table-scroll:has(> table.camps-table) {
-    overflow-x: visible;
-  }
-
-  .app-shell .camp-ops-root table.camps-table {
-    display: block;
-    width: 100% !important;
-    min-width: 0 !important;
-    border-collapse: separate;
-  }
-
-  .app-shell .camp-ops-root table.camps-table > thead,
-  .app-shell .camp-ops-root table.camps-table > tbody {
-    display: block;
-  }
-
-  /* Header keeps only the select-all checkbox. */
-  .app-shell .camp-ops-root table.camps-table > thead tr {
-    display: flex;
-    align-items: center;
-    width: 100%;
-  }
-
-  .app-shell .camp-ops-root table.camps-table > thead th:not(.checkbox-col) {
-    display: none;
-  }
-
-  .app-shell .camp-ops-root table.camps-table > thead th.checkbox-col {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex: 1 1 auto;
-    width: auto !important;
-    border: 0;
-  }
-
-  .app-shell .camp-ops-root table.camps-table > thead th.checkbox-col::after {
-    content: 'Select all';
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
-  }
-
-  .app-shell .camp-ops-root table.camps-table > tbody > tr {
-    display: grid;
-    grid-template-columns: 28px minmax(0, 1fr) auto;
-    grid-template-areas:
-      'check client   status'
-      'check division method'
-      'check date     time'
-      'check doctor   location'
-      'check actions  actions';
-    column-gap: var(--space-2);
-    row-gap: var(--space-1);
-    padding: var(--space-3);
-    border-bottom: 1px solid var(--border-divider, var(--border-default));
-  }
-
-  .app-shell .camp-ops-root table.camps-table > tbody > tr > td {
-    display: block;
-    width: auto !important;
-    min-width: 0 !important;
-    max-width: none !important;
-    padding: 0 !important;
-    border: 0 !important;
-    background: transparent;
-    text-align: left;
-    white-space: normal;
-  }
-
-  /* Empty-state / single-cell rows span the whole card. */
-  .app-shell .camp-ops-root table.camps-table > tbody > tr > td[colspan] {
-    grid-column: 1 / -1;
-  }
-
-  .app-shell .camp-ops-root table.camps-table td.checkbox-col { grid-area: check; padding-top: 2px !important; }
-  .app-shell .camp-ops-root table.camps-table td.col-client { grid-area: client; font-size: 0.95rem; }
-  .app-shell .camp-ops-root table.camps-table td.col-status { grid-area: status; justify-self: end; }
-  .app-shell .camp-ops-root table.camps-table td.col-division { grid-area: division; color: var(--text-secondary); }
-  .app-shell .camp-ops-root table.camps-table td.col-method { grid-area: method; justify-self: end; color: var(--text-secondary); font-weight: 600; }
-  .app-shell .camp-ops-root table.camps-table td.col-date { grid-area: date; align-self: center; }
-  .app-shell .camp-ops-root table.camps-table td.col-timeframe { grid-area: time; justify-self: end; }
-  .app-shell .camp-ops-root table.camps-table td.col-doctor { grid-area: doctor; }
-  .app-shell .camp-ops-root table.camps-table td.col-location { grid-area: location; justify-self: end; text-align: right; }
-  .app-shell .camp-ops-root table.camps-table td.col-actions {
-    grid-area: actions;
-    justify-self: end;
-    margin-top: var(--space-1);
-  }
-
-  .app-shell .camp-ops-root table.camps-table td.col-client .camps-cell-client {
-    white-space: normal;
-  }
-
-  .app-shell .camp-ops-root table.camps-table td.col-location .camps-cell-stack {
-    align-items: flex-end;
-  }
-
-  /* Small labels so the loose fields keep their meaning without a header row. */
-  .app-shell .camp-ops-root table.camps-table td.col-date::before,
-  .app-shell .camp-ops-root table.camps-table td.col-doctor::before,
-  .app-shell .camp-ops-root table.camps-table td.col-location::before {
-    display: block;
-    font-size: 0.68rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-  }
-
-  .app-shell .camp-ops-root table.camps-table td.col-date::before { content: 'Date'; }
-  .app-shell .camp-ops-root table.camps-table td.col-doctor::before { content: 'Doctor'; }
-  .app-shell .camp-ops-root table.camps-table td.col-location::before { content: 'Location'; }
 }
 
 /* ══ Data tables as cards — phones (≤640px) ═══════════════════════════════
@@ -537,7 +420,7 @@
     content: none;
   }
 
-  .app-shell main table[data-mobile-cards] > tbody > tr > td[colspan]:only-child {
+  .app-shell main table[data-mobile-cards] > tbody > tr:not(.list-table__detail) > td[colspan]:only-child {
     text-align: center !important;
     padding: var(--space-4) 0 !important;
   }
@@ -557,7 +440,7 @@
   }
 
   /* Wrappers no longer need to scroll sideways. */
-  .app-shell main :is(.table-scroll, .table-wrap, .vf-table-wrap, .card--flush, .cm-table-wrap):has(> table[data-mobile-cards]) {
+  .app-shell main :is(.table-scroll, .table-wrap, .vf-table-wrap, .card--flush):has(> table[data-mobile-cards]) {
     overflow-x: visible;
   }
 }

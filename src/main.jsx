@@ -29,6 +29,7 @@ import './styles/components/control-inset.css';
 import './styles/components/forms.css';
 import './styles/components/filter-toolbar.css';
 import './styles/components/master-list.css';
+import './styles/components/list-table.css';
 import './styles/components/search-field.css';
 import './styles/components/app-error-boundary.css';
 import './styles/patches/ui-system.css';

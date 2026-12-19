@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Archive, Pencil } from 'lucide-react';
 import { useAuth } from './useCampOpsAuth.js';
 import { clientMasterApi } from './campOpsApi.js';
 import { trimString } from './utils/trimInput';
 import { ClientsPanel } from './components/ClientsPanel';
 import { ClientMasterProgramsFilters } from './components/ClientMasterProgramsFilters';
-import { Pagination } from './components/Pagination';
 import { DEFAULT_PAGE_SIZE } from './constants/pagination';
-import { EmptyState } from '../../components/ui/PageShell.jsx';
+import { campPager } from './utils/pager.js';
+import DataTable, { CellActive, CellText } from '../../components/ui/DataTable.jsx';
 import FeedbackBanner from '../../components/ui/FeedbackBanner.jsx';
 import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
 import { MESSAGES, formatApiError } from '../../shared/messages.js';
@@ -20,12 +21,11 @@ import {
   CLIENT_MASTER_NEW_PATH,
 } from './clientMasterPaths.js';
 import { formatPoMoney } from './utils/clientMasterPo.js';
-import { ClientMasterRowActions } from './components/ClientMasterRowActions.jsx';
 
 function listPoBalanceLabel(record) {
-  if (record?.poBalance == null || record.poBalance === '') return '—';
+  if (record?.poBalance == null || record.poBalance === '') return '-';
   const amount = Number(record.poBalance);
-  if (!Number.isFinite(amount)) return '—';
+  if (!Number.isFinite(amount)) return '-';
   return formatPoMoney(amount);
 }
 
@@ -38,7 +38,28 @@ function listPoBalanceTitle(record) {
   return `PO ${formatPoMoney(total)} − billed ${formatPoMoney(billed)} = remaining ${formatPoMoney(remaining)}`;
 }
 
+const PROGRAM_COLUMNS = [
+  {
+    key: 'client',
+    label: 'Client',
+    width: '22%',
+    render: (r) => <CellText strong>{r.clientName}</CellText>,
+  },
+  { key: 'division', label: 'Division / Therapy', width: '17%', render: (r) => <CellText>{r.programName}</CellText> },
+  { key: 'method', label: 'Method', render: (r) => <CellText>{r.campName}</CellText> },
+  { key: 'spoc', label: 'SPOC', render: (r) => <CellText>{r.spocName}</CellText> },
+  { key: 'spocNumber', label: 'SPOC Number', render: (r) => <CellText>{r.spocNumber}</CellText> },
+  {
+    key: 'po',
+    label: 'PO Balance',
+    align: 'right',
+    render: (r) => <span title={listPoBalanceTitle(r)}>{listPoBalanceLabel(r)}</span>,
+  },
+  { key: 'status', label: 'Status', width: '9%', render: (r) => <CellActive active={r.isActive} /> },
+];
+
 export default function ClientMastersPage({ embedded = false } = {}) {
+  const navigate = useNavigate();
   const { hasPermission, isSuperAdmin } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = searchParams.get('tab') === 'clients' ? 'clients' : 'programs';
@@ -204,82 +225,35 @@ export default function ClientMastersPage({ embedded = false } = {}) {
             </div>
           )}
 
-          <div className="card card--flush table-wrap">
-            {loading ? (
-              <EmptyState title="Loading…" description="Fetching Client Master records." />
-            ) : records.length === 0 ? (
-              <EmptyState
-                title="No Client Master records"
-                description="Create a program configuration to get started."
-                action={
-                  hasPermission('client-masters:create') ? (
-                    <Link to={CLIENT_MASTER_NEW_PATH} className="btn">
-                      New Program Config
-                    </Link>
-                  ) : null
-                }
-              />
-            ) : (
-              <div className="table-scroll">
-                <table className="client-masters-table">
-                  <colgroup>
-                    <col className="cm-col-client" />
-                    <col className="cm-col-division" />
-                    <col className="cm-col-method" />
-                    <col className="cm-col-spoc" />
-                    <col className="cm-col-spoc-number" />
-                    <col className="cm-col-po" />
-                    <col className="cm-col-status" />
-                    <col className="cm-col-actions" />
-                  </colgroup>
-                  <thead>
-                    <tr>
-                      <th scope="col">Client</th>
-                      <th scope="col">Division / Therapy</th>
-                      <th scope="col">Method</th>
-                      <th scope="col">SPOC</th>
-                      <th scope="col">SPOC Number</th>
-                      <th scope="col">PO Balance</th>
-                      <th scope="col">Status</th>
-                      <th scope="col" className="inv-col-actions">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {records.map((record) => (
-                      <tr key={record._id}>
-                        <td title={record.clientName || undefined}>{record.clientName}</td>
-                        <td title={record.programName || undefined}>{record.programName || '—'}</td>
-                        <td title={record.campName || undefined}>{record.campName || '—'}</td>
-                        <td title={record.spocName || undefined}>{record.spocName || '—'}</td>
-                        <td title={record.spocNumber || undefined}>{record.spocNumber || '—'}</td>
-                        <td title={listPoBalanceTitle(record)}>{listPoBalanceLabel(record)}</td>
-                        <td>
-                          <span className={`badge ${record.isActive ? 'tone-ok' : 'tone-neutral'}`}>
-                            {record.isActive ? 'Active' : 'Inactive'}
-                          </span>
-                        </td>
-                        <td className="inv-col-actions">
-                          <ClientMasterRowActions
-                            editTo={clientMasterEditPath(record._id)}
-                            canEdit={hasPermission('client-masters:update')}
-                            canArchive={isSuperAdmin()}
-                            onArchive={() => requestArchive(record)}
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-
-          <Pagination
-            pagination={pagination}
-            pageSize={pageSize}
-            onPageChange={handlePageChange}
-            onPageSizeChange={handlePageSizeChange}
-            itemLabel="records"
+          <DataTable
+            label="Program configurations"
+            columns={PROGRAM_COLUMNS}
+            rows={records}
+            loading={loading}
+            minWidth={1000}
+            rowName={(r) => [r.clientName, r.campName].filter(Boolean).join(' ')}
+            actions={
+              hasPermission('client-masters:update') || isSuperAdmin()
+                ? (r) => [
+                    hasPermission('client-masters:update') && {
+                      label: 'Edit',
+                      icon: Pencil,
+                      onClick: () => navigate(clientMasterEditPath(r._id)),
+                    },
+                    isSuperAdmin() && { label: 'Archive', icon: Archive, danger: true, onClick: () => requestArchive(r) },
+                  ]
+                : undefined
+            }
+            empty={{
+              title: 'No Client Master records',
+              description: 'Create a program configuration to get started.',
+              action: hasPermission('client-masters:create') ? (
+                <Link to={CLIENT_MASTER_NEW_PATH} className="btn">
+                  New Program Config
+                </Link>
+              ) : null,
+            }}
+            pagination={campPager(pagination, pageSize, handlePageChange, handlePageSizeChange)}
           />
         </>
       )}

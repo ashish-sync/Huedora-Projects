@@ -1,0 +1,375 @@
+{
+ "src/components/masters/MasterExcelToolbar.jsx": {
+  "table": 1
+ },
+ "src/components/ui/DeleteConfirmDialog.jsx": {
+  "inlineText": 1
+ },
+ "src/components/ui/PinLocationLookup.jsx": {
+  "inlineText": 6
+ },
+ "src/components/ui/Skeleton.jsx": {
+  "table": 1
+ },
+ "src/components/uploadEditor/uploadEditor.css": {
+  "fontSize": 1,
+  "color": 4
+ },
+ "src/features/agreements/AgreementCreatePage.jsx": {
+  "table": 1,
+  "inlineText": 1
+ },
+ "src/features/agreements/AgreementDetailPage.jsx": {
+  "table": 1
+ },
+ "src/features/agreements/DocumentMasterPage.jsx": {
+  "inlineText": 2
+ },
+ "src/features/assetRequests/AssetRequestsPage.jsx": {
+  "table": 1
+ },
+ "src/features/assets/AssetDetailPage.jsx": {
+  "table": 1
+ },
+ "src/features/assets/assetInventory.css": {
+  "fontSize": 9,
+  "color": 4,
+  "important": 22
+ },
+ "src/features/audit/AuditPage.jsx": {
+  "table": 1
+ },
+ "src/features/audit/activityLog.css": {
+  "fontSize": 31,
+  "color": 6,
+  "important": 30
+ },
+ "src/features/auth/lamp-login/lamp-login.css": {
+  "fontSize": 24,
+  "color": 33,
+  "important": 13
+ },
+ "src/features/buzz/buzz.css": {
+  "fontSize": 65,
+  "color": 7
+ },
+ "src/features/calendar/calendarReminder.css": {
+  "fontSize": 5,
+  "color": 3
+ },
+ "src/features/calendar/calendarTodo.css": {
+  "fontSize": 36,
+  "color": 38,
+  "important": 14
+ },
+ "src/features/camps/campOps.css": {
+  "fontSize": 255,
+  "color": 135,
+  "important": 190
+ },
+ "src/features/camps/campOps.theme.css": {
+  "fontSize": 14,
+  "important": 201
+ },
+ "src/features/camps/components/ProgramFormMasterSelect.jsx": {
+  "inlineText": 1
+ },
+ "src/features/camps/components/campTravelKmField.css": {
+  "fontSize": 3,
+  "color": 5
+ },
+ "src/features/camps/components/programConfigPanels.css": {
+  "fontSize": 17,
+  "color": 4
+ },
+ "src/features/camps/executor/campExecute.css": {
+  "fontSize": 39,
+  "color": 39,
+  "important": 6
+ },
+ "src/features/camps/monitoring/monitoring.css": {
+  "fontSize": 7,
+  "color": 20,
+  "important": 21
+ },
+ "src/features/camps/requestForm/campProgramRequest.css": {
+  "fontSize": 9,
+  "important": 6
+ },
+ "src/features/camps/requestForm/olaAddressAutocomplete.css": {
+  "fontSize": 4,
+  "color": 6
+ },
+ "src/features/chat/internalChat.css": {
+  "fontSize": 41,
+  "important": 5
+ },
+ "src/features/clientOne/ClientHqPanel.jsx": {
+  "table": 1
+ },
+ "src/features/clientOne/ClientOneApp.jsx": {
+  "table": 5
+ },
+ "src/features/clientOne/ClientOneClinicInsights.jsx": {
+  "table": 1
+ },
+ "src/features/clientOne/ClientOneDashboardCharts.jsx": {
+  "table": 1
+ },
+ "src/features/clientOne/ClientOneDrillDownView.jsx": {
+  "table": 1
+ },
+ "src/features/clientOne/ClientOneHubPage.jsx": {
+  "table": 1
+ },
+ "src/features/clientOne/ClientOneUserBase.jsx": {
+  "table": 2
+ },
+ "src/features/clientOne/ClientOneVisibilityMatrix.jsx": {
+  "table": 1
+ },
+ "src/features/clientOne/clientOne.css": {
+  "fontSize": 188,
+  "color": 417,
+  "important": 19
+ },
+ "src/features/dashboards/CampTrendChart.jsx": {
+  "table": 1
+ },
+ "src/features/dashboards/DashboardPage.jsx": {
+  "table": 1
+ },
+ "src/features/dashboards/OpsModuleReview.jsx": {
+  "table": 1
+ },
+ "src/features/dashboards/homepage.css": {
+  "fontSize": 143,
+  "color": 57,
+  "important": 267
+ },
+ "src/features/dashboards/opsDashboard.css": {
+  "fontSize": 25,
+  "color": 15,
+  "important": 1
+ },
+ "src/features/dashboards/opsReviewHeader.css": {
+  "fontSize": 4,
+  "color": 2,
+  "important": 21
+ },
+ "src/features/deviceSchedule/HqMasterPage.jsx": {
+  "table": 1
+ },
+ "src/features/deviceSchedule/hqMaster.css": {
+  "fontSize": 6,
+  "color": 2
+ },
+ "src/features/devices/DevicesPage.jsx": {
+  "table": 1
+ },
+ "src/features/finance/CommercialOrgMasterCard.jsx": {
+  "table": 1
+ },
+ "src/features/finance/builder/builder.css": {
+  "fontSize": 31,
+  "color": 4
+ },
+ "src/features/finance/builder/export-invoice.css": {
+  "fontSize": 46,
+  "color": 14,
+  "important": 417
+ },
+ "src/features/finance/deliveryChallan/DeliveryChallanPreview.jsx": {
+  "table": 5
+ },
+ "src/features/finance/deliveryChallan/delivery-challan.css": {
+  "fontSize": 18,
+  "color": 5,
+  "important": 3
+ },
+ "src/features/finance/documentGenerator/inline-edit.css": {
+  "fontSize": 3,
+  "important": 3
+ },
+ "src/features/finance/entityMaster.css": {
+  "fontSize": 41,
+  "color": 10,
+  "important": 9
+ },
+ "src/features/finance/finance-commercial.css": {
+  "fontSize": 28,
+  "color": 23,
+  "important": 26
+ },
+ "src/features/finance/invoiceGenerator/tylo-invoice-template.css": {
+  "fontSize": 67,
+  "color": 23,
+  "important": 8
+ },
+ "src/features/finance/purchaseOrder/PurchaseOrderPreview.jsx": {
+  "table": 8
+ },
+ "src/features/finance/purchaseOrder/purchase-order.css": {
+  "fontSize": 25,
+  "color": 13,
+  "important": 6
+ },
+ "src/features/finance/shared/LandscapeInvoiceLikePreview.jsx": {
+  "table": 1
+ },
+ "src/features/hcws/HcwsPage.jsx": {
+  "table": 1,
+  "inlineText": 1
+ },
+ "src/features/imports/ImportsPage.jsx": {
+  "table": 1
+ },
+ "src/features/legal/legalPages.css": {
+  "fontSize": 10,
+  "color": 29
+ },
+ "src/features/logistics/LogisticsInventoryPage.jsx": {
+  "table": 1
+ },
+ "src/features/logistics/LogisticsInwardPage.jsx": {
+  "table": 1
+ },
+ "src/features/logistics/LogisticsOutputPage.jsx": {
+  "table": 1
+ },
+ "src/features/logistics/LogisticsOutwardPage.jsx": {
+  "table": 4
+ },
+ "src/features/logistics/LogisticsUsagePage.jsx": {
+  "table": 1
+ },
+ "src/features/masters/SystemConfigurationPage.jsx": {
+  "inlineText": 1
+ },
+ "src/features/masters/formMaster.css": {
+  "fontSize": 10,
+  "color": 18,
+  "important": 3
+ },
+ "src/features/movements/MovementsPage.jsx": {
+  "table": 1,
+  "inlineText": 1
+ },
+ "src/features/notifications/WatchFollowButton.jsx": {
+  "inlineText": 1
+ },
+ "src/features/notifications/emailCentre.css": {
+  "fontSize": 26,
+  "important": 3
+ },
+ "src/features/notifications/emailCentre/ActivityPanel.jsx": {
+  "table": 1
+ },
+ "src/features/notifications/emailCentre/RulesPanel.jsx": {
+  "table": 1
+ },
+ "src/features/notifications/emailCentre/emailCentreLayout.css": {
+  "fontSize": 34,
+  "color": 18
+ },
+ "src/features/notifications/notifications.css": {
+  "fontSize": 15,
+  "important": 3
+ },
+ "src/features/proof/proof.css": {
+  "fontSize": 11,
+  "color": 53
+ },
+ "src/features/repairs/RepairsPage.jsx": {
+  "table": 2,
+  "inlineText": 2
+ },
+ "src/features/users/RolePermissionMasterPage.jsx": {
+  "table": 1
+ },
+ "src/features/users/accessControl.css": {
+  "fontSize": 45,
+  "color": 5,
+  "important": 12
+ },
+ "src/features/users/headerPhotoEditor.css": {
+  "fontSize": 20,
+  "color": 92,
+  "important": 14
+ },
+ "src/features/verifications/VerificationsPage.jsx": {
+  "table": 1,
+  "inlineText": 1
+ },
+ "src/features/whatsapp/components/TemplatesPanel.jsx": {
+  "table": 1
+ },
+ "src/features/whatsapp/whatsapp.css": {
+  "fontSize": 16,
+  "color": 29
+ },
+ "src/features/zen/zen.css": {
+  "fontSize": 31,
+  "color": 7
+ },
+ "src/features/zen/zenLauncher.css": {
+  "color": 2
+ },
+ "src/styles/components/button.css": {
+  "color": 11
+ },
+ "src/styles/components/date-input.css": {
+  "fontSize": 1,
+  "color": 4
+ },
+ "src/styles/components/filter-toolbar.css": {
+  "fontSize": 3,
+  "important": 149
+ },
+ "src/styles/components/form-shell.css": {
+  "fontSize": 1
+ },
+ "src/styles/components/forms.css": {
+  "fontSize": 14,
+  "color": 7,
+  "important": 6
+ },
+ "src/styles/components/master-list.css": {
+  "fontSize": 19,
+  "color": 11,
+  "important": 19
+ },
+ "src/styles/components/modal.css": {
+  "fontSize": 3
+ },
+ "src/styles/components/search-field.css": {
+  "important": 27
+ },
+ "src/styles/components/select.css": {
+  "fontSize": 2,
+  "color": 4,
+  "important": 194
+ },
+ "src/styles/design-system.css": {
+  "fontSize": 8,
+  "color": 3,
+  "important": 94
+ },
+ "src/styles/global.css": {
+  "fontSize": 448,
+  "color": 391,
+  "important": 121
+ },
+ "src/styles/patches/consistency.css": {
+  "fontSize": 1,
+  "important": 37
+ },
+ "src/styles/patches/responsive.css": {
+  "fontSize": 5,
+  "important": 64
+ },
+ "src/styles/patches/ui-system.css": {
+  "fontSize": 1,
+  "important": 35
+ }
+}

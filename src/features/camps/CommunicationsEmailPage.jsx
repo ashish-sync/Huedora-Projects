@@ -1,19 +1,50 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import FeedbackBanner from '../../components/ui/FeedbackBanner.jsx';
 import { Link } from 'react-router-dom';
+import { Archive, ArchiveRestore, Eye } from 'lucide-react';
+import DataTable, { CellStatus, CellText } from '../../components/ui/DataTable.jsx';
 import { communicationsApi } from './campOpsApi.js';
 import { CommunicationsEmailFilters } from './components/CommunicationsEmailFilters';
 import { EmailBodyViewer } from './components/EmailBodyViewer';
 import { EmailPickBuffer } from './components/EmailPickBuffer';
 import { EmailExtractionPanel } from './components/EmailExtractionPanel';
 import { CampCreatedBanner, extractCreatedCamps } from './components/CampCreatedBanner';
-import { Pagination } from './components/Pagination';
+import { campPager } from './utils/pager.js';
 import { DEFAULT_PAGE_SIZE } from './constants/pagination';
 import { IS_DEMO_SERVER } from './constants/roles';
 import { formatDateDDMMYYYY, formatDateRangeLabel, formatDateTime } from './utils/dateFormat';
 
 const PREVIEW_AUTO_SAVE_KEY = 'communicationsEmailPreviewAutoSave';
 const PREVIEW_AUTO_SAVE_DELAY_MS = 800;
+
+const EMAIL_COLUMNS = [
+  { key: 'from', label: 'From', width: '22%', render: (m) => <CellText>{m.from}</CellText> },
+  { key: 'subject', label: 'Subject', width: '30%', render: (m) => <CellText strong>{m.subject}</CellText> },
+  { key: 'received', label: 'Received', render: (m) => <CellText>{m.receivedAt ? formatDateTime(m.receivedAt) : ''}</CellText> },
+  {
+    key: 'type',
+    label: 'Type',
+    width: '10%',
+    render: (m) => (m.isCampaignCandidate ? <CellStatus tone="ok">Candidate</CellStatus> : <CellStatus>Other</CellStatus>),
+  },
+  {
+    key: 'camps',
+    label: 'Camps',
+    render: (m) =>
+      m.hasLinkedCamps || m.linkedCamps?.length ? (
+        <div className="communications-camps-cell">
+          <CellStatus tone="ok">Created</CellStatus>
+          {(m.linkedCamps || []).slice(0, 2).map((camp) => (
+            <Link key={camp.campId} to={`/camp-one/manage/${camp.id}/edit`} className="communications-camp-link">
+              {camp.campId}
+            </Link>
+          ))}
+        </div>
+      ) : (
+        '-'
+      ),
+  },
+];
 
 function listToText(values = []) {
   return (values || []).join('\n');
@@ -633,84 +664,33 @@ export default function CommunicationsEmailPage() {
             onClearAll={clearAllFilters}
           />
 
-          <div className="table-card communications-table-card">
-            {loading ? (
-              <div className="empty-state">Loading emails...</div>
-            ) : messages.length === 0 ? (
-              <div className="empty-state">
-                {tab === 'archive' ? 'No archived emails.' : 'No emails in inbox. Click Sync Gmail to fetch messages.'}
-              </div>
-            ) : (
-              <div className="table-scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>From</th>
-                      <th>Subject</th>
-                      <th>Received</th>
-                      <th>Type</th>
-                      <th>Camps</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {messages.map((message) => (
-                      <tr key={message.id}>
-                        <td className="communications-cell-from">{message.from || '—'}</td>
-                        <td className="communications-cell-subject">{message.subject || '—'}</td>
-                        <td>{message.receivedAt ? formatDateTime(message.receivedAt) : '—'}</td>
-                        <td>
-                          {message.isCampaignCandidate ? (
-                            <span className="status-pill status-pill-success">Candidate</span>
-                          ) : (
-                            <span className="status-pill status-pill-muted">Other</span>
-                          )}
-                        </td>
-                        <td>
-                          {message.hasLinkedCamps || message.linkedCamps?.length ? (
-                            <div className="communications-camps-cell">
-                              <span className="status-pill status-pill-success">Created</span>
-                              {(message.linkedCamps || []).slice(0, 2).map((camp) => (
-                                <Link key={camp.campId} to={`/camp-one/manage/${camp.id}/edit`} className="communications-camp-link">
-                                  {camp.campId}
-                                </Link>
-                              ))}
-                            </div>
-                          ) : (
-                            <span className="meta-text">—</span>
-                          )}
-                        </td>
-                        <td>
-                          <div className="communications-row-actions">
-                            <button type="button" className="btn btn-compact" onClick={() => openEmail(message.id)}>
-                              View email
-                            </button>
-                            {tab === 'inbox' && (
-                              <button type="button" className="btn secondary btn-compact" onClick={() => handleArchive(message.id)}>
-                                Archive
-                              </button>
-                            )}
-                            {tab === 'archive' && (
-                              <button type="button" className="btn secondary btn-compact" onClick={() => handleRestore(message.id)}>
-                                Restore
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+          <DataTable
+            label="Emails"
+            columns={EMAIL_COLUMNS}
+            rows={loading ? [] : messages}
+            rowKey={(m) => m.id}
+            loading={loading}
+            minWidth={960}
+            rowName={(m) => m.subject || m.from || ''}
+            actions={(m) => [
+              { label: 'View email', icon: Eye, onClick: () => openEmail(m.id) },
+              tab === 'inbox' && { label: 'Archive', icon: Archive, onClick: () => handleArchive(m.id) },
+              tab === 'archive' && { label: 'Restore', icon: ArchiveRestore, onClick: () => handleRestore(m.id) },
+            ]}
+            empty={
+              tab === 'archive'
+                ? { title: 'No archived emails' }
+                : { title: 'No emails in inbox', description: 'Click Sync Gmail to fetch messages.' }
+            }
+            pagination={campPager(
+              pagination,
+              pageSize,
+              (nextPage) => loadMessages(nextPage, pageSize, tab, search, candidateFilter, campsFilter, dateFrom, dateTo),
+              (nextSize) => {
+                setPage(1);
+                loadMessages(1, nextSize, tab, search, candidateFilter, campsFilter, dateFrom, dateTo);
+              },
             )}
-          </div>
-
-          <Pagination
-            pagination={pagination}
-            pageSize={pageSize}
-            onPageChange={(nextPage) => loadMessages(nextPage, pageSize, tab, search, candidateFilter, campsFilter, dateFrom, dateTo)}
-            onPageSizeChange={(nextPageSize) => { setPage(1); loadMessages(1, nextPageSize, tab, search, candidateFilter, campsFilter, dateFrom, dateTo); }}
-            itemLabel="emails"
           />
         </>
       )}

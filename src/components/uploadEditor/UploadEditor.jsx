@@ -19,9 +19,12 @@ const GRIPS = [
 const ARROWS = { ArrowLeft: [-0.01, 0], ArrowRight: [0.01, 0], ArrowUp: [0, -0.01], ArrowDown: [0, 0.01] };
 const pct = (v) => `${v * 100}%`;
 
-function CropFrame({ crop, onChange }) {
+function CropFrame({ crop: saved, onChange }) {
   const frameRef = useRef(null);
   const drag = useRef(null);
+  // While dragging only this frame is redrawn; the rest of the window hears about it at the end
+  const [draft, setDraft] = useState(null);
+  const crop = draft || saved;
   const start = (grip) => (e) => {
     if (e.button > 0) return;
     e.preventDefault();
@@ -34,10 +37,15 @@ function CropFrame({ crop, onChange }) {
   };
   const move = (e) => {
     const d = drag.current;
-    if (d) onChange(dragCrop(d.crop, d.grip, (e.clientX - d.x) / d.box.width, (e.clientY - d.y) / d.box.height));
+    if (!d) return;
+    d.next = dragCrop(d.crop, d.grip, (e.clientX - d.x) / d.box.width, (e.clientY - d.y) / d.box.height);
+    setDraft(d.next);
   };
   const stop = () => {
+    const next = drag.current?.next;
     drag.current = null;
+    setDraft(null);
+    if (next) onChange(next);
   };
   const keys = (grip) => (e) => {
     if (!ARROWS[e.key]) return;
@@ -110,10 +118,28 @@ export default function UploadEditor({ files, onDone }) {
 
   useEffect(() => {
     const el = stageRef.current;
-    const measure = () => setRoom({ w: Math.max(120, el.clientWidth - 32), h: Math.max(120, el.clientHeight - 32) });
+    const measure = () => {
+      const gap = el.clientWidth < 480 ? 16 : 32;
+      const w = Math.max(120, el.clientWidth - gap);
+      const h = Math.max(80, el.clientHeight - gap);
+      setRoom((was) => (was?.w === w && was.h === h ? was : { w, h }));
+    };
     measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure);
+      return () => window.removeEventListener('resize', measure);
+    }
+    // Also notices a turned phone and the space other controls take
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    });
+    observer.observe(el);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, []);
 
   useEffect(() => {
@@ -193,6 +219,7 @@ export default function UploadEditor({ files, onDone }) {
       initialFocusRef={doneRef}
     >
       <div
+        className="upload-editor__body"
         role="presentation"
         onMouseDown={keepInside}
         onPointerDown={keepInside}

@@ -88,6 +88,7 @@
   border: 2px solid #fff;
   outline: 1px solid rgb(0 0 0 / 65%);
   box-shadow: 0 0 0 9999px rgb(0 0 0 / 55%);
+  container-type: size;
   touch-action: none;
 }
 
@@ -95,11 +96,13 @@
   cursor: move;
 }
 
-/* 30px to hold, 12px to see */
+/* 30px to hold (44px for a finger), 12px to see. Smaller in a small frame, so its middle can still be held */
 .upload-editor__grip {
+  --grip: 30px;
+
   position: absolute;
-  width: 30px;
-  height: 30px;
+  width: clamp(14px, 33cqw, var(--grip));
+  height: clamp(14px, 33cqh, var(--grip));
   min-width: 0;
   min-height: 0;
   padding: 0;
@@ -132,8 +135,8 @@
 .upload-editor__grip:is(.is-sw, .is-s, .is-se) { bottom: 0; }
 .upload-editor__grip:is(.is-nw, .is-w, .is-sw) { left: 0; }
 .upload-editor__grip:is(.is-ne, .is-e, .is-se) { right: 0; }
-.upload-editor__grip:is(.is-n, .is-s) { left: calc(50% - 15px); cursor: ns-resize; }
-.upload-editor__grip:is(.is-e, .is-w) { top: calc(50% - 15px); cursor: ew-resize; }
+.upload-editor__grip:is(.is-n, .is-s) { right: 0; left: 0; margin-inline: auto; cursor: ns-resize; }
+.upload-editor__grip:is(.is-e, .is-w) { top: 0; bottom: 0; margin-block: auto; cursor: ew-resize; }
 .upload-editor__grip:is(.is-nw, .is-se) { cursor: nwse-resize; }
 .upload-editor__grip:is(.is-ne, .is-sw) { cursor: nesw-resize; }
 .upload-editor__grip:is(.is-nw, .is-n, .is-ne)::after { margin-top: 0; }
@@ -198,14 +201,81 @@
   cursor: default;
 }
 
-@media (max-width: 600px) {
-  .upload-editor__stage {
-    height: 48vh;
+@media (pointer: coarse) {
+  .upload-editor__grip { --grip: 44px; }
+
+  .upload-editor__pages button {
+    width: 40px;
+    height: 40px;
   }
+}
+
+/* Phones, either way up: the whole screen, with the picture taking whatever space is left */
+@media (max-width: 600px), (max-height: 520px) {
+  .upload-editor-overlay { padding: 0; }
+
+  .modal-card.upload-editor {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    padding: var(--space-3);
+    padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+    border-radius: 0;
+  }
+
+  .upload-editor__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .upload-editor__stage {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 100px;
+  }
+
+  .upload-editor__name { margin-bottom: var(--space-2); }
+
+  .upload-editor__files { flex: none; }
+}
+
+@media (max-width: 600px) {
+  .upload-editor__tools > .btn { flex: 1 1 0; white-space: nowrap; }
 
   .upload-editor__pages {
     justify-content: space-between;
     width: 100%;
     margin-left: 0;
   }
+}
+
+/* A phone on its side: picture on the left, controls on the right */
+@media (max-height: 520px) and (min-width: 601px) {
+  .upload-editor__body {
+    display: grid;
+    grid-template-rows: repeat(4, auto) 1fr;
+    grid-template-columns: minmax(0, 1fr) 240px;
+    column-gap: var(--space-3);
+  }
+
+  .upload-editor__body > * { grid-column: 2; min-width: 0; }
+
+  .upload-editor__body > .upload-editor__stage {
+    grid-row: 1 / -1;
+    grid-column: 1;
+  }
+
+  .upload-editor__tools { align-content: flex-start; margin-top: 0; }
+
+  .upload-editor__pages { flex-wrap: wrap; margin-left: 0; }
+
+  .upload-editor__pages label { flex: 1 0 100%; }
+
+  .upload-editor .modal-actions { align-self: end; }
 }

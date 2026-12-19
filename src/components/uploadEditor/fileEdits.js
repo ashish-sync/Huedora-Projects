@@ -4,7 +4,7 @@
  * An edit is { rotate: 0|90|180|270, crop: { x, y, w, h } }. The crop is in fractions of the page as
  * the user sees it, after rotating, measured from its top-left corner.
  */
-import { compressImageFile } from '../../shared/imageCompression.js';
+import { MAX_CANVAS_EDGE, compressImageFile } from '../../shared/imageCompression.js';
 
 export const FULL = Object.freeze({ x: 0, y: 0, w: 1, h: 1 });
 export const NO_EDIT = Object.freeze({ rotate: 0, crop: FULL });
@@ -12,6 +12,7 @@ export const NO_EDIT = Object.freeze({ rotate: 0, crop: FULL });
 export const MIN_CROP = 0.05;
 /** Phones cannot draw canvases larger than about this many pixels. */
 const MAX_PIXELS = 16_000_000;
+const SAVE_QUALITY = 0.92;
 const IMAGE_RE = /^image\/(jpe?g|png|webp|bmp)$/i;
 
 export const isPdf = (file) =>
@@ -77,7 +78,11 @@ async function editImage(file, edit) {
     const sideways = edit.rotate % 180 !== 0;
     const fullW = sideways ? source.height : source.width;
     const fullH = sideways ? source.width : source.height;
-    const scale = Math.min(1, Math.sqrt(MAX_PIXELS / (fullW * edit.crop.w * fullH * edit.crop.h)));
+    const scale = Math.min(
+      1,
+      Math.sqrt(MAX_PIXELS / (fullW * edit.crop.w * fullH * edit.crop.h)),
+      MAX_CANVAS_EDGE / Math.max(fullW * edit.crop.w, fullH * edit.crop.h),
+    );
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(fullW * edit.crop.w * scale));
     canvas.height = Math.max(1, Math.round(fullH * edit.crop.h * scale));
@@ -94,13 +99,14 @@ async function editImage(file, edit) {
       left: fullW * edit.crop.x * scale,
       top: fullH * edit.crop.y * scale,
     });
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, 0.92));
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, SAVE_QUALITY));
     if (!blob) throw new Error('Could not save the edited image');
     // Browsers that cannot write WebP give PNG instead: keep the name and the content in step
     const ext = { 'image/png': '.png', 'image/webp': '.webp' }[blob.type] || '.jpg';
     const keepsName = blob.type === file.type || (/jpe?g/i.test(file.type) && blob.type === 'image/jpeg');
     const name = keepsName ? file.name : `${file.name.replace(/\.[^./\\]+$/, '') || 'image'}${ext}`;
-    return await compressImageFile(new File([blob], name, { type: blob.type, lastModified: Date.now() }));
+    const edited = new File([blob], name, { type: blob.type, lastModified: Date.now() });
+    return await compressImageFile(edited, { drawn: canvas, drawnQuality: SAVE_QUALITY });
   } finally {
     source.close?.();
   }

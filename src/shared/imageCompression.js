@@ -18,7 +18,7 @@ export const IMAGE_MAX_BYTES = 1024 * 1024;
 const QUALITY_STEPS = [0.92, 0.88, 0.84, 0.8];
 const RESIZE_QUALITY = 0.85;
 const RESIZE_FACTOR = 0.85;
-const MAX_CANVAS_EDGE = 4096;
+export const MAX_CANVAS_EDGE = 4096;
 const MIN_LONG_EDGE = 640;
 const MAX_RESIZE_STEPS = 12;
 const DECODE_TIMEOUT_MS = 15_000;
@@ -138,12 +138,15 @@ function renamed(name, type) {
  * Returns the file unchanged when it is not an image or already ≤ maxBytes;
  * otherwise a re-encoded File ≤ maxBytes (or the smallest version reached).
  * Never throws: on any failure the original file is returned.
+ *
+ * `drawn` is the canvas the file was just made from, at `drawnQuality`: it saves opening the
+ * file again and repeating that first try.
  */
-export async function compressImageFile(file, { maxBytes = IMAGE_MAX_BYTES } = {}) {
+export async function compressImageFile(file, { maxBytes = IMAGE_MAX_BYTES, drawn, drawnQuality } = {}) {
   if (!needsImageCompression(file, maxBytes) || !canUseCanvas()) return file;
   let source;
   try {
-    source = await decode(file);
+    source = drawn || (await decode(file));
     const srcW = source.width || source.naturalWidth;
     const srcH = source.height || source.naturalHeight;
     if (!srcW || !srcH) return file;
@@ -177,7 +180,13 @@ export async function compressImageFile(file, { maxBytes = IMAGE_MAX_BYTES } = {
     };
 
     let done = false;
-    for (const quality of lossy ? QUALITY_STEPS : [undefined]) {
+    let qualities = lossy ? QUALITY_STEPS : [undefined];
+    if (drawn && type === file.type && scale === 1) {
+      lastSize = file.size;
+      const farOver = lastSize > maxBytes * 2.5;
+      qualities = lossy && !farOver ? QUALITY_STEPS.filter((q) => q < drawnQuality) : [];
+    }
+    for (const quality of qualities) {
       // eslint-disable-next-line no-await-in-loop
       if (await attempt(quality)) {
         done = true;

@@ -146,42 +146,52 @@ function buildHeadlines(modules, comparison) {
 function Toolbar({
   from, to, preset, presets, onFrom, onTo, onPreset, module, onModule, loading, onRefresh, generatedAt,
 }) {
+  const updated = generatedAt ? `Updated ${formatTime(generatedAt)}` : '';
   return (
     <section className="opx-toolbar" aria-label="Reporting period">
-      <div className="opx-presets" role="group" aria-label="Quick ranges">
-        {(presets || []).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            aria-pressed={preset === item.id}
-            className={preset === item.id ? 'is-active' : ''}
-            onClick={() => onPreset(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-      <div className="opx-toolbar__fields">
-        <label className="opx-field">
-          <span>From</span>
-          <DateInput hideLabel aria-label="Date From" value={from || ''} max={to || undefined} onChange={onFrom} />
-        </label>
-        <label className="opx-field">
-          <span>To</span>
-          <DateInput hideLabel aria-label="Date To" value={to || ''} min={from || undefined} onChange={onTo} />
-        </label>
-        <label className="opx-field opx-field--module">
-          <span>Module</span>
-          <select value={module} onChange={(e) => onModule(e.target.value)} aria-label="Module">
-            {MODULE_OPTIONS.map((item) => <option key={item.id || 'all'} value={item.id}>{item.label}</option>)}
-          </select>
-        </label>
-        <div className="opx-refresh">
-          <button type="button" className="btn secondary" disabled={loading} onClick={onRefresh}>
-            <RefreshCw size={15} aria-hidden="true" className={loading ? 'is-spinning' : ''} />
-            {loading ? 'Refreshing…' : 'Refresh'}
-          </button>
-          {generatedAt ? <span>Updated {formatTime(generatedAt)}</span> : null}
+      <div className="opx-toolbar__row">
+        <div className="opx-presets" role="group" aria-label="Quick ranges">
+          {(presets || []).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={preset === item.id}
+              className={preset === item.id ? 'is-active' : ''}
+              onClick={() => onPreset(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <div className="opx-toolbar__fields">
+          <label className="opx-field">
+            <span>From</span>
+            <DateInput hideLabel aria-label="Date From" value={from || ''} max={to || undefined} onChange={onFrom} />
+          </label>
+          <label className="opx-field">
+            <span>To</span>
+            <DateInput hideLabel aria-label="Date To" value={to || ''} min={from || undefined} onChange={onTo} />
+          </label>
+          <label className="opx-field opx-field--module">
+            <span>Module</span>
+            <select value={module} onChange={(e) => onModule(e.target.value)} aria-label="Module">
+              {MODULE_OPTIONS.map((item) => <option key={item.id || 'all'} value={item.id}>{item.label}</option>)}
+            </select>
+          </label>
+          <div className="opx-refresh">
+            <button
+              type="button"
+              className="btn secondary"
+              disabled={loading}
+              onClick={onRefresh}
+              aria-label={loading ? 'Refreshing' : 'Refresh'}
+              title={updated ? `Refresh. ${updated}` : 'Refresh'}
+            >
+              <RefreshCw size={15} aria-hidden="true" className={loading ? 'is-spinning' : ''} />
+              <span className="opx-refresh__text">Refresh</span>
+            </button>
+            {updated ? <span className="opx-refresh__time">{updated}</span> : null}
+          </div>
         </div>
       </div>
     </section>

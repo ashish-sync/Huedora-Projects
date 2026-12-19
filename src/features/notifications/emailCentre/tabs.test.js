@@ -19,7 +19,7 @@ import {
 
 describe('Email Centre navigation', () => {
   it('parses current tabs and defaults to overview', () => {
-    for (const id of ['overview', 'activity', 'rules', 'templates', 'settings']) {
+    for (const id of ['overview', 'activity', 'mis', 'rules', 'templates', 'settings']) {
       expect(parseEmailCentreTab(id)).toBe(id);
     }
     expect(parseEmailCentreTab('TEMPLATES')).toBe('templates');

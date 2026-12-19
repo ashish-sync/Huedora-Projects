@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../shared/api.js', () => ({ api: vi.fn() }));
+vi.mock('../../shared/auth.jsx', () => ({ useAuth: () => ({ user: { email: 'me@example.com' } }) }));
 
 const { api } = await import('../../shared/api.js');
 const { default: EmailCentrePage } = await import('./EmailCentrePage.jsx');

@@ -38,7 +38,7 @@ export function DeliveryDetailDialog({ row, onClose }) {
     ['Tries', `${row.attempts || 0} of ${row.maxAttempts || 3}`],
     ['Created', formatDateTime(row.createdAt)],
     row.sentAt ? ['Sent', formatDateTime(row.sentAt)] : null,
-    row.nextAttemptAt && row.status !== 'sent' ? ['Next try', formatDateTime(row.nextAttemptAt)] : null,
+    row.nextAttemptAt && row.nextAttemptAt < '9999' && row.status !== 'sent' ? ['Next try', formatDateTime(row.nextAttemptAt)] : null,
   ].filter(Boolean);
 
   return (

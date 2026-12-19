@@ -1953,6 +1953,10 @@
   border-top: 1px solid var(--line);
 }
 
+.camp-ops-root .client-master-section-extra:empty { display: none; }
+
+.camp-ops-root .client-mis-link { color: var(--color-brand-primary); font-weight: 600; }
+
 .camp-ops-root .client-master-section-extra .program-config-panels {
   margin-top: 0;
 }

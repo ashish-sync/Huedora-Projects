@@ -232,3 +232,19 @@
 @media (max-width: 760px) { .ecx-setting { grid-template-columns: 1fr; } }
 .ecx-setting__text { display: flex; flex-direction: column; gap: 2px; font-size: 0.9rem; }
 .ecx-setting__control .field { margin: 0; }
+
+/* Client MIS */
+.ecx-detail.ecx-mis-history { width: min(1080px, 96vw); max-width: none; }
+.ecx-mis-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.ecx-mis-grid .field, .ecx-card .ecx-grid-2 .field { margin: 0; min-width: 0; }
+.ecx-mis-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px 16px; }
+.ecx-mis-file { margin: 0; overflow-wrap: anywhere; }
+/* A label around its control reads like the labels above inputs */
+.ecx-card label.field > span {
+  font-size: var(--text-label-size); font-weight: var(--text-label-weight); line-height: var(--text-label-leading);
+  letter-spacing: var(--text-label-tracking); color: var(--color-text-secondary);
+}
+.ecx-mis-frame { flex-shrink: 0; height: 340px; }
+/* Keeps Save clear of the Zen button in the corner */
+.ecx-mis-bar { padding-right: 72px; }
+.ecx-mis-shares { margin: 0; padding-left: 28px; display: grid; gap: 4px; font-size: var(--text-body-sm-size); overflow-wrap: anywhere; }

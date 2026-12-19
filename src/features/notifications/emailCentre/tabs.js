@@ -4,6 +4,7 @@
  * Information architecture:
  *   Overview  — is email working, what needs attention, quick tools (read-mostly)
  *   Activity  — every email, searchable, with a detail view
+ *   Client MIS — camp reports for clients: timing, recipients and format
  *   Rules     — which events send email, to whom, how often
  *   Templates — what the emails say, with a rendered preview
  *   Settings  — the only place configuration is edited, with one save bar
@@ -11,6 +12,7 @@
 export const EMAIL_CENTRE_TABS = Object.freeze([
   { id: 'overview', label: 'Overview' },
   { id: 'activity', label: 'Activity' },
+  { id: 'mis', label: 'Client MIS' },
   { id: 'rules', label: 'Notification rules' },
   { id: 'templates', label: 'Templates' },
   { id: 'settings', label: 'Settings' },

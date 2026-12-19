@@ -8,6 +8,7 @@ import { ClientMasterCampTermsBox } from './components/ClientMasterCampTermsBox.
 import { ClientMasterFormSectionFields } from './components/ClientMasterFormSections.jsx';
 import { ClientMasterSectionCard } from './components/ClientMasterSectionCard.jsx';
 import { ProgramCampRequestLink } from './components/ProgramCampRequestLink.jsx';
+import ClientMisStatusLine from './components/ClientMisStatusLine.jsx';
 import { ClientOneAccessPanel } from './components/ClientOneAccessPanel.jsx';
 import { clientMasterApi } from './campOpsApi.js';
 import { clientMasterEditPath, clientMasterListPath } from './clientMasterPaths.js';
@@ -774,6 +775,8 @@ export default function ClientMasterFormPage() {
                   programActive={form.isActive !== false}
                 />
               </div>
+            ) : section.id === 'spoc' && isPersisted ? (
+              <ClientMisStatusLine recordId={recordId} />
             ) : null}
           >
             {section.id === 'campTerms' ? (

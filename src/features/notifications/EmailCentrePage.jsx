@@ -5,8 +5,10 @@ import Button from '../../components/ui/Button.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import { api } from '../../shared/api.js';
+import { useAuth } from '../../shared/auth.jsx';
 import { MODULE } from '../../shared/labels.js';
 import ActivityPanel from './emailCentre/ActivityPanel.jsx';
+import ClientMisPanel from './emailCentre/ClientMisPanel.jsx';
 import OverviewPanel from './emailCentre/OverviewPanel.jsx';
 import RulesPanel from './emailCentre/RulesPanel.jsx';
 import SettingsPanel from './emailCentre/SettingsPanel.jsx';
@@ -23,6 +25,7 @@ import './emailCentre.css';
 import './emailCentre/emailCentreLayout.css';
 
 export default function EmailCentrePage() {
+  const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = parseEmailCentreTab(searchParams.get('tab'));
   const activityStatus = searchParams.get('status') || '';
@@ -36,10 +39,13 @@ export default function EmailCentrePage() {
   const [message, setMessage] = useState('');
   const [confirm, setConfirm] = useState(null);
   const [templateDirty, setTemplateDirty] = useState(false);
+  const [misDirty, setMisDirty] = useState(false);
   const [pendingTab, setPendingTab] = useState(null);
 
   const settingsDirty = settingsChanged(draft, savedSettings);
-  const unsavedOnTab = (activeTab === 'settings' && settingsDirty) || (activeTab === 'templates' && templateDirty);
+  const unsavedOnTab = (activeTab === 'settings' && settingsDirty)
+    || (activeTab === 'templates' && templateDirty)
+    || (activeTab === 'mis' && misDirty);
 
   const navigate = useCallback(
     (tab, extra = {}) => {
@@ -83,14 +89,14 @@ export default function EmailCentrePage() {
 
   // Warn before closing the tab with unsaved edits.
   useEffect(() => {
-    if (!settingsDirty && !templateDirty) return undefined;
+    if (!settingsDirty && !templateDirty && !misDirty) return undefined;
     const onBeforeUnload = (e) => {
       e.preventDefault();
       e.returnValue = '';
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [settingsDirty, templateDirty]);
+  }, [settingsDirty, templateDirty, misDirty]);
 
   async function run(kind, fn, success) {
     setBusy(kind);
@@ -278,6 +284,8 @@ export default function EmailCentrePage() {
           onChanged={() => loadOverview({ keepDraft: true })}
         />
       )}
+
+      {activeTab === 'mis' && <ClientMisPanel onDirtyChange={setMisDirty} userEmail={user?.email} />}
 
       {activeTab === 'rules' && (
         <RulesPanel

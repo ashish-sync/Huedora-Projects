@@ -279,6 +279,7 @@ export const clientMasterApi = {
   ),
   listOpsBoardFilters: () => get(`${BASE}/client-masters/ops-board-filters`),
   get: (id) => get(`${BASE}/client-masters/${id}`),
+  misSchedules: (id) => get(`${BASE}/client-masters/${id}/mis-schedules`),
   create: (payload) => post(`${BASE}/client-masters`, payload),
   update: (id, payload) => put(`${BASE}/client-masters/${id}`, payload),
   remove: (id, payload = {}) => del(`${BASE}/client-masters/${id}`, payload),

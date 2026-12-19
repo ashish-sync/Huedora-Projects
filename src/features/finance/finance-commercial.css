@@ -1602,7 +1602,7 @@ html[data-theme='dark'] .finance-html-preview-frame {
 .finance-vendor-bill-form .ib-client-master-pick-error {
   margin: 0;
   padding: 8px 12px;
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 
 .finance-vendor-bill-actions {

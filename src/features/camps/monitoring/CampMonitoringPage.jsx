@@ -137,13 +137,13 @@ function monitoringColumns({ multiDay, onViewSelfie }) {
     {
       key: 'doctor',
       label: 'Dr. Name / Time',
-      width: '15%',
+      width: '14%',
       render: (row) => {
         const time = formatTime(row.scheduledStartTime) || row.scheduledStartTime || '-';
         return <CellText sub={multiDay && row.campDate ? `${formatDate(row.campDate)} · ${time}` : time}>{row.doctorName}</CellText>;
       },
     },
-    { key: 'uploaded', label: 'Selfie Upload', render: (row) => <CellText>{formatTime(row.selfieUploadedAt)}</CellText> },
+    { key: 'uploaded', label: 'Selfie Upload', width: '10%', render: (row) => <CellText>{formatTime(row.selfieUploadedAt)}</CellText> },
     {
       key: 'location',
       label: 'Location',

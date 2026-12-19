@@ -355,6 +355,9 @@
   "color": 3,
   "important": 94
  },
+ "src/styles/foundations/compact.css": {
+  "fontSize": 1
+ },
  "src/styles/global.css": {
   "fontSize": 448,
   "color": 391,

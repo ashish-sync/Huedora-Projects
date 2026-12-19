@@ -12,6 +12,7 @@ import AppErrorBoundary from './components/AppErrorBoundary.jsx';
 import './styles/foundations/fonts.css';
 import './styles/global.css';
 import './styles/foundations/viewport-chrome.css';
+import './styles/foundations/compact.css';
 import './styles/foundations/typography-base.css';
 import './styles/foundations/focus-visible.css';
 import './styles/components/button.css';

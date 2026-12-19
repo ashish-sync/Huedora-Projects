@@ -1380,7 +1380,7 @@ html[data-theme='dark'] .client-one-gate__auth-mode-btn.is-active {
   .client-one-gate__card .client-one-pin-field input,
   .client-one-gate__pin-field input {
     /* 16px+ avoids iOS input zoom */
-    font-size: 16px;
+    font-size: 1rem;
     letter-spacing: 0.36em;
     height: 46px;
     min-height: 46px;
@@ -6154,7 +6154,7 @@ html[data-theme='dark'] .c1-import-dropzone {
 
 .ok-text {
   color: var(--success, #15803d);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 @media (max-width: 960px) {

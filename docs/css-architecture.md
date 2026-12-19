@@ -191,3 +191,11 @@ files may have none. `npm run design:check` shows the numbers. After a clean-up 
 `npm run design:lower`, which saves the smaller numbers. It never raises them.
 
 Moved to the standard table: Asset One, Document One, Camp One, Sab Theek, Finance One, Master One (all but the Excel import preview).
+
+### Laptop screens
+
+`styles/foundations/compact.css` makes text, controls, gaps and table rows 10% smaller on screens 1024–1439px wide with a mouse or trackpad, so 1366×768 at 100% zoom shows what 1518px does. Home has a matching block in `homepage.css`.
+
+- Size text with the text tokens or `rem`, and gaps and controls with the `--space-*` and `--control-*` tokens. A `px` text size does not shrink.
+- Invoices and other printed documents use `px` on purpose: their size must not change with the screen.
+- Check new screens at 1366×641 as well as a large screen and a phone.

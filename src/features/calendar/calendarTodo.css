@@ -46,7 +46,7 @@
 
 .tylo-cal-month {
   margin: 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.01em;
   white-space: nowrap;
@@ -70,7 +70,7 @@
 .tylo-cal-primary-btn {
   border-radius: var(--radius-md);
   cursor: pointer;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   line-height: 1.2;
   flex-shrink: 0;
@@ -165,7 +165,7 @@
   border-radius: var(--radius-md);
   background: var(--status-danger-bg);
   color: var(--status-danger-text);
-  font-size: 11px;
+  font-size: 0.6875rem;
   line-height: 1.35;
   flex: 0 0 auto;
 }
@@ -212,7 +212,7 @@
 
 .tylo-cal-weekdays span {
   text-align: center;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -324,7 +324,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1;
   flex: 0 0 auto;
@@ -417,7 +417,7 @@
 
 .tylo-cal-day-head h4 {
   margin: 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
@@ -431,7 +431,7 @@
   padding: 16px 8px;
   text-align: center;
   color: var(--cal-secondary);
-  font-size: 11px;
+  font-size: 0.6875rem;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -517,7 +517,7 @@
 
 .tylo-cal-event-copy strong {
   display: block;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .tylo-cal-status-pill {
@@ -654,7 +654,7 @@
 
 .tylo-cal-day-peek-head h4 {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   line-height: 1.2;
   color: var(--cal-text);
@@ -662,7 +662,7 @@
 
 .tylo-cal-day-peek-head p {
   margin: 2px 0 0;
-  font-size: 11px;
+  font-size: 0.6875rem;
   line-height: 1.2;
   color: var(--cal-secondary);
 }
@@ -717,7 +717,7 @@
 .tylo-cal-day-peek-time {
   flex: 0 0 64px;
   width: 64px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--cal-secondary);
@@ -738,7 +738,7 @@
 .tylo-cal-day-peek-title {
   flex: 0 1 auto;
   min-width: 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 650;
   color: var(--cal-text);
   overflow: hidden;
@@ -750,14 +750,14 @@
 .tylo-cal-day-peek-sep {
   flex: 0 0 auto;
   color: var(--cal-secondary);
-  font-size: 11px;
+  font-size: 0.6875rem;
   line-height: 1;
 }
 
 .tylo-cal-day-peek-who {
   flex: 0 1 auto;
   min-width: 0;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--cal-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -787,7 +787,7 @@
 .tylo-cal-day-peek-foot .tylo-cal-primary-btn {
   min-height: 32px;
   padding: 0 12px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .tylo-cal-modal {
@@ -850,7 +850,7 @@
 
 .tylo-cal-modal-head h4 {
   margin: 0;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--cal-text);
@@ -859,7 +859,7 @@
 
 .tylo-cal-modal-date {
   margin: 6px 0 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 500;
   color: var(--cal-secondary);
   line-height: 1.35;
@@ -888,7 +888,7 @@
 
 .tylo-cal-form-section-title {
   margin: 0;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -900,7 +900,7 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--cal-secondary);
   min-width: 0;
@@ -911,7 +911,7 @@
   align-items: center;
   gap: 2px;
   color: var(--cal-text);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -977,7 +977,7 @@
   background: var(--bg-tier-2, var(--bg-input, var(--cal-surface)));
   color: var(--cal-text);
   padding: 0 10px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 500;
   font-family: inherit;
   box-sizing: border-box;
@@ -1104,7 +1104,7 @@ html[data-theme='dark'] .tylo-cal-field .tylo-cal-control input[type='time']::-w
 
 .tylo-cal-field-hint {
   margin: -2px 0 0;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 500;
   line-height: 1.4;
   color: var(--cal-secondary);
@@ -1195,7 +1195,7 @@ html[data-theme='dark'] .tylo-cal-field .tylo-cal-control input[type='time']::-w
   height: 36px;
   padding: 0 14px;
   border-radius: var(--radius-md);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .tylo-home-ops-grid .tylo-home-sticky-notes--todo,
@@ -1258,7 +1258,7 @@ html[data-theme='dark'] .tylo-cal-field .tylo-cal-control input[type='time']::-w
 }
 
 .tylo-cal--compact .tylo-cal-month {
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 700;
   white-space: nowrap;
   min-width: 0;
@@ -1297,7 +1297,7 @@ html[data-theme='dark'] .tylo-cal-field .tylo-cal-control input[type='time']::-w
 }
 
 .tylo-cal--compact .tylo-cal-weekdays span {
-  font-size: 11px;
+  font-size: 0.6875rem;
   letter-spacing: 0.04em;
   text-align: center;
 }
@@ -1374,7 +1374,7 @@ html[data-theme='dark'] .tylo-cal-field .tylo-cal-control input[type='time']::-w
   min-height: 0;
   max-height: none;
   padding: 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   align-self: stretch;
   border-radius: 0;
   background: transparent !important;

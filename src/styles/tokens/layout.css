@@ -57,6 +57,7 @@
   --control-h: var(--control-height);
   --control-h-sm: var(--control-height-sm);
   --touch-target-min: 44px;
+  --table-row-height: 52px;
 
   /* One radius for inputs, selects, and buttons */
   --control-radius: var(--radius-button);

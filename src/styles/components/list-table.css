@@ -33,7 +33,7 @@
 }
 
 .list-table td {
-  height: 52px;
+  height: var(--table-row-height);
   color: var(--color-text-primary);
   font-size: var(--text-body-sm-size);
   line-height: var(--text-body-sm-leading);

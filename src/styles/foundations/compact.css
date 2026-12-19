@@ -1,0 +1,37 @@
+/**
+ * Compact size for laptop screens (1366×768 and similar).
+ *
+ * Text, controls, gaps and table rows are 10% smaller, so a 1366px screen at 100% zoom
+ * holds what a 1518px one does. Screens only: printed pages keep their size. Invoices and
+ * other documents use px, so the base text size below does not change them.
+ * Touch screens keep the full size, for fingers.
+ */
+@media screen and (min-width: 1024px) and (max-width: 1439px) and (pointer: fine) {
+  html { font-size: 90%; }
+
+  :root {
+    --header-height: 50px;
+    --sidebar-width: 216px;
+    --sidebar-width-collapsed: 58px;
+
+    --space-2: 7px;
+    --space-3: 11px;
+    --space-4: 14px;
+    --space-5: 18px;
+    --space-6: 22px;
+    --space-7: 29px;
+    --space-8: 36px;
+    --space-9: 43px;
+    --space-10: 58px;
+
+    --control-height: 34px;
+    --control-height-sm: 29px;
+    --control-w-min: 144px;
+    --table-row-height: 46px;
+
+    --icon-size: 15px;
+    --icon-size-md: 16px;
+    --icon-size-lg: 18px;
+    --dropdown-option-pad-y: 8px;
+  }
+}

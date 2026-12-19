@@ -1,3 +1,4 @@
+import { Activity, Check, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { apiUrl, checkServerLive } from '../shared/api.js';
@@ -57,15 +58,7 @@ function StatusBadge({ tone }) {
   if (tone === 'ok') {
     return (
       <span className="header-pulse__badge header-pulse__badge--ok" aria-hidden="true">
-        <svg viewBox="0 0 12 12" fill="none">
-          <path
-            d="M2.5 6.2 4.8 8.5 9.5 3.5"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <Check strokeWidth={4} />
       </span>
     );
   }
@@ -82,14 +75,7 @@ function StatusBadge({ tone }) {
   if (tone === 'down') {
     return (
       <span className="header-pulse__badge header-pulse__badge--down" aria-hidden="true">
-        <svg viewBox="0 0 12 12" fill="none">
-          <path
-            d="M3.5 3.5 8.5 8.5M8.5 3.5 3.5 8.5"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-          />
-        </svg>
+        <X strokeWidth={4} />
       </span>
     );
   }
@@ -166,13 +152,7 @@ export default function HeaderPulseIndicator() {
       >
         <span className="header-pulse__glyph-wrap" aria-hidden="true">
           <span className={`header-pulse__glyph header-pulse__glyph--${tone}`}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85">
-              <path
-                d="M3 12h3.2l2.1-4.5 3.4 9 2.3-4.5H21"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <Activity />
           </span>
           <StatusBadge tone={tone} />
         </span>

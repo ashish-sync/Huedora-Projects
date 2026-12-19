@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, PanelRight } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../shared/auth.jsx';
 import { usePreviewScale } from '../documentGenerator/usePreviewScale.js';
@@ -12,6 +13,7 @@ import { formatDateTime, formatTime } from '../../../shared/dateFormat.js';
 import './export-invoice.css';
 import './builder.css';
 import '../../notifications/notifications.css';
+import CloseButton from '../../../components/ui/CloseButton.jsx';
 
 function SaveIndicator({ state, savedAt, status, docId }) {
   // Stage is shown once via the status pill — never duplicate it here.
@@ -56,9 +58,7 @@ function ShortcutsModal({ open, onClose, newDocLabel = 'New document' }) {
     >
       <div className="ib-modal-head">
         <h2 id="ib-shortcuts-title">Keyboard shortcuts</h2>
-        <button type="button" className="ib-icon-btn" onClick={onClose} aria-label="Close">
-          ×
-        </button>
+        <CloseButton onClick={onClose} />
       </div>
       <ul className="ib-shortcuts">
         {rows.map(([key, desc]) => (
@@ -237,9 +237,7 @@ export default function InvoiceBuilderShell({
       <header className="ib-toolbar">
         <div className="ib-toolbar-left">
           <Link to="/finance-one/billing" className="ib-icon-btn" title="Back to Billing Center" aria-label="Back">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M15 18l-6-6 6-6" />
-            </svg>
+            <ArrowLeft size={18} aria-hidden="true" />
           </Link>
           <div className="ib-toolbar-title ib-toolbar-title--inline">
             <span className="ib-toolbar-label">{docTypeLabel}</span>
@@ -406,10 +404,7 @@ export default function InvoiceBuilderShell({
             aria-label={panelOpen ? 'Hide edit panel' : 'Show edit panel'}
             aria-pressed={panelOpen}
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="3" y="3" width="18" height="18" rx="2" />
-              <path d="M15 3v18" />
-            </svg>
+            <PanelRight size={18} aria-hidden="true" />
           </button>
         </div>
       </header>

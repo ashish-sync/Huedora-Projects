@@ -35,6 +35,22 @@ export const RULES = {
     fix: 'Do not set text size or colour in style={{}}. Use a shared component or a token in CSS.',
     pattern: /\bfontSize\s*:|\bcolor\s*:\s*['"]#/g,
   },
+  iconSymbol: {
+    files: 'jsx',
+    fix: 'Use an icon from lucide-react, not a text symbol or emoji. For Close use src/components/ui/CloseButton.jsx.',
+    pattern: /(?:>|['"`]|^)\s*[×✕✓✔⋯⋮↻🔒✨📋⏳🔍]\s*(?=<|['"`]|$)|^\s*\+ [A-Z]|(?:>|^)\s*← ?[A-Z]|[A-Za-z] →\s*(?:<|$)/gmu,
+  },
+  inlineSvg: {
+    files: 'jsx',
+    fix: 'Use an icon from lucide-react instead of drawing one.',
+    pattern: /<svg\b/g,
+  },
+  actionIcon: {
+    files: 'jsx',
+    fix: 'One action, one icon: Edit Pencil, Delete Trash2, View Eye, Download Download, Approve Check, Refuse or Reject X, Restore RotateCcw.',
+    pattern:
+      /label: '(?:Edit\b[^']*',\s*icon: (?!Pencil\b)|Delete\b[^']*',\s*icon: (?!Trash2\b)|View',\s*icon: (?!Eye\b)|Download\b[^']*',\s*icon: (?!Download\b)|Approve\b[^']*',\s*icon: (?!Check\b)|(?:Refuse|Reject)\b[^']*',\s*icon: (?!X\b)|Restore\b[^']*',\s*icon: (?!RotateCcw\b))/g,
+  },
 };
 
 // Where the standard values and the standard table live

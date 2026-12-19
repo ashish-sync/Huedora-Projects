@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../shared/api.js';
@@ -275,6 +276,7 @@ export default function SignatureMasterPage({ embedded = false } = {}) {
         </div>
         <div className="row" style={{ gap: 'var(--space-2)', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           <Link className="btn secondary" to="/document-one/new">
+            <Plus size={16} aria-hidden="true" />
             New document
           </Link>
         </div>

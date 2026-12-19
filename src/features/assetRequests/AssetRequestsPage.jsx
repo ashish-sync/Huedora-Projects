@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Ban,
   CalendarClock,
   Check,
   CheckCheck,
@@ -8,14 +7,15 @@ import {
   Copy,
   Eye,
   FileText,
-  Info,
   Link2,
   Package,
   Plus,
   Trash2,
   Upload,
   UserCheck,
+  X,
 } from 'lucide-react';
+import RowActions from '../../components/ui/RowActions.jsx';
 import FeedbackBanner, { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, apiFetch, downloadExcel } from '../../shared/api.js';
@@ -2639,7 +2639,8 @@ export default function AssetRequestsPage() {
       </button>
       {canRequest ? (
         <button className="btn btn-compact" type="button" onClick={openCreate}>
-          + New request
+          <Plus size={16} aria-hidden="true" />
+          New request
         </button>
       ) : null}
     </div>
@@ -3573,7 +3574,8 @@ export default function AssetRequestsPage() {
                     }
                     onClick={addLogisticsProduct}
                   >
-                    + Add product
+                    <Plus size={16} aria-hidden="true" />
+                    Add product
                   </button>
                   <button
                     className="btn btn-compact"
@@ -4773,6 +4775,16 @@ export default function AssetRequestsPage() {
               const mayRefuseApprove = mayApprove && r.status === 'REQUESTED';
               const mayRefuseCancel = isActive && mayCancel;
               const mayRefuse = mayRefuseApprove || mayRefuseCancel;
+              const isHiring = r.requestType === 'HIRING';
+              const mayDecide = isHiring ? mayAssignHiring : mayApprove;
+              const waitingNote =
+                r.status !== 'REQUESTED' || mayDecide || (isMine && authorityExempt)
+                  ? ''
+                  : !isMine
+                    ? `Awaiting ${APPROVAL_AUTHORITY_LABEL}`
+                    : isHiring
+                      ? 'Awaiting assignment'
+                      : 'Awaiting approval';
               const refuseMode = mayRefuseApprove ? 'reject' : 'cancel';
               const isServiceRequest =
                 r.requestType === 'REPAIR' || r.requestType === 'MAINTENANCE';
@@ -4816,236 +4828,85 @@ export default function AssetRequestsPage() {
                   </td>
                   <td className="arq-actions-cell">
                     <div className="arq-actions" role="group" aria-label="Request actions">
-                      {r.requestType === 'HIRING' ? (
-                        <>
-                          {r.status === 'REQUESTED' && isMine && !authorityExempt && !mayAssignHiring ? (
-                            <span className="muted mono-sm">Awaiting assignment</span>
-                          ) : null}
-                          {r.status === 'REQUESTED' && !isMine && !mayAssignHiring ? (
-                            <span className="muted mono-sm">Awaiting {APPROVAL_AUTHORITY_LABEL}</span>
-                          ) : null}
-                          <div className="arq-actions-primary">
-                            {mayAssignHiring && ['REQUESTED', 'APPROVED'].includes(r.status) ? (
-                                <button
-                                  type="button"
-                                className="arq-icon-btn arq-icon-btn--approve"
-                                title="Assign"
-                                aria-label="Assign"
-                                  onClick={() => openFulfill(r)}
-                                >
-                                <UserCheck size={16} strokeWidth={2.25} aria-hidden="true" />
-                                </button>
-                            ) : null}
-                            {mayRefuse ? (
-                                  <button
-                                    type="button"
-                                className="arq-icon-btn arq-icon-btn--reject"
-                                title="Refuse"
-                                aria-label="Refuse"
-                                onClick={() => openReject(r, refuseMode)}
-                              >
-                                <Ban size={16} strokeWidth={2.25} aria-hidden="true" />
-                                  </button>
-                            ) : null}
-                            {mayViewInfo ? (
-                            <button
-                              type="button"
-                                className={`arq-icon-btn${
-                                  hiringNeedsReply && isMine ? ' arq-icon-btn--attention' : ''
-                                }`}
-                                title={
-                                  r.status === 'REJECTED' || r.status === 'CANCELLED'
-                                    ? 'View request details'
-                                    : hiringNeedsReply
-                                      ? 'Request details — clarification waiting'
-                                      : 'Request details'
-                                }
-                                aria-label="Request details"
-                                onClick={() => openHiringLog(r)}
-                              >
-                                <Info size={16} strokeWidth={2.25} aria-hidden="true" />
-                            </button>
-                            ) : null}
-                            {r.jdAttachment ? (
-                            <button
-                              type="button"
-                                className="arq-icon-btn"
-                                title="View JD"
-                                aria-label="View JD"
-                              onClick={() => openJd(r)}
-                            >
-                                <FileText size={16} strokeWidth={2.25} aria-hidden="true" />
-                            </button>
-                            ) : null}
-                            {!r.jdAttachment && isActive && mayMutateAttachments ? (
-                              <button
-                                type="button"
-                                className="arq-icon-btn"
-                                title="Upload JD"
-                                aria-label="Upload JD"
-                                onClick={() => {
-                                  setJdFile(null);
-                                  if (jdFileRef.current) jdFileRef.current.value = '';
-                                  setJdUploadPrompt({
-                                    id: r._id,
-                                    requestNumber: r.requestNumber || r._id,
-                                  });
-                                }}
-                              >
-                                <Upload size={16} strokeWidth={2.25} aria-hidden="true" />
-                              </button>
-                            ) : null}
-                            {canDeleteRequests ? (
-                              <button
-                                type="button"
-                                className="arq-icon-btn arq-icon-btn--danger"
-                                title={`Delete ${r.requestNumber || r._id}`}
-                                aria-label={`Delete ${r.requestNumber || r._id}`}
-                                onClick={() => requestDeleteRequest(r)}
-                              >
-                                <Trash2 size={16} strokeWidth={2.25} aria-hidden="true" />
-                              </button>
-                            ) : null}
-                          </div>
-                        </>
-                      ) : (
-                        <>
-                          {r.status === 'REQUESTED' && !isMine && !mayApprove ? (
-                            <span className="muted mono-sm">
-                              Awaiting {APPROVAL_AUTHORITY_LABEL}
-                            </span>
-                          ) : null}
-                          {r.status === 'REQUESTED' && isMine && !authorityExempt && !mayApprove ? (
-                            <span className="muted mono-sm">Awaiting approval</span>
-                          ) : null}
-                          <div className="arq-actions-primary">
-                            {mayApprove &&
-                        r.status === 'REQUESTED' &&
-                            r.requestType !== 'MASTER_ADD' ? (
-                              <button
-                                type="button"
-                                className="arq-icon-btn arq-icon-btn--approve"
-                                title="Approve"
-                                aria-label="Approve"
-                                onClick={() => act(r._id, 'approve')}
-                              >
-                                <Check size={16} strokeWidth={2.25} aria-hidden="true" />
-                          </button>
-                            ) : null}
-                            {canShowProcessAction(r, { mayApprove, mayProcess })
-                              ? (() => {
-                                  const action = processActionForType(r.requestType);
-                                  const Icon = processActionIcon(r.requestType);
-                                  return (
-                          <button
-                            type="button"
-                                      className="arq-icon-btn arq-icon-btn--approve"
-                                      title={action.label}
-                                      aria-label={action.label}
-                                      onClick={() => openProcess(r)}
-                                    >
-                                      <Icon size={16} strokeWidth={2.25} aria-hidden="true" />
-                          </button>
-                                  );
-                                })()
-                              : null}
-                            {mayRefuse ? (
-                        <button
-                          type="button"
-                                className="arq-icon-btn arq-icon-btn--reject"
-                                title="Refuse"
-                                aria-label="Refuse"
-                                onClick={() => openReject(r, refuseMode)}
-                              >
-                                <Ban size={16} strokeWidth={2.25} aria-hidden="true" />
-                        </button>
-                            ) : null}
-                            {mayViewInfo ? (
-                          <button
-                            type="button"
-                                className={`arq-icon-btn${
-                                  hiringNeedsReply && isMine ? ' arq-icon-btn--attention' : ''
-                                }`}
-                                title={
-                                  hiringNeedsReply
-                                    ? 'Request details — clarification waiting'
-                                    : 'Request details'
-                                }
-                                aria-label="Request details"
-                                onClick={() => openHiringLog(r)}
-                              >
-                                <Info size={16} strokeWidth={2.25} aria-hidden="true" />
-                          </button>
-                            ) : null}
-                            {r.requestType === 'REIMBURSEMENT' && r.billAttachment ? (
-                        <button
-                          type="button"
-                                className="arq-icon-btn"
-                                title="View bill"
-                                aria-label="View bill"
-                          onClick={() => openBill(r)}
-                        >
-                                <FileText size={16} strokeWidth={2.25} aria-hidden="true" />
-                        </button>
-                            ) : null}
-                      {(r.requestType === 'OTHER' || r.requestType === 'MASTER_ADD') &&
-                            r.requestAttachment ? (
-                        <button
-                          type="button"
-                                className="arq-icon-btn"
-                                title="View attachment"
-                                aria-label="View attachment"
-                          onClick={() => openRequestAttachment(r)}
-                        >
-                                <FileText size={16} strokeWidth={2.25} aria-hidden="true" />
-                        </button>
-                            ) : null}
-                            {isServiceRequest && isActive && mayMutateAttachments ? (
-                          <button
-                            type="button"
-                                className="arq-icon-btn"
-                                title="Generate image link"
-                                aria-label="Generate image link"
-                            disabled={linkBusyId === r._id}
-                            onClick={() => generateImageLink(r)}
-                          >
-                                <Link2 size={16} strokeWidth={2.25} aria-hidden="true" />
-                          </button>
-                            ) : null}
-                            {isServiceRequest && generatedLinks[r._id] ? (
-                              <button
-                                type="button"
-                                className="arq-icon-btn"
-                                title="Copy link"
-                                aria-label="Copy link"
-                                onClick={async () => {
-                                  try {
-                                    await navigator.clipboard.writeText(generatedLinks[r._id]);
-                                    setMsg('Product image link copied to clipboard.');
-                                  } catch {
-                                    setError(
-                                      'Could not copy the link. Select and copy it manually.'
-                                    );
-                                  }
-                                }}
-                              >
-                                <Copy size={16} strokeWidth={2.25} aria-hidden="true" />
-                              </button>
-                            ) : null}
-                            {canDeleteRequests ? (
-                              <button
-                                type="button"
-                                className="arq-icon-btn arq-icon-btn--danger"
-                                title={`Delete ${r.requestNumber || r._id}`}
-                                aria-label={`Delete ${r.requestNumber || r._id}`}
-                                onClick={() => requestDeleteRequest(r)}
-                              >
-                                <Trash2 size={16} strokeWidth={2.25} aria-hidden="true" />
-                              </button>
-                            ) : null}
-                            </div>
-                        </>
-                      )}
+                      {waitingNote ? <span className="muted mono-sm">{waitingNote}</span> : null}
+                      <RowActions
+                        subject={String(r.requestNumber || r._id)}
+                        items={[
+                          isHiring && mayAssignHiring && ['REQUESTED', 'APPROVED'].includes(r.status) && {
+                            label: 'Assign',
+                            icon: UserCheck,
+                            primary: true,
+                            onClick: () => openFulfill(r),
+                          },
+                          !isHiring && mayApprove && r.status === 'REQUESTED' && r.requestType !== 'MASTER_ADD' && {
+                            label: 'Approve',
+                            icon: Check,
+                            primary: true,
+                            onClick: () => act(r._id, 'approve'),
+                          },
+                          !isHiring && canShowProcessAction(r, { mayApprove, mayProcess }) && {
+                            key: 'process',
+                            label: processActionForType(r.requestType).label,
+                            icon: processActionIcon(r.requestType),
+                            primary: true,
+                            onClick: () => openProcess(r),
+                          },
+                          mayRefuse && {
+                            label: 'Refuse',
+                            icon: X,
+                            danger: true,
+                            primary: true,
+                            onClick: () => openReject(r, refuseMode),
+                          },
+                          mayViewInfo && {
+                            label: 'Request details',
+                            icon: Eye,
+                            primary: hiringNeedsReply && isMine,
+                            alert: hiringNeedsReply && isMine,
+                            hint: hiringNeedsReply ? 'Request details: clarification waiting' : undefined,
+                            onClick: () => openHiringLog(r),
+                          },
+                          isHiring && r.jdAttachment && { label: 'View JD', icon: FileText, onClick: () => openJd(r) },
+                          isHiring && !r.jdAttachment && isActive && mayMutateAttachments && {
+                            label: 'Upload JD',
+                            icon: Upload,
+                            onClick: () => {
+                              setJdFile(null);
+                              if (jdFileRef.current) jdFileRef.current.value = '';
+                              setJdUploadPrompt({ id: r._id, requestNumber: r.requestNumber || r._id });
+                            },
+                          },
+                          r.requestType === 'REIMBURSEMENT' && r.billAttachment && {
+                            label: 'View bill',
+                            icon: FileText,
+                            onClick: () => openBill(r),
+                          },
+                          (r.requestType === 'OTHER' || r.requestType === 'MASTER_ADD') && r.requestAttachment && {
+                            label: 'View attachment',
+                            icon: FileText,
+                            onClick: () => openRequestAttachment(r),
+                          },
+                          !isHiring && isServiceRequest && isActive && mayMutateAttachments && {
+                            label: 'Generate image link',
+                            icon: Link2,
+                            disabled: linkBusyId === r._id,
+                            onClick: () => generateImageLink(r),
+                          },
+                          !isHiring && isServiceRequest && generatedLinks[r._id] && {
+                            label: 'Copy link',
+                            icon: Copy,
+                            onClick: async () => {
+                              try {
+                                await navigator.clipboard.writeText(generatedLinks[r._id]);
+                                setMsg('Product image link copied to clipboard.');
+                              } catch {
+                                setError('Could not copy the link. Select and copy it manually.');
+                              }
+                            },
+                          },
+                          canDeleteRequests && { label: 'Delete', icon: Trash2, danger: true, onClick: () => requestDeleteRequest(r) },
+                        ]}
+                      />
                     </div>
                   </td>
                 </tr>
@@ -5077,7 +4938,8 @@ export default function AssetRequestsPage() {
                           </Button>
                         ) : canRequest ? (
                           <Button type="button" variant="primary" onClick={openCreate}>
-                            + New request
+                            <Plus size={16} aria-hidden="true" />
+                            New request
                           </Button>
                         ) : null}
                       </>

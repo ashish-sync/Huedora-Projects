@@ -218,7 +218,7 @@ export default function LocationMasterPage({ embedded = false } = {}) {
           canWrite
             ? (r) => [
                 { label: 'Edit', icon: Pencil, onClick: () => startEdit(r) },
-                canDelete && { label: 'Remove', icon: Trash2, danger: true, onClick: () => remove(r._id) },
+                canDelete && { label: 'Delete', icon: Trash2, danger: true, onClick: () => remove(r._id) },
               ]
             : undefined
         }

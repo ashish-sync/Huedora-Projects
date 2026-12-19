@@ -594,7 +594,7 @@ export default function ClientOneDeviceBooking({
                 onClick={() => shiftMonth(-1)}
                 aria-label="Previous month"
               >
-                <ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" />
+                <ChevronLeft size={16} aria-hidden="true" />
               </button>
               <strong className="c1-book-cal-head__label">
                 {month.anchor.toLocaleString(undefined, { month: 'long', year: 'numeric' })}
@@ -605,7 +605,7 @@ export default function ClientOneDeviceBooking({
                 onClick={() => shiftMonth(1)}
                 aria-label="Next month"
               >
-                <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />
+                <ChevronRight size={16} aria-hidden="true" />
               </button>
             </div>
 

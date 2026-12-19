@@ -1,5 +1,6 @@
 import { editUploadFiles } from '../../components/uploadEditor/uploadEditorBridge.js';
 import { useRef, useState } from 'react';
+import { ArrowRight, Check, Plus, Upload } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PhoneField } from '../../components/ui/PhoneField.jsx';
 import { numberingPreviewForCode } from './documentNumbering.js';
@@ -38,7 +39,7 @@ export default function CommercialOrgMasterCard({ master, compact = false, varia
             Set up organisation master for Identity, Bank, Tax &amp; Signature
           </span>
           <Link to="/finance-one/organisation" className="org-master-banner-link">
-            Set up →
+            Set up <ArrowRight size={14} aria-hidden="true" />
           </Link>
         </div>
       );
@@ -70,7 +71,7 @@ export default function CommercialOrgMasterCard({ master, compact = false, varia
           documents.
         </p>
         <Link to="/finance-one/organisation" className="org-master-card-link">
-          Set up organisation master →
+          Set up organisation master <ArrowRight size={14} aria-hidden="true" />
         </Link>
       </div>
     );
@@ -242,20 +243,7 @@ function OrgMediaUpload({
             }
           }}
         >
-          <svg
-            className="entity-upload-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="17 8 12 3 7 8" />
-            <line x1="12" y1="3" x2="12" y2="15" />
-          </svg>
+          <Upload className="entity-upload-icon" aria-hidden="true" />
           <span className="entity-upload-label">{dropLabel}</span>
           <span className="entity-upload-sub">{subLabel}</span>
         </div>
@@ -350,7 +338,7 @@ function HeaderDisplayPicker({ form, disabled, onChange }) {
               onClick={() => toggle(opt.key)}
             >
               <span className="entity-toggle-chip-check" aria-hidden="true">
-                {on ? '✓' : '+'}
+                {on ? <Check size={12} /> : <Plus size={12} />}
               </span>
               {opt.label}
             </button>

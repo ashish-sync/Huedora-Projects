@@ -2929,18 +2929,6 @@ html[data-theme='dark'] .c1-field-toggle button.is-active {
   padding: 0;
 }
 
-.client-one-file-links {
-  display: inline-flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-}
-
-.client-one-file-links__danger {
-  color: var(--status-danger-text, #DC2626);
-}
-
 .client-one-facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -3713,27 +3701,6 @@ html[data-theme='dark'] .c1-field-toggle button.is-active {
 .c1-metric-pill--amber { background: #FFFBEB; color: #D97706; }
 .c1-metric-pill--slate,
 .c1-metric-pill--grey { background: #F8FAFC; color: #64748B; }
-
-.c1-row-action-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
-  border-radius: 4px;
-  border: 1px solid var(--border-board, #D4DDE8);
-  background: var(--bg-nested, #EDF2F7);
-  color: var(--text-primary, #263445);
-  font-size: 0.72rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 120ms ease;
-}
-
-.c1-row-action-btn:hover {
-  background: var(--bg-hover, #E6EDF5);
-  border-color: var(--accent-primary, #2563EB);
-  color: var(--accent-primary, #2563EB);
-}
 
 .c1-table-empty-cell {
   padding: 48px 16px;
@@ -5748,13 +5715,6 @@ html[data-theme='dark'] .c1-import-dropzone {
   color: var(--text-main);
   font-size: var(--text-body-sm-size, 0.8125rem);
   line-height: 1.4;
-}
-
-.c1-camp-row-actions {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
 }
 
 .c1-camp-detail-actions {

@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react';
 import {
   amountInWordsIndian,
   computeInvoiceTotals,
@@ -796,7 +797,8 @@ export default function LandscapeInvoiceLikePreview({
 
           {editable && rawLines.length < MAX_INVOICE_LINE_ITEMS ? (
             <button type="button" className="ti-add-line" onClick={() => onAddLine?.()}>
-              + Add line
+              <Plus size={16} aria-hidden="true" />
+              Add line
             </button>
           ) : null}
         </section>
@@ -943,7 +945,8 @@ export default function LandscapeInvoiceLikePreview({
                 ))}
                 {editable && showTermsEditor ? (
                   <button type="button" className="ti-add-line ti-add-term" onClick={handleAddTerm}>
-                    + Add term
+                    <Plus size={16} aria-hidden="true" />
+                    Add term
                   </button>
                 ) : null}
               </div>

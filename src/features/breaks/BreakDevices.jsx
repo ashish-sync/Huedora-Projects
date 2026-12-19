@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { KeyRound, Trash2 } from 'lucide-react';
+import { KeyRound, Plus, Trash2 } from 'lucide-react';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import Button from '../../components/ui/Button.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
@@ -92,7 +92,7 @@ export default function BreakDevices() {
           value={draft.pcName}
           onChange={(e) => setDraft((d) => ({ ...d, pcName: e.target.value }))}
         />
-        <Button type="submit" loading={busy} disabled={!draft.userId || !draft.pcName.trim()}>Add PC</Button>
+        <Button type="submit" loading={busy} disabled={!draft.userId || !draft.pcName.trim()}><Plus size={16} aria-hidden="true" /> Add PC</Button>
       </form>
       <DataTable
         label="Approved PCs"

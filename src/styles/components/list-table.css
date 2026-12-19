@@ -195,6 +195,29 @@
   min-width: 0;
 }
 
+/* ── Close button of dialogs, drawers and panels ── */
+.close-btn-std {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height-sm);
+  height: var(--control-height-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.close-btn-std:hover:not(:disabled) {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.close-btn-std:disabled { opacity: 0.5; cursor: not-allowed; }
+
 /* ── Row actions ── */
 .row-actions-std {
   display: inline-flex;
@@ -223,6 +246,9 @@
   background: var(--color-bg-hover);
   color: var(--color-text-primary);
 }
+
+.row-action.is-alert,
+.row-actions-menu .is-alert { color: var(--status-warning-text); font-weight: 600; }
 
 .row-action.is-danger,
 .row-actions-menu .is-danger { color: var(--danger); }
@@ -273,7 +299,8 @@
 .row-actions-menu :is(a, button):focus-visible { background: var(--color-bg-hover); }
 
 @media (pointer: coarse) {
-  .row-action { width: 40px; height: 40px; }
+  .row-action,
+  .close-btn-std { width: 40px; height: 40px; }
   .row-actions-menu :is(a, button) { min-height: 44px; }
 }
 

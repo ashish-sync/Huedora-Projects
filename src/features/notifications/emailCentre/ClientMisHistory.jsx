@@ -8,6 +8,7 @@ import ModalShell from '../../../components/ui/ModalShell.jsx';
 import { api } from '../../../shared/api.js';
 import { formatDateTime } from '../../../shared/dateFormat.js';
 import { historyRows, sentMessage, statusOf } from './clientMisStatus.js';
+import CloseButton from '../../../components/ui/CloseButton.jsx';
 
 const COLUMNS = [
   {
@@ -105,7 +106,7 @@ export default function ClientMisHistory({ schedule, onClose }) {
     <ModalShell open onClose={onClose} titleId="ecx-mis-history" panelClassName="modal-card ecx-detail ecx-mis-history">
       <header className="ecx-detail__head">
         <h2 id="ecx-mis-history">Sending history: {schedule.clientName}</h2>
-        <button type="button" className="ecx-icon-btn" onClick={onClose} aria-label="Close">×</button>
+        <CloseButton onClick={onClose} />
       </header>
       <FeedbackAlerts error={error} success={message} />
       <DataTable

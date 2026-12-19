@@ -184,9 +184,15 @@ snapshot runs.
 | Alignment | Middle; numbers to add up go right (`align: 'right'`) |
 | Actions | Last column, right. One or two as icons, three or more in a "…" menu; a row's main action (`primary`) keeps its icon |
 
+**Buttons and icons** (Camp One keeps its own for now)
+
+- One icon pack: `lucide-react`, default line weight, 16px (14px in small controls, 12px in chips), `aria-hidden`. No text symbols, emoji or hand-drawn icons.
+- Row actions: `components/ui/RowActions.jsx`. Close (the corner X): `components/ui/CloseButton.jsx`. Create buttons start with `Plus`.
+- One action, one icon: Edit `Pencil`, Delete `Trash2`, View `Eye`, Download `Download`, Approve `Check`, Refuse or Reject `X`, History `History`, Restore `RotateCcw`, Email `Mail`, Send `Send`, Refresh `RefreshCw`.
+
 **Automatic check** (`scripts/design-check/`, part of `npm test`, so it also runs before each deploy).
-It counts fixed text sizes, fixed colours, `!important`, hand-built tables and text styles set in
-`style={{}}`. Files that had them before are listed in `baseline.json` and may not get more; new
+It counts fixed text sizes, fixed colours, `!important`, hand-built tables, text styles set in
+`style={{}}`, symbols used as icons, hand-drawn icons and wrong icons for common actions. Files that had them before are listed in `baseline.json` and may not get more; new
 files may have none. `npm run design:check` shows the numbers. After a clean-up run
 `npm run design:lower`, which saves the smaller numbers. It never raises them.
 

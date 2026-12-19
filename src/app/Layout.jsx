@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Bell, ChevronDown, Menu, Moon, Search, Sun } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo.jsx';
 import AppSidebar from './AppSidebar.jsx';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -331,11 +332,7 @@ export default function Layout({ children }) {
               aria-expanded={mobileNavOpen}
               title={mobileNavOpen ? 'Close navigation' : 'Open navigation'}
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <line x1="3" y1="12" x2="21" y2="12" />
-                <line x1="3" y1="6" x2="21" y2="6" />
-                <line x1="3" y1="18" x2="21" y2="18" />
-              </svg>
+              <Menu aria-hidden="true" />
             </button>
             <Link to="/" className="brand" aria-label="TYLO One home">
               <BrandLogo size={34} />
@@ -346,10 +343,7 @@ export default function Layout({ children }) {
           </div>
 
           <form className="header-search-bar" role="search" onSubmit={submitHeaderSearch}>
-            <svg className="header-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
-              <circle cx="11" cy="11" r="6.5" />
-              <path d="M16.5 16.5 21 21" strokeLinecap="round" />
-            </svg>
+            <Search className="header-search-icon" aria-hidden="true" />
             <input
               ref={headerSearchRef}
               className="header-search-input"
@@ -373,14 +367,9 @@ export default function Layout({ children }) {
               title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
             >
               {theme === 'dark' ? (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
-                  <circle cx="12" cy="12" r="4" />
-                  <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-                </svg>
+                <Sun aria-hidden="true" />
               ) : (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
-                  <path d="M21 14.5A8.5 8.5 0 1 1 9.5 3 7 7 0 0 0 21 14.5Z" strokeLinejoin="round" />
-                </svg>
+                <Moon aria-hidden="true" />
               )}
             </button>
             {canSeeNotifications && (
@@ -403,13 +392,7 @@ export default function Layout({ children }) {
                     emitNotificationsChanged();
                   }}
                 >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
-                    <path
-                      d="M6.5 10.5a5.5 5.5 0 0 1 11 0c0 4.2 1.5 5.5 1.5 5.5H5s1.5-1.3 1.5-5.5Z"
-                      strokeLinejoin="round"
-                    />
-                    <path d="M10 17.75a2 2 0 0 0 4 0" strokeLinecap="round" />
-                  </svg>
+                  <Bell aria-hidden="true" />
                   {unreadLabel ? (
                     <span className="header-bell-badge" aria-hidden="true">
                       {unreadLabel}
@@ -470,9 +453,7 @@ export default function Layout({ children }) {
                     initials(user?.fullName || user?.email)
                   )}
                 </span>
-                <svg className="header-user-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+                <ChevronDown className="header-user-chevron" aria-hidden="true" />
               </button>
 
               {menuOpen && (

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Check, ClipboardList, Hourglass, SearchX, X } from 'lucide-react';
 import { api } from '../../shared/api.js';
 import { useAuth } from '../../shared/auth.jsx';
 import { MODULE } from '../../shared/labels.js';
@@ -23,6 +24,7 @@ import {
 import { OpsReviewSlot } from '../dashboards/OpsReviewHeader.jsx';
 import './activityLog.css';
 import '../notifications/notifications.css';
+import CloseButton from '../../components/ui/CloseButton.jsx';
 
 function ymd(date) {
   const y = date.getFullYear();
@@ -54,7 +56,7 @@ function emptyApplied(from, to) {
 function StatusPill({ status, failed }) {
   return (
     <span className={`activity-log-status${failed ? ' activity-log-status--bad' : ' activity-log-status--ok'}`}>
-      <span aria-hidden="true">{failed ? '✕' : '✓'}</span>
+      {failed ? <X size={12} aria-hidden="true" /> : <Check size={12} aria-hidden="true" />}
       {status}
     </span>
   );
@@ -78,9 +80,7 @@ function ActivityDetail({ row, described, canSeeTechnical, onClose }) {
           <SeverityPill severity={described.severity} label={described.severityLabel} />
         </div>
         {onClose ? (
-          <button type="button" className="btn ghost btn-compact" onClick={onClose} aria-label="Close activity detail">
-            Close
-          </button>
+          <CloseButton onClick={onClose} label="Close activity detail" />
         ) : null}
       </div>
 
@@ -634,7 +634,7 @@ export default function AuditPage({
           </table>
           {!rows.length && !loading ? (
             <div className="activity-log-empty activity-log-empty--hero">
-              <span className="activity-log-empty-icon" aria-hidden="true">📋</span>
+              <span className="activity-log-empty-icon" aria-hidden="true"><ClipboardList size={28} /></span>
               <p>No technical log entries recorded for this filter range.</p>
             </div>
           ) : null}
@@ -673,13 +673,13 @@ export default function AuditPage({
             })}
             {loading && !rows.length ? (
               <div className="activity-log-empty activity-log-empty--hero">
-                <span className="activity-log-empty-icon" aria-hidden="true">⏳</span>
+                <span className="activity-log-empty-icon" aria-hidden="true"><Hourglass size={28} /></span>
                 <p>Loading activity stream…</p>
               </div>
             ) : null}
             {!rows.length && !loading ? (
               <div className="activity-log-empty activity-log-empty--hero">
-                <span className="activity-log-empty-icon" aria-hidden="true">🔍</span>
+                <span className="activity-log-empty-icon" aria-hidden="true"><SearchX size={28} /></span>
                 <p>No activity records found matching the selected filter criteria.</p>
               </div>
             ) : null}

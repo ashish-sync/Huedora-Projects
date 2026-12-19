@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plane, Truck } from 'lucide-react';
+import { MapPin, PackageCheck, Pencil, Plane, Plus, Trash2, Truck, Undo2 } from 'lucide-react';
+import RowActions from '../../components/ui/RowActions.jsx';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import { Link } from 'react-router-dom';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
@@ -14,7 +15,6 @@ import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
-import { ClientMasterRowActions } from '../camps/components/ClientMasterRowActions.jsx';
 import {
   FALLBACK_CAT_DEFAULTS,
   FALLBACK_DELIVERY,
@@ -1411,17 +1411,42 @@ export default function LogisticsOutwardPage() {
     }
   };
 
-  const issueRowActions = (r) =>
-    canWrite || canDeleteRows ? (
-      <ClientMasterRowActions
-        canEdit={canWrite}
-        onEdit={() => openEditIssue(r)}
-        canArchive={canDeleteRows}
-        onArchive={() => setDeleteIssueTarget(r)}
-        archiveLabel="Delete"
-        ariaLabel={`Actions for ${r.uniqueKey || 'goods issue'}`}
-      />
-    ) : null;
+  /** Delivered is the main step while a parcel is on its way; the rest sit in the menu. */
+  const shipmentActions = (r, { open, canEdit = false }) => (
+    <RowActions
+      menu={canWrite || canDeleteRows}
+      subject={String(r.uniqueKey || 'goods issue')}
+      items={[
+        canWrite && open && {
+          label: 'Mark delivered',
+          icon: PackageCheck,
+          primary: true,
+          disabled: deliveryBusyId === r._id || podBulkBusy,
+          onClick: () => markDelivery(r, 'Delivered'),
+        },
+        canWrite && open && {
+          label: 'Mark RTO',
+          icon: Undo2,
+          hint: 'Returned to sender',
+          disabled: deliveryBusyId === r._id || podBulkBusy,
+          onClick: () => markDelivery(r, 'RTO'),
+        },
+        {
+          label: 'Track shipment',
+          icon: MapPin,
+          href: POD_TRACK_URL,
+          hint: r.awbNumber ? `Track AWB ${r.awbNumber} on DTDC` : 'Track shipment on DTDC',
+        },
+        canEdit && canWrite && { label: 'Edit', icon: Pencil, onClick: () => openEditIssue(r) },
+        canEdit && canDeleteRows && {
+          label: 'Delete',
+          icon: Trash2,
+          danger: true,
+          onClick: () => setDeleteIssueTarget(r),
+        },
+      ]}
+    />
+  );
 
   const save = async (e) => {
     e.preventDefault();
@@ -1879,7 +1904,7 @@ export default function LogisticsOutwardPage() {
                       openManual();
                     }}
                   >
-                    {formOpen && !fulfillingId ? 'Close form' : '+ Manual goods issue'}
+                    {formOpen && !fulfillingId ? 'Close form' : <><Plus size={16} aria-hidden="true" /> Manual goods issue</>}
                   </button>
                 ) : null}
                 <Link className="btn secondary btn-compact" to="/request-one?type=LOGISTICS">
@@ -2224,7 +2249,8 @@ export default function LogisticsOutwardPage() {
                       disabled={form.logisticsProductsConfirmed}
                       onClick={addIssueProduct}
                     >
-                      + Add product
+                      <Plus size={16} aria-hidden="true" />
+                      Add product
                     </button>
                     <button
                       className="btn btn-compact"
@@ -2794,7 +2820,7 @@ export default function LogisticsOutwardPage() {
                                       title={modeLabel}
                                       onClick={() => setField('podCourierId', opt.id)}
                                     >
-                                      <ModeIcon size={18} strokeWidth={2} aria-hidden />
+                                      <ModeIcon size={18} aria-hidden />
                                       <span className="pod-mode-label">{modeLabel}</span>
                                     </button>
                                   </td>
@@ -2912,61 +2938,15 @@ export default function LogisticsOutwardPage() {
                         </span>
                       </td>
                       <td className="ilog-actions-cell">
-                        {canWrite && open ? (
-                          <div className="ilog-row-actions">
-                            <button
-                              type="button"
-                              className="btn secondary btn-compact"
-                              disabled={deliveryBusyId === r._id}
-                              onClick={() => markDelivery(r, 'Delivered')}
-                            >
-                              {deliveryBusyId === r._id ? '…' : 'Delivered'}
-                            </button>
-                            <button
-                              type="button"
-                              className="btn secondary btn-compact"
-                              disabled={deliveryBusyId === r._id}
-                              onClick={() => markDelivery(r, 'RTO')}
-                            >
-                              RTO
-                            </button>
-                            <a
-                              className="btn secondary btn-compact"
-                              href={POD_TRACK_URL}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              title={
-                                r.awbNumber
-                                  ? `Track AWB ${r.awbNumber} on DTDC`
-                                  : 'Track shipment on DTDC'
-                              }
-                            >
-                              Track
-                            </a>
-                            {issueRowActions(r)}
-                          </div>
-                        ) : (
-                          <div className="ilog-row-actions">
-                            <a
-                              className="btn secondary btn-compact"
-                              href={POD_TRACK_URL}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              title={
-                                r.awbNumber
-                                  ? `Track AWB ${r.awbNumber} on DTDC`
-                                  : 'Track shipment on DTDC'
-                              }
-                            >
-                              Track
-                            </a>
+                        <div className="ilog-row-actions">
+                          {canWrite && open ? null : (
                             <span className="muted">
                               {r.deliveryOutcome || ds}
                               {r.closedAt ? ` · ${formatDateTime(r.closedAt)}` : ''}
                             </span>
-                            {issueRowActions(r)}
-                          </div>
-                        )}
+                          )}
+                          {shipmentActions(r, { open, canEdit: true })}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -3181,59 +3161,15 @@ export default function LogisticsOutwardPage() {
                         </span>
                       </td>
                       <td className="ilog-actions-cell">
-                        {canWrite && open ? (
-                          <div className="ilog-row-actions">
-                            <button
-                              type="button"
-                              className="btn secondary btn-compact"
-                              disabled={deliveryBusyId === r._id || podBulkBusy}
-                              onClick={() => markDelivery(r, 'Delivered')}
-                            >
-                              {deliveryBusyId === r._id ? '…' : 'Delivered'}
-                            </button>
-                            <button
-                              type="button"
-                              className="btn secondary btn-compact"
-                              disabled={deliveryBusyId === r._id || podBulkBusy}
-                              onClick={() => markDelivery(r, 'RTO')}
-                            >
-                              RTO
-                            </button>
-                            <a
-                              className="btn secondary btn-compact"
-                              href={POD_TRACK_URL}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              title={
-                                r.awbNumber
-                                  ? `Track AWB ${r.awbNumber} on DTDC`
-                                  : 'Track shipment on DTDC'
-                              }
-                            >
-                              Track
-                            </a>
-                          </div>
-                        ) : (
-                          <div className="ilog-row-actions">
-                            <a
-                              className="btn secondary btn-compact"
-                              href={POD_TRACK_URL}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              title={
-                                r.awbNumber
-                                  ? `Track AWB ${r.awbNumber} on DTDC`
-                                  : 'Track shipment on DTDC'
-                              }
-                            >
-                              Track
-                            </a>
+                        <div className="ilog-row-actions">
+                          {canWrite && open ? null : (
                             <span className="muted">
                               {r.deliveryOutcome || ds}
                               {r.closedAt ? ` · ${formatDateTime(r.closedAt)}` : ''}
                             </span>
-                          </div>
-                        )}
+                          )}
+                          {shipmentActions(r, { open })}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -3274,7 +3210,8 @@ export default function LogisticsOutwardPage() {
                   Refresh
                 </button>
                 <Link className="btn btn-compact" to="/request-one?type=LOGISTICS">
-                  + New Goods Issuance Request
+                  <Plus size={16} aria-hidden="true" />
+                  New Goods Issuance Request
                 </Link>
               </>
             }

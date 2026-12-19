@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react';
+import { ArrowRight, Pause, Play, Square } from 'lucide-react';
 import { AUDIO_STATES, ZEN_ROLES } from '../types/zenTypes.js';
 import ZenIcon from './ZenIcon.jsx';
 import ZenDataCard from './ZenDataCard.jsx';
@@ -39,36 +40,19 @@ export function starterPromptsFor(module) {
 }
 
 function ArrowSvg() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M5 12h14M13 6l6 6-6 6" />
-    </svg>
-  );
+  return <ArrowRight size={14} aria-hidden="true" />;
 }
 
 function PlaySvg() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <polygon points="6 4 20 12 6 20 6 4" />
-    </svg>
-  );
+  return <Play size={13} fill="currentColor" aria-hidden="true" />;
 }
 
 function PauseSvg() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <rect x="6" y="4" width="4" height="16" rx="1" />
-      <rect x="14" y="4" width="4" height="16" rx="1" />
-    </svg>
-  );
+  return <Pause size={13} fill="currentColor" aria-hidden="true" />;
 }
 
 function StopSvg() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <rect x="6" y="6" width="12" height="12" rx="1.5" />
-    </svg>
-  );
+  return <Square size={13} fill="currentColor" aria-hidden="true" />;
 }
 
 function AssistantAudioControls({ messageId, text, audio }) {

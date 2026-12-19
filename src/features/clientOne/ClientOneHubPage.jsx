@@ -1,5 +1,7 @@
+import { Eye, Settings } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import RowActions from '../../components/ui/RowActions.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { clientMasterApi } from '../camps/campOpsApi.js';
 import { MODULE_PATH } from '../../shared/moduleRoutes.js';
@@ -142,22 +144,23 @@ export default function ClientOneHubPage() {
                   <td>{row.campName || '—'}</td>
                   <td>{row.isActive === false ? 'Inactive' : 'Active'}</td>
                   <td>
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      <Button
-                        type="button"
-                        disabled={Boolean(openingId) || row.isActive === false}
-                        onClick={() => openPreview(row)}
-                      >
-                        {openingId === row._id ? 'Opening…' : 'Preview portal'}
-                      </Button>
-                      <Link
-                        className="btn secondary btn-compact"
-                        to={`${MODULE_PATH.MASTER_ONE}/client-masters/${row._id}/edit`}
-                        title={programmeLabel(row)}
-                      >
-                        Configure
-                      </Link>
-                    </div>
+                    <RowActions
+                      subject={programmeLabel(row)}
+                      items={[
+                        {
+                          label: 'Preview portal',
+                          icon: Eye,
+                          disabled: Boolean(openingId) || row.isActive === false,
+                          hint: row.isActive === false ? 'This programme is inactive' : undefined,
+                          onClick: () => openPreview(row),
+                        },
+                        {
+                          label: 'Configure',
+                          icon: Settings,
+                          to: `${MODULE_PATH.MASTER_ONE}/client-masters/${row._id}/edit`,
+                        },
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}

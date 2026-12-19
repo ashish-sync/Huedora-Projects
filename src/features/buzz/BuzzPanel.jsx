@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Box, ChartColumn, EllipsisVertical, Eye, Heart, Image, MessageCircle, Pencil, Plus, X } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import DeleteConfirmDialog from '../../components/ui/DeleteConfirmDialog.jsx';
 import DateInput from '../../components/ui/DateInput.jsx';
@@ -104,80 +105,35 @@ function CreatedByLine({ post }) {
 }
 
 function IconBox() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 8.5 12 3 3 8.5v7L12 21l9-5.5v-7Z" />
-      <path d="M3 8.5 12 14l9-5.5" />
-      <path d="M12 14v7" />
-    </svg>
-  );
+  return <Box size={16} aria-hidden="true" />;
 }
 
 function IconPost() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 20h9" />
-      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-    </svg>
-  );
+  return <Pencil size={16} aria-hidden="true" />;
 }
 
 function IconPoll() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M4 19V9" />
-      <path d="M10 19V5" />
-      <path d="M16 19v-7" />
-      <path d="M22 19H2" />
-    </svg>
-  );
+  return <ChartColumn size={16} aria-hidden="true" />;
 }
 
 function IconHeart({ filled }) {
-  return filled ? (
-    <svg viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 21s-7.2-4.6-9.5-8.2C.4 9.7 1.8 6 5.2 5.3c2-.4 3.8.6 4.8 2.1 1-1.5 2.8-2.5 4.8-2.1 3.4.7 4.8 4.4 2.7 7.5C19.2 16.4 12 21 12 21z" />
-    </svg>
-  ) : (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 21s-7.2-4.6-9.5-8.2C.4 9.7 1.8 6 5.2 5.3c2-.4 3.8.6 4.8 2.1 1-1.5 2.8-2.5 4.8-2.1 3.4.7 4.8 4.4 2.7 7.5C19.2 16.4 12 21 12 21z" />
-    </svg>
-  );
+  return <Heart size={16} fill={filled ? 'currentColor' : 'none'} aria-hidden="true" />;
 }
 
 function IconComment() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z" />
-    </svg>
-  );
+  return <MessageCircle size={16} aria-hidden="true" />;
 }
 
 function IconEye() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  );
+  return <Eye size={16} aria-hidden="true" />;
 }
 
 function IconClose() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <path d="M18 6 6 18M6 6l12 12" />
-    </svg>
-  );
+  return <X size={16} aria-hidden="true" />;
 }
 
 function IconAttach() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <circle cx="8.5" cy="10" r="1.5" />
-      <path d="m21 15-4.5-4.5L7 20" />
-    </svg>
-  );
+  return <Image size={16} aria-hidden="true" />;
 }
 
 /** Anonymous / Chhupa Rustam mark — hat + shades silhouette. */
@@ -194,13 +150,7 @@ function IconAnonymous() {
 }
 
 function IconMore() {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <circle cx="12" cy="5" r="1.6" />
-      <circle cx="12" cy="12" r="1.6" />
-      <circle cx="12" cy="19" r="1.6" />
-    </svg>
-  );
+  return <EllipsisVertical size={16} aria-hidden="true" />;
 }
 
 function PostImages({ attachments, compact = false }) {
@@ -828,7 +778,7 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
                 onClick={() => setMedia(null)}
                 aria-label={media.kind === 'gif' ? 'Remove GIF' : 'Remove sticker'}
               >
-                ×
+                <X size={12} aria-hidden="true" />
               </button>
             </div>
           ) : null}
@@ -845,7 +795,7 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
                       onClick={() => removeExistingAttachment(row.fileId || row.url)}
                       aria-label={`Remove ${row.fileName || 'image'}`}
                     >
-                      ×
+                      <X size={12} aria-hidden="true" />
                     </button>
                   </div>
                 );
@@ -859,7 +809,7 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
                     onClick={() => removePendingImage(row.id)}
                     aria-label={`Remove ${row.file.name}`}
                   >
-                    ×
+                    <X size={12} aria-hidden="true" />
                   </button>
                 </div>
               ))}
@@ -958,7 +908,7 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
                         }}
                         aria-label={`Remove option ${idx + 1}`}
                       >
-                        ×
+                        <X size={12} aria-hidden="true" />
                       </button>
                     </div>
                   ))}
@@ -968,7 +918,8 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
                     disabled={pollHasVotes || options.length >= 6}
                     onClick={() => setOptions([...options, ''])}
                   >
-                    + Add option
+                    <Plus size={16} aria-hidden="true" />
+                    Add option
                   </button>
                 </div>
               </div>

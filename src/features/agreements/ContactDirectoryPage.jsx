@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useCallback } from 'react';
-import { Mail, Pencil, Trash2 } from 'lucide-react';
+import { Mail, Pencil, Plus, Trash2 } from 'lucide-react';
 import FeedbackBanner from '../../components/ui/FeedbackBanner.jsx';
 import { Link } from 'react-router-dom';
 import { api } from '../../shared/api.js';
@@ -245,7 +245,8 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
       actions={
         embedded || !can('agreements:write') ? null : (
           <Link className="btn" to="/document-one/new">
-            + New document
+            <Plus size={16} aria-hidden="true" />
+            New document
           </Link>
         )
       }
@@ -307,10 +308,7 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
                   className="btn btn-compact cd-add-btn"
                   onClick={startCreate}
                 >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <line x1="12" y1="5" x2="12" y2="19" />
-                    <line x1="5" y1="12" x2="19" y2="12" />
-                  </svg>
+                  <Plus size={16} aria-hidden="true" />
                   <span>Add contact</span>
                 </button>
               )}
@@ -385,7 +383,7 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
                 className={`btn btn-compact${filtered ? ' secondary' : ''}`}
                 onClick={filtered ? clearFilters : startCreate}
               >
-                {filtered ? 'Clear filters' : '+ Add contact'}
+                {filtered ? 'Clear filters' : <><Plus size={16} aria-hidden="true" /> Add contact</>}
               </button>
             ) : null,
           }}

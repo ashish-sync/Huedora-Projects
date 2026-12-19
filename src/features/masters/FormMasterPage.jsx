@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -740,7 +740,8 @@ export default function FormMasterPage({ embedded = false } = {}) {
               <div className="form-master__panel-head" style={{ marginBottom: 0 }}>
                 <h4 className="form-master__panel-title">Fields</h4>
                 <Button type="button" variant="secondary" size="compact" onClick={addField}>
-                  + Add field
+                  <Plus size={16} aria-hidden="true" />
+                  Add field
                 </Button>
               </div>
 
@@ -764,7 +765,7 @@ export default function FormMasterPage({ embedded = false } = {}) {
                           disabled={index === 0}
                           aria-label="Move field up"
                         >
-                          ↑
+                          <ArrowUp size={16} aria-hidden="true" />
                         </Button>
                         <Button
                           type="button"
@@ -774,7 +775,7 @@ export default function FormMasterPage({ embedded = false } = {}) {
                           disabled={index === form.fields.length - 1}
                           aria-label="Move field down"
                         >
-                          ↓
+                          <ArrowDown size={16} aria-hidden="true" />
                         </Button>
                         <Button
                           type="button"

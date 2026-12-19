@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react';
 import FilePicker from '../../components/ui/FilePicker.jsx';
 import OtherAwareSelect from '../../components/ui/OtherAwareSelect.jsx';
 import FieldError from '../../components/ui/FieldError.jsx';
@@ -78,7 +79,8 @@ export default function ServiceProviderProfile({
         </p>
         {!disabled && (
           <button type="button" className="btn secondary btn-compact" onClick={addEmployee}>
-            + Add employee
+            <Plus size={16} aria-hidden="true" />
+            Add employee
           </button>
         )}
       </div>

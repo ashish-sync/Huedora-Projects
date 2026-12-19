@@ -509,7 +509,7 @@ export default function AgreementDetailPage() {
               title="Email this document via Email Centre SMTP"
               onClick={() => setEmailDocConfirmOpen(true)}
             >
-              <Mail size={14} strokeWidth={1.75} aria-hidden="true" />
+              <Mail size={14} aria-hidden="true" />
               {' '}Email document
             </button>
           ) : null}
@@ -544,7 +544,7 @@ export default function AgreementDetailPage() {
               aria-label="Delete document"
               onClick={() => setDeleteConfirmOpen(true)}
             >
-              <Trash2 size={16} strokeWidth={2.25} aria-hidden="true" />
+              <Trash2 size={16} aria-hidden="true" />
             </button>
           )}
         </div>
@@ -768,7 +768,7 @@ export default function AgreementDetailPage() {
                       })
                     }
                   >
-                    <Mail size={15} strokeWidth={2.25} aria-hidden="true" />
+                    <Mail size={15} aria-hidden="true" />
                   </button>
                 ) : null}
               </div>
@@ -793,7 +793,7 @@ export default function AgreementDetailPage() {
                       })
                     }
                   >
-                    <Mail size={15} strokeWidth={2.25} aria-hidden="true" />
+                    <Mail size={15} aria-hidden="true" />
                   </button>
                 ) : null}
               </div>

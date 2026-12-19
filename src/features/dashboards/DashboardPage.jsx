@@ -1,5 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Star, X } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpRight,
+  CircleUser,
+  LayoutDashboard,
+  Link2,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Star,
+  X,
+} from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../shared/auth.jsx';
 import { OPERATIONAL_MODULES } from '../../shared/navModules.jsx';
@@ -482,32 +494,15 @@ function StatusPill({ severity, children }) {
 }
 
 function DashboardIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="3" y="3" width="8" height="8" rx="1.5" />
-      <rect x="13" y="3" width="8" height="5" rx="1.5" />
-      <rect x="13" y="10" width="8" height="11" rx="1.5" />
-      <rect x="3" y="13" width="8" height="8" rx="1.5" />
-    </svg>
-  );
+  return <LayoutDashboard size={16} aria-hidden="true" />;
 }
 
 function SearchIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <circle cx="10.8" cy="10.8" r="6.8" />
-      <path d="m16 16 4.5 4.5" />
-    </svg>
-  );
+  return <Search size={16} aria-hidden="true" />;
 }
 
 function LinkShortcutIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-    </svg>
-  );
+  return <Link2 size={16} aria-hidden="true" />;
 }
 
 const NOTE_TONES = ['amber', 'sky', 'violet', 'mint'];
@@ -1182,7 +1177,7 @@ export default function DashboardPage() {
               aria-label="Close add shortcut"
               title="Close"
             >
-              ×
+              <X size={14} aria-hidden="true" />
             </button>
           </label>
           {quickAddMatches.length || quickAddUrlCandidate ? (
@@ -1244,7 +1239,7 @@ export default function DashboardPage() {
                     title={`Remove ${tile.title}`}
                     onClick={() => removeQuickAccessItem(tile.id)}
                   >
-                    ×
+                    <X size={14} aria-hidden="true" />
                   </button>
                   {tileBody}
                 </div>
@@ -1319,7 +1314,8 @@ export default function DashboardPage() {
                 onClick={() => setCustomizing((value) => !value)}
                 aria-expanded={customizing}
               >
-                + Pin module
+                <Plus size={16} aria-hidden="true" />
+                Pin module
               </button>
             }
           />
@@ -1333,7 +1329,7 @@ export default function DashboardPage() {
                     <small>{tile.kind === 'url' ? tile.to : moduleById.get(tile.id)?.blurb || 'Open module'}</small>
                   </span>
                   <span className="tylo-home-arrow" aria-hidden="true">
-                    ↗
+                    <ArrowUpRight size={16} aria-hidden="true" />
                   </span>
                 </Link>
               ))}
@@ -1464,7 +1460,7 @@ export default function DashboardPage() {
                       aria-label={'Delete reminder: ' + note.text}
                       title="Delete reminder"
                     >
-                      ×
+                      <X size={14} aria-hidden="true" />
                     </button>
                   </li>
                 ))}
@@ -1762,7 +1758,7 @@ export default function DashboardPage() {
               <small>{action.hint}</small>
             </span>
             <span className="tylo-home-arrow" aria-hidden="true">
-              ↗
+              <ArrowUpRight size={16} aria-hidden="true" />
             </span>
           </Link>
         ))}
@@ -1774,7 +1770,7 @@ export default function DashboardPage() {
               <small>{module.blurb}</small>
             </span>
             <span className="tylo-home-arrow" aria-hidden="true">
-              ↗
+              <ArrowUpRight size={16} aria-hidden="true" />
             </span>
           </Link>
         ))}
@@ -1887,7 +1883,7 @@ export default function DashboardPage() {
                       aria-label={'Move ' + widget?.label + ' up'}
                       onClick={() => moveWidget(id, -1)}
                     >
-                      ↑
+                      <ArrowUp size={14} aria-hidden="true" />
                     </button>
                     <button
                       type="button"
@@ -1896,7 +1892,7 @@ export default function DashboardPage() {
                       aria-label={'Move ' + widget?.label + ' down'}
                       onClick={() => moveWidget(id, 1)}
                     >
-                      ↓
+                      <ArrowDown size={14} aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -1945,7 +1941,7 @@ export default function DashboardPage() {
             onClick={() => setActiveMode('my_view')}
           >
             <span className="tylo-home-user-mark" aria-hidden="true">
-              ◉
+              <CircleUser size={14} aria-hidden="true" />
             </span>
             <span>My View</span>
           </button>
@@ -1963,7 +1959,7 @@ export default function DashboardPage() {
           <kbd className="tylo-home-kbd">Ctrl K</kbd>
           {searchQuery && (
             <button type="button" onClick={() => setSearchQuery('')} aria-label="Reset search filter">
-              ×
+              <X size={14} aria-hidden="true" />
             </button>
           )}
         </label>
@@ -1975,7 +1971,7 @@ export default function DashboardPage() {
             onClick={() => setCustomizing((value) => !value)}
             aria-expanded={customizing}
           >
-            <span aria-hidden="true">☷</span> Customize View
+            <SlidersHorizontal size={16} aria-hidden="true" /> Customize View
           </button>
         )}
       </header>

@@ -1308,3 +1308,20 @@
     grid-template-columns: 1fr;
   }
 }
+
+.rp-email-change {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 12px 0;
+}
+
+.rp-email-change dt {
+  color: var(--color-text-secondary);
+}
+
+.rp-email-change dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

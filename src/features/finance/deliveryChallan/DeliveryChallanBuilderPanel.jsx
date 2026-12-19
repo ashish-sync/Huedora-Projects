@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../../shared/auth.jsx';
 import { canManageOrganisationMaster } from '../builder/commercialApproval.js';
@@ -300,7 +301,8 @@ export default function DeliveryChallanBuilderPanel({
         ))}
         {lines.length < MAX_DELIVERY_CHALLAN_LINE_ITEMS ? (
           <button type="button" className="ib-add-line" onClick={addLine}>
-            + Add item {lines.length >= MAX_DELIVERY_CHALLAN_LINE_ITEMS ? `(max ${MAX_DELIVERY_CHALLAN_LINE_ITEMS})` : ''}
+            <Plus size={16} aria-hidden="true" />
+            Add item {lines.length >= MAX_DELIVERY_CHALLAN_LINE_ITEMS ? `(max ${MAX_DELIVERY_CHALLAN_LINE_ITEMS})` : ''}
           </button>
         ) : null}
       </Section>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, MessageCircle, Send, X } from 'lucide-react';
 import DeleteConfirmDialog from '../../components/ui/DeleteConfirmDialog.jsx';
 import { useAuth } from '../../shared/auth.jsx';
 import { formatDate } from '../../shared/dateFormat.js';
@@ -549,7 +550,7 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
                 onClick={() => setMobileShowThread(false)}
                 aria-label="Back to chats"
               >
-                ←
+                <ArrowLeft size={18} aria-hidden="true" />
               </button>
               <span className="tylo-chat-avatar tylo-chat-avatar--thread" aria-hidden="true">
                 {personInitials(activeConversation.peer?.fullName)}
@@ -630,7 +631,7 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
                   onClick={() => { setReplyTo(null); setEditTarget(null); if (editTarget) setDraft(''); }}
                   aria-label="Cancel"
                 >
-                  ×
+                  <X size={14} aria-hidden="true" />
                 </button>
               </div>
             ) : null}
@@ -716,18 +717,14 @@ export default function InternalChat({ compact = false, onUnreadChange }) {
                 aria-label="Send"
                 title="Send"
               >
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M3.4 20.4 21 12 3.4 3.6 3 10.2 15 12 3 13.8z" />
-                </svg>
+                <Send size={16} aria-hidden="true" />
               </button>
             </form>
           </>
         ) : (
           <div className="tylo-chat-thread-empty">
             <div className="tylo-chat-thread-empty-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 12a8.5 8.5 0 0 1-8.5 8.5H7l-4 2.2.9-4.1A8.5 8.5 0 1 1 21 12z" />
-              </svg>
+              <MessageCircle size={20} aria-hidden="true" />
             </div>
             <strong>Select a chat</strong>
             <span>Choose a conversation or search for a colleague.</span>

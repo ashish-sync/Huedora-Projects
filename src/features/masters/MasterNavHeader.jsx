@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { Check, ChevronDown, Search, X } from 'lucide-react';
 
 export const MASTER_ENTITY_META = {
   products: {
@@ -259,20 +260,7 @@ export default function MasterNavHeader({
             <span className="master-nav-trigger__sep" aria-hidden="true">/</span>
             <span className="master-nav-trigger__name">{activeEntity?.label || 'Select Master'}</span>
             <kbd className="master-nav-trigger__kbd" title="Shortcut: Alt+M">Alt+M</kbd>
-            <svg
-              className={`master-nav-trigger__chevron${isOpen ? ' is-open' : ''}`}
-              width="14"
-              height="14"
-              viewBox="0 0 20 20"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              <path
-                fillRule="evenodd"
-                d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
-                clipRule="evenodd"
-              />
-            </svg>
+            <ChevronDown className={`master-nav-trigger__chevron${isOpen ? ' is-open' : ''}`} size={14} aria-hidden="true" />
           </button>
 
           {isOpen && (
@@ -284,19 +272,7 @@ export default function MasterNavHeader({
               aria-label="Switch master directory"
             >
               <div className="master-nav-popover__search">
-                <svg
-                  className="master-nav-popover__search-icon"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 20 20"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  aria-hidden="true"
-                >
-                  <circle cx="8.5" cy="8.5" r="5.5" />
-                  <path d="M12.5 12.5L17 17" strokeLinecap="round" />
-                </svg>
+                <Search className="master-nav-popover__search-icon" size={14} aria-hidden="true" />
                 <input
                   ref={searchInputRef}
                   type="search"
@@ -322,7 +298,7 @@ export default function MasterNavHeader({
                     }}
                     aria-label="Clear search"
                   >
-                    ×
+                    <X size={14} aria-hidden="true" />
                   </button>
                 )}
               </div>
@@ -367,7 +343,7 @@ export default function MasterNavHeader({
                               </div>
                               {isSelected && (
                                 <span className="master-nav-popover__check" aria-hidden="true" title="Currently active">
-                                  ✓
+                                  <Check size={14} aria-hidden="true" />
                                 </span>
                               )}
                             </button>

@@ -11,13 +11,20 @@ const EDGE = 8;
 function IconActions({ items, subject }) {
   return (
     <>
-      {items.map(({ key, label, icon: Icon, danger, disabled, hint, to, onClick }) => {
+      {items.map(({ key, label, icon: Icon, danger, alert, disabled, hint, to, href, onClick }) => {
         const shared = {
-          className: `row-action${danger ? ' is-danger' : ''}`,
+          className: `row-action${danger ? ' is-danger' : ''}${alert ? ' is-alert' : ''}`,
           title: hint || label,
           'aria-label': subject ? `${label}: ${subject}` : label,
         };
         const icon = <Icon size={16} aria-hidden="true" />;
+        if (href) {
+          return (
+            <a key={key || label} href={href} target="_blank" rel="noopener noreferrer" {...shared}>
+              {icon}
+            </a>
+          );
+        }
         return to ? (
           <Link key={key || label} to={to} {...shared}>
             {icon}
@@ -113,14 +120,32 @@ function MenuActions({ items, subject }) {
               style={at}
               onKeyDown={onKeyDown}
             >
-              {items.map(({ key, label, icon: Icon, danger, disabled, hint, to, onClick }) => {
-                const shared = { role: 'menuitem', className: danger ? 'is-danger' : undefined, title: hint };
+              {items.map(({ key, label, icon: Icon, danger, alert, disabled, hint, to, href, onClick }) => {
+                const shared = {
+                  role: 'menuitem',
+                  className: danger ? 'is-danger' : alert ? 'is-alert' : undefined,
+                  title: hint,
+                };
                 const content = (
                   <>
                     {Icon ? <Icon size={16} aria-hidden="true" /> : null}
                     {label}
                   </>
                 );
+                if (href) {
+                  return (
+                    <a
+                      key={key || label}
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setOpen(false)}
+                      {...shared}
+                    >
+                      {content}
+                    </a>
+                  );
+                }
                 return to ? (
                   <Link key={key || label} to={to} onClick={() => setOpen(false)} {...shared}>
                     {content}
@@ -153,12 +178,15 @@ function MenuActions({ items, subject }) {
  * three or more in a "…" menu. A row's main action (`primary`) keeps its icon beside the menu.
  *
  * @param {{ key?: string, label: string, icon: object, danger?: boolean, disabled?: boolean, hint?: string,
- *   primary?: boolean, to?: string, onClick?: Function }[]} items `to` makes the action a link; `hint` is
- *   a longer tooltip, such as why the action is off
+ *   primary?: boolean, alert?: boolean, to?: string, href?: string, onClick?: Function }[]} items `to` makes the
+ *   action a link and `href` opens another site; `hint` is a longer tooltip, such as why the action is off;
+ *   `alert` marks one that is waiting for this person
  * @param {string} subject the row's name, read out by screen readers
  * @param {boolean} menu force the menu, so every row of one table looks alike
  */
-export default function RowActions({ items = [], subject = '', menu = items.length > MAX_ICON_ACTIONS }) {
+export default function RowActions({ items: given = [], subject = '', menu: forceMenu }) {
+  const items = given.filter(Boolean);
+  const menu = forceMenu ?? items.length > MAX_ICON_ACTIONS;
   if (!items.length) return null;
   const inMenu = menu ? items.filter((item) => !item.primary) : [];
   const asIcons = menu ? items.filter((item) => item.primary) : items;

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Plus } from 'lucide-react';
 import DocumentNumberField from '../builder/DocumentNumberField.jsx';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../../shared/auth.jsx';
@@ -253,7 +254,8 @@ export default function PurchaseOrderBuilderPanel({
         ))}
         {lines.length < MAX_PO_LINE_ITEMS ? (
           <button type="button" className="ib-add-line" onClick={addLine}>
-            + Add item
+            <Plus size={16} aria-hidden="true" />
+            Add item
           </button>
         ) : null}
       </Section>

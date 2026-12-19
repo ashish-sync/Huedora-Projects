@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import Button from '../../../components/ui/Button.jsx';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog.jsx';
 import { statusMeta } from '../whatsappUtils.js';
+import { Check as CheckIcon, X } from 'lucide-react';
 
 function Check({ ok, label }) {
   return (
     <li className={`wa-check-row ${ok ? 'is-ok' : 'is-missing'}`}>
-      <span aria-hidden="true">{ok ? '✓' : '✕'}</span> {label}
+      {ok ? <CheckIcon size={14} aria-hidden="true" /> : <X size={14} aria-hidden="true" />} {label}
     </li>
   );
 }

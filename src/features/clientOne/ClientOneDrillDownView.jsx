@@ -1,23 +1,6 @@
 import { useId, useMemo, useState } from 'react';
-import {
-  Activity,
-  ArrowLeft,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  Download,
-  Eye,
-  Filter,
-  Layers,
-  MapPin,
-  Stethoscope,
-  Tent,
-  Timer,
-  User,
-  Users,
-  X,
-  XCircle,
-} from 'lucide-react';
+import { ArrowLeft, Download, Eye, Filter, X } from 'lucide-react';
+import RowActions from '../../components/ui/RowActions.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { formatDurationHhMm, formatDate } from '../../shared/dateFormat.js';
@@ -438,7 +421,7 @@ export default function ClientOneDrillDownView({
             variant="secondary"
             size="compact"
             className="c1-drilldown-back-btn"
-            icon={<ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />}
+            icon={<ArrowLeft size={14} aria-hidden="true" />}
             onClick={onBack}
             aria-label="Back to dashboard"
           >
@@ -468,7 +451,7 @@ export default function ClientOneDrillDownView({
             variant="secondary"
             size="compact"
             className="c1-drilldown-export-btn"
-            icon={<Download size={14} strokeWidth={1.75} aria-hidden="true" />}
+            icon={<Download size={14} aria-hidden="true" />}
             onClick={() => exportCampsToCsv(filteredCamps, `drilldown-${metricKey || 'records'}.csv`)}
             disabled={!filteredCamps.length}
             title="Export filtered records to CSV"
@@ -483,7 +466,7 @@ export default function ClientOneDrillDownView({
             aria-label="Close drill-down"
             title="Close drill-down"
           >
-            <X size={14} strokeWidth={1.75} aria-hidden="true" />
+            <X size={14} aria-hidden="true" />
           </button>
         </div>
       </header>
@@ -543,7 +526,7 @@ export default function ClientOneDrillDownView({
               onClick={() => setSearchTerm('')}
               aria-label="Clear search"
             >
-              ✕
+              <X size={14} aria-hidden="true" />
             </button>
           ) : null}
         </div>
@@ -623,18 +606,19 @@ export default function ClientOneDrillDownView({
                     </span>
                   </td>
                   <td className="c1-col-action">
-                    <button
-                      type="button"
-                      className="c1-row-action-btn"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onSelectCamp?.(camp._id);
-                      }}
-                      title="Inspect camp details"
-                    >
-                      <Eye size={13} aria-hidden="true" />
-                      <span>View</span>
-                    </button>
+                    <RowActions
+                      subject={String(camp.campId || 'camp')}
+                      items={[
+                        {
+                          label: 'View',
+                          icon: Eye,
+                          onClick: (e) => {
+                            e.stopPropagation();
+                            onSelectCamp?.(camp._id);
+                          },
+                        },
+                      ]}
+                    />
                   </td>
                 </tr>
               );
@@ -671,7 +655,7 @@ export default function ClientOneDrillDownView({
           variant="secondary"
           size="compact"
           className="c1-drilldown-back-btn"
-          icon={<ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />}
+          icon={<ArrowLeft size={14} aria-hidden="true" />}
           onClick={onBack}
         >
           Back to Dashboard

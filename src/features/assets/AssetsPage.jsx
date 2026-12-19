@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { FileText, History, Pencil } from 'lucide-react';
+import { FileText, History, Pencil, Plus } from 'lucide-react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { api, apiFetch, downloadExcel } from '../../shared/api.js';
 import { fetchContactsList } from '../../shared/contactsApi.js';
@@ -660,7 +660,8 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
                 accept=".csv,.xlsx,.xls,.xlsb,text/csv"
               />
               <button className="btn btn-compact" type="button" onClick={openCreate}>
-                + Add asset
+                <Plus size={16} aria-hidden="true" />
+                Add asset
               </button>
             </>
           ) : null}
@@ -1006,7 +1007,8 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
           action:
             canWrite && !agreementStatus && !custody && !q ? (
               <Button variant="primary" onClick={openCreate}>
-                + Add asset
+                <Plus size={16} aria-hidden="true" />
+                Add asset
               </Button>
             ) : null,
         }}
@@ -1126,6 +1128,7 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
                           to={`/document-one/new?assetId=${viewRow._id}`}
                           onClick={closeView}
                         >
+                          <Plus size={16} aria-hidden="true" />
                           New document
                         </Link>
                         <input

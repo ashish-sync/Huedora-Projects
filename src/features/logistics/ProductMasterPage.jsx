@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Eye, Pencil } from 'lucide-react';
+import { Eye, Pencil, Plus } from 'lucide-react';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import ProductImagesPanel from '../../components/products/ProductImagesPanel.jsx';
@@ -448,7 +448,8 @@ export default function ProductMasterPage() {
               ) : null}
               {canWrite ? (
                 <Button type="button" size="compact" onClick={startCreate}>
-                  + New product
+                  <Plus size={16} aria-hidden="true" />
+                  New product
                 </Button>
               ) : null}
             </>

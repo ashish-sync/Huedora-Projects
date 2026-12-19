@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CircleCheck, Copy, Hash, IndianRupee, Pencil, Printer, Trash2 } from 'lucide-react';
+import { CircleCheck, Copy, Hash, IndianRupee, Pencil, Plus, Printer, Trash2 } from 'lucide-react';
 import FeedbackBanner from '../../components/ui/FeedbackBanner.jsx';
 import { Link, useNavigate } from 'react-router-dom';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
@@ -462,7 +462,8 @@ export default function FinanceDocumentsList({ embedded = false, showCreateLink 
         <h3 className="finance-docs-title">Saved documents</h3>
         {showCreateLink && canWrite ? (
           <Link to="/finance-one/billing" className="btn secondary btn-compact">
-            + New document
+            <Plus size={16} aria-hidden="true" />
+            New document
           </Link>
         ) : null}
       </div>

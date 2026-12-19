@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 /**
  * Zoho-style onboarding checklist — guides users through required fields.
  */
@@ -25,7 +26,7 @@ export default function DocumentGuide({ title = 'Getting started', items = [], a
         {items.map((item) => (
           <li key={item.id} className={`doc-guide-item${item.done ? ' is-done' : ''}`}>
             <span className="doc-guide-check" aria-hidden="true">
-              {item.done ? '✓' : ''}
+              {item.done ? <Check size={12} /> : null}
             </span>
             <span>{item.label}</span>
           </li>

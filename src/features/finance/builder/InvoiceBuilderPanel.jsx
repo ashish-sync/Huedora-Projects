@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../../shared/auth.jsx';
 import { formatMoney } from '../documentGenerator/formUi.jsx';
@@ -508,7 +509,8 @@ export default function InvoiceBuilderPanel({
             </div>
           ))}
           <button type="button" className="ib-add-line" onClick={addLine} disabled={form.lineItems.length >= maxLineItems}>
-            + Add line {form.lineItems.length >= maxLineItems ? `(max ${maxLineItems})` : ''}
+            <Plus size={16} aria-hidden="true" />
+            Add line {form.lineItems.length >= maxLineItems ? `(max ${maxLineItems})` : ''}
           </button>
         </div>
       </Section>
@@ -542,7 +544,8 @@ export default function InvoiceBuilderPanel({
             </div>
           ))}
           <button type="button" className="ib-add-line" onClick={addTerm}>
-            + Add term
+            <Plus size={16} aria-hidden="true" />
+            Add term
           </button>
         </div>
       </Section>

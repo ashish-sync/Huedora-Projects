@@ -552,7 +552,7 @@ export function ClientOneHeroKpis({
                 className={`c1-hero-card__icon c1-hero-card__icon--${card.tone}`}
                 aria-hidden="true"
               >
-                <Icon size={16} strokeWidth={1.75} />
+                <Icon size={16} />
               </div>
 
               <div className="c1-hero-card__metric">

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, X } from 'lucide-react';
 import FeedbackBanner from '../../components/ui/FeedbackBanner.jsx';
 import { Link } from 'react-router-dom';
 import { api, apiFetch } from '../../shared/api.js';
@@ -583,7 +584,7 @@ export default function VerificationsPage() {
             {verifyStep === 'call' && (
               <form className="vf-link-panel" onSubmit={submitCallAttempt}>
                 <button type="button" className="btn secondary btn-compact vf-back" onClick={() => setVerifyStep('choose')}>
-                  <span className="vf-back-icon" aria-hidden="true">←</span>
+                  <ArrowLeft size={16} aria-hidden="true" />
                   Back
                 </button>
                 {callRemark && (
@@ -643,7 +644,7 @@ export default function VerificationsPage() {
             {verifyStep === 'manual' && (
               <form className="vf-verify-form" onSubmit={submitManual}>
                 <button type="button" className="btn secondary btn-compact vf-back" onClick={() => setVerifyStep('choose')}>
-                  <span className="vf-back-icon" aria-hidden="true">←</span>
+                  <ArrowLeft size={16} aria-hidden="true" />
                   Back
                 </button>
 
@@ -819,7 +820,7 @@ export default function VerificationsPage() {
             {verifyStep === 'link' && (
               <div className="vf-link-panel">
                 <button type="button" className="btn secondary btn-compact vf-back" onClick={() => setVerifyStep('choose')}>
-                  <span className="vf-back-icon" aria-hidden="true">←</span>
+                  <ArrowLeft size={16} aria-hidden="true" />
                   Back
                 </button>
                 <div className="vf-link-holder">
@@ -939,7 +940,7 @@ export default function VerificationsPage() {
           {filter ? (
             <button type="button" className="filter-chip" onClick={() => setFilter('')}>
               {labelFor(filter)}
-              <span aria-hidden="true">×</span>
+              <X size={12} aria-hidden="true" />
             </button>
           ) : null}
         </div>

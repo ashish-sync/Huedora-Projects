@@ -1,4 +1,5 @@
 import { Component, lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
+import { ImagePlay, Smile, Sticker } from 'lucide-react';
 import { fetchGifs, GIF_QUERY_MAX } from './giphy.js';
 import { STICKER_CATEGORIES, stickerUrl } from './stickers.js';
 
@@ -164,27 +165,12 @@ function GifTab({ onSelect }) {
   );
 }
 
-const TOOL_ICONS = {
-  emoji: (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M8 14.5c1 1.4 2.4 2 4 2s3-.6 4-2" />
-      <path d="M9 9.5h.01M15 9.5h.01" strokeWidth="2.6" />
-    </>
-  ),
-  sticker: (
-    <>
-      <path d="M20 13V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h6Z" />
-      <path d="M13 20v-4a3 3 0 0 1 3-3h4" />
-    </>
-  ),
-  gif: (
-    <>
-      <rect x="3" y="5" width="18" height="14" rx="3" />
-      <path d="M10 10.2A2.2 2.2 0 1 0 10 13.8V12H9M13 9.5v5M16 14.5v-5h2.5M16 12h2" />
-    </>
-  ),
-};
+const TOOL_ICONS = { emoji: Smile, sticker: Sticker, gif: ImagePlay };
+
+function ToolIcon({ id }) {
+  const Icon = TOOL_ICONS[id];
+  return <Icon size={16} aria-hidden="true" />;
+}
 
 /** The Emoji / Stickers / GIFs buttons. `openTab` is the open tab id, or null when closed. */
 export function MediaPickerButtons({ openTab, onChange, controls, disabled }) {
@@ -200,9 +186,7 @@ export function MediaPickerButtons({ openTab, onChange, controls, disabled }) {
           onClick={() => onChange(openTab === row.id ? null : row.id)}
           disabled={disabled}
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            {TOOL_ICONS[row.id]}
-          </svg>
+          <ToolIcon id={row.id} />
           {row.label}
         </button>
       ))}

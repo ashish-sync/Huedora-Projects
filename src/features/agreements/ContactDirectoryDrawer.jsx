@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import FeedbackBanner from '../../components/ui/FeedbackBanner.jsx';
 import { api } from '../../shared/api.js';
 import { invalidateContactsCaches } from '../../shared/contactsApi.js';
@@ -798,7 +799,7 @@ export default function ContactDirectoryDrawer({
                     <span className="cd-form-section-num">1</span>
                     <h4 className="cd-section-title">Identity &amp; Contact</h4>
                     <span className="cd-form-section-chevron" aria-hidden="true">
-                      {openSections.identity ? '▾' : '▸'}
+                      {openSections.identity ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                     </span>
                   </button>
                   <div className="cd-form-section-body" hidden={!openSections.identity}>
@@ -952,7 +953,7 @@ export default function ContactDirectoryDrawer({
                     <span className="cd-form-section-num">2</span>
                     <h4 className="cd-section-title">Location &amp; Address</h4>
                     <span className="cd-form-section-chevron" aria-hidden="true">
-                      {openSections.location ? '▾' : '▸'}
+                      {openSections.location ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                     </span>
                   </button>
                   <div className="cd-form-section-body" hidden={!openSections.location}>
@@ -1008,7 +1009,7 @@ export default function ContactDirectoryDrawer({
                       <span className="cd-form-section-num">3</span>
                       <h4 className="cd-section-title">Other Credentials</h4>
                       <span className="cd-form-section-chevron" aria-hidden="true">
-                        {openSections.credentials ? '▾' : '▸'}
+                        {openSections.credentials ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                       </span>
                     </button>
                     <div className="cd-form-section-body" hidden={!openSections.credentials}>
@@ -1130,7 +1131,7 @@ export default function ContactDirectoryDrawer({
                       <span className="cd-form-section-num">4</span>
                       <h4 className="cd-section-title">Documents &amp; Credentials</h4>
                       <span className="cd-form-section-chevron" aria-hidden="true">
-                        {openSections.documents ? '▾' : '▸'}
+                        {openSections.documents ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                       </span>
                     </button>
                     <div className="cd-form-section-body" hidden={!openSections.documents}>
@@ -1189,7 +1190,7 @@ export default function ContactDirectoryDrawer({
                       <span className="cd-form-section-num">5</span>
                       <h4 className="cd-section-title">Employee Details</h4>
                       <span className="cd-form-section-chevron" aria-hidden="true">
-                        {openSections.employees ? '▾' : '▸'}
+                        {openSections.employees ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                       </span>
                     </button>
                     <div className="cd-form-section-body" hidden={!openSections.employees}>

@@ -160,7 +160,7 @@ export default function ClientOneVisibilityMatrix() {
               size="compact"
               variant="secondary"
               disabled={!dirty || saving || busy}
-              icon={<RotateCcw size={14} strokeWidth={1.75} aria-hidden="true" />}
+              icon={<RotateCcw size={14} aria-hidden="true" />}
               onClick={resetLocal}
             >
               Reset
@@ -170,8 +170,8 @@ export default function ClientOneVisibilityMatrix() {
               size="compact"
               disabled={!dirty || saving || busy}
               icon={savedFlash
-                ? <Check size={14} strokeWidth={1.75} aria-hidden="true" />
-                : <Save size={14} strokeWidth={1.75} aria-hidden="true" />}
+                ? <Check size={14} aria-hidden="true" />
+                : <Save size={14} aria-hidden="true" />}
               onClick={save}
             >
               {saving ? 'Saving…' : savedFlash ? 'Saved' : 'Save'}

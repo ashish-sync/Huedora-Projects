@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { Check, CheckCheck, Ellipsis } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { formatTime } from '../../shared/dateFormat.js';
 import { openUploadView } from '../../shared/uploadViewUrl.js';
@@ -14,7 +15,7 @@ function ReadTicks({ message, selfId, peerId }) {
       aria-label={peerRead ? 'Read' : 'Sent'}
       title={peerRead ? 'Read' : 'Sent'}
     >
-      {peerRead ? '✓✓' : '✓'}
+      {peerRead ? <CheckCheck size={14} aria-hidden="true" /> : <Check size={14} aria-hidden="true" />}
     </span>
   );
 }
@@ -92,7 +93,7 @@ export default function ChatBubble({
               aria-expanded={menuOpen}
               onClick={openMenu}
             >
-              ⋯
+              <Ellipsis size={16} aria-hidden="true" />
             </button>
           ) : null}
 

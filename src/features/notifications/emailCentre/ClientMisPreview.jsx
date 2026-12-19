@@ -5,6 +5,7 @@ import DataTable from '../../../components/ui/DataTable.jsx';
 import FeedbackBanner from '../../../components/ui/FeedbackBanner.jsx';
 import ModalShell from '../../../components/ui/ModalShell.jsx';
 import { api } from '../../../shared/api.js';
+import CloseButton from '../../../components/ui/CloseButton.jsx';
 
 const camps = (count) => `${count} ${count === 1 ? 'camp' : 'camps'}`;
 
@@ -76,7 +77,7 @@ export default function ClientMisPreview({ draft, onClose }) {
     <ModalShell open onClose={onClose} titleId="ecx-mis-preview" panelClassName="modal-card ecx-detail">
       <header className="ecx-detail__head">
         <h2 id="ecx-mis-preview">If it went out today</h2>
-        <button type="button" className="ecx-icon-btn" onClick={onClose} aria-label="Close">×</button>
+        <CloseButton onClick={onClose} />
       </header>
       {error ? <FeedbackBanner variant="error">{error}</FeedbackBanner> : null}
       {!data && !error ? <p className="muted" role="status">Preparing the preview…</p> : null}

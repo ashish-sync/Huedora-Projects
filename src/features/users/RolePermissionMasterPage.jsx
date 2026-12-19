@@ -9,9 +9,10 @@ import PageShell from '../../components/ui/PageShell.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
 import { FormGrid } from '../../components/ui/FormLayout.jsx';
-import { Camera, Trash2 } from 'lucide-react';
+import { Camera, Plus, Trash2 } from 'lucide-react';
 import HeaderPhotoEditorModal from './HeaderPhotoEditorModal.jsx';
 import OrgHierarchyPanel from './OrgHierarchyPanel.jsx';
 import { personRoleLabel, personStatusLabel } from '../dashboards/opsReviewCatalog.js';
@@ -237,6 +238,7 @@ export default function RolePermissionMasterPage() {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [deleteUserConfirm, setDeleteUserConfirm] = useState(false);
+  const [emailConfirm, setEmailConfirm] = useState(false);
   const [exportBusy, setExportBusy] = useState(false);
   const usersLoadSeq = useRef(0);
   const skipDraftSyncRef = useRef(false);
@@ -464,15 +466,18 @@ export default function RolePermissionMasterPage() {
     [designations]
   );
 
-  const saveUser = async (e) => {
-    e.preventDefault();
+  const newEmail = userDraft.email.trim().toLowerCase();
+  const emailChanged = !creatingUser && Boolean(editingUser) && newEmail !== String(editingUser.email || '').trim().toLowerCase();
+
+  const saveUser = async (e, { emailConfirmed = false } = {}) => {
+    e?.preventDefault();
     if (!canWrite) return;
     if (!userDraft.fullName.trim()) {
       setEditorTab('profile');
       setError('Full name is required');
       return;
     }
-    if (creatingUser && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userDraft.email.trim())) {
+    if ((creatingUser || emailChanged) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userDraft.email.trim())) {
       setEditorTab('profile');
       setError('Enter a valid email address');
       return;
@@ -498,6 +503,11 @@ export default function RolePermissionMasterPage() {
         setError('Password and confirmation do not match');
         return;
       }
+    }
+    if (emailChanged && !emailConfirmed) {
+      setError('');
+      setEmailConfirm(true);
+      return;
     }
     setBusy(true);
     setError('');
@@ -538,6 +548,7 @@ export default function RolePermissionMasterPage() {
           grantedPermissions: access.grantedPermissions,
           isActive: userDraft.isActive,
         };
+        if (emailChanged) body.email = newEmail;
         if (pwd) body.password = pwd;
         const { data } = await api(`/users/${editingUserId}`, { method: 'PATCH', body });
         skipDraftSyncRef.current = true;
@@ -545,11 +556,14 @@ export default function RolePermissionMasterPage() {
         setUsers((prev) => mergeUserRecord(prev, data));
         replaceDraft(buildUserDraftFromRecord(data, modules, roles));
         void loadUsers();
+        if (emailChanged && String(me?.id || me?._id) === String(data.id)) await refreshMe?.();
         const blocked = wasActive && data.isActive === false;
         const unblocked = !wasActive && data.isActive !== false;
         setMsg(
           pwd
             ? 'Password and access saved. Use the new password on next sign-in.'
+            : emailChanged
+              ? `Changes saved. They now sign in with ${data.email}.`
             : blocked
               ? 'Person blocked: they cannot sign in.'
               : unblocked
@@ -561,6 +575,7 @@ export default function RolePermissionMasterPage() {
       setError(err.message);
     } finally {
       setBusy(false);
+      setEmailConfirm(false);
     }
   };
 
@@ -840,6 +855,7 @@ export default function RolePermissionMasterPage() {
           </button>
           {canWrite && (
             <button className="btn" type="button" onClick={startCreateUser}>
+              <Plus size={16} aria-hidden="true" />
               New person
             </button>
           )}
@@ -1119,13 +1135,14 @@ export default function RolePermissionMasterPage() {
                       />
                     </div>
                     <div className="field">
-                      <label>Email *</label>
+                      <label htmlFor="user-email">Email *</label>
                       <input
+                        id="user-email"
                         className="field-input"
                         required
                         type="email"
                         value={userDraft.email}
-                        disabled={!canWrite || !creatingUser}
+                        disabled={!canWrite}
                         autoComplete="off"
                         onChange={(e) => setUserDraft({ ...userDraft, email: e.target.value })}
                         placeholder="name@tylo.com"
@@ -1356,6 +1373,24 @@ export default function RolePermissionMasterPage() {
           if (!busy) setDeleteUserConfirm(false);
         }}
       />
+      <ConfirmDialog
+        open={emailConfirm}
+        title="Change Sign-in Email"
+        message={`${editingUser?.fullName || 'This person'} will sign in with the new email. Their password, access and records stay the same.`}
+        confirmLabel="Change Email"
+        confirmVariant="primary"
+        loading={busy}
+        onConfirm={() => saveUser(null, { emailConfirmed: true })}
+        onCancel={() => setEmailConfirm(false)}
+      >
+        <dl className="rp-email-change">
+          <dt>Old email</dt>
+          <dd>{editingUser?.email}</dd>
+          <dt>New email</dt>
+          <dd>{newEmail}</dd>
+        </dl>
+        <p className="muted">Check the new address carefully: password reset links will go there. We will let both addresses know.</p>
+      </ConfirmDialog>
       <HeaderPhotoEditorModal
         open={cropModalOpen}
         file={pendingCropFile}

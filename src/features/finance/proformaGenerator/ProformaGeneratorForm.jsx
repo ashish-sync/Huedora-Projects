@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Plus } from 'lucide-react';
 import {
   Field,
   FormSection,
@@ -177,10 +178,12 @@ export default function ProformaGeneratorForm({ form, setForm, doc }) {
           )}
           <div className="doc-form-actions">
             <button type="button" className="doc-link-btn" onClick={addSection}>
-              + Add section (A, B…)
+              <Plus size={16} aria-hidden="true" />
+              Add section (A, B…)
             </button>
             <button type="button" className="doc-link-btn" onClick={addLine}>
-              + Add product line
+              <Plus size={16} aria-hidden="true" />
+              Add product line
             </button>
           </div>
         </div>
@@ -213,7 +216,8 @@ export default function ProformaGeneratorForm({ form, setForm, doc }) {
             className="doc-link-btn"
             onClick={() => setForm((prev) => ({ ...prev, terms: [...prev.terms, ''] }))}
           >
-            + Add term
+            <Plus size={16} aria-hidden="true" />
+            Add term
           </button>
         </div>
       </FormSection>

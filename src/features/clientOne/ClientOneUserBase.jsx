@@ -883,7 +883,7 @@ export default function ClientOneUserBase() {
             <Button
               type="button"
               size="compact"
-              icon={<Upload size={14} strokeWidth={1.75} aria-hidden="true" />}
+              icon={<Upload size={14} aria-hidden="true" />}
               onClick={openImportModal}
             >
               Import
@@ -891,7 +891,7 @@ export default function ClientOneUserBase() {
             <Button
               type="button"
               size="compact"
-              icon={<Plus size={14} strokeWidth={1.75} aria-hidden="true" />}
+              icon={<Plus size={14} aria-hidden="true" />}
               onClick={() => openCreate()}
             >
               Add user
@@ -1108,7 +1108,7 @@ export default function ClientOneUserBase() {
                   <Button
                     type="button"
                     size="compact"
-                    icon={<Plus size={14} strokeWidth={1.75} aria-hidden="true" />}
+                    icon={<Plus size={14} aria-hidden="true" />}
                     onClick={() => openCreate()}
                   >
                     Add first user
@@ -1161,7 +1161,7 @@ export default function ClientOneUserBase() {
                         aria-label="User actions"
                         aria-haspopup="menu"
                         aria-expanded={memberMenuOpen}
-                        icon={<MoreHorizontal size={16} strokeWidth={1.75} aria-hidden="true" />}
+                        icon={<MoreHorizontal size={16} aria-hidden="true" />}
                         onClick={() => setMemberMenuOpen((open) => !open)}
                       />
                       {memberMenuOpen ? (
@@ -1209,7 +1209,7 @@ export default function ClientOneUserBase() {
                       <Button
                         type="button"
                         size="compact"
-                        icon={<Plus size={14} strokeWidth={1.75} aria-hidden="true" />}
+                        icon={<Plus size={14} aria-hidden="true" />}
                         onClick={() => openCreate({
                           designation: 'Regional',
                           parentId: selected.id,
@@ -1224,7 +1224,7 @@ export default function ClientOneUserBase() {
                       <Button
                         type="button"
                         size="compact"
-                        icon={<Plus size={14} strokeWidth={1.75} aria-hidden="true" />}
+                        icon={<Plus size={14} aria-hidden="true" />}
                         onClick={() => openCreate({
                           designation: 'Area',
                           parentId: selected.id,
@@ -1240,7 +1240,7 @@ export default function ClientOneUserBase() {
                       <Button
                         type="button"
                         size="compact"
-                        icon={<Plus size={14} strokeWidth={1.75} aria-hidden="true" />}
+                        icon={<Plus size={14} aria-hidden="true" />}
                         onClick={() => openCreate({
                           designation: 'Territory',
                           parentId: selected.id,
@@ -1788,7 +1788,7 @@ export default function ClientOneUserBase() {
                   type="button"
                   variant="secondary"
                   size="compact"
-                  icon={<Download size={14} strokeWidth={1.75} aria-hidden="true" />}
+                  icon={<Download size={14} aria-hidden="true" />}
                   onClick={() => clientOneApi.downloadMemberImportSample()}
                 >
                   Download Sample CSV

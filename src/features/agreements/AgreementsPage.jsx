@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Mail, Trash2 } from 'lucide-react';
+import { Mail, Plus, Trash2 } from 'lucide-react';
 import { api, downloadExcel } from '../../shared/api.js';
 import { useAuth } from '../../shared/auth.jsx';
 import { MODULE, FILTER, ACTION } from '../../shared/labels.js';
@@ -222,6 +222,7 @@ export default function AgreementsPage() {
           </Button>
           {can('agreements:write') ? (
             <Button variant="primary" onClick={() => navigate('/document-one/new')}>
+              <Plus size={16} aria-hidden="true" />
               New document
             </Button>
           ) : null}
@@ -300,7 +301,7 @@ export default function AgreementsPage() {
               Clear filter
             </Button>
           ) : (
-            can('agreements:write') && <Button onClick={() => navigate('/document-one/new')}>New document</Button>
+            can('agreements:write') && <Button onClick={() => navigate('/document-one/new')}><Plus size={16} aria-hidden="true" /> New document</Button>
           ),
         }}
         pagination={{

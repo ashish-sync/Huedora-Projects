@@ -24,8 +24,8 @@ const ROWS = [
 ];
 
 const PAGES = [
-  ['goods receipts', LogisticsInwardPage],
-  ['goods issues', LogisticsOutwardPage],
+  ['goods receipts', LogisticsInwardPage, []],
+  ['goods issues', LogisticsOutwardPage, ['Mark RTO', 'Track shipment']],
 ];
 
 const renderPage = (Page) => render(<MemoryRouter><Page /></MemoryRouter>);
@@ -41,16 +41,16 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe.each(PAGES)('%s row menu', (_name, Page) => {
+describe.each(PAGES)('%s row menu', (_name, Page, before) => {
   it('keeps Edit and Delete in the three-dot menu, not on the row', async () => {
     renderPage(Page);
-    const trigger = await screen.findByRole('button', { name: 'Actions for TXN-1' });
+    const trigger = await screen.findByRole('button', { name: 'Actions: TXN-1' });
     const row = within(trigger.closest('tr'));
     expect(row.queryByRole('button', { name: 'Edit' })).toBeNull();
     expect(row.queryByRole('button', { name: 'Delete' })).toBeNull();
 
     fireEvent.click(trigger);
-    expect(screen.getAllByRole('menuitem').map((el) => el.textContent)).toEqual(['Edit', 'Delete']);
+    expect(screen.getAllByRole('menuitem').map((el) => el.textContent)).toEqual([...before, 'Edit', 'Delete']);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
     expect(screen.queryByRole('menu')).toBeNull();
     // Still asks for a reason before anything is deleted
@@ -61,13 +61,13 @@ describe.each(PAGES)('%s row menu', (_name, Page) => {
   it('shows only what the user may do', async () => {
     access.del = false;
     const { unmount } = renderPage(Page);
-    fireEvent.click(await screen.findByRole('button', { name: 'Actions for TXN-1' }));
-    expect(screen.getAllByRole('menuitem').map((el) => el.textContent)).toEqual(['Edit']);
+    fireEvent.click(await screen.findByRole('button', { name: 'Actions: TXN-1' }));
+    expect(screen.getAllByRole('menuitem').map((el) => el.textContent)).toEqual([...before, 'Edit']);
     unmount();
 
     access.write = false;
     renderPage(Page);
     await screen.findAllByText('TXN-1');
-    expect(screen.queryByRole('button', { name: 'Actions for TXN-1' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Actions: TXN-1' })).toBeNull();
   });
 });

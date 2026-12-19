@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
+import RowActions from '../../components/ui/RowActions.jsx';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import FilePicker from '../../components/ui/FilePicker.jsx';
 import PaginationBar from '../../components/ui/PaginationBar.jsx';
 import DateInput from '../../components/ui/DateInput.jsx';
 import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
-import { ClientMasterRowActions } from '../camps/components/ClientMasterRowActions.jsx';
 import { api, apiUrl } from '../../shared/api.js';
 import { fetchContactsList } from '../../shared/contactsApi.js';
 import { openUploadView } from '../../shared/uploadViewUrl.js';
@@ -520,7 +521,7 @@ export default function LogisticsInwardPage() {
                   openCreate();
                 }}
               >
-                {formOpen ? 'Close form' : '+ Record goods receipt'}
+                {formOpen ? 'Close form' : <><Plus size={16} aria-hidden="true" /> Record goods receipt</>}
               </button>
             ) : null}
           </>
@@ -810,13 +811,18 @@ export default function LogisticsInwardPage() {
                 {canWrite || canDeleteRows ? (
                   <td className="ilog-actions-cell">
                     <div className="ilog-row-actions">
-                      <ClientMasterRowActions
-                        canEdit={canWrite}
-                        onEdit={() => openEdit(r)}
-                        canArchive={canDeleteRows}
-                        onArchive={() => setDeleteTarget(r)}
-                        archiveLabel="Delete"
-                        ariaLabel={`Actions for ${r.uniqueKey || 'goods receipt'}`}
+                      <RowActions
+                        menu
+                        subject={String(r.uniqueKey || 'goods receipt')}
+                        items={[
+                          canWrite && { label: 'Edit', icon: Pencil, onClick: () => openEdit(r) },
+                          canDeleteRows && {
+                            label: 'Delete',
+                            icon: Trash2,
+                            danger: true,
+                            onClick: () => setDeleteTarget(r),
+                          },
+                        ]}
                       />
                     </div>
                   </td>

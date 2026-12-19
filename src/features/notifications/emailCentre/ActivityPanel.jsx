@@ -20,6 +20,7 @@ import {
   emailCount,
   filterDeliveries,
 } from './tabs.js';
+import CloseButton from '../../../components/ui/CloseButton.jsx';
 
 function StatusBadge({ status }) {
   return <span className={`badge tone-${deliveryStatusTone(status)}`}>{deliveryStatusLabel(status)}</span>;
@@ -45,7 +46,7 @@ export function DeliveryDetailDialog({ row, onClose }) {
     <ModalShell open onClose={onClose} titleId="ecx-delivery-title" panelClassName="modal-card ecx-detail">
       <header className="ecx-detail__head">
         <h2 id="ecx-delivery-title" className="ecx-ellipsis">{deliveryTitle(row)}</h2>
-        <button type="button" className="ecx-icon-btn" onClick={onClose} aria-label="Close">×</button>
+        <CloseButton onClick={onClose} />
       </header>
       {row.lastError ? <FeedbackBanner variant="error">{row.lastError}</FeedbackBanner> : null}
       <dl className="ecx-facts">

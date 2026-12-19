@@ -4,6 +4,7 @@ import { useAuth } from '../../shared/auth.jsx';
 import FeedbackBanner from '../../components/ui/FeedbackBanner.jsx';
 import QieIndicatorMark from './QieIndicatorMark.jsx';
 import { formatDateTime } from '../../shared/dateFormat.js';
+import CloseButton from '../../components/ui/CloseButton.jsx';
 
 const HR_ACTIONS = [
   { id: 'approve', label: 'Approve', variant: 'primary' },
@@ -523,9 +524,7 @@ export default function QieReportDialog({
             <h3 id="qie-report-title" className="qie-report-title">Certificate review</h3>
             <p className="qie-report-subtitle">Educational qualification</p>
           </div>
-          <button type="button" className="cd-drawer-close-btn" onClick={onClose} aria-label="Close report">
-            ×
-          </button>
+          <CloseButton onClick={onClose} label="Close report" />
         </div>
 
         <div className="qie-report-scroll">

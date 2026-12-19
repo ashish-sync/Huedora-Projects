@@ -100,14 +100,14 @@ export default function ProofPage() {
 
           <div className="proof-portal__product" aria-label="Verify Authenticity">
             <span className="proof-portal__product-mark" aria-hidden="true">
-              <ShieldCheck size={16} strokeWidth={1.85} />
+              <ShieldCheck size={16} />
             </span>
             <span className="proof-portal__product-name">Verify Authenticity</span>
           </div>
 
           <div className="proof-portal__top-actions">
             <span className="proof-portal__public-badge">
-              <Lock size={13} strokeWidth={1.85} aria-hidden="true" />
+              <Lock size={13} aria-hidden="true" />
               Public Verification
             </span>
             <Link to="/login" className="proof-portal__signin">
@@ -120,7 +120,7 @@ export default function ProofPage() {
           <section className="proof-card" aria-label="Verification">
             <div className="proof-card__visual" aria-hidden="true">
               <div className="proof-card__glass">
-                <ShieldCheck size={52} strokeWidth={1.75} className="proof-card__glass-icon" />
+                <ShieldCheck size={52} className="proof-card__glass-icon" />
               </div>
             </div>
 
@@ -131,7 +131,7 @@ export default function ProofPage() {
                     <section className="proof-result proof-result--verified" aria-live="polite">
                       <div className="proof-result__header">
                         <span className="proof-result__icon" aria-hidden="true">
-                          <BadgeCheck size={18} strokeWidth={1.75} />
+                          <BadgeCheck size={18} />
                         </span>
                         <div>
                           <p className="proof-result__status">Verified</p>
@@ -174,7 +174,7 @@ export default function ProofPage() {
                     <section className="proof-result proof-result--unable" aria-live="polite">
                       <div className="proof-result__header">
                         <span className="proof-result__icon" aria-hidden="true">
-                          <CircleAlert size={18} strokeWidth={1.75} />
+                          <CircleAlert size={18} />
                         </span>
                         <div>
                           <p className="proof-result__status">Unable to Verify</p>
@@ -230,7 +230,7 @@ export default function ProofPage() {
                         placeholder="e.g. CRT-000001"
                         value={form.certificateId}
                         onChange={(e) => setField('certificateId', e.target.value)}
-                        leftIcon={<Hash size={15} strokeWidth={1.85} />}
+                        leftIcon={<Hash size={15} />}
                         required
                       />
                       <Input
@@ -240,7 +240,7 @@ export default function ProofPage() {
                         placeholder="Full name as on the certificate"
                         value={form.recipientName}
                         onChange={(e) => setField('recipientName', e.target.value)}
-                        leftIcon={<User size={15} strokeWidth={1.85} />}
+                        leftIcon={<User size={15} />}
                         required
                       />
                     </div>
@@ -255,7 +255,7 @@ export default function ProofPage() {
                       className="proof-card__submit"
                       disabled={busy}
                       loading={busy}
-                      icon={<ShieldCheck size={16} strokeWidth={1.85} aria-hidden="true" />}
+                      icon={<ShieldCheck size={16} aria-hidden="true" />}
                     >
                       {busy ? 'Verifying…' : 'Verify Record'}
                     </Button>
@@ -264,7 +264,7 @@ export default function ProofPage() {
               </div>
 
               <p className="proof-card__tip">
-                <Info size={14} strokeWidth={1.85} aria-hidden="true" />
+                <Info size={14} aria-hidden="true" />
                 Enter details exactly as issued. The name must match the record.
               </p>
             </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { X } from 'lucide-react';
 import DateInput from '../../components/ui/DateInput.jsx';
 import { downloadExcel } from '../../shared/api.js';
 import { ACTION } from '../../shared/labels.js';
@@ -81,7 +82,7 @@ export default function FinanceSavedDocumentsNavTools() {
             aria-label="Clear dates"
             onClick={clearDates}
           >
-            ×
+            <X size={14} aria-hidden="true" />
           </button>
         ) : null}
       </div>

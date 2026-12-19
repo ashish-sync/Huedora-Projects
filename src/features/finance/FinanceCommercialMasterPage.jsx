@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Lock, Plus, RefreshCw, Search, Sparkles } from 'lucide-react';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../shared/auth.jsx';
@@ -151,7 +152,8 @@ export default function FinanceCommercialMasterPage() {
             onClick={() => reload()}
             title="Reload organisation profiles"
           >
-            ↻ Reload
+            <RefreshCw size={16} aria-hidden="true" />
+              Refresh
           </button>
           {canEdit && !creating ? (
             <button
@@ -160,7 +162,8 @@ export default function FinanceCommercialMasterPage() {
               disabled={busy}
               onClick={startCreate}
             >
-              + Add Entity
+              <Plus size={16} aria-hidden="true" />
+              Add Entity
             </button>
           ) : null}
         </div>
@@ -171,7 +174,7 @@ export default function FinanceCommercialMasterPage() {
       {!canEdit ? (
         <div className="entity-readonly-banner">
           <span className="entity-readonly-icon" aria-hidden="true">
-            🔒
+            <Lock size={16} aria-hidden="true" />
           </span>
           <span>
             View-only mode. Organisation master changes require Admin, Operations Head, or Manager permissions.
@@ -188,19 +191,7 @@ export default function FinanceCommercialMasterPage() {
               <span className="entity-selector-count">{orgList.length}</span>
             </div>
             <div className="entity-selector-search">
-              <svg
-                className="entity-selector-search-icon"
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="9" cy="9" r="6" />
-                <line x1="14" y1="14" x2="18" y2="18" />
-              </svg>
+              <Search className="entity-selector-search-icon" aria-hidden="true" />
               <input
                 type="search"
                 className="entity-search-input"
@@ -310,7 +301,7 @@ export default function FinanceCommercialMasterPage() {
             <div className="entity-create-banner">
               <div className="entity-create-banner-content">
                 <span className="entity-create-banner-icon" aria-hidden="true">
-                  ✨
+                  <Sparkles size={16} aria-hidden="true" />
                 </span>
                 <div>
                   <strong>Drafting New Issuing Organisation</strong>

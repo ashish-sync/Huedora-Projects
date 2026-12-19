@@ -15,6 +15,7 @@ import {
   templateValueError,
   windowRemaining,
 } from '../whatsappUtils.js';
+import CloseButton from '../../../components/ui/CloseButton.jsx';
 
 const templateKey = (t) => `${t.name}|${t.language}`;
 
@@ -198,7 +199,7 @@ export default function ComposeMessageDialog({
       <form onSubmit={submit} noValidate>
         <header className="wa-compose__head">
           <h2 id="wa-compose-title" className="wa-compose__title">New WhatsApp message</h2>
-          <button type="button" className="wa-icon-btn" onClick={onClose} aria-label="Close">×</button>
+          <CloseButton onClick={onClose} />
         </header>
 
         <FeedbackBanner variant="error">{error}</FeedbackBanner>

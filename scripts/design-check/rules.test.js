@@ -21,6 +21,17 @@ describe('design rules', () => {
     });
   });
 
+  it('finds text symbols, drawn icons and the wrong icon for an action', () => {
+    const bad = `<button>×</button>
+      + Add row
+      <svg viewBox="0 0 1 1" />
+      { label: 'Edit', icon: Eye }, { label: 'Delete', icon: X }`;
+    expect(countIn('src/x.jsx', bad)).toEqual({ iconSymbol: 2, inlineSvg: 1, actionIcon: 2 });
+    const good = `<CloseButton onClick={close} /> 2 × 3
+      { label: 'Edit', icon: Pencil }, { label: 'Delete row', icon: Trash2 }, { label: 'Refuse', icon: X }`;
+    expect(countIn('src/x.jsx', good)).toEqual({});
+  });
+
   it('allows old exceptions, and nothing on top of them', () => {
     const allowed = { 'a.css': { fontSize: 2 } };
     expect(findNew({ 'a.css': { fontSize: 2 } }, allowed)).toEqual([]);

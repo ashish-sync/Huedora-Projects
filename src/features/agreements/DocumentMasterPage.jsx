@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
 import { api, apiFetch } from '../../shared/api.js';
 import { MODULE } from '../../shared/labels.js';
 import { useAuth } from '../../shared/auth.jsx';
@@ -403,7 +403,8 @@ function TemplatePreviewModal({ template, onClose }) {
                   disabled={pageIndex <= 0}
                   onClick={() => setPageIndex((p) => Math.max(0, p - 1))}
                 >
-                  ← Prev
+                  <ChevronLeft size={16} aria-hidden="true" />
+                  Prev
                 </button>
                 <button
                   type="button"
@@ -411,7 +412,8 @@ function TemplatePreviewModal({ template, onClose }) {
                   disabled={pageIndex >= total - 1}
                   onClick={() => setPageIndex((p) => Math.min(total - 1, p + 1))}
                 >
-                  Next →
+                  Next
+                  <ChevronRight size={16} aria-hidden="true" />
                 </button>
               </>
             )}

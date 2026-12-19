@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import { clientMasterListPath } from '../../camps/clientMasterPaths.js';
 import { CAMP_PATH, FINANCE_PATH, MODULE_PATH, assetOneDetailPath } from '../../../shared/moduleRoutes.js';
 
@@ -48,7 +49,7 @@ function ClientContactsCard({ card }) {
       </ul>
       {card.more > 0 ? <p className="zen-card__more">{card.more} more not shown.</p> : null}
       <Link className="zen-card__link" to={clientMasterListPath({ search: card.query })}>
-        Open in Master One →
+        Open in Master One <ArrowRight size={14} aria-hidden="true" />
       </Link>
     </div>
   );
@@ -85,7 +86,7 @@ function AssetsCard({ card }) {
             </dl>
             {a.id ? (
               <Link className="zen-card__link" to={assetOneDetailPath(a.id)}>
-                Open in Asset One →
+                Open in Asset One <ArrowRight size={14} aria-hidden="true" />
               </Link>
             ) : null}
           </li>
@@ -94,7 +95,7 @@ function AssetsCard({ card }) {
       {card.more > 0 ? <p className="zen-card__more">More matches not shown.</p> : null}
       {items.length > 1 ? (
         <Link className="zen-card__link" to={MODULE_PATH.ASSET_ONE}>
-          Search all assets →
+          Search all assets <ArrowRight size={14} aria-hidden="true" />
         </Link>
       ) : null}
     </div>
@@ -141,7 +142,7 @@ function FinanceDocsCard({ card }) {
               <Field label="Due" value={d.dueDate} />
             </dl>
             <Link className="zen-card__link" to={financeItemPath(d)}>
-              Open in Finance One →
+              Open in Finance One <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </li>
         ))}
@@ -175,7 +176,7 @@ function CampsCard({ card }) {
               className="zen-card__link"
               to={`${CAMP_PATH.MANAGE}?findCampId=${encodeURIComponent(c.campId)}`}
             >
-              Open in Camp One →
+              Open in Camp One <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </li>
         ))}
@@ -208,7 +209,7 @@ function ClientProgramsCard({ card }) {
       </ul>
       {card.more > 0 ? <p className="zen-card__more">{card.more} more not shown.</p> : null}
       <Link className="zen-card__link" to={clientMasterListPath({ search: card.query })}>
-        Open in Master One →
+        Open in Master One <ArrowRight size={14} aria-hidden="true" />
       </Link>
     </div>
   );
@@ -242,7 +243,7 @@ function RecordsCard({ card }) {
       {card.more > 0 ? <p className="zen-card__more">{card.more} more not shown.</p> : null}
       {isAppPath(card.link?.to) ? (
         <Link className="zen-card__link" to={card.link.to}>
-          {card.link.label} →
+          {card.link.label} <ArrowRight size={14} aria-hidden="true" />
         </Link>
       ) : null}
     </div>

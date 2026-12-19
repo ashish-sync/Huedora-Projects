@@ -1,33 +1,18 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { Mic, Send, Square } from 'lucide-react';
 import { VOICE_STATES, ZEN_MAX_CHARS } from '../types/zenTypes.js';
 import { detectPreferredBrowserEngine } from '../services/zenSpeechUtils.js';
 
 function MicSvg() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="9" y="3" width="6" height="11" rx="3" />
-      <path d="M5 10a7 7 0 0 0 14 0" />
-      <line x1="12" y1="17" x2="12" y2="21" />
-      <line x1="8" y1="21" x2="16" y2="21" />
-    </svg>
-  );
+  return <Mic size={16} aria-hidden="true" />;
 }
 
 function SendSvg() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M22 2 11 13" />
-      <path d="M22 2 15 22 11 13 2 9 22 2Z" />
-    </svg>
-  );
+  return <Send size={16} aria-hidden="true" />;
 }
 
 function StopSvg() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <rect x="6" y="6" width="12" height="12" rx="2" />
-    </svg>
-  );
+  return <Square size={14} fill="currentColor" aria-hidden="true" />;
 }
 
 const VOICE_NOTICE_KEY = 'tylo_zen_voice_notice_v1';

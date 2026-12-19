@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import ModalShell from './ModalShell.jsx';
 import { isTopOverlay, popOverlay, pushOverlay } from './overlayStack.js';
+import CloseButton from './CloseButton.jsx';
 
 /**
  * Four enterprise form presentations:
@@ -81,16 +82,7 @@ function DrawerChrome({
             {title}
           </h3>
         </div>
-        <button
-          type="button"
-          className="cd-drawer-close-btn tylo-form-shell__close"
-          onClick={() => !closeDisabled && onClose?.()}
-          aria-label="Close"
-          title="Close"
-          disabled={closeDisabled}
-        >
-          ×
-        </button>
+        <CloseButton className="tylo-form-shell__close" onClick={() => onClose?.()} disabled={closeDisabled} />
       </header>
       <div className={`cd-drawer-scroll tylo-form-shell__body ${bodyClassName}`.trim()}>
         {children}
@@ -195,15 +187,7 @@ export default function FormShell({
             {kicker ? <span className="tylo-form-shell__kicker">{kicker}</span> : null}
             <h2 className="tylo-form-shell__title">{title}</h2>
           </div>
-          <button
-            type="button"
-            className="tylo-form-shell__close cd-drawer-close-btn"
-            onClick={() => !closeDisabled && onClose?.()}
-            aria-label="Close"
-            disabled={closeDisabled}
-          >
-            ×
-          </button>
+          <CloseButton className="tylo-form-shell__close" onClick={() => onClose?.()} disabled={closeDisabled} />
         </header>
         {asForm ? (
           <form

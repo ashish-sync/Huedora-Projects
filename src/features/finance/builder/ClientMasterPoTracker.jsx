@@ -13,6 +13,7 @@ import {
   utilizationTone,
 } from './poUtilization.js';
 import { StdDateInput } from '../../../components/ui/StdDateTimeInputs.jsx';
+import CloseButton from '../../../components/ui/CloseButton.jsx';
 
 const EMPTY_ARRAY = Object.freeze([]);
 
@@ -290,7 +291,7 @@ export default function ClientMasterPoTracker({
                       title="View billed summary"
                       onClick={() => setBilledOpen(true)}
                     >
-                      <Eye size={14} strokeWidth={2} aria-hidden="true" />
+                      <Eye size={14} aria-hidden="true" />
                     </button>
                   </div>
                   <strong>{formatPoInr(projection.billedAmount)}</strong>
@@ -355,14 +356,7 @@ export default function ClientMasterPoTracker({
             <h2 id="ib-po-billed-title" className="ib-po-billed-title">
               Billed · {selected?.poNumber || 'PO'}
             </h2>
-            <button
-              type="button"
-              className="ib-icon-btn"
-              onClick={() => setBilledOpen(false)}
-              aria-label="Close"
-            >
-              ×
-            </button>
+            <CloseButton onClick={() => setBilledOpen(false)} />
           </div>
           <p className="ib-po-billed-total">
             Total billed{' '}

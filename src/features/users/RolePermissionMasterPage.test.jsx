@@ -16,6 +16,7 @@ vi.mock('../../shared/auth.jsx', () => ({
   useAuth: () => ({
     can: () => true,
     isSuperAdmin: () => true,
+    refreshMe: vi.fn(),
     user: { id: 'u1', fullName: 'Priya Sharma', systemRole: 'Super Admin' },
   }),
 }));
@@ -184,6 +185,48 @@ describe('RolePermissionMasterPage Access Control', () => {
 
     await waitFor(() => {
       expect(downloadExcel).toHaveBeenCalledWith('/users/export', 'Users_Master.xlsx');
+    });
+  });
+
+  describe('changing an email', () => {
+    const openAndType = async (value) => {
+      const user = userEvent.setup();
+      render(
+        <MemoryRouter>
+          <RolePermissionMasterPage />
+        </MemoryRouter>,
+      );
+      await screen.findByText('Priya Sharma (you)');
+      const box = await screen.findByDisplayValue('priya@tylo.test');
+      await user.clear(box);
+      await user.type(box, value);
+      await user.click(screen.getByRole('button', { name: 'Update' }));
+      return user;
+    };
+    const patches = () => api.mock.calls.filter(([, options]) => options?.method === 'PATCH');
+
+    it('asks first, showing both addresses, and saves only after that', async () => {
+      const user = await openAndType(' Priya.New@tylo.test');
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByText('priya@tylo.test')).toBeTruthy();
+      expect(within(dialog).getByText('priya.new@tylo.test')).toBeTruthy();
+      expect(patches()).toHaveLength(0);
+      await user.click(within(dialog).getByRole('button', { name: 'Change Email' }));
+      await waitFor(() => expect(patches()).toHaveLength(1));
+      expect(patches()[0][1].body.email).toBe('priya.new@tylo.test');
+    });
+
+    it('saves nothing when cancelled', async () => {
+      const user = await openAndType('new@tylo.test');
+      await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(patches()).toHaveLength(0);
+    });
+
+    it('does not ask when only the capitals differ', async () => {
+      await openAndType('PRIYA@tylo.test');
+      await waitFor(() => expect(patches()).toHaveLength(1));
+      expect(patches()[0][1].body).not.toHaveProperty('email');
     });
   });
 

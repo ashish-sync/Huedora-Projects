@@ -19,10 +19,6 @@
   color: var(--brand); cursor: pointer; text-align: left;
 }
 .ecx-link:hover { text-decoration: underline; }
-.ecx-icon-btn {
-  background: none; border: 1px solid var(--line); border-radius: var(--radius-sm, 6px);
-  width: 32px; height: 32px; font-size: 1.2rem; line-height: 1; cursor: pointer; color: inherit; flex-shrink: 0;
-}
 
 /* Header */
 .ecx-header-actions { display: flex; align-items: center; gap: 10px; }

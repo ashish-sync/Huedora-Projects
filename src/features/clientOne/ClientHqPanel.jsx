@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { X } from 'lucide-react';
 import { api } from '../../shared/api.js';
 import Button from '../../components/ui/Button.jsx';
 import Input from '../../components/ui/Input.jsx';
@@ -422,7 +423,7 @@ export default function ClientHqPanel({ clientId, disabled = false }) {
                 title={`Remove district ${districtNames[idx] || id}`}
               >
                 District · {districtNames[idx] || id}
-                <span aria-hidden="true">×</span>
+                <X size={12} aria-hidden="true" />
               </button>
             ))}
             {cityIds.map((id, idx) => (
@@ -435,7 +436,7 @@ export default function ClientHqPanel({ clientId, disabled = false }) {
                 title={`Remove city ${cityNames[idx] || id}`}
               >
                 City · {cityNames[idx] || id}
-                <span aria-hidden="true">×</span>
+                <X size={12} aria-hidden="true" />
               </button>
             ))}
           </div>

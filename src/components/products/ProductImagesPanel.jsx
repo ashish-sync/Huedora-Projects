@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Plus } from 'lucide-react';
 import ConfirmDialog from '../ui/ConfirmDialog.jsx';
 import {
   collectProductImages,
@@ -157,7 +158,7 @@ export default function ProductImagesPanel({
     ? 'Removing…'
     : busyMode === 'upload'
       ? 'Uploading…'
-      : '+ Add images';
+      : <><Plus size={16} aria-hidden="true" /> Add images</>;
 
   const showEmpty = images.length === 0 && pendingPreviews.length === 0;
 

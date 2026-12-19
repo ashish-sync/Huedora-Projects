@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Plus } from 'lucide-react';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import PaginationBar from '../../components/ui/PaginationBar.jsx';
@@ -205,7 +206,7 @@ export default function LogisticsInventoryPage({ productType = '' } = {}) {
             </button>
             {canWrite ? (
               <button className="btn btn-compact" type="button" onClick={() => (formOpen ? setFormOpen(false) : openCreate())}>
-                {formOpen ? 'Close form' : '+ Add stock item'}
+                {formOpen ? 'Close form' : <><Plus size={16} aria-hidden="true" /> Add stock item</>}
               </button>
             ) : null}
           </>

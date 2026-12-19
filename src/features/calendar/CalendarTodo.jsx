@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Calendar, CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, Clock, Plus, User, X } from 'lucide-react';
 import { api } from '../../shared/api.js';
 import { useAuth } from '../../shared/auth.jsx';
 import { formatTime, TIME_ZONE, formatWeekdayDate } from '../../shared/dateFormat.js';
@@ -124,90 +125,28 @@ const emptyForm = (selectedDate) => ({
   peerUserId: '',
 });
 
-function ChevronLeft() {
-  return (
-    <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-      <path d="M10 3 5 8l5 5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function ChevronRight() {
-  return (
-    <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-      <path d="m6 3 5 5-5 5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 function GoToTodayIcon() {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      width="14"
-      height="14"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="2.25" y="3.25" width="11.5" height="10.5" rx="1.75" />
-      <path d="M2.25 6.5h11.5" />
-      <path d="M5.25 2.25v2" />
-      <path d="M10.75 2.25v2" />
-      <circle cx="8" cy="10" r="1.35" fill="currentColor" stroke="none" />
-    </svg>
-  );
+  return <CalendarCheck size={14} aria-hidden="true" />;
 }
 
 function PlusIcon() {
-  return (
-    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-      <path d="M8 3v10M3 8h10" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <Plus size={14} aria-hidden="true" />;
 }
 
 function FieldCalendarIcon() {
-  return (
-    <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true">
-      <rect x="2.75" y="3.75" width="10.5" height="9.5" rx="1.5" stroke="currentColor" strokeWidth="1.25" />
-      <path d="M2.75 6.75h10.5M5.5 2.5v2.5M10.5 2.5v2.5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
-    </svg>
-  );
+  return <Calendar size={15} aria-hidden="true" />;
 }
 
 function FieldClockIcon() {
-  return (
-    <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true">
-      <circle cx="8" cy="8" r="5.25" stroke="currentColor" strokeWidth="1.25" />
-      <path d="M8 5.4V8.15l2.1 1.25" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <Clock size={15} aria-hidden="true" />;
 }
 
 function FieldPersonIcon() {
-  return (
-    <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true">
-      <circle cx="8" cy="5.4" r="2.15" stroke="currentColor" strokeWidth="1.25" />
-      <path
-        d="M3.85 13.1c.5-2 1.9-2.95 4.15-2.95s3.65.95 4.15 2.95"
-        stroke="currentColor"
-        strokeWidth="1.25"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
+  return <User size={15} aria-hidden="true" />;
 }
 
 function FieldChevronIcon() {
-  return (
-    <svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true">
-      <path d="m4.5 6.25 3.5 3.5 3.5-3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <ChevronDown size={12} aria-hidden="true" />;
 }
 
 export default function CalendarTodo({ compact = false, onBadgeChange }) {
@@ -394,11 +333,11 @@ export default function CalendarTodo({ compact = false, onBadgeChange }) {
       <div className="tylo-cal-toolbar">
         <div className="tylo-cal-nav">
           <button type="button" className="tylo-cal-nav-btn" onClick={goPrevMonth} aria-label="Previous month">
-            <ChevronLeft />
+            <ChevronLeft size={14} aria-hidden="true" />
           </button>
           <h3 className="tylo-cal-month">{formatMonthTitle(cursor)}</h3>
           <button type="button" className="tylo-cal-nav-btn" onClick={goNextMonth} aria-label="Next month">
-            <ChevronRight />
+            <ChevronRight size={14} aria-hidden="true" />
           </button>
         </div>
         <div className="tylo-cal-toolbar-actions">
@@ -813,7 +752,7 @@ export default function CalendarTodo({ compact = false, onBadgeChange }) {
             <div className="tylo-cal-modal-head">
               <h4>Suggest alternative</h4>
               <button type="button" className="tylo-cal-nav-btn" onClick={() => setSuggestFor(null)} aria-label="Close">
-                ×
+                <X size={14} aria-hidden="true" />
               </button>
             </div>
             <p className="tylo-cal-hint">For “{suggestFor.title}”</p>

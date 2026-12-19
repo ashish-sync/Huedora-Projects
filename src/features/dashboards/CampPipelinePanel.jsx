@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react';
+import { X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import DateInput from '../../components/ui/DateInput.jsx';
 import { api } from '../../shared/api.js';
@@ -94,12 +95,7 @@ const STAGE_ICONS = {
 };
 
 function ClearGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-      <line x1="6" y1="6" x2="18" y2="18" />
-      <line x1="18" y1="6" x2="6" y2="18" />
-    </svg>
-  );
+  return <X size={12} aria-hidden="true" />;
 }
 
 function stageNumClass(count, tone) {

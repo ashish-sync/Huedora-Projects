@@ -1,24 +1,29 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
+  Activity,
   Calendar,
+  CalendarPlus,
   Check,
   ChevronDown,
+  Download,
+  Eye,
   FileInput,
   FileOutput,
-  Activity,
   LayoutDashboard,
   Link2,
   LogOut,
-  Pencil,
   PanelLeftClose,
   PanelLeftOpen,
+  Pencil,
   Search,
   Settings,
   ShieldCheck,
+  Trash2,
   Users,
   X,
 } from 'lucide-react';
+import RowActions from '../../components/ui/RowActions.jsx';
 import EngineeredBy from '../../components/EngineeredBy.jsx';
 import Button from '../../components/ui/Button.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
@@ -287,7 +292,7 @@ function PinGate({ accessId, onSuccess }) {
           </div>
 
           <p className="client-one-gate__assurance">
-            <ShieldCheck size={14} strokeWidth={1.75} aria-hidden="true" />
+            <ShieldCheck size={14} aria-hidden="true" />
             <span>Read-only access to your authorised program data</span>
           </p>
         </form>
@@ -937,7 +942,7 @@ export default function ClientOneApp({
           title="Apply"
           aria-label="Apply date range"
         >
-          <Check size={14} strokeWidth={2.25} aria-hidden="true" />
+          <Check size={14} aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -946,7 +951,7 @@ export default function ClientOneApp({
           title="Clear"
           aria-label="Clear date range"
         >
-          <X size={14} strokeWidth={2.25} aria-hidden="true" />
+          <X size={14} aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -1072,7 +1077,7 @@ export default function ClientOneApp({
                   type="button"
                   variant={tab === 'clinic-insights' ? 'primary' : 'secondary'}
                   size="compact"
-                  icon={<Activity size={14} strokeWidth={1.75} aria-hidden="true" />}
+                  icon={<Activity size={14} aria-hidden="true" />}
                   onClick={() => setTab('clinic-insights')}
                   aria-pressed={tab === 'clinic-insights'}
                   aria-label="Clinic Insights"
@@ -1091,8 +1096,8 @@ export default function ClientOneApp({
                     aria-expanded={managePortalOpen}
                     aria-label="Manage Portal"
                     title="Manage Portal"
-                    icon={<Settings size={14} strokeWidth={1.75} />}
-                    iconRight={<ChevronDown size={14} strokeWidth={1.75} />}
+                    icon={<Settings size={14} />}
+                    iconRight={<ChevronDown size={14} />}
                     onClick={() => setManagePortalOpen((open) => !open)}
                   >
                     Manage Portal
@@ -1133,7 +1138,7 @@ export default function ClientOneApp({
                 type="button"
                 variant="secondary"
                 size="compact"
-                icon={<LogOut size={14} strokeWidth={1.75} />}
+                icon={<LogOut size={14} />}
                 onClick={signOut}
                 aria-label={isPreview ? 'Exit preview' : 'Sign out'}
                 title={isPreview ? 'Exit preview' : 'Sign out'}
@@ -1261,7 +1266,7 @@ export default function ClientOneApp({
               {campsHubTab === 'register' ? (
                 <div className="c1-camps-head__tools">
                   <label className="c1-camps-search">
-                    <Search size={14} strokeWidth={1.85} aria-hidden="true" />
+                    <Search size={14} aria-hidden="true" />
                     <input
                       type="search"
                       value={campsSearch}
@@ -1276,7 +1281,7 @@ export default function ClientOneApp({
                         aria-label="Clear camps search"
                         onClick={() => setCampsSearch('')}
                       >
-                        <X size={14} strokeWidth={1.85} aria-hidden="true" />
+                        <X size={14} aria-hidden="true" />
                       </button>
                     ) : null}
                   </label>
@@ -1345,21 +1350,18 @@ export default function ClientOneApp({
                               </div>
                             </td>
                             <td>
-                              <div className="c1-camp-row-actions">
-                                <button type="button" className="linkish" onClick={() => setSelectedId(row._id)}>
-                                  View
-                                </button>
-                                {canRebookCamps ? (
-                                  <button
-                                    type="button"
-                                    className="linkish"
-                                    disabled={rebookBusy}
-                                    onClick={() => startRebook(row)}
-                                  >
-                                    Rebook
-                                  </button>
-                                ) : null}
-                              </div>
+                              <RowActions
+                                subject={String(row.campId || 'camp')}
+                                items={[
+                                  { label: 'View', icon: Eye, onClick: () => setSelectedId(row._id) },
+                                  canRebookCamps && {
+                                    label: 'Rebook',
+                                    icon: CalendarPlus,
+                                    disabled: rebookBusy,
+                                    onClick: () => startRebook(row),
+                                  },
+                                ]}
+                              />
                             </td>
                           </tr>
                         ))}
@@ -1542,13 +1544,7 @@ export default function ClientOneApp({
                         <td>{formatStatus(row.status)}</td>
                         <td>{row.grandTotal == null ? '—' : Number(row.grandTotal).toLocaleString('en-IN')}</td>
                         <td>
-                          <button
-                            type="button"
-                            className="linkish"
-                            onClick={() => clientOneApi.downloadInvoicePdf(row._id, `${row.documentNumber || 'invoice'}.pdf`).catch((err) => setError(err.message))}
-                          >
-                            Download
-                          </button>
+                          <RowActions items={[{ label: 'Download', icon: Download, onClick: () => clientOneApi.downloadInvoicePdf(row._id, `${row.documentNumber || 'invoice'}.pdf`).catch((err) => setError(err.message)) }]} />
                         </td>
                       </tr>
                     ))}
@@ -1581,13 +1577,7 @@ export default function ClientOneApp({
                       <td>{row.label || row.kind}</td>
                       <td>{row.uploadedAt || '—'}</td>
                       <td>
-                        <button
-                          type="button"
-                          className="linkish"
-                          onClick={() => clientOneApi.downloadAnnexure(row.id, row.fileName).catch((err) => setError(err.message))}
-                        >
-                          Download
-                        </button>
+                        <RowActions items={[{ label: 'Download', icon: Download, onClick: () => clientOneApi.downloadAnnexure(row.id, row.fileName).catch((err) => setError(err.message)) }]} />
                       </td>
                     </tr>
                   ))}
@@ -1656,26 +1646,26 @@ export default function ClientOneApp({
                           <td>{file.fileName || '—'}</td>
                           <td>{formatUploadTimestamp(file.uploadedAt)}</td>
                           <td>
-                            <div className="client-one-file-links">
-                              <button
-                                type="button"
-                                className="linkish"
-                                onClick={() => clientOneApi.downloadPoFile(po.id, file.id, file.fileName).catch((err) => setError(err.message))}
-                              >
-                                Download
-                              </button>
-                              <button
-                                type="button"
-                                className="linkish client-one-file-links__danger"
-                                onClick={() => setDeleteDocTarget({
-                                  poId: po.id,
-                                  fileId: file.id,
-                                  fileName: file.fileName || 'this file',
-                                })}
-                              >
-                                Remove
-                              </button>
-                            </div>
+                            <RowActions
+                              subject={file.fileName || ''}
+                              items={[
+                                {
+                                  label: 'Download',
+                                  icon: Download,
+                                  onClick: () => clientOneApi.downloadPoFile(po.id, file.id, file.fileName).catch((err) => setError(err.message)),
+                                },
+                                {
+                                  label: 'Delete',
+                                  icon: Trash2,
+                                  danger: true,
+                                  onClick: () => setDeleteDocTarget({
+                                    poId: po.id,
+                                    fileId: file.id,
+                                    fileName: file.fileName || 'this file',
+                                  }),
+                                },
+                              ]}
+                            />
                           </td>
                         </tr>
                       ))

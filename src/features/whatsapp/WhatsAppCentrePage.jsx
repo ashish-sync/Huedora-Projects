@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import PageShell from '../../components/ui/PageShell.jsx';
@@ -121,7 +122,7 @@ export default function WhatsAppCentrePage() {
     <PageShell
       title="WhatsApp Centre"
       description="Permission-based WhatsApp messaging through the official Meta Cloud API"
-      actions={canSend ? <Button onClick={() => openCompose(null)}>New message</Button> : null}
+      actions={canSend ? <Button onClick={() => openCompose(null)}><Plus size={16} aria-hidden="true" /> New message</Button> : null}
     >
       <FeedbackAlerts error={error} success={success} />
       {notReady && (

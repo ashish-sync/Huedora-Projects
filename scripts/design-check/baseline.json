@@ -1,6 +1,21 @@
 {
+ "src/app/AppSidebar.jsx": {
+  "inlineSvg": 8
+ },
+ "src/app/HeaderPulseIndicator.jsx": {
+  "inlineSvg": 1
+ },
+ "src/components/HealthcareInsightBanner.jsx": {
+  "inlineSvg": 1
+ },
  "src/components/masters/MasterExcelToolbar.jsx": {
   "table": 1
+ },
+ "src/components/masters/MasterSearchField.jsx": {
+  "inlineSvg": 1
+ },
+ "src/components/ui/DateInput.jsx": {
+  "inlineSvg": 1
  },
  "src/components/ui/DeleteConfirmDialog.jsx": {
   "inlineText": 1
@@ -10,6 +25,9 @@
  },
  "src/components/ui/Skeleton.jsx": {
   "table": 1
+ },
+ "src/components/ui/TimeInput.jsx": {
+  "inlineSvg": 1
  },
  "src/components/uploadEditor/uploadEditor.css": {
   "fontSize": 1,
@@ -24,6 +42,9 @@
  },
  "src/features/agreements/DocumentMasterPage.jsx": {
   "inlineText": 2
+ },
+ "src/features/agreements/QieIndicatorMark.jsx": {
+  "inlineSvg": 5
  },
  "src/features/assetRequests/AssetRequestsPage.jsx": {
   "table": 1
@@ -44,10 +65,25 @@
   "color": 6,
   "important": 30
  },
+ "src/features/auth/lamp-login/Flashlight.jsx": {
+  "inlineSvg": 1
+ },
+ "src/features/auth/lamp-login/HealthcareNetworkArt.jsx": {
+  "inlineSvg": 1
+ },
+ "src/features/auth/lamp-login/LoginFeatureTiles.jsx": {
+  "inlineSvg": 4
+ },
+ "src/features/auth/lamp-login/LoginGlassCard.jsx": {
+  "inlineSvg": 5
+ },
  "src/features/auth/lamp-login/lamp-login.css": {
   "fontSize": 24,
   "color": 33,
   "important": 13
+ },
+ "src/features/buzz/BuzzPanel.jsx": {
+  "inlineSvg": 1
  },
  "src/features/buzz/buzz.css": {
   "fontSize": 65,
@@ -62,6 +98,10 @@
   "color": 38,
   "important": 14
  },
+ "src/features/camps/CommunicationsEmailPage.jsx": {
+  "iconSymbol": 1,
+  "actionIcon": 1
+ },
  "src/features/camps/campOps.css": {
   "fontSize": 255,
   "color": 135,
@@ -71,8 +111,73 @@
   "fontSize": 14,
   "important": 201
  },
+ "src/features/camps/components/AssignedSystemUserPicker.jsx": {
+  "iconSymbol": 1
+ },
+ "src/features/camps/components/CampConsumablesUsed.jsx": {
+  "iconSymbol": 1
+ },
+ "src/features/camps/components/CampCreatedBanner.jsx": {
+  "iconSymbol": 1
+ },
+ "src/features/camps/components/CampExecutionDocuments.jsx": {
+  "inlineSvg": 1
+ },
+ "src/features/camps/components/CampExportColumnOrder.jsx": {
+  "iconSymbol": 1
+ },
+ "src/features/camps/components/CampFinanceViewModal.jsx": {
+  "iconSymbol": 1
+ },
+ "src/features/camps/components/CampLifecycleForm.jsx": {
+  "iconSymbol": 5
+ },
+ "src/features/camps/components/CampLifecycleStepper.jsx": {
+  "iconSymbol": 1
+ },
+ "src/features/camps/components/CampManageHeaderActions.jsx": {
+  "iconSymbol": 1
+ },
+ "src/features/camps/components/CampRowInfoMenu.jsx": {
+  "iconSymbol": 1
+ },
+ "src/features/camps/components/CampsFilters.jsx": {
+  "iconSymbol": 1
+ },
+ "src/features/camps/components/ClientMasterConsumablesField.jsx": {
+  "iconSymbol": 1
+ },
+ "src/features/camps/components/ClientMasterProgramsFilters.jsx": {
+  "iconSymbol": 1
+ },
+ "src/features/camps/components/ClientsFilters.jsx": {
+  "iconSymbol": 1
+ },
+ "src/features/camps/components/CommunicationsEmailFilters.jsx": {
+  "iconSymbol": 1,
+  "inlineSvg": 1
+ },
+ "src/features/camps/components/DashboardWidgets.jsx": {
+  "inlineSvg": 2
+ },
+ "src/features/camps/components/EmailBodyViewer.jsx": {
+  "inlineSvg": 1
+ },
+ "src/features/camps/components/FormPageHeader.jsx": {
+  "iconSymbol": 1
+ },
+ "src/features/camps/components/HealthcareWorkerMultiSelect.jsx": {
+  "iconSymbol": 1,
+  "inlineSvg": 2
+ },
+ "src/features/camps/components/PasteWorkflowStepper.jsx": {
+  "iconSymbol": 1
+ },
  "src/features/camps/components/ProgramFormMasterSelect.jsx": {
   "inlineText": 1
+ },
+ "src/features/camps/components/SelectDropdown.jsx": {
+  "iconSymbol": 1
  },
  "src/features/camps/components/campTravelKmField.css": {
   "fontSize": 3,
@@ -81,6 +186,9 @@
  "src/features/camps/components/programConfigPanels.css": {
   "fontSize": 17,
   "color": 4
+ },
+ "src/features/camps/executor/CampExecutePage.jsx": {
+  "iconSymbol": 2
  },
  "src/features/camps/executor/campExecute.css": {
   "fontSize": 39,
@@ -114,7 +222,8 @@
   "table": 1
  },
  "src/features/clientOne/ClientOneDashboardCharts.jsx": {
-  "table": 1
+  "table": 1,
+  "inlineSvg": 1
  },
  "src/features/clientOne/ClientOneDrillDownView.jsx": {
   "table": 1
@@ -129,18 +238,25 @@
   "table": 1
  },
  "src/features/clientOne/clientOne.css": {
-  "fontSize": 188,
-  "color": 417,
+  "fontSize": 187,
+  "color": 410,
   "important": 19
+ },
+ "src/features/dashboards/CampPipelinePanel.jsx": {
+  "inlineSvg": 4
  },
  "src/features/dashboards/CampTrendChart.jsx": {
   "table": 1
  },
  "src/features/dashboards/DashboardPage.jsx": {
-  "table": 1
+  "table": 1,
+  "inlineSvg": 6
  },
  "src/features/dashboards/OpsModuleReview.jsx": {
   "table": 1
+ },
+ "src/features/dashboards/WelcomeMetrics.jsx": {
+  "inlineSvg": 1
  },
  "src/features/dashboards/homepage.css": {
   "fontSize": 143,
@@ -165,10 +281,14 @@
   "color": 2
  },
  "src/features/devices/DevicesPage.jsx": {
-  "table": 1
+  "table": 1,
+  "iconSymbol": 2
  },
  "src/features/finance/CommercialOrgMasterCard.jsx": {
   "table": 1
+ },
+ "src/features/finance/FinanceDocumentsList.jsx": {
+  "iconSymbol": 1
  },
  "src/features/finance/builder/builder.css": {
   "fontSize": 31,
@@ -228,6 +348,9 @@
   "fontSize": 10,
   "color": 29
  },
+ "src/features/logistics/LogisticsHubPage.jsx": {
+  "inlineSvg": 1
+ },
  "src/features/logistics/LogisticsInventoryPage.jsx": {
   "table": 1
  },
@@ -269,7 +392,7 @@
   "table": 1
  },
  "src/features/notifications/emailCentre/emailCentreLayout.css": {
-  "fontSize": 34,
+  "fontSize": 32,
   "color": 18
  },
  "src/features/notifications/notifications.css": {
@@ -283,6 +406,9 @@
  "src/features/repairs/RepairsPage.jsx": {
   "table": 2,
   "inlineText": 2
+ },
+ "src/features/users/HeaderPhotoEditorModal.jsx": {
+  "inlineSvg": 1
  },
  "src/features/users/RolePermissionMasterPage.jsx": {
   "table": 1
@@ -308,12 +434,18 @@
   "fontSize": 16,
   "color": 29
  },
+ "src/features/zen/components/ZenIcon.jsx": {
+  "inlineSvg": 1
+ },
  "src/features/zen/zen.css": {
   "fontSize": 31,
   "color": 7
  },
  "src/features/zen/zenLauncher.css": {
   "color": 2
+ },
+ "src/shared/navModules.jsx": {
+  "inlineSvg": 10
  },
  "src/styles/components/button.css": {
   "color": 11
@@ -340,7 +472,7 @@
   "important": 19
  },
  "src/styles/components/modal.css": {
-  "fontSize": 3
+  "fontSize": 2
  },
  "src/styles/components/search-field.css": {
   "important": 27
@@ -359,8 +491,8 @@
   "fontSize": 1
  },
  "src/styles/global.css": {
-  "fontSize": 448,
-  "color": 391,
+  "fontSize": 444,
+  "color": 368,
   "important": 121
  },
  "src/styles/patches/consistency.css": {

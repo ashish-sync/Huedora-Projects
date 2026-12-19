@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import {
   GOODS_ISSUE_PIPELINE_STAGES,
   resolveGoodsIssuePipelineStage,
@@ -53,7 +54,7 @@ export default function GoodsIssuePipeline({
             title={label}
           >
             <span className="gi-pipeline-dot" aria-hidden="true">
-              {done ? '✓' : index + 1}
+              {done ? <Check size={12} /> : index + 1}
             </span>
             <span className="gi-pipeline-label">{label}</span>
           </div>

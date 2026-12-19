@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
@@ -145,6 +146,7 @@ export default function FinanceVendorBillsPage() {
                     className="btn primary btn-compact"
                     onClick={() => navigate('/finance-one/vendor-bills/new')}
                   >
+                    <Plus size={16} aria-hidden="true" />
                     New vendor bill
                   </button>
                 ) : null}

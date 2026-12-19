@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Hourglass, SearchX } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { api } from '../../shared/api.js';
 import { useAuth } from '../../shared/auth.jsx';
@@ -11,6 +12,7 @@ import { personRoleLabel, personStatusLabel } from '../dashboards/opsReviewCatal
 import { OpsReviewSlot } from '../dashboards/OpsReviewHeader.jsx';
 import '../audit/activityLog.css';
 import './accessControl.css';
+import CloseButton from '../../components/ui/CloseButton.jsx';
 
 function getInitials(fullName = '', email = '') {
   const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
@@ -204,13 +206,13 @@ export default function UsersPage({ embedded = false } = {}) {
           })}
           {loading && !filtered.length ? (
             <div className="activity-log-empty activity-log-empty--hero">
-              <span className="activity-log-empty-icon" aria-hidden="true">⏳</span>
+              <span className="activity-log-empty-icon" aria-hidden="true"><Hourglass size={28} /></span>
               <p>Loading team members…</p>
             </div>
           ) : null}
           {!filtered.length && !loading ? (
             <div className="activity-log-empty activity-log-empty--hero">
-              <span className="activity-log-empty-icon" aria-hidden="true">🔍</span>
+              <span className="activity-log-empty-icon" aria-hidden="true"><SearchX size={28} /></span>
               <p>No teammates match this filter.</p>
             </div>
           ) : null}
@@ -221,9 +223,7 @@ export default function UsersPage({ embedded = false } = {}) {
               <span className={`activity-log-status${selected.isActive === false ? ' activity-log-status--bad' : ' activity-log-status--ok'}`}>
                 {personStatusLabel(selected)}
               </span>
-              <button type="button" className="btn ghost btn-compact" onClick={() => setSelectedId('')} aria-label="Close teammate details">
-                Close
-              </button>
+              <CloseButton onClick={() => setSelectedId('')} label="Close teammate details" />
             </div>
             <h3>{selected.fullName || selected.email}</h3>
             <p className="activity-log-detail__summary">

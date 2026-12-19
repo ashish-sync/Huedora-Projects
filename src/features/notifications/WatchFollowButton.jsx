@@ -72,7 +72,7 @@ export default function WatchFollowButton({ entityType, entityId, className = ''
         {busy ? (
           <span aria-hidden="true">…</span>
         ) : (
-          <Icon size={17} strokeWidth={2} aria-hidden="true" />
+          <Icon size={17} aria-hidden="true" />
         )}
       </button>
       {error ? <span className="error" style={{ marginLeft: 8, fontSize: '0.75rem' }}>{error}</span> : null}

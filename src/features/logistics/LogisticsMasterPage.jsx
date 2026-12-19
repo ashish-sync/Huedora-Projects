@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import DataTable, { CellText } from '../../components/ui/DataTable.jsx';
@@ -997,7 +997,8 @@ export default function LogisticsMasterPage({
           actions={
             canWrite ? (
               <Button type="button" size="compact" onClick={startCreateVendor}>
-                + New vendor
+                <Plus size={16} aria-hidden="true" />
+                New vendor
               </Button>
             ) : null
           }

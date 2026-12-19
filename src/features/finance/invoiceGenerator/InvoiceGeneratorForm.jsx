@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Plus } from 'lucide-react';
 import { Field, FormSection, LineCard, formatMoney } from '../documentGenerator/formUi.jsx';
 import {
   applyOrgMasterToInvoiceForm,
@@ -162,7 +163,8 @@ export default function InvoiceGeneratorForm({ form, setForm, totals }) {
             </LineCard>
           ))}
           <button type="button" className="doc-link-btn" onClick={addLine}>
-            + Add line item
+            <Plus size={16} aria-hidden="true" />
+            Add line item
           </button>
         </div>
       </FormSection>
@@ -196,7 +198,8 @@ export default function InvoiceGeneratorForm({ form, setForm, totals }) {
             </div>
           ))}
           <button type="button" className="doc-link-btn" onClick={addTerm}>
-            + Add term
+            <Plus size={16} aria-hidden="true" />
+            Add term
           </button>
         </div>
       </FormSection>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ChevronDown, ChevronRight, Upload } from 'lucide-react';
 import { compressImageFile } from '../../../shared/imageCompression.js';
 
 export function Field({ label, hint, children, className = '', required }) {
@@ -41,9 +42,7 @@ export function FormSection({
         </div>
         {badge ? <span className="doc-section-badge">{badge}</span> : null}
         <span className="doc-section-chevron" aria-hidden="true">
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-            <path d={open ? 'M3 5l3 3 3-3' : 'M5 3l3 3-3 3'} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
         </span>
       </button>
       {open ? <div className="doc-section-body">{children}</div> : null}
@@ -98,9 +97,7 @@ export function FileDrop({ label, accept = 'image/*', onFile, previewUrl, classN
         ) : (
           <>
             <span className="doc-file-drop-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                <path d="M10 13V4M7 7l3-3 3 3M4 14v1a1 1 0 001 1h10a1 1 0 001-1v-1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              <Upload size={20} />
             </span>
             <span className="doc-file-drop-placeholder">{label}</span>
             <span className="doc-file-drop-hint">PNG, JPG up to 2 MB</span>

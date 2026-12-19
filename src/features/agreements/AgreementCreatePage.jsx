@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Mail } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Mail, Plus, Trash2 } from 'lucide-react';
 import { api, apiFetch } from '../../shared/api.js';
 import { directoryCategoryChoices, HCW_RESOURCE_TYPES, RESOURCE_TYPES, SUPPLY_CATEGORIES, professionsForCategory, professionPicklistKey, resourceTypesForCategory, isHcwStaffResourceType } from './contactPicklists.js';
 import { MODULE_PATH } from '../../shared/moduleRoutes.js';
@@ -45,6 +45,7 @@ import {
   buildAgreementDocumentTitle,
   downloadBlobWithName,
 } from './documentFileName.js';
+import RowActions from '../../components/ui/RowActions.jsx';
 
 const EMPTY_ARRAY = Object.freeze([]);
 
@@ -1150,7 +1151,8 @@ export default function AgreementCreatePage() {
             <div className="wizard-actions">
               <Link className="btn secondary" to="/document-one">Cancel</Link>
               <button className="btn" type="button" onClick={goNext}>
-                Continue to document →
+                Continue to document
+                  <ArrowRight size={16} aria-hidden="true" />
               </button>
             </div>
           </aside>
@@ -1274,13 +1276,14 @@ export default function AgreementCreatePage() {
 
             <div className="wizard-actions">
               <button className="btn secondary" type="button" onClick={() => setStep(1)}>
-                ← Back
+                <ArrowLeft size={16} aria-hidden="true" />
+                Back
               </button>
               <button className="btn" type="button" disabled={busy} onClick={goNext}>
                 {busy
                   ? 'Working…'
                   : hasPlaceholders
-                    ? 'Continue to placeholders →'
+                    ? <>Continue to placeholders <ArrowRight size={16} aria-hidden="true" /></>
                     : 'Create draft'}
               </button>
             </div>
@@ -1487,13 +1490,10 @@ export default function AgreementCreatePage() {
                           })}
                           {canRemoveRows ? (
                             <td className="ph-line-actions">
-                              <button
-                                type="button"
-                                className="ph-line-remove"
-                                onClick={() => removeLineRow(table, rowIndex)}
-                              >
-                                Remove
-                              </button>
+                              <RowActions
+                                        subject={`row ${rowIndex + 1}`}
+                                        items={[{ label: 'Remove', icon: Trash2, danger: true, onClick: () => removeLineRow(table, rowIndex) }]}
+                                      />
                             </td>
                           ) : null}
                         </tr>
@@ -1503,7 +1503,8 @@ export default function AgreementCreatePage() {
                 </div>
                 {rows.length < maxRows ? (
                   <button type="button" className="btn secondary ph-line-add" onClick={() => addLineRow(table)}>
-                    + Add row
+                    <Plus size={16} aria-hidden="true" />
+                    Add row
                   </button>
                 ) : null}
               </div>
@@ -1512,7 +1513,8 @@ export default function AgreementCreatePage() {
 
           <div className="wizard-actions ph-step-actions">
             <button className="btn secondary" type="button" onClick={() => setStep(2)} disabled={busy}>
-              ← Back
+              <ArrowLeft size={16} aria-hidden="true" />
+              Back
             </button>
             <div className="ph-step-continue">
               <button className="btn" type="button" disabled={busy} onClick={generatePreview}>
@@ -1555,7 +1557,8 @@ export default function AgreementCreatePage() {
                   </div>
                 ) : null}
                 <button className="btn secondary" type="button" onClick={() => setStep(3)}>
-                  ← Edit fields
+                  <ArrowLeft size={16} aria-hidden="true" />
+                  Edit fields
                 </button>
                 {pdfUrl ? (
                   <button
@@ -1586,7 +1589,7 @@ export default function AgreementCreatePage() {
                   }
                   onClick={() => setEmailAfterConfirmOpen(true)}
                 >
-                  <Mail size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <Mail size={14} aria-hidden="true" />
                   {' '}Send via email
                 </button>
                 <button

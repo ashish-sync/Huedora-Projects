@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Eye, History, MailCheck, Pause, Pencil, Play, Send, Trash2 } from 'lucide-react';
+import { Eye, History, MailCheck, Pause, Pencil, Play, Plus, Send, Trash2 } from 'lucide-react';
 import Button from '../../../components/ui/Button.jsx';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog.jsx';
 import DataTable, { CellStatus, CellText } from '../../../components/ui/DataTable.jsx';
@@ -145,6 +145,7 @@ export default function ClientMisPanel({ onDirtyChange, userEmail = '' }) {
 
   const addButton = (
     <Button disabled={!options} onClick={() => openForm({ id: '', draft: { ...options.defaults } })}>
+      <Plus size={16} aria-hidden="true" />
       Add client MIS
     </Button>
   );

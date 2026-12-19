@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Pencil, Plus, X } from 'lucide-react';
 import { api } from '../../shared/api.js';
 import { useAuth } from '../../shared/auth.jsx';
 import { MODULE } from '../../shared/labels.js';
@@ -10,6 +11,7 @@ import PaginationBar from '../../components/ui/PaginationBar.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 import MasterListHeader from '../../components/masters/MasterListHeader.jsx';
 import './hqMaster.css';
+import RowActions from '../../components/ui/RowActions.jsx';
 
 const emptyForm = {
   code: '',
@@ -211,6 +213,7 @@ export default function HqMasterPage({ embedded = false } = {}) {
                 />
                 {canWrite ? (
                   <Button type="button" variant="primary" onClick={startCreate}>
+                    <Plus size={16} aria-hidden="true" />
                     Add Device base
                   </Button>
                 ) : null}
@@ -258,14 +261,7 @@ export default function HqMasterPage({ embedded = false } = {}) {
                         </td>
                         {canWrite ? (
                           <td>
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              size="compact"
-                              onClick={() => startEdit(row)}
-                            >
-                              Edit
-                            </Button>
+                            <RowActions items={[{ label: 'Edit', icon: Pencil, onClick: () => startEdit(row) }]} />
                           </td>
                         ) : null}
                       </tr>
@@ -396,7 +392,7 @@ export default function HqMasterPage({ embedded = false } = {}) {
                       disabled={saving}
                     >
                       {cityLabel(id, form.cityNames[idx])}
-                      <span aria-hidden="true">×</span>
+                      <X size={12} aria-hidden="true" />
                     </button>
                   ))
                 )}
@@ -419,6 +415,7 @@ export default function HqMasterPage({ embedded = false } = {}) {
                   onClick={addCity}
                   disabled={saving}
                 >
+                  <Plus size={16} aria-hidden="true" />
                   Add city
                 </Button>
               </div>

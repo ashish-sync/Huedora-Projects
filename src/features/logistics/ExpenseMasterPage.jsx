@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -226,7 +226,8 @@ export default function ExpenseMasterPage() {
             </Button>
             {canWrite ? (
               <Button type="button" size="compact" onClick={openCreate}>
-                {tab === 'categories' ? '+ Add category' : '+ Add sub category'}
+                <Plus size={16} aria-hidden="true" />
+                {tab === 'categories' ? 'Add category' : 'Add sub category'}
               </Button>
             ) : null}
             {excelConfig ? (

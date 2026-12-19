@@ -76,7 +76,7 @@ describe('ClientOneHubPage', () => {
       expect(screen.getByText('Acme')).toBeTruthy();
     });
 
-    await user.click(screen.getByRole('button', { name: 'Preview portal' }));
+    await user.click(screen.getByRole('button', { name: /^Preview portal: / }));
 
     await waitFor(() => {
       expect(previewClientOne).toHaveBeenCalledWith('m1');

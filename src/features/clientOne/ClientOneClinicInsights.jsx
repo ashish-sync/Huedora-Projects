@@ -176,7 +176,7 @@ export default function ClientOneClinicInsights() {
           type="button"
           variant="secondary"
           size="compact"
-          icon={<RefreshCw size={14} strokeWidth={1.75} aria-hidden="true" />}
+          icon={<RefreshCw size={14} aria-hidden="true" />}
           disabled={loading}
           onClick={() => load(applied)}
         >

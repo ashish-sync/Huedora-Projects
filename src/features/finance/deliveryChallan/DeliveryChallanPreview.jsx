@@ -94,10 +94,9 @@ export default function DeliveryChallanPreview({
               <span className="dc-meta-label">Delivery Challan Date</span>
               <span className="dc-meta-value">
                 <Val
-                  editable={editable}
+                  editable={false}
                   type="date"
                   value={invoice?.issueDate}
-                  onChange={(v) => onUpdate?.('invoice.issueDate', v)}
                 />
               </span>
             </div>

@@ -88,6 +88,9 @@ export default function InvoiceBuilderPanel({
     hideTaxColumnTitles = false,
     maxLineItems = MAX_INVOICE_LINE_ITEMS,
   } = panelConfig;
+  // Every document is dated the day it is approved; Admin can still correct an issued one.
+  const dateLocked = datesFromApproval || !issued;
+  const dueHint = issued ? undefined : 'Moves with the document date on approval';
   const taxMode = resolveTaxMode(form.billTo?.stateCode, form.company?.stateCode);
   const taxLabels = resolveTaxColumnLabels(form);
   const { user } = useAuth();
@@ -214,21 +217,20 @@ export default function InvoiceBuilderPanel({
               onChange={(next) => update('invoice.documentNumber', next)}
               documentType={panelConfig.documentType || documentType}
               documentCode={form.documentCode || form.company?.documentCode}
-              dateIso={form.invoice.issueDate}
               issued={issued}
             />
           </Field>
           <Field
             label={dateLabel}
-            title={datesFromApproval ? 'Same as approval date' : undefined}
+            title={dateLocked ? 'Same as approval date' : undefined}
           >
             <StdDateInput
              
               className={inputCls}
               value={form.invoice.issueDate || ''}
               onChange={(e) => update('invoice.issueDate', e.target.value)}
-              readOnly={datesFromApproval}
-              title={datesFromApproval ? 'Set automatically on approval' : undefined}
+              readOnly={dateLocked}
+              title={dateLocked ? 'Set automatically on approval' : undefined}
             />
           </Field>
           <Field
@@ -241,7 +243,7 @@ export default function InvoiceBuilderPanel({
               value={form.invoice.dueDate || ''}
               onChange={(e) => update('invoice.dueDate', e.target.value)}
               readOnly={datesFromApproval}
-              title={datesFromApproval ? 'Set automatically on approval (+30 days)' : undefined}
+              title={datesFromApproval ? 'Set automatically on approval (+30 days)' : dueHint}
             />
           </Field>
           <Field label={projectLabel}>

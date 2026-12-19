@@ -40,7 +40,6 @@ export default function ProformaBuilderPage() {
     changeOrgProfileId,
     rejectDocument,
     cancelDocument,
-    issueDocument,
     docId,
     correctIssuedNumber,
   } = useProformaBuilder();
@@ -88,7 +87,6 @@ export default function ProformaBuilderPage() {
       documentDate={form.document?.issueDate}
       onReject={rejectDocument}
       onCancel={cancelDocument}
-      onIssue={issueDocument}
       onNewInvoice={newProforma}
       shortcutsOpen={shortcutsOpen}
       onShortcutsClose={() => setShortcutsOpen(false)}

@@ -95,7 +95,6 @@ export default function InvoiceBuilderShell({
   onSubmit,
   onApprove,
   onReject,
-  onIssue,
   onCancel,
   onNewInvoice,
   shortcutsOpen,

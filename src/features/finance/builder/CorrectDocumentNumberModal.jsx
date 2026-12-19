@@ -22,7 +22,7 @@ export default function CorrectDocumentNumberModal({
   if (!open || !row) return null;
 
   const current = String(row.documentNumber || '').trim() || '—';
-  const example = documentNumberExample(row.documentType, row.documentDate, documentCode);
+  const example = documentNumberExample(row.documentType, row.approvedAt || row.issuedAt || row.documentDate, documentCode);
 
   function handleSubmit(event) {
     event.preventDefault();

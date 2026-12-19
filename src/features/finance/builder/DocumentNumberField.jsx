@@ -2,7 +2,7 @@ import { useAuth } from '../../../shared/auth.jsx';
 import { documentNumberExample } from '../documentNumbering.js';
 
 /**
- * Official numbers are assigned on approve. Admins may type a PREFIXFY/MM/SEQ
+ * Official numbers are assigned on approve, for the month of approval (so the example uses today). Admins may type a PREFIXFY/MM/SEQ
  * override before approval; uniqueness is enforced on the server.
  */
 export default function DocumentNumberField({
@@ -10,13 +10,12 @@ export default function DocumentNumberField({
   onChange,
   documentType,
   documentCode,
-  dateIso,
   issued = false,
   className = 'ib-input ib-input--mono',
 }) {
   const { isAdmin } = useAuth();
   const admin = Boolean(isAdmin?.());
-  const example = documentNumberExample(documentType, dateIso, documentCode);
+  const example = documentNumberExample(documentType, null, documentCode);
   const editable = admin && !issued && typeof onChange === 'function';
 
   return (

@@ -41,7 +41,6 @@ export default function BillOfSupplyBuilderPage() {
     changeOrgProfileId,
     rejectDocument,
     cancelDocument,
-    issueDocument,
     correctIssuedNumber,
   } = useBillOfSupplyBuilder();
 
@@ -88,7 +87,6 @@ export default function BillOfSupplyBuilderPage() {
       documentDate={form.invoice?.issueDate}
       onReject={rejectDocument}
       onCancel={cancelDocument}
-      onIssue={issueDocument}
       onNewInvoice={newBillOfSupply}
       shortcutsOpen={shortcutsOpen}
       onShortcutsClose={() => setShortcutsOpen(false)}

@@ -38,7 +38,6 @@ export default function InvoiceBuilderPage() {
     docMeta,
     rejectDocument,
     cancelDocument,
-    issueDocument,
     orgList,
     orgProfileId,
     changeOrgProfileId,
@@ -86,7 +85,6 @@ export default function InvoiceBuilderPage() {
       documentDate={form.invoice?.issueDate}
       onReject={rejectDocument}
       onCancel={cancelDocument}
-      onIssue={issueDocument}
       onNewInvoice={newInvoice}
       shortcutsOpen={shortcutsOpen}
       onShortcutsClose={() => setShortcutsOpen(false)}

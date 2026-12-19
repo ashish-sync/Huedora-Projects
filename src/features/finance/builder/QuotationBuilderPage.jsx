@@ -40,7 +40,6 @@ export default function QuotationBuilderPage() {
     changeOrgProfileId,
     rejectDocument,
     cancelDocument,
-    issueDocument,
     docId,
     correctIssuedNumber,
   } = useQuotationBuilder();
@@ -88,7 +87,6 @@ export default function QuotationBuilderPage() {
       documentDate={form.invoice?.issueDate}
       onReject={rejectDocument}
       onCancel={cancelDocument}
-      onIssue={issueDocument}
       onNewInvoice={newQuotation}
       shortcutsOpen={shortcutsOpen}
       onShortcutsClose={() => setShortcutsOpen(false)}

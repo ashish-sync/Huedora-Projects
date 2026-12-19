@@ -37,7 +37,6 @@ export default function PurchaseOrderBuilderPage() {
     changeOrgProfileId,
     rejectDocument,
     cancelDocument,
-    issueDocument,
     docId,
     correctIssuedNumber,
   } = usePurchaseOrderBuilder();
@@ -86,7 +85,6 @@ export default function PurchaseOrderBuilderPage() {
       documentDate={form.po?.documentDate}
       onReject={rejectDocument}
       onCancel={cancelDocument}
-      onIssue={issueDocument}
       onNewInvoice={newPurchaseOrder}
       shortcutsOpen={shortcutsOpen}
       onShortcutsClose={() => setShortcutsOpen(false)}

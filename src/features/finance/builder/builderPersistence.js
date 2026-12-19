@@ -771,13 +771,6 @@ export async function saveCommercialDocument(documentType, form, existingId = nu
   return res.data;
 }
 
-export async function issueCommercialDocument(documentType, id) {
-  const cfg = docConfig(documentType);
-  if (!cfg) throw new Error('Unknown document type');
-  const res = await api(cfg.issuePath(id), { method: 'POST', body: '{}' });
-  return res.data;
-}
-
 export async function submitCommercialDocument(id) {
   const res = await api(`/finance/commercial-documents/${id}/submit`, {
     method: 'POST',

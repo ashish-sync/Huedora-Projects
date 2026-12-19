@@ -21,7 +21,6 @@ export const COMMERCIAL_DOC_TYPES = [
     apiBase: '/finance/quotations',
     pdfPath: (id) => `/finance/quotations/${id}/pdf`,
     previewPath: '/finance/quotations/preview',
-    issuePath: (id) => `/finance/quotations/${id}/issue`,
   },
   {
     key: 'client_invoice',
@@ -31,7 +30,6 @@ export const COMMERCIAL_DOC_TYPES = [
     apiBase: '/finance/client-invoices',
     pdfPath: (id) => `/finance/client-invoices/${id}/pdf`,
     previewPath: '/finance/client-invoices/preview',
-    issuePath: (id) => `/finance/client-invoices/${id}/issue`,
   },
   {
     key: 'purchase_order',
@@ -41,7 +39,6 @@ export const COMMERCIAL_DOC_TYPES = [
     apiBase: '/finance/purchase-orders',
     pdfPath: (id) => `/finance/purchase-orders/${id}/pdf`,
     previewPath: '/finance/purchase-orders/preview',
-    issuePath: (id) => `/finance/purchase-orders/${id}/issue`,
   },
   {
     key: 'proforma',
@@ -51,7 +48,6 @@ export const COMMERCIAL_DOC_TYPES = [
     apiBase: '/finance/proformas',
     pdfPath: (id) => `/finance/proformas/${id}/pdf`,
     previewPath: '/finance/proformas/preview',
-    issuePath: (id) => `/finance/proformas/${id}/issue`,
   },
   {
     key: 'credit_note',
@@ -61,7 +57,6 @@ export const COMMERCIAL_DOC_TYPES = [
     apiBase: '/finance/credit-notes',
     pdfPath: (id) => `/finance/credit-notes/${id}/pdf`,
     previewPath: '/finance/credit-notes/preview',
-    issuePath: (id) => `/finance/credit-notes/${id}/issue`,
   },
   {
     key: 'debit_note',
@@ -71,7 +66,6 @@ export const COMMERCIAL_DOC_TYPES = [
     apiBase: '/finance/debit-notes',
     pdfPath: (id) => `/finance/debit-notes/${id}/pdf`,
     previewPath: '/finance/debit-notes/preview',
-    issuePath: (id) => `/finance/debit-notes/${id}/issue`,
   },
   {
     key: 'delivery_challan',
@@ -81,7 +75,6 @@ export const COMMERCIAL_DOC_TYPES = [
     apiBase: '/finance/delivery-challans',
     pdfPath: (id) => `/finance/delivery-challans/${id}/pdf`,
     previewPath: '/finance/delivery-challans/preview',
-    issuePath: (id) => `/finance/delivery-challans/${id}/issue`,
   },
   {
     key: 'bill_of_supply',
@@ -91,7 +84,6 @@ export const COMMERCIAL_DOC_TYPES = [
     apiBase: '/finance/bill-of-supplies',
     pdfPath: (id) => `/finance/bill-of-supplies/${id}/pdf`,
     previewPath: '/finance/bill-of-supplies/preview',
-    issuePath: (id) => `/finance/bill-of-supplies/${id}/issue`,
   },
 ];
 

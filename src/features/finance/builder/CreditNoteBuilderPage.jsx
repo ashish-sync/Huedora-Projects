@@ -40,7 +40,6 @@ export default function CreditNoteBuilderPage() {
     changeOrgProfileId,
     rejectDocument,
     cancelDocument,
-    issueDocument,
     docId,
     correctIssuedNumber,
   } = useCreditNoteBuilder();
@@ -88,7 +87,6 @@ export default function CreditNoteBuilderPage() {
       documentDate={form.invoice?.issueDate}
       onReject={rejectDocument}
       onCancel={cancelDocument}
-      onIssue={issueDocument}
       onNewInvoice={newCreditNote}
       shortcutsOpen={shortcutsOpen}
       onShortcutsClose={() => setShortcutsOpen(false)}

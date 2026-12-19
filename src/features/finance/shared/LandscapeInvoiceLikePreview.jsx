@@ -456,15 +456,7 @@ export default function LandscapeInvoiceLikePreview({
             </span>
           </MetaCell>
           <MetaCell label={dateLabel}>
-            {editable && !datesLockedToApproval ? (
-              <InlineField
-                type="date"
-                value={invoice?.issueDate || ''}
-                onChange={(v) => onUpdate?.('invoice.issueDate', v)}
-              />
-            ) : (
-              formatDisplayDate(invoice?.issueDate) || 'DD-MM-YYYY'
-            )}
+            {formatDisplayDate(invoice?.issueDate) || 'DD-MM-YYYY'}
           </MetaCell>
           <MetaCell label={dueLabel}>
             {editable && !datesLockedToApproval ? (

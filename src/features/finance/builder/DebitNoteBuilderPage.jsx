@@ -40,7 +40,6 @@ export default function DebitNoteBuilderPage() {
     changeOrgProfileId,
     rejectDocument,
     cancelDocument,
-    issueDocument,
     docId,
     correctIssuedNumber,
   } = useDebitNoteBuilder();
@@ -88,7 +87,6 @@ export default function DebitNoteBuilderPage() {
       documentDate={form.invoice?.issueDate}
       onReject={rejectDocument}
       onCancel={cancelDocument}
-      onIssue={issueDocument}
       onNewInvoice={newDebitNote}
       shortcutsOpen={shortcutsOpen}
       onShortcutsClose={() => setShortcutsOpen(false)}

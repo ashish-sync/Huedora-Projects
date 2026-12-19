@@ -87,7 +87,6 @@ export default function ProformaBuilderPanel({
               onChange={(next) => update('document.documentNumber', next)}
               documentType="proforma"
               documentCode={form.documentCode || form.company?.documentCode}
-              dateIso={form.document.issueDate}
               issued={issued}
             />
           </Field>
@@ -105,6 +104,8 @@ export default function ProformaBuilderPanel({
             <DateInput
               value={form.document.issueDate}
               onChange={(v) => update('document.issueDate', v)}
+              disabled={!issued}
+              title={issued ? undefined : 'Set automatically on approval'}
               inputClassName={inputCls}
               hideLabel
             />

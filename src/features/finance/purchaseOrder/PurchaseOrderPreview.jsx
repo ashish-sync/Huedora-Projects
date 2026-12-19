@@ -143,10 +143,9 @@ export default function PurchaseOrderPreview({
               </MetaCell>
               <MetaCell label="Purchase Order Date">
                 <Val
-                  editable={editable}
+                  editable={false}
                   type="date"
                   value={po?.documentDate}
-                  onChange={(v) => onUpdate?.('po.documentDate', v)}
                 />
               </MetaCell>
               <MetaCell label="Revision No.">

@@ -5,7 +5,6 @@ import { orgMasterFromDocument } from '../commercialOrgMaster.js';
 import {
   apiDocToForm,
   fetchServerPdfBlob,
-  issueCommercialDocument,
   isEditableStatus,
   loadCommercialDocument,
   saveCommercialDocument,
@@ -246,7 +245,6 @@ export function usePersistedCommercialBuilder({
         if (action === 'submit') row = await submitCommercialDocument(id);
         else if (action === 'approve') row = await approveCommercialDocument(id);
         else if (action === 'reject') row = await rejectCommercialDocument(id);
-        else if (action === 'issue') row = await issueCommercialDocument(documentType, id);
 
         docIdRef.current = row._id;
         statusRef.current = row.status || statusRef.current;
@@ -266,7 +264,10 @@ export function usePersistedCommercialBuilder({
               if (row.documentDate) next.document.issueDate = row.documentDate;
               if (row.dueDate) next.document.dueDate = row.dueDate;
             }
-            if (next.po) next.po.documentNumber = row.documentNumber;
+            if (next.po) {
+              next.po.documentNumber = row.documentNumber;
+              if (row.documentDate) next.po.documentDate = row.documentDate;
+            }
             return next;
           });
           skipNextAutosave.current = true;
@@ -391,7 +392,6 @@ export function usePersistedCommercialBuilder({
     submitDocument: () => runLifecycle('submit'),
     approveDocument: () => runLifecycle('approve'),
     rejectDocument: () => runLifecycle('reject'),
-    issueDocument: () => runLifecycle('issue'),
     cancelDocument,
     correctIssuedNumber,
     resolveServerPdf,

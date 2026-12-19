@@ -80,7 +80,6 @@ export default function PurchaseOrderBuilderPanel({
               onChange={(next) => update('po.documentNumber', next)}
               documentType="purchase_order"
               documentCode={form.documentCode || form.company?.documentCode}
-              dateIso={form.po?.documentDate}
               issued={issued}
             />
           </Field>
@@ -90,6 +89,8 @@ export default function PurchaseOrderBuilderPanel({
               className={inputCls}
               value={form.po?.documentDate || ''}
               onChange={(e) => update('po.documentDate', e.target.value)}
+              readOnly={!issued}
+              title={issued ? undefined : 'Set automatically on approval'}
             />
           </Field>
           <Field label="Revision no.">

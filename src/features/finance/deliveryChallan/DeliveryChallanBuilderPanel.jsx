@@ -72,7 +72,6 @@ export default function DeliveryChallanBuilderPanel({
               onChange={(next) => update('invoice.documentNumber', next)}
               documentType="delivery_challan"
               documentCode={form.documentCode || form.company?.documentCode}
-              dateIso={form.invoice?.issueDate}
               issued={issued}
             />
           </Field>
@@ -82,6 +81,8 @@ export default function DeliveryChallanBuilderPanel({
               className={inputCls}
               value={form.invoice?.issueDate || ''}
               onChange={(e) => update('invoice.issueDate', e.target.value)}
+              readOnly={!issued}
+              title={issued ? undefined : 'Set automatically on approval'}
             />
           </Field>
           <Field label="Dispatch date">

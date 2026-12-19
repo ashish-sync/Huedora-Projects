@@ -1,17 +1,23 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Trash2 } from 'lucide-react';
 import Button from '../../../components/ui/Button.jsx';
+import DeleteConfirmDialog, { deletionReasonBody } from '../../../components/ui/DeleteConfirmDialog.jsx';
 import ModalShell from '../../../components/ui/ModalShell.jsx';
 import { EmptyState } from '../../../components/ui/PageShell.jsx';
 import FeedbackBanner from '../../../components/ui/FeedbackBanner.jsx';
+import RowActions from '../../../components/ui/RowActions.jsx';
 import { api } from '../../../shared/api.js';
 import { formatDateTime } from '../../../shared/dateFormat.js';
 import { useDebouncedValue } from '../../../shared/useDebouncedValue.js';
 import {
   DELIVERY_STATUSES,
+  clearableGroups,
+  deleteWarning,
   deliveryRecipients,
   deliveryStatusLabel,
   deliveryStatusTone,
   deliveryTitle,
+  emailCount,
   filterDeliveries,
 } from './tabs.js';
 
@@ -71,13 +77,19 @@ export function DeliveryDetailDialog({ row, onClose }) {
   );
 }
 
-export default function ActivityPanel({ status, stats = {}, onStatusChange }) {
+const stop = (e) => e.stopPropagation();
+
+export default function ActivityPanel({ status, stats = {}, onStatusChange, onChanged }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const debounced = useDebouncedValue(query, 200);
   const [openRow, setOpenRow] = useState(null);
+  /** What the delete dialog is about: { group } to clear a status, { row } for one email. */
+  const [target, setTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [message, setMessage] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -100,6 +112,45 @@ export default function ActivityPanel({ status, stats = {}, onStatusChange }) {
 
   const visible = useMemo(() => filterDeliveries(rows, debounced), [rows, debounced]);
   const counts = { queued: stats.queued, failed: stats.failed };
+
+  const confirmDelete = async (deletionReason) => {
+    const { group, row } = target;
+    const body = deletionReasonBody(deletionReason);
+    setDeleting(true);
+    setMessage('');
+    let failure = '';
+    try {
+      if (group) {
+        const { data } = await api('/email-center/deliveries/clear', {
+          method: 'POST',
+          body: { ...body, status: group.status },
+        });
+        const left = data.remaining ? ` ${emailCount(data.remaining)} left, being sent or just added.` : '';
+        setMessage(`${emailCount(data.deleted, group.noun)} cleared.${left}`);
+      } else {
+        await api(`/email-center/deliveries/${row._id}`, { method: 'DELETE', body });
+        setMessage(`Deleted “${deliveryTitle(row)}”.`);
+      }
+    } catch (e) {
+      failure = e.message;
+    }
+    setTarget(null);
+    setDeleting(false);
+    await Promise.all([load(), onChanged?.()]);
+    if (failure) setError(failure);
+  };
+
+  const dialogCopy = target?.group
+    ? {
+        title: `Clear ${emailCount(stats[target.group.status] || 0, target.group.noun)}?`,
+        message: target.group.warning,
+        confirmLabel: target.group.label,
+      }
+    : {
+        title: `Delete “${deliveryTitle(target?.row)}”?`,
+        message: deleteWarning(target?.row),
+        confirmLabel: 'Delete email',
+      };
 
   return (
     <div className="ecx-stack">
@@ -133,11 +184,21 @@ export default function ActivityPanel({ status, stats = {}, onStatusChange }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
+          {clearableGroups(status).filter((group) => stats[group.status] > 0).map((group) => (
+            <Button
+              key={group.status}
+              variant="secondary"
+              onClick={() => setTarget({ group })}
+            >
+              {group.label}
+            </Button>
+          ))}
           <Button variant="secondary" loading={loading} onClick={load}>Refresh</Button>
         </div>
       </div>
 
       {error ? <FeedbackBanner variant="error">{error}</FeedbackBanner> : null}
+      {message ? <FeedbackBanner variant="success">{message}</FeedbackBanner> : null}
 
       <section className="card ecx-card ecx-card--flush">
         {!loading && !visible.length ? (
@@ -161,6 +222,7 @@ export default function ActivityPanel({ status, stats = {}, onStatusChange }) {
                   <th>To</th>
                   <th>Status</th>
                   <th>When</th>
+                  <th className="ecx-cell-actions"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -191,6 +253,13 @@ export default function ActivityPanel({ status, stats = {}, onStatusChange }) {
                       {row.attempts > 1 ? <span className="muted ecx-cell-sub">{row.attempts} tries</span> : null}
                     </td>
                     <td className="muted ecx-nowrap">{formatDateTime(row.sentAt || row.updatedAt || row.createdAt)}</td>
+                    <td className="ecx-cell-actions" onClick={stop} onKeyDown={stop}>
+                      <RowActions
+                        menu
+                        subject={deliveryTitle(row)}
+                        items={[{ label: 'Delete', icon: Trash2, danger: true, onClick: () => setTarget({ row }) }]}
+                      />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -201,6 +270,13 @@ export default function ActivityPanel({ status, stats = {}, onStatusChange }) {
       </section>
 
       <DeliveryDetailDialog row={openRow} onClose={() => setOpenRow(null)} />
+      <DeleteConfirmDialog
+        open={Boolean(target)}
+        {...dialogCopy}
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setTarget(null)}
+      />
     </div>
   );
 }

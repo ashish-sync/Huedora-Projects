@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -31,6 +31,7 @@ function overview(overrides = {}) {
 function setup(path = '/email-centre', data = overview()) {
   api.mockImplementation(async (url, opts = {}) => {
     if (url === '/email-center/overview') return { data };
+    if (url === '/email-center/deliveries/clear') return { data: { status: opts.body.status, deleted: 4, remaining: 0 } };
     if (url.startsWith('/email-center/deliveries')) return { data: data.recentFailures };
     if (opts.method) return { data: {} };
     throw new Error(`unexpected ${url}`);
@@ -80,6 +81,64 @@ describe('EmailCentrePage', () => {
     await user.click(await screen.findByRole('button', { name: /^1 Failed/ }));
     await waitFor(() => expect(api).toHaveBeenCalledWith('/email-center/deliveries?limit=100&status=failed'));
     expect(await screen.findByRole('tab', { name: 'Failed 1', selected: true })).toBeTruthy();
+  });
+
+  it('clears waiting emails only after a warning and a remark, then refreshes the counts', async () => {
+    const user = userEvent.setup();
+    setup('/email-centre?tab=activity');
+    await user.click(await screen.findByRole('button', { name: 'Clear waiting' }));
+    const dialog = screen.getByRole('dialog', { name: 'Clear 4 waiting emails?' });
+    expect(within(dialog).getByText(/will never be sent/)).toBeTruthy();
+    const confirm = within(dialog).getByRole('button', { name: 'Clear waiting' });
+    expect(confirm.disabled).toBe(true);
+
+    await user.type(within(dialog).getByLabelText(/Deletion remark/), 'Old test emails');
+    const before = api.mock.calls.filter(([u]) => u === '/email-center/overview').length;
+    await user.click(confirm);
+    expect(await screen.findByText('4 waiting emails cleared.')).toBeTruthy();
+    expect(api).toHaveBeenCalledWith('/email-center/deliveries/clear', {
+      method: 'POST',
+      body: { status: 'queued', deletionReason: 'Old test emails' },
+    });
+    expect(api.mock.calls.filter(([u]) => u === '/email-center/overview').length).toBe(before + 1);
+  });
+
+  it('deletes one email from its row menu without opening the email', async () => {
+    const user = userEvent.setup();
+    setup('/email-centre?tab=activity');
+    await user.click(await screen.findByRole('button', { name: 'Actions: Envelope for Ravi' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    const dialog = screen.getByRole('dialog', { name: 'Delete “Envelope for Ravi”?' });
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    await user.type(within(dialog).getByLabelText(/Deletion remark/), 'Wrong address');
+    await user.click(within(dialog).getByRole('button', { name: 'Delete email' }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith('/email-center/deliveries/f1', {
+      method: 'DELETE',
+      body: { deletionReason: 'Wrong address' },
+    }));
+  });
+
+  it('keeps the reason visible when an email cannot be deleted', async () => {
+    const user = userEvent.setup();
+    setup('/email-centre?tab=activity');
+    const answer = api.getMockImplementation();
+    api.mockImplementation((url, opts) =>
+      opts?.method === 'DELETE' ? Promise.reject(new Error('This email is being sent right now.')) : answer(url, opts));
+    await user.click(await screen.findByRole('button', { name: 'Actions: Envelope for Ravi' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    await user.type(screen.getByLabelText(/Deletion remark/), 'Wrong address');
+    await user.click(screen.getByRole('button', { name: 'Delete email' }));
+    expect(await screen.findByText('This email is being sent right now.')).toBeTruthy();
+  });
+
+  it('offers only the clear button that matches the filter, and none when there is nothing to clear', async () => {
+    setup('/email-centre?tab=activity&status=sent', overview({ stats: { sent: 2 } }));
+    expect(await screen.findByRole('button', { name: 'Clear sent' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Clear waiting' })).toBeNull();
+    cleanup();
+    setup('/email-centre?tab=activity', overview({ stats: { queued: 0, sent: 0 } }));
+    await screen.findByRole('button', { name: 'Actions: Envelope for Ravi' });
+    expect(screen.queryByRole('button', { name: /^Clear/ })).toBeNull();
   });
 
   it('warns before leaving Settings with unsaved changes', async () => {

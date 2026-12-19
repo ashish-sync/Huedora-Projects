@@ -111,7 +111,7 @@
 
 /* Toolbar, pills, search */
 .ecx-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-.ecx-toolbar__right { display: flex; gap: 8px; align-items: center; flex: 1; justify-content: flex-end; min-width: 260px; }
+.ecx-toolbar__right { display: flex; gap: 8px; align-items: center; flex: 1; justify-content: flex-end; min-width: 260px; flex-wrap: wrap; }
 .ecx-search { width: 300px; max-width: 100%; }
 .ecx-pills { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg-elevated); flex-wrap: wrap; }
 .ecx-pill {
@@ -141,7 +141,8 @@
 .ecx-row:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 .ecx-cell-title { max-width: 420px; }
 .ecx-cell-sub { display: block; margin-top: 2px; font-size: 0.8rem; max-width: 420px; }
-.ecx-cell-to { max-width: 260px; overflow-wrap: anywhere; }
+.ecx-cell-to { min-width: 170px; max-width: 260px; overflow-wrap: anywhere; }
+.ecx-cell-actions { width: 56px; cursor: default; }
 .ecx-rule-name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ecx-rules { table-layout: fixed; min-width: 860px; }
 .ecx-rules td { vertical-align: middle; }

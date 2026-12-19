@@ -275,6 +275,7 @@ export default function EmailCentrePage() {
           status={activityStatus}
           stats={stats}
           onStatusChange={(status) => navigate('activity', { status })}
+          onChanged={() => loadOverview({ keepDraft: true })}
         />
       )}
 

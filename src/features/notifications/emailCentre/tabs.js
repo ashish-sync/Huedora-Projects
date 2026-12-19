@@ -148,6 +148,44 @@ export function deliveryStatusLabel(status) {
   return DELIVERY_STATUSES.find((o) => o.value && o.value === s)?.label || (s ? s[0].toUpperCase() + s.slice(1) : 'Unknown');
 }
 
+/** Groups that can be cleared in one go, and what that means for the people who would get them. */
+export const CLEARABLE_GROUPS = Object.freeze([
+  {
+    status: 'queued',
+    label: 'Clear waiting',
+    noun: 'waiting',
+    warning: 'They will be removed from the queue and will never be sent.',
+  },
+  {
+    status: 'sent',
+    label: 'Clear sent',
+    noun: 'sent',
+    warning: 'They will be removed from this list. People who received them keep their copy.',
+  },
+  {
+    status: 'failed',
+    label: 'Clear failed',
+    noun: 'failed',
+    warning: 'They will be removed from this list and will not be retried.',
+  },
+]);
+
+/** The clear buttons for a filter: waiting and sent on All, otherwise just that group. */
+export function clearableGroups(status) {
+  return CLEARABLE_GROUPS.filter((g) => (status ? g.status === status : g.status !== 'failed'));
+}
+
+export function emailCount(count, noun = '') {
+  return `${count} ${noun ? `${noun} ` : ''}email${count === 1 ? '' : 's'}`;
+}
+
+/** What to tell someone before they delete one email. */
+export function deleteWarning(row) {
+  const status = String(row?.status || '').toLowerCase();
+  if (status === 'sent') return 'It will be removed from this list. People who received it keep their copy.';
+  return 'It will be removed from this list and will not be sent.';
+}
+
 export function deliveryStatusTone(status) {
   const s = String(status || '').toLowerCase();
   if (s === 'sent' || s === 'delivered') return 'ok';

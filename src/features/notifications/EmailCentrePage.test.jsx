@@ -19,10 +19,10 @@ function overview(overrides = {}) {
       ...overrides.settings,
     },
     stats: { queued: 4, failed: 1, sentToday: 10, transportConfigured: true, ...overrides.stats },
-    templates: [{ code: 'critical-action', name: 'Critical Action Required', subject: '{{subject}}', html: '<p>{{message}}</p>', text: '{{message}}', isActive: true }],
+    templates: [{ code: 'critical-action', name: 'Critical Action Required', subject: '{{subject}}', html: '<p>{{message}}</p>', text: '{{message}}', customized: true }],
     triggers: [
-      { code: 'critical-approval', name: 'Critical Approval Required', module: 'system', level: 'critical', emailMode: 'immediate', emailEnabled: true, inAppEnabled: true, recipientRule: 'assignee', templateCode: 'critical-action' },
-      { code: 'camp-digest', name: 'Camp Monitoring Daily Digest', module: 'camp', level: 'important', emailMode: 'digest', digestCadence: 'daily', emailEnabled: true, inAppEnabled: true, recipientRule: 'coordinators', templateCode: 'critical-action' },
+      { code: 'account-password-reset', name: 'Password reset link', module: 'account', level: 'critical', emailMode: 'immediate', emailEnabled: true, alwaysOn: true, recipientRule: 'account_owner', templateCode: 'critical-action' },
+      { code: 'camp-digest', name: 'Camp Monitoring Daily Digest', module: 'report', level: 'formal', emailMode: 'digest', digestCadence: 'daily', emailEnabled: true, recipientRule: 'coordinators', templateCode: 'critical-action' },
     ],
     recentFailures: [{ _id: 'f1', subject: 'Envelope for Ravi', to: ['ravi@example.com'], status: 'failed', lastError: 'Mailbox full' }],
     recentQueue: [],
@@ -70,10 +70,39 @@ describe('EmailCentrePage', () => {
 
   it('opens old ?tab=triggers links on the rules tab, grouped by module', async () => {
     setup('/email-centre?tab=triggers');
-    expect(await screen.findByRole('heading', { name: 'Approvals & system updates' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Camp One' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Account & Security' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Reports' })).toBeTruthy();
     expect(screen.getByText('In a daily summary')).toBeTruthy();
-    expect(screen.getAllByText('The person it is assigned to').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('The account owner').length).toBeGreaterThan(0);
+  });
+
+  it('switches a rule off after a warning, and offers no switch for password resets', async () => {
+    const user = userEvent.setup();
+    setup('/email-centre?tab=rules');
+    expect(await screen.findByText('Always on')).toBeTruthy();
+    expect(screen.queryByRole('checkbox', { name: 'Password reset link: email' })).toBeNull();
+    await user.click(screen.getByRole('checkbox', { name: 'Camp Monitoring Daily Digest: email' }));
+    await user.click(screen.getByRole('button', { name: 'Turn off' }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith('/email-center/triggers/camp-digest', {
+      method: 'PATCH',
+      body: { emailEnabled: false },
+    }));
+    expect(await screen.findByText('Camp Monitoring Daily Digest turned off.')).toBeTruthy();
+  });
+
+  it('saves new template wording, and restores the original after asking', async () => {
+    const user = userEvent.setup();
+    setup('/email-centre?tab=templates');
+    await user.click(await screen.findByRole('tab', { name: 'Edit' }));
+    await user.type(screen.getByLabelText(/^Subject/), ' now');
+    await user.click(screen.getByRole('button', { name: 'Save template' }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith('/email-center/templates/critical-action', {
+      method: 'PATCH',
+      body: { subject: '{{subject}} now', html: '<p>{{message}}</p>', text: '{{message}}' },
+    }));
+    await user.click(await screen.findByRole('button', { name: 'Restore original' }));
+    await user.click(screen.getAllByRole('button', { name: 'Restore original' }).at(-1));
+    await waitFor(() => expect(api).toHaveBeenCalledWith('/email-center/templates/critical-action/restore', { method: 'POST', body: {} }));
   });
 
   it('clicking the Failed tile opens Activity filtered to failures', async () => {

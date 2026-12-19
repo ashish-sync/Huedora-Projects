@@ -9,6 +9,7 @@ export default function TemplatesPanel({
   templates = [],
   triggers = [],
   onSave,
+  onRestore,
   saving,
   loading,
   initialCode = '',
@@ -19,7 +20,8 @@ export default function TemplatesPanel({
   const [query, setQuery] = useState('');
   const [view, setView] = useState('preview');
   const [pendingCode, setPendingCode] = useState(null);
-  const lastField = useRef('text');
+  const [restoring, setRestoring] = useState(false);
+  const lastField = useRef('html');
   const fieldRefs = { subject: useRef(null), html: useRef(null), text: useRef(null) };
 
   const selected = templates.find((t) => t.code === selectedCode) || null;
@@ -104,7 +106,7 @@ export default function TemplatesPanel({
                   {t.code === selectedCode && dirty ? <span className="ecx-tab__dot" aria-label="unsaved changes" /> : null}
                 </span>
                 <span className="muted ecx-nav__sub">{t.description || t.code}</span>
-                {t.isActive === false ? <span className="badge tone-neutral">Off</span> : null}
+                {t.customized ? <span className="badge tone-neutral">Edited</span> : null}
               </button>
             </li>
           ))}
@@ -119,14 +121,7 @@ export default function TemplatesPanel({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              onSave(draft.code, {
-                name: draft.name,
-                description: draft.description,
-                subject: draft.subject,
-                html: draft.html,
-                text: draft.text,
-                isActive: draft.isActive,
-              });
+              onSave(selected, { subject: draft.subject, html: draft.html, text: draft.text });
             }}
           >
             <header className="ecx-card__head">
@@ -156,10 +151,6 @@ export default function TemplatesPanel({
               </div>
             ) : (
               <div className="ecx-form">
-                <div className="ecx-grid-2">
-                  <Input label="Name" value={draft.name} required onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} />
-                  <Input label="Description" value={draft.description} onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))} />
-                </div>
                 <Input
                   ref={fieldRefs.subject}
                   label="Subject"
@@ -179,7 +170,19 @@ export default function TemplatesPanel({
                   </div>
                 ) : null}
                 <label className="field">
-                  <span>Plain-text version</span>
+                  <span>Email people see (HTML)</span>
+                  <textarea
+                    ref={fieldRefs.html}
+                    className="field-input ecx-code"
+                    rows={10}
+                    value={draft.html}
+                    spellCheck={false}
+                    onFocus={() => { lastField.current = 'html'; }}
+                    onChange={(e) => setDraft((d) => ({ ...d, html: e.target.value }))}
+                  />
+                </label>
+                <label className="field">
+                  <span>Plain-text copy, for mail apps that cannot show HTML. Change both.</span>
                   <textarea
                     ref={fieldRefs.text}
                     className="field-input ecx-code"
@@ -190,37 +193,35 @@ export default function TemplatesPanel({
                     onChange={(e) => setDraft((d) => ({ ...d, text: e.target.value }))}
                   />
                 </label>
-                <details className="ecx-details">
-                  <summary>HTML version (advanced)</summary>
-                  <textarea
-                    ref={fieldRefs.html}
-                    className="field-input ecx-code"
-                    rows={10}
-                    value={draft.html}
-                    spellCheck={false}
-                    aria-label="HTML version"
-                    onFocus={() => { lastField.current = 'html'; }}
-                    onChange={(e) => setDraft((d) => ({ ...d, html: e.target.value }))}
-                  />
-                </details>
-                <label className="ecx-check-row">
-                  <input type="checkbox" checked={draft.isActive} onChange={(e) => setDraft((d) => ({ ...d, isActive: e.target.checked }))} />
-                  <span>Template is in use (turn off to stop emails that rely on it)</span>
-                </label>
               </div>
             )}
 
             <footer className={`ecx-savebar${dirty ? ' is-dirty' : ''}`}>
               <span className="muted">{dirty ? 'You have unsaved changes.' : 'All changes saved.'}</span>
               <div className="ecx-savebar__actions">
+                {selected.customized ? (
+                  <Button variant="secondary" disabled={saving} onClick={() => setRestoring(true)}>Restore original</Button>
+                ) : null}
                 <Button variant="secondary" disabled={!dirty || saving} onClick={() => setDraft(templateDraft(selected))}>Discard</Button>
-                <Button type="submit" loading={saving} disabled={!dirty || !draft.name.trim() || !draft.subject.trim()}>Save template</Button>
+                <Button type="submit" loading={saving} disabled={!dirty || !draft.subject.trim()}>Save template</Button>
               </div>
             </footer>
           </form>
         )}
       </section>
 
+      <ConfirmDialog
+        open={restoring}
+        title={`Restore the original “${selected?.name || ''}”?`}
+        message="Your edited wording will be replaced by the original TYLO ONE wording."
+        confirmLabel="Restore original"
+        confirmVariant="danger"
+        onCancel={() => setRestoring(false)}
+        onConfirm={() => {
+          setRestoring(false);
+          onRestore(selected);
+        }}
+      />
       <ConfirmDialog
         open={Boolean(pendingCode)}
         title="Discard your changes?"

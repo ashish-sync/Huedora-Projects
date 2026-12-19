@@ -140,17 +140,23 @@ export default function EmailCentrePage() {
   const sendTest = (to) =>
     run('test', () => api('/email-center/test', { method: 'POST', body: { to } }), `Test email sent to ${to}. Check that inbox (and spam).`);
 
-  const saveRule = (trigger, patch, label) =>
+  const switchRule = (trigger, emailEnabled) =>
     run(`rule:${trigger.code}`, async () => {
-      await api(`/email-center/triggers/${trigger.code}`, { method: 'PATCH', body: { ...trigger, ...patch } });
+      await api(`/email-center/triggers/${trigger.code}`, { method: 'PATCH', body: { emailEnabled } });
       await loadOverview({ keepDraft: true });
-    }, label || `Saved “${trigger.name}”.`);
+    }, `${trigger.name} turned ${emailEnabled ? 'on' : 'off'}.`);
 
-  const saveTemplate = (code, body) =>
+  const saveTemplate = (template, body) =>
     run('template', async () => {
-      await api(`/email-center/templates/${code}`, { method: 'PATCH', body });
+      await api(`/email-center/templates/${template.code}`, { method: 'PATCH', body });
       await loadOverview({ keepDraft: true });
-    }, `Template saved: ${body.name || code}`);
+    }, `Template saved: ${template.name}`);
+
+  const restoreTemplate = (template) =>
+    run('template', async () => {
+      await api(`/email-center/templates/${template.code}/restore`, { method: 'POST', body: {} });
+      await loadOverview({ keepDraft: true });
+    }, `Original wording restored: ${template.name}`);
 
   const health = useMemo(() => emailHealth(overview, savedSettings), [overview, savedSettings]);
 
@@ -201,20 +207,17 @@ export default function EmailCentrePage() {
       };
     }
     if (confirm?.type === 'rule') {
-      const { trigger, patch } = confirm;
-      const key = Object.keys(patch)[0];
-      const on = patch[key] === true;
-      const channel = key === 'emailEnabled' ? 'email' : 'in-app alerts';
+      const { trigger, on } = confirm;
       return {
-        title: `${on ? 'Turn on' : 'Turn off'} ${channel} for “${trigger.name}”?`,
+        title: `${on ? 'Turn on' : 'Turn off'} “${trigger.name}”?`,
         message: on
-          ? `People will start getting ${channel} for this event.`
-          : `People will stop getting ${channel} for this event.`,
+          ? 'These emails will start going out again.'
+          : 'New emails of this kind will not be created or sent. Any already waiting in the queue will still go out.',
         confirmLabel: on ? 'Turn on' : 'Turn off',
         confirmVariant: on ? 'primary' : 'danger',
         onConfirm: async () => {
           setConfirm(null);
-          await saveRule(trigger, patch, `${trigger.name}: ${channel} turned ${on ? 'on' : 'off'}.`);
+          await switchRule(trigger, on);
         },
       };
     }
@@ -294,8 +297,7 @@ export default function EmailCentrePage() {
           loading={loading}
           busy={busy}
           emailSendingOn={savedSettings.enabled}
-          onRequestToggle={(trigger, patch) => setConfirm({ type: 'rule', trigger, patch })}
-          onSaveRule={saveRule}
+          onRequestToggle={(trigger, on) => setConfirm({ type: 'rule', trigger, on })}
           onOpenTemplate={(code) => goTo('templates', { template: code })}
         />
       )}
@@ -308,6 +310,7 @@ export default function EmailCentrePage() {
           saving={busy === 'template'}
           initialCode={searchParams.get('template') || ''}
           onSave={saveTemplate}
+          onRestore={restoreTemplate}
           onDirtyChange={setTemplateDirty}
         />
       )}

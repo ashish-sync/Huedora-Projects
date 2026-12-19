@@ -5,7 +5,7 @@
  *   Overview  — is email working, what needs attention, quick tools (read-mostly)
  *   Activity  — every email, searchable, with a detail view
  *   Client MIS — camp reports for clients: timing, recipients and format
- *   Rules     — which events send email, to whom, how often
+ *   Rules     — every email TYLO ONE sends, with its on/off switch
  *   Templates — what the emails say, with a rendered preview
  *   Settings  — the only place configuration is edited, with one save bar
  */
@@ -225,9 +225,9 @@ export function triggerLevelTone(level) {
 
 export function triggerLevelLabel(level) {
   const s = String(level || '').toLowerCase();
-  if (s === 'critical') return 'Urgent';
+  if (s === 'critical') return 'Critical';
   if (s === 'important') return 'Important';
-  if (s === 'routine') return 'Routine';
+  if (s === 'formal') return 'Formal';
   return level || 'Other';
 }
 
@@ -235,19 +235,22 @@ const CADENCE_LABEL = { daily: 'daily', weekly: 'weekly', monthly: 'monthly' };
 
 /** How the rule emails people, in plain words. */
 export function ruleDeliveryLabel(trigger) {
-  if (!trigger?.emailEnabled) return 'No email';
+  if (!trigger?.emailEnabled) return 'Off';
   const mode = String(trigger.emailMode || '').toLowerCase();
   if (mode === 'immediate') return 'Right away';
   if (mode === 'digest') return `In a ${CADENCE_LABEL[trigger.digestCadence] || 'daily'} summary`;
-  return 'Email off by default';
+  return 'On its schedule';
 }
 
 const RECIPIENT_LABEL = {
-  assignee: 'The person it is assigned to',
-  watchers: 'People following the record',
-  coordinators: 'Camp coordinators',
-  manual: 'Chosen by the sender',
+  account_owner: 'The account owner',
+  super_admins: 'Super Admins',
   receiver: 'The document receiver',
+  manual: 'Chosen by the sender',
+  client_spoc: "The client's contacts (SPOC)",
+  coordinators: 'Camp coordinators and managers',
+  support_team: 'The support inbox',
+  requester: 'The person who asked for help',
 };
 
 export function recipientRuleLabel(rule) {
@@ -255,12 +258,11 @@ export function recipientRuleLabel(rule) {
 }
 
 const MODULE_LABEL = {
-  system: 'Approvals & system updates',
-  camp: 'Camp One',
+  account: 'Account & Security',
+  system: 'System Alerts',
   document: 'Document One',
-  asset: 'Asset One',
-  finance: 'Finance One',
-  request: 'Request One',
+  report: 'Reports',
+  support: 'Support',
 };
 
 export function ruleModuleLabel(module) {
@@ -289,6 +291,8 @@ export function templatePlaceholders(template) {
 }
 
 const SAMPLE_VALUES = {
+  actionUrl: 'https://example.com/login',
+  minutes: '30',
   recipientName: 'Asha Verma',
   subject: 'Approval needed: Camp at Pune',
   title: 'Approval needed',
@@ -310,17 +314,14 @@ export function renderWithSamples(text, extra = {}) {
 export function templateDraft(template) {
   return {
     code: template?.code || '',
-    name: template?.name || '',
-    description: template?.description || '',
     subject: template?.subject || '',
     html: template?.html || '',
     text: template?.text || '',
-    isActive: template ? template.isActive !== false : true,
   };
 }
 
 export function templateChanged(draft, template) {
   if (!template) return false;
   const a = templateDraft(template);
-  return ['name', 'description', 'subject', 'html', 'text', 'isActive'].some((k) => a[k] !== draft[k]);
+  return ['subject', 'html', 'text'].some((k) => a[k] !== draft[k]);
 }

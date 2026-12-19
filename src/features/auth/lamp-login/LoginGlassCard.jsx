@@ -88,6 +88,28 @@ function PasswordField({
   );
 }
 
+function EmailField({ id, value, onChange }) {
+  return (
+    <div className="ll-field">
+      <label htmlFor={id}>Email</label>
+      <div className="ll-input-wrap ll-input-wrap--icon">
+        <span className="ll-input-icon" aria-hidden="true">
+          <MailIcon />
+        </span>
+        <input
+          id={id}
+          type="email"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          autoComplete="username"
+          placeholder="Enter your email address"
+          required
+        />
+      </div>
+    </div>
+  );
+}
+
 /**
  * Sign-in / reset card — floating glass surface under .lamp-login.
  */
@@ -111,11 +133,82 @@ export default function LoginGlassCard({
   success,
   onSignIn,
   onReset,
+  onForgot,
+  onLinkReset,
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+
+  const errorLine = error ? <p className="ll-error" role="alert">{error}</p> : null;
+
+  if (mode === 'forgot') {
+    return (
+      <form className="ll-card" onSubmit={onForgot} data-allow-autocomplete="login" autoComplete="on" aria-labelledby="forgot-heading">
+        <div className="ll-card-top">
+          <div className="ll-card-heading">
+            <h2 id="forgot-heading">Forgot your password?</h2>
+            <p className="ll-card-lead">Enter your email and we will send you a link to choose a new one.</p>
+          </div>
+        </div>
+        <div className="ll-fields">
+          <EmailField id="forgot-email" value={email} onChange={setEmail} />
+        </div>
+        {success ? <p className="ll-success" role="status">{success}</p> : null}
+        {errorLine}
+        <button className="ll-submit" type="submit" disabled={busy}>
+          {busy ? 'Sending…' : success ? 'Send it again' : 'Send reset link'}
+        </button>
+        <p className="ll-footer-link">
+          <button type="button" className="ll-link" onClick={() => onModeChange('signin')}>Back to sign in</button>
+        </p>
+        <p className="ll-footer-link">
+          <button type="button" className="ll-link" onClick={() => onModeChange('reset')}>I know my current password</button>
+        </p>
+      </form>
+    );
+  }
+
+  if (mode === 'link') {
+    return (
+      <form className="ll-card" onSubmit={onLinkReset} data-allow-autocomplete="login" autoComplete="on" aria-labelledby="link-heading">
+        <div className="ll-card-top">
+          <div className="ll-card-heading">
+            <h2 id="link-heading">Choose a new password</h2>
+            <p className="ll-card-lead">Use at least 12 characters. You will be signed out everywhere else.</p>
+          </div>
+        </div>
+        <div className="ll-fields">
+          <PasswordField
+            id="link-new"
+            label="New password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            autoComplete="new-password"
+            show={showNew}
+            onToggle={() => setShowNew((v) => !v)}
+            placeholder="New password"
+          />
+          <PasswordField
+            id="link-confirm"
+            label="Confirm new password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            autoComplete="new-password"
+            show={showConfirm}
+            onToggle={() => setShowConfirm((v) => !v)}
+            placeholder="Confirm new password"
+          />
+        </div>
+        {errorLine}
+        <button className="ll-submit" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save new password'}</button>
+        <p className="ll-footer-link">
+          <button type="button" className="ll-link" onClick={() => onModeChange('forgot')}>Ask for a new link</button>
+        </p>
+      </form>
+    );
+  }
 
   if (mode === 'reset') {
     return (
@@ -136,23 +229,7 @@ export default function LoginGlassCard({
         </div>
 
         <div className="ll-fields">
-          <div className="ll-field">
-            <label htmlFor="reset-email">Email</label>
-            <div className="ll-input-wrap ll-input-wrap--icon">
-              <span className="ll-input-icon" aria-hidden="true">
-                <MailIcon />
-              </span>
-              <input
-                id="reset-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="username"
-                placeholder="Enter your email address"
-                required
-              />
-            </div>
-          </div>
+          <EmailField id="reset-email" value={email} onChange={setEmail} />
           <PasswordField
             id="reset-current"
             label="Current password"
@@ -224,23 +301,7 @@ export default function LoginGlassCard({
       </div>
 
       <div className="ll-fields">
-        <div className="ll-field">
-          <label htmlFor="login-email">Email</label>
-          <div className="ll-input-wrap ll-input-wrap--icon">
-            <span className="ll-input-icon" aria-hidden="true">
-              <MailIcon />
-            </span>
-            <input
-              id="login-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="username"
-              placeholder="Enter your email address"
-              required
-            />
-          </div>
-        </div>
+        <EmailField id="login-email" value={email} onChange={setEmail} />
         <PasswordField
           id="login-password"
           label="Password"
@@ -261,7 +322,7 @@ export default function LoginGlassCard({
           />
           Remember me
         </label>
-        <button type="button" className="ll-link" onClick={() => onModeChange('reset')}>
+        <button type="button" className="ll-link" onClick={() => onModeChange('forgot')}>
           Forgot Password?
         </button>
       </div>

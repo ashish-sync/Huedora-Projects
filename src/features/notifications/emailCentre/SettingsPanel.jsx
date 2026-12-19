@@ -31,7 +31,6 @@ export default function SettingsPanel({ overview, draft, saved, dirty, loading, 
   const disabled = loading || saving;
 
   const set = (patch) => onChange({ ...draft, ...patch });
-  const setDigest = (key, value) => onChange({ ...draft, digest: { ...draft.digest, [key]: value } });
   const setHosting = (key, value) => onChange({ ...draft, directAdmin: { ...draft.directAdmin, [key]: value } });
 
   return (
@@ -48,7 +47,7 @@ export default function SettingsPanel({ overview, draft, saved, dirty, loading, 
           title="Send emails"
           hint={draft.enabled
             ? 'On: queued emails go out automatically.'
-            : 'Off: emails are kept in the queue and nothing is sent.'}
+            : 'Off: emails are kept in the queue. Only password reset links are sent.'}
         >
           <label className={`ecx-toggle ecx-toggle--labelled${draft.enabled ? ' is-on' : ''}`}>
             <input type="checkbox" checked={draft.enabled} disabled={disabled} onChange={(e) => set({ enabled: e.target.checked })} />
@@ -67,16 +66,6 @@ export default function SettingsPanel({ overview, draft, saved, dirty, loading, 
             onChange={(e) => set({ dailyQuota: e.target.value })}
             containerClassName="ecx-narrow"
           />
-        </Row>
-        <Row title="Summary emails" hint="Which summary (digest) emails may be sent. Rules choose which summary they use.">
-          <div className="ecx-checks" role="group" aria-label="Summary emails">
-            {[['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly']].map(([key, label]) => (
-              <label key={key} className="ecx-check-row">
-                <input type="checkbox" checked={draft.digest[key]} disabled={disabled} onChange={(e) => setDigest(key, e.target.checked)} />
-                <span>{label}</span>
-              </label>
-            ))}
-          </div>
         </Row>
       </section>
 

@@ -11,14 +11,17 @@ import './lamp-login.css';
 
 const REMEMBER_KEY = 'tylo-lamp-login-email';
 
+/** The token of an emailed reset link: /login#reset=… */
+const readResetToken = () => /^#reset=([\w.-]+)$/.exec(window.location.hash)?.[1] || '';
+
 /**
  * TYLO One login — reference-aligned glass layout.
  * Soft medical ambience · brand + capability tiles · floating sign-in card.
- * Auth / reset password logic unchanged.
  */
 export default function LampLoginPage() {
-  const { user, login } = useAuth();
-  const [mode, setMode] = useState('signin');
+  const { user, login, logout } = useAuth();
+  const [resetToken, setResetToken] = useState(readResetToken);
+  const [mode, setMode] = useState(resetToken ? 'link' : 'signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
@@ -28,6 +31,26 @@ export default function LampLoginPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    // Keep the link out of the address bar and the browser history.
+    const hideLink = () => {
+      if (window.location.hash) window.history.replaceState(window.history.state, '', window.location.pathname);
+    };
+    // A link pasted into a tab that already shows this page does not reload it.
+    const onHashChange = () => {
+      const token = readResetToken();
+      if (!token) return;
+      setResetToken(token);
+      setMode('link');
+      setError('');
+      setSuccess('');
+      hideLink();
+    };
+    hideLink();
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   useEffect(() => {
     try {
@@ -41,7 +64,7 @@ export default function LampLoginPage() {
     }
   }, []);
 
-  if (user) return <Navigate to="/" replace />;
+  if (user && !resetToken) return <Navigate to="/" replace />;
 
   const switchMode = (next) => {
     setMode(next);
@@ -69,18 +92,53 @@ export default function LampLoginPage() {
     }
   };
 
+  const onForgot = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    setSuccess('');
+    try {
+      await api('/auth/forgot-password', { method: 'POST', body: { email: email.trim() } });
+      setSuccess(`If ${email.trim()} has an account, a reset link is on its way. It works for 30 minutes. Check your spam folder too.`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const assertNewPassword = () => {
+    if (newPassword !== confirmPassword) throw new Error('New password and confirmation do not match.');
+    if (newPassword.length < 12) throw new Error('New password must be at least 12 characters.');
+  };
+
+  const onLinkReset = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      assertNewPassword();
+      await api('/auth/reset-password/link', { method: 'POST', body: { token: resetToken, newPassword } });
+      if (user) await logout();
+      setResetToken('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setMode('signin');
+      setSuccess('Password changed. Sign in with your new password.');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const onReset = async (e) => {
     e.preventDefault();
     setBusy(true);
     setError('');
     setSuccess('');
     try {
-      if (newPassword !== confirmPassword) {
-        throw new Error('New password and confirmation do not match.');
-      }
-      if (newPassword.length < 12) {
-        throw new Error('New password must be at least 12 characters.');
-      }
+      assertNewPassword();
       await api('/auth/reset-password', {
         method: 'POST',
         body: {
@@ -152,6 +210,8 @@ export default function LampLoginPage() {
               success={success}
               onSignIn={onSignIn}
               onReset={onReset}
+              onForgot={onForgot}
+              onLinkReset={onLinkReset}
             />
           </div>
         </section>

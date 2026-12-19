@@ -97,16 +97,17 @@ describe('deliveries', () => {
 
 describe('rules', () => {
   it('describes delivery in plain words', () => {
-    expect(ruleDeliveryLabel({ emailEnabled: false, emailMode: 'immediate' })).toBe('No email');
+    expect(ruleDeliveryLabel({ emailEnabled: false, emailMode: 'immediate' })).toBe('Off');
     expect(ruleDeliveryLabel({ emailEnabled: true, emailMode: 'immediate' })).toBe('Right away');
     expect(ruleDeliveryLabel({ emailEnabled: true, emailMode: 'digest', digestCadence: 'weekly' })).toBe('In a weekly summary');
+    expect(ruleDeliveryLabel({ emailEnabled: true, emailMode: 'scheduled' })).toBe('On its schedule');
   });
   it('groups by module in first-seen order', () => {
     const groups = groupRulesByModule([
-      { code: 'a', module: 'system' }, { code: 'b', module: 'camp' }, { code: 'c', module: 'system' },
+      { code: 'a', module: 'system' }, { code: 'b', module: 'report' }, { code: 'c', module: 'system' },
     ]);
-    expect(groups.map((g) => [g.id, g.rules.length])).toEqual([['system', 2], ['camp', 1]]);
-    expect(groups[1].label).toBe('Camp One');
+    expect(groups.map((g) => [g.id, g.rules.length])).toEqual([['system', 2], ['report', 1]]);
+    expect(groups[1].label).toBe('Reports');
   });
 });
 

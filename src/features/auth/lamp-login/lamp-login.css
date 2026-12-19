@@ -760,6 +760,8 @@ html[data-theme='dark'] .lamp-login .ll-remember input[type='checkbox'] {
   .ll-stage {
     grid-template-columns: 1fr;
     grid-template-rows: auto auto;
+    flex-shrink: 0;
+    max-height: none;
     width: min(460px, 100%);
     padding: 24px 16px 12px;
     gap: 20px;

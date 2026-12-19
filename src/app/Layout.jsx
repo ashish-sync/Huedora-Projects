@@ -19,6 +19,7 @@ import {
 } from '../shared/notificationSound.js';
 import AppErrorBoundary from '../components/AppErrorBoundary.jsx';
 import ConfirmDialog from '../components/ui/ConfirmDialog.jsx';
+import BreaksHost from '../features/breaks/BreaksHost.jsx';
 import CalendarReminderWatcher from '../features/calendar/CalendarReminderWatcher.jsx';
 import ChatFloatingLauncher from '../features/chat/ChatFloatingLauncher.jsx';
 import { ZenProvider } from '../features/zen/ZenContext.jsx';
@@ -525,6 +526,7 @@ export default function Layout({ children }) {
       />
 
       <CalendarReminderWatcher />
+      <BreaksHost user={user} />
       <ZenLauncherButton />
       <ZenDrawerHost />
     </div>

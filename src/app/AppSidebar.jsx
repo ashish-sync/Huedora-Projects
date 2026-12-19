@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import EngineeredBy from '../components/EngineeredBy.jsx';
 import { OPERATIONAL_MODULES, isNavActive } from '../shared/navModules.jsx';
 import { MODULE } from '../shared/labels.js';
+import { useBreaksStatus } from '../features/breaks/breaksStatus.js';
 
 export default function AppSidebar({
   pathname = '',
@@ -15,6 +16,8 @@ export default function AppSidebar({
   const canSeeAccess = Boolean(isSuperAdmin);
   const canSeeAudit = can('audit:read') || can('*');
   const canSeeEmailCentre = can('*');
+  /** Only there while Break Monitoring is switched on. */
+  const canSeeBreaks = useBreaksStatus().canManage;
 
   const visibleModules = OPERATIONAL_MODULES.filter((m) => m.canShow(can));
   const operationModules = visibleModules.filter((m) => m.section !== 'system');
@@ -180,6 +183,22 @@ export default function AppSidebar({
                     </svg>
                   </span>
                   <span className="sidebar-nav-label">Email Centre</span>
+                </Link>
+              )}
+              {canSeeBreaks && (
+                <Link
+                  to="/break-monitoring"
+                  className={`sidebar-nav-item${isNavActive(pathname, '/break-monitoring') ? ' is-active' : ''}`}
+                  title="Break Monitoring"
+                  onClick={onNavigate}
+                >
+                  <span className="sidebar-nav-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M5 8h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5V8Z" />
+                      <path d="M17 9.5h1.5a2.5 2.5 0 0 1 0 5H17M9 2.5v2M13 2.5v2" />
+                    </svg>
+                  </span>
+                  <span className="sidebar-nav-label">Break Monitoring</span>
                 </Link>
               )}
             </div>

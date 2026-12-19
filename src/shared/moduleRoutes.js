@@ -22,6 +22,7 @@ export const MODULE_PATH = {
   NOTIFICATIONS: '/notifications',
   EMAIL_CENTRE: '/email-centre',
   WHATSAPP_CENTRE: '/whatsapp-centre',
+  BREAK_MONITORING: '/break-monitoring',
 };
 
 /** Finance One sub-routes */

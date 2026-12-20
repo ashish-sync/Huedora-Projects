@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Mail, Plus, Trash2 } from 'lucide-react';
+import { Ban, CircleCheck, Mail, Plus, Trash2 } from 'lucide-react';
 import { api, downloadExcel } from '../../shared/api.js';
 import { useAuth } from '../../shared/auth.jsx';
 import { MODULE, FILTER, ACTION } from '../../shared/labels.js';
@@ -64,6 +64,25 @@ const DOCUMENT_COLUMNS = [
   },
 ];
 
+/** The next step a document's status allows; off, with the reason, when it isn't ready yet. */
+function statusAction(a, onPick) {
+  if (a.status === 'ACTIVE') {
+    return { label: 'Terminate', icon: Ban, danger: true, onClick: () => onPick(a, 'terminate') };
+  }
+  const ready = a.status === 'COMPLETED';
+  return {
+    label: 'Activate',
+    icon: CircleCheck,
+    disabled: !ready,
+    hint: ready
+      ? undefined
+      : a.status === 'TERMINATED'
+        ? 'This document has been terminated'
+        : 'Available once everyone has signed or acknowledged',
+    onClick: () => onPick(a, 'activate'),
+  };
+}
+
 export default function AgreementsPage() {
   const { can, canDelete } = useAuth();
   const navigate = useNavigate();
@@ -83,6 +102,8 @@ export default function AgreementsPage() {
   const [emailTarget, setEmailTarget] = useState(null);
   const [emailBusy, setEmailBusy] = useState(false);
   const [emailMsg, setEmailMsg] = useState('');
+  const [statusTarget, setStatusTarget] = useState(null);
+  const [statusBusy, setStatusBusy] = useState(false);
   const canDeleteDocuments = canDelete();
   const canWriteDocuments = can('agreements:write');
 
@@ -204,6 +225,25 @@ export default function AgreementsPage() {
     }
   };
 
+  const handleConfirmStatus = async () => {
+    if (!statusTarget || !canWriteDocuments) return;
+    const { doc, step } = statusTarget;
+    setStatusBusy(true);
+    setError('');
+    setEmailMsg('');
+    try {
+      await api(`/agreements/${doc._id}/${step}`, { method: 'POST', body: {} });
+      setEmailMsg(`“${doc.title || doc.agreementNumber}” is now ${step === 'activate' ? 'active' : 'terminated'}.`);
+      loadStats();
+      load();
+    } catch (e) {
+      setError(e.message || `Could not ${step} document`);
+    } finally {
+      setStatusTarget(null);
+      setStatusBusy(false);
+    }
+  };
+
   const showRowActions = canWriteDocuments || canDeleteDocuments;
 
   return (
@@ -288,6 +328,7 @@ export default function AgreementsPage() {
             ? (a) => [
                 canWriteDocuments && a.partyEmail && { label: 'Email', icon: Mail, onClick: () => setEmailTarget(a) },
                 canDeleteDocuments && { label: 'Delete', icon: Trash2, danger: true, onClick: () => requestDeleteDocument(a) },
+                canWriteDocuments && statusAction(a, (doc, step) => setStatusTarget({ doc, step })),
               ]
             : undefined
         }
@@ -330,6 +371,24 @@ export default function AgreementsPage() {
         onConfirm={handleConfirmEmailDocument}
         onCancel={() => {
           if (!emailBusy) setEmailTarget(null);
+        }}
+      />
+      <ConfirmDialog
+        open={Boolean(statusTarget)}
+        title={statusTarget?.step === 'terminate' ? 'Terminate this document?' : 'Activate this document?'}
+        message={
+          statusTarget
+            ? statusTarget.step === 'terminate'
+              ? `“${statusTarget.doc.title || statusTarget.doc.agreementNumber || 'This document'}” will end and its linked assets will be released. It cannot be activated again from here.`
+              : `“${statusTarget.doc.title || statusTarget.doc.agreementNumber || 'This document'}” will become active for its linked assets.`
+            : ''
+        }
+        confirmLabel={statusTarget?.step === 'terminate' ? 'Terminate' : 'Activate'}
+        confirmVariant={statusTarget?.step === 'terminate' ? 'danger' : 'primary'}
+        loading={statusBusy}
+        onConfirm={handleConfirmStatus}
+        onCancel={() => {
+          if (!statusBusy) setStatusTarget(null);
         }}
       />
       <DeleteConfirmDialog

@@ -232,6 +232,7 @@ export default function ClientMastersPage({ embedded = false } = {}) {
             loading={loading}
             minWidth={1000}
             rowName={(r) => [r.clientName, r.campName].filter(Boolean).join(' ')}
+            actionsMenu
             actions={
               hasPermission('client-masters:update') || isSuperAdmin()
                 ? (r) => [

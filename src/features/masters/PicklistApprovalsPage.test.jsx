@@ -16,7 +16,8 @@ vi.mock('../../shared/api.js', () => ({
 it('asks for a reason before rejecting a suggestion, and sends it', async () => {
   const user = userEvent.setup();
   render(<PicklistApprovalsPage embedded />);
-  await user.click(await screen.findByRole('button', { name: 'Reject: Optometrist' }));
+  await user.click(await screen.findByRole('button', { name: 'Actions: Optometrist' }));
+  await user.click(screen.getByRole('menuitem', { name: 'Reject' }));
   await user.type(screen.getByLabelText(/Reason/), 'Duplicate');
   await user.click(screen.getByRole('button', { name: 'Reject' }));
   await waitFor(() =>

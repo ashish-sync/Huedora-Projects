@@ -359,6 +359,7 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
           minWidth={1000}
           rowName={(c) => c.name}
           isCurrent={(c) => editingId === c._id}
+          actionsMenu
           actions={
             canWriteContacts || canDeleteContacts
               ? (c) => [

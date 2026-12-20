@@ -27,6 +27,13 @@
     opacity var(--duration-fast) var(--ease-standard);
 }
 
+/* <Button> wraps its contents: an icon in there is centred on the text, with the button's own gap. */
+.btn > span:has(> svg) {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+}
+
 .btn:hover:not(:disabled) {
   background: var(--brand-primary-hover);
 }

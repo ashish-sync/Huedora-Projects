@@ -1070,6 +1070,7 @@ export default function FormMasterPage({ embedded = false } = {}) {
           },
           { key: 'status', label: 'Status', width: '12%', render: (row) => <CellActive active={row.isActive !== false} /> },
         ]}
+        actionsMenu
         actions={
           canWrite || canDelete
             ? (row) => [

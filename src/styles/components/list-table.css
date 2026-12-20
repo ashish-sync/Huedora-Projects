@@ -219,6 +219,13 @@
 .close-btn-std:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* ── Row actions ── */
+
+/* Every list, standard or hand-built: the heading and the buttons share the right edge. */
+@media (min-width: 641px) {
+  table:has(> tbody > tr > td:last-child > .row-actions-std, > tbody > tr > td:last-child > * > .row-actions-std) > thead > tr > th:last-child,
+  td:last-child:has(> .row-actions-std, > * > .row-actions-std) { text-align: right; }
+}
+
 .row-actions-std {
   display: inline-flex;
   align-items: center;

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Plus } from 'lucide-react';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import { api, apiFetch, downloadExcel } from '../../shared/api.js';
 
@@ -320,7 +321,8 @@ export default function DevicesPage() {
                 accept={IMPORT_ACCEPT_ATTR}
               />
               <button className="btn" type="button" onClick={openCreate}>
-                + Add asset
+                <Plus size={16} aria-hidden="true" />
+                Add asset
               </button>
             </>
           ) : null}
@@ -679,7 +681,8 @@ export default function DevicesPage() {
                       </p>
                       {canWrite && !rows.length && (
                         <button className="btn" type="button" onClick={openCreate}>
-                          + Add asset
+                          <Plus size={16} aria-hidden="true" />
+                          Add asset
                         </button>
                       )}
                     </div>

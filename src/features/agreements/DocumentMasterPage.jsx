@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import { api, apiFetch } from '../../shared/api.js';
 import { MODULE } from '../../shared/labels.js';
 import { useAuth } from '../../shared/auth.jsx';
@@ -522,8 +522,11 @@ function TemplatePreviewModal({ template, onClose }) {
 
 export default function DocumentMasterPage({ embedded = false } = {}) {
   const { can, canDelete: canDeleteFn, isSuperAdmin } = useAuth();
+  const canWrite = can('agreements:write');
   const canDelete = typeof canDeleteFn === 'function' ? canDeleteFn() : Boolean(isSuperAdmin?.());
   const [uploadOpen, setUploadOpen] = useState(false);
+  // The template being edited; null while uploading a new one.
+  const [editing, setEditing] = useState(null);
   const [rows, setRows] = useState([]);
   const [q, setQ] = useState('');
   const [error, setError] = useState('');
@@ -606,6 +609,7 @@ export default function DocumentMasterPage({ embedded = false } = {}) {
   };
 
   const resetUploadForm = () => {
+    setEditing(null);
     setFile(null);
     setName('');
     setDocumentType('LEASE');
@@ -708,23 +712,25 @@ export default function DocumentMasterPage({ embedded = false } = {}) {
       setError('Enter the template name.');
       return;
     }
-    if (!file) {
+    if (!file && !editing) {
       setError('Choose a Word (.docx) file to upload.');
       return;
     }
-    if (!uploadPreviewText) {
+    if (file && !uploadPreviewText) {
       setError('Wait for the document preview to finish loading.');
       return;
     }
     setBusy(true);
     try {
       const fd = new FormData();
-      fd.append('file', file);
+      if (file) fd.append('file', file);
       fd.append('name', name.trim());
       fd.append('documentType', documentType);
       fd.append('signingType', signingType);
-      if (defaultSignatureId) fd.append('defaultSenderSignatureId', defaultSignatureId);
-      const { data } = await api('/templates/upload', { method: 'POST', body: fd });
+      fd.append('defaultSenderSignatureId', defaultSignatureId);
+      const { data } = editing
+        ? await api(`/templates/${editing._id}`, { method: 'PATCH', body: fd })
+        : await api('/templates/upload', { method: 'POST', body: fd });
       resetUploadForm();
       setUploadOpen(false);
       setSelectedId(data._id);
@@ -749,6 +755,18 @@ export default function DocumentMasterPage({ embedded = false } = {}) {
     resetUploadForm();
     setUploadOpen(true);
   };
+
+  const openEdit = (template) => {
+    openUpload();
+    setEditing(template);
+    setName(template.name || '');
+    setDocumentType(template.documentType || template.agreementType || 'LEASE');
+    setSigningType(template.signingType === 'NON_SIGNING' ? 'NON_SIGNING' : 'SIGNING');
+    setDefaultSignatureId(template.defaultSenderSignatureId || '');
+  };
+
+  const savedSignatureId = editing?.defaultSenderSignatureId;
+  const savedSignatureHidden = savedSignatureId && !masterSignatures.some((s) => s._id === savedSignatureId);
 
   return (
     <div className={embedded ? 'page-shell esign-shell esign-shell--embedded' : 'page-shell esign-shell'}>
@@ -793,7 +811,7 @@ export default function DocumentMasterPage({ embedded = false } = {}) {
                   <Button type="button" variant="secondary" size="compact" onClick={load}>
                     Refresh
                   </Button>
-                  {can('agreements:write') ? (
+                  {canWrite ? (
                     <Button type="button" size="compact" onClick={openUpload}>
                       Upload new template
                     </Button>
@@ -816,9 +834,13 @@ export default function DocumentMasterPage({ embedded = false } = {}) {
               rowName={(t) => t.name || 'template'}
               onRowClick={(t) => openPreview(t._id)}
               isCurrent={(t) => selectedId === t._id && previewOpen}
+              actionsMenu
               actions={
-                canDelete
-                  ? (t) => [{ label: 'Delete', icon: Trash2, danger: true, onClick: () => deleteTemplate(t._id, t.name) }]
+                canWrite || canDelete
+                  ? (t) => [
+                      canWrite && { label: 'Edit', icon: Pencil, onClick: () => openEdit(t) },
+                      canDelete && { label: 'Delete', icon: Trash2, danger: true, onClick: () => deleteTemplate(t._id, t.name) },
+                    ]
                   : undefined
               }
               empty={{ title: 'No templates yet', description: 'Upload a Word file to get started.' }}
@@ -835,13 +857,13 @@ export default function DocumentMasterPage({ embedded = false } = {}) {
           </div>
         </div>
 
-      {can('agreements:write') ? (
+      {canWrite ? (
         <FormShell
           variant="wide-drawer"
           open={uploadOpen}
           onClose={closeUpload}
-          title="Upload Word template"
-          kicker="New Document Template"
+          title={editing ? editing.name : 'Upload Word template'}
+          kicker={editing ? 'Edit Document Template' : 'New Document Template'}
           closeDisabled={busy || analyzeBusy}
           asForm
           formProps={{ onSubmit: uploadWord, className: 'dm-upload-card' }}
@@ -855,10 +877,10 @@ export default function DocumentMasterPage({ embedded = false } = {}) {
                 type="submit"
                 variant="primary"
                 size="compact"
-                disabled={busy || analyzeBusy || !uploadPreviewText}
+                disabled={busy || analyzeBusy || (!uploadPreviewText && !(editing && !file))}
                 loading={busy}
               >
-                {analyzeBusy ? 'Reading…' : 'Upload'}
+                {analyzeBusy ? 'Reading…' : editing ? 'Save changes' : 'Upload'}
               </Button>
             </>
           )}
@@ -874,18 +896,31 @@ export default function DocumentMasterPage({ embedded = false } = {}) {
             <a href="/samples/Lease_Placeholder_Sample.docx" download>
               Download sample
             </a>
+            {editing ? (
+              <>
+                <br />
+                Changes apply to documents created from now on. Documents already created stay as they are.
+              </>
+            ) : null}
           </p>
 
           <div className="dm-upload-layout dm-upload-layout--drawer">
             <div className="dm-upload-fields-col">
               <div className="field">
-                <label htmlFor="dm-file">Word document (.docx) *</label>
+                <label htmlFor="dm-file">{editing ? 'Replace Word document (.docx)' : 'Word document (.docx) *'}</label>
                 <FilePicker
                   id="dm-file"
                   accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                  required
+                  key={editing?._id || 'new'}
+                  required={!editing}
                   onChange={(e) => onPickFile(e.target.files?.[0] || null)}
                 />
+                {editing && !file ? (
+                  <span className="muted">
+                    {editing.originalFileName ? `Current file: ${editing.originalFileName}. ` : ''}
+                    Leave empty to keep it.
+                  </span>
+                ) : null}
                 {file && analyzeBusy ? (
                   <span className="muted" style={{ fontSize: 'var(--text-body-size)' }}>
                     Reading preview…
@@ -930,6 +965,9 @@ export default function DocumentMasterPage({ embedded = false } = {}) {
                   onChange={(e) => setDefaultSignatureId(e.target.value)}
                 >
                   <option value="">None (choose when signing)</option>
+                  {savedSignatureHidden ? (
+                    <option value={savedSignatureId}>{editing.defaultSenderSignature?.name || 'Current signature'}</option>
+                  ) : null}
                   {masterSignatures.map((s) => (
                     <option key={s._id} value={s._id}>
                       {s.roleLabel}: {s.name}
@@ -1004,7 +1042,8 @@ export default function DocumentMasterPage({ embedded = false } = {}) {
                         : 'PDF converted directly from your Word file.'
                     : uploadPdfBusy
                       ? 'Creating Word-faithful PDF preview…'
-                      : uploadPdfError || 'Choose a Word file to preview the PDF layout.'}
+                      : uploadPdfError ||
+                        (editing ? 'Choose a new Word file to preview it here.' : 'Choose a Word file to preview the PDF layout.')}
                 </p>
               </div>
               <div className="dm-preview-body">
@@ -1024,7 +1063,9 @@ export default function DocumentMasterPage({ embedded = false } = {}) {
                   </div>
                 ) : (
                   <div className="dm-preview-placeholder">
-                    <p className="muted">Select a .docx file to preview.</p>
+                    <p className="muted">
+                      {editing ? 'Click the template in the list to see the current file.' : 'Select a .docx file to preview.'}
+                    </p>
                   </div>
                 )}
               </div>

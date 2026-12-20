@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Eye, Pencil, Plus } from 'lucide-react';
+import { Eye, Pencil, Plus, Trash2 } from 'lucide-react';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import ProductImagesPanel from '../../components/products/ProductImagesPanel.jsx';
@@ -73,7 +73,8 @@ function Field({ id, label, required, span = 1, children }) {
 }
 
 export default function ProductMasterPage() {
-  const { can } = useAuth();
+  const { can, canDelete } = useAuth();
+  const canDeleteRows = canDelete();
   const canWrite = can('logistics:master') || can('logistics:write') || can('*');
   const excelConfig = masterExcelFor('products');
 
@@ -91,6 +92,7 @@ export default function ProductMasterPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [selected, setSelected] = useState(() => new Set());
   const [bulkConfirmAction, setBulkConfirmAction] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -379,6 +381,26 @@ export default function ProductMasterPage() {
     }
   };
 
+  const handleConfirmDelete = async (deletionReason) => {
+    if (!deleteTarget || !canDeleteRows) return;
+    const { _id: id, name, code } = deleteTarget;
+    setBusy(true);
+    setError('');
+    setMsg('');
+    try {
+      await api(`/logistics/products/${id}`, { method: 'DELETE', body: deletionReasonBody(deletionReason) });
+      setMsg(`“${name || code}” deleted.`);
+      setSelected((prev) => new Set([...prev].filter((other) => other !== id)));
+      load();
+      loadLookups();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setDeleteTarget(null);
+      setBusy(false);
+    }
+  };
+
   const toggleRow = (id) => {
     setSelected((prev) => {
       const next = new Set(prev);
@@ -532,7 +554,11 @@ export default function ProductMasterPage() {
           minWidth={1120}
           rowName={(row) => row.name || row.code || ''}
           selection={canWrite ? { selected, onToggle: toggleRow, onToggleAll: toggleAll } : undefined}
-          actions={(row) => [{ label: canWrite ? 'Edit' : 'View', icon: canWrite ? Pencil : Eye, onClick: () => startEdit(row) }]}
+          actions={(row) => [
+            { label: canWrite ? 'Edit' : 'View', icon: canWrite ? Pencil : Eye, onClick: () => startEdit(row) },
+            canDeleteRows && { label: 'Delete', icon: Trash2, danger: true, onClick: () => setDeleteTarget(row) },
+          ]}
+          actionsMenu={canWrite || canDeleteRows}
           empty={{ title: 'No products match your filters' }}
           pagination={{
             page: listMeta.page || page,
@@ -861,6 +887,15 @@ export default function ProductMasterPage() {
 
       </FormShell>
 
+      <DeleteConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete this product?"
+        message={`“${deleteTarget?.name || deleteTarget?.code || 'This product'}” will no longer be available to choose. Records already made with it are kept.`}
+        confirmLabel="Delete product"
+        loading={busy}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
       <DeleteConfirmDialog
         open={bulkConfirmAction === 'delete'}
         title="Delete products"

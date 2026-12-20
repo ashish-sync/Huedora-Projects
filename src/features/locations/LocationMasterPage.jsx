@@ -214,6 +214,7 @@ export default function LocationMasterPage({ embedded = false } = {}) {
           { key: 'zone', label: 'Zone', render: (r) => <CellText>{r.zone}</CellText> },
           { key: 'district', label: 'District', render: (r) => <CellText>{r.districtName}</CellText> },
         ]}
+        actionsMenu
         actions={
           canWrite
             ? (r) => [

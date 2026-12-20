@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../shared/api.js';
@@ -8,6 +8,7 @@ import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import OtherAwareSelect from '../../components/ui/OtherAwareSelect.jsx';
 import FilePicker from '../../components/ui/FilePicker.jsx';
 import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
+import RowActions from '../../components/ui/RowActions.jsx';
 import { usePicklistOptions } from '../../shared/usePicklistOptions.js';
 import { compressImageFile } from '../../shared/imageCompression.js';
 
@@ -325,14 +326,14 @@ export default function SignatureMasterPage({ embedded = false } = {}) {
                 </div>
                 {canWrite && (
                   <div className="row sig-master-card-actions">
-                    <button className="btn secondary btn-compact" type="button" onClick={() => startEdit(row)}>
-                      Edit
-                    </button>
-                    {row.isActive && canDelete && (
-                      <button className="btn danger btn-compact" type="button" onClick={() => requestRemove(row)}>
-                        Remove
-                      </button>
-                    )}
+                    <RowActions
+                      menu
+                      subject={row.name}
+                      items={[
+                        { label: 'Edit', icon: Pencil, onClick: () => startEdit(row) },
+                        row.isActive && canDelete && { label: 'Remove', icon: Trash2, danger: true, onClick: () => requestRemove(row) },
+                      ]}
+                    />
                   </div>
                 )}
               </article>

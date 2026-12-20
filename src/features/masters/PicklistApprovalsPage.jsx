@@ -186,6 +186,7 @@ export default function PicklistApprovalsPage({ embedded = false } = {}) {
             render: (r) => <CellText>{r.createdAt ? formatDateTime(r.createdAt) : ''}</CellText>,
           },
         ]}
+        actionsMenu
         actions={(r) =>
           r.status === 'PENDING'
             ? [

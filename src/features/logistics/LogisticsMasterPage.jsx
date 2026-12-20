@@ -1071,6 +1071,7 @@ export default function LogisticsMasterPage({
               ]
             : []),
         ]}
+        actionsMenu
         actions={
           canWrite || canDelete
             ? (row) => [

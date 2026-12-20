@@ -397,6 +397,7 @@ export default function ExpenseMasterPage() {
             },
             { key: 'status', label: 'Status', width: '14%', render: (row) => <CellActive active={row.isActive !== false} /> },
           ]}
+          actionsMenu
           actions={
             canWrite
               ? (row) => [
@@ -424,6 +425,7 @@ export default function ExpenseMasterPage() {
             { key: 'category', label: 'Expense Category', render: (row) => <CellText>{row.categoryName}</CellText> },
             { key: 'status', label: 'Status', width: '14%', render: (row) => <CellActive active={row.isActive !== false} /> },
           ]}
+          actionsMenu
           actions={
             canWrite
               ? (row) => [

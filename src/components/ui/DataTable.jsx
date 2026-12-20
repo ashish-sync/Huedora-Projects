@@ -62,6 +62,7 @@ function ToggleButton({ open, label, onClick }) {
  *   render: (row) => any }[]} columns `width` is a share of the table, e.g. '28%'
  * @param {(row, index) => string} rowKey
  * @param {(row) => object[]} [actions] see RowActions; leave out when nobody can act on rows
+ * @param {boolean} [actionsMenu] always use the "…" menu, even for one or two actions
  * @param {(row) => string} [rowName] the row's name, read out with its actions
  * @param {(row) => void} [onRowClick]
  * @param {(row) => boolean} [isCurrent] marks the row being edited or previewed
@@ -89,6 +90,7 @@ export default function DataTable({
   rows,
   rowKey = (row) => row._id,
   actions,
+  actionsMenu = false,
   rowName = () => '',
   onRowClick,
   isCurrent,
@@ -107,7 +109,7 @@ export default function DataTable({
 }) {
   const shown = groups ? groups.flatMap((group) => group.rows) : rows;
   const rowItems = new Map(actions ? shown.map((row) => [row, actions(row).filter(Boolean)]) : []);
-  const asMenu = [...rowItems.values()].some((items) => items.length > MAX_ICON_ACTIONS);
+  const asMenu = actionsMenu || [...rowItems.values()].some((items) => items.length > MAX_ICON_ACTIONS);
   const span = columns.length + [actions, selection, expand].filter(Boolean).length;
   const onRow = onRowClick || (expand ? (row) => expand.onToggle(rowKey(row)) : undefined);
   const rowClass = (row, key) =>

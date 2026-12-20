@@ -133,7 +133,7 @@ export default function ClientOneHubPage() {
                 <th>Division / Therapy</th>
                 <th>Method</th>
                 <th>Status</th>
-                <th />
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>

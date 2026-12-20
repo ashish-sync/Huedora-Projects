@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, X } from 'lucide-react';
+import { ClipboardCheck, Link2, Pencil, Phone, Trash2, X } from 'lucide-react';
 import FeedbackBanner from '../../components/ui/FeedbackBanner.jsx';
 import { Link } from 'react-router-dom';
 import { api, apiFetch } from '../../shared/api.js';
@@ -14,6 +14,8 @@ import DateInput from '../../components/ui/DateInput.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 import ModalShell from '../../components/ui/ModalShell.jsx';
 import Button from '../../components/ui/Button.jsx';
+import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
+import RowActions from '../../components/ui/RowActions.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import WatchFollowButton from '../notifications/WatchFollowButton.jsx';
 import '../notifications/notifications.css';
@@ -51,8 +53,19 @@ function actionLabel(action) {
     SELF_VERIFY: 'Self-verification',
     LINK_CANCELLED: 'Link cancelled',
     CALL_ATTEMPT: 'Call attempt',
+    EDITED: 'Details edited',
+    DELETED: 'Verification deleted',
   };
   return map[action] || action;
+}
+
+const ROUNDS = [
+  { key: 'round1', label: 'Round 1' },
+  { key: 'round2', label: 'Round 2' },
+];
+
+function doneRounds(row) {
+  return ROUNDS.filter(({ key }) => row?.record?.[key]?.verifiedOn);
 }
 
 const CALL_OUTCOME_OPTIONS = [
@@ -89,8 +102,10 @@ async function readGps() {
 }
 
 export default function VerificationsPage() {
-  const { can } = useAuth();
+  const { can, canDelete } = useAuth();
   const canWrite = can('verifications:write') || can('*');
+  const canDeleteRows = canDelete();
+  const showActions = canWrite || canDeleteRows;
   const [fromDate, setFromDate] = useState(() => firstDayOfMonth());
   const [toDate, setToDate] = useState(() => todayIso());
   const [appliedFrom, setAppliedFrom] = useState(() => firstDayOfMonth());
@@ -102,7 +117,10 @@ export default function VerificationsPage() {
   const [msg, setMsg] = useState('');
   const [loading, setLoading] = useState(true);
   const [active, setActive] = useState(null);
-  const [verifyStep, setVerifyStep] = useState(null);
+  const [verifyStep, setVerifyStep] = useState(null); // manual | link | call | edit
+  const [editRounds, setEditRounds] = useState({});
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteScope, setDeleteScope] = useState('latest');
   const [photoFull, setPhotoFull] = useState(null);
   const [previewFull, setPreviewFull] = useState('');
   const [photoSerial, setPhotoSerial] = useState(null);
@@ -281,17 +299,111 @@ export default function VerificationsPage() {
     if (extraRef.current) extraRef.current.value = '';
   };
 
-  const openVerify = (row) => {
-    if (!row.condition?.nextRound) {
-      setMsg('Both monthly verifications are already complete for this asset.');
-      return;
-    }
+  const openStep = (row, step) => {
     setActive(row);
-    setVerifyStep('choose');
+    setVerifyStep(step);
     resetForm(row);
+    if (step === 'edit') {
+      const { record } = row;
+      setCustodianName(record.custodianName || '');
+      setCustodianContact(record.custodianContact || '');
+      setCurrentLocation(record.currentLocation || '');
+      setZone(record.zone || '');
+      setEditRounds(
+        Object.fromEntries(
+          doneRounds(row).map(({ key }) => [
+            key,
+            { physical: record[key].physical, functionality: record[key].functionality },
+          ])
+        )
+      );
+    }
     setError('');
     setMsg('');
     loadActivity(row.record._id);
+  };
+
+  const rowActions = (row) => {
+    const roundDue = Boolean(row.condition?.nextRound);
+    const verified = doneRounds(row).length > 0;
+    const complete = 'Both rounds are complete for this month';
+    const nothingYet = 'Nothing has been verified this month yet';
+    return [
+      canWrite && {
+        label: 'Verify Manually',
+        icon: ClipboardCheck,
+        disabled: !roundDue,
+        hint: roundDue ? undefined : complete,
+        onClick: () => openStep(row, 'manual'),
+      },
+      canWrite && {
+        label: 'Verify via Link',
+        icon: Link2,
+        disabled: !roundDue || !row.holder,
+        hint: !roundDue ? complete : row.holder ? undefined : 'Assign a custodian in Asset Registry first',
+        onClick: () => openStep(row, 'link'),
+      },
+      canWrite && { label: 'Call Logs', icon: Phone, onClick: () => openStep(row, 'call') },
+      canWrite && {
+        label: 'Edit',
+        icon: Pencil,
+        disabled: !verified,
+        hint: verified ? undefined : nothingYet,
+        onClick: () => openStep(row, 'edit'),
+      },
+      canDeleteRows && {
+        label: 'Delete',
+        icon: Trash2,
+        danger: true,
+        disabled: !verified,
+        hint: verified ? undefined : nothingYet,
+        onClick: () => {
+          setError('');
+          setMsg('');
+          setDeleteScope('latest');
+          setDeleteTarget(row);
+        },
+      },
+    ];
+  };
+
+  const submitEdit = async (e) => {
+    e.preventDefault();
+    if (!active?.record?._id) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/verifications/records/${active.record._id}`, {
+        method: 'PATCH',
+        body: { custodianName, custodianContact, currentLocation, zone, callRemark, ...editRounds },
+      });
+      setMsg(`Verification updated for ${active.asset.deviceNameSnapshot || active.asset.serialNumber}.`);
+      closeVerify();
+      await load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirmDelete = async (deletionReason) => {
+    if (!deleteTarget?.record?._id) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/verifications/records/${deleteTarget.record._id}/delete`, {
+        method: 'POST',
+        body: { ...deletionReasonBody(deletionReason), scope: deleteScope },
+      });
+      setMsg(`Verification deleted for ${deleteTarget.asset.deviceNameSnapshot || deleteTarget.asset.serialNumber}. It is due again.`);
+      await load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setDeleteTarget(null);
+      setBusy(false);
+    }
   };
 
   const closeVerify = () => {
@@ -507,6 +619,9 @@ export default function VerificationsPage() {
     }
   };
 
+  const trail = verifyStep === 'call' ? activity.filter((a) => a.action === 'CALL_ATTEMPT') : activity;
+  const deletable = doneRounds(deleteTarget);
+
   return (
     <PageShell
       className="vf-page"
@@ -525,15 +640,15 @@ export default function VerificationsPage() {
           onClose={closeVerify}
           titleId="vf-modal-title"
           overlayClassName="vf-modal-backdrop"
-          panelClassName={`vf-modal card${verifyStep === 'choose' ? ' is-compact' : ''}`}
+          panelClassName="vf-modal card"
         >
             <div className="vf-verify-head">
               <div className="vf-verify-head-copy">
                 <h2 id="vf-modal-title">
-                  {verifyStep === 'choose'
-                    ? 'Verify'
-                    : verifyStep === 'call'
-                      ? 'Log call attempt'
+                  {verifyStep === 'call'
+                    ? 'Call logs'
+                    : verifyStep === 'edit'
+                      ? 'Edit verification'
                       : `Round ${active.condition.nextRound} · ${active.asset.deviceNameSnapshot || 'Asset'}`}
                 </h2>
                 <p className="muted">
@@ -558,35 +673,94 @@ export default function VerificationsPage() {
               </p>
             )}
 
-            {verifyStep === 'choose' && (
-              <div className="vf-choose-list">
-                <button type="button" className="vf-choose-btn" onClick={() => setVerifyStep('manual')}>
-                  <span>Verify Manually</span>
-                </button>
-                <button
-                  type="button"
-                  className="vf-choose-btn"
-                  onClick={() => setVerifyStep('link')}
-                  disabled={!active.holder}
-                  title={active.holder ? undefined : 'Assign a custodian in Asset Registry first'}
-                >
-                  <span>Send link to Holder</span>
-                </button>
-                <button type="button" className="vf-choose-btn" onClick={() => setVerifyStep('call')}>
-                  <span>Log call attempt</span>
-                </button>
-                {!active.holder && (
-                  <p className="muted vf-choose-hint">Assign a custodian before sending a link.</p>
-                )}
-              </div>
+            {verifyStep === 'edit' && (
+              <form className="vf-verify-form" onSubmit={submitEdit}>
+                <p className="muted">
+                  Photos, GPS, date and who verified stay as recorded. If those are wrong, delete the round and verify again.
+                </p>
+                {doneRounds(active).map(({ key, label }) => (
+                  <section key={key} className="vf-form-section">
+                    <div className="vf-form-section-head">
+                      <h3>{label}</h3>
+                      <p className="muted">Verified {formatDateTime(active.record[key].verifiedOn)}</p>
+                    </div>
+                    <div className="vf-verify-grid">
+                      <div className="field">
+                        <label htmlFor={`vf-edit-${key}-physical`}>Physical condition</label>
+                        <AdaptiveSelect
+                          id={`vf-edit-${key}-physical`}
+                          value={editRounds[key]?.physical}
+                          onChange={(e) =>
+                            setEditRounds((prev) => ({ ...prev, [key]: { ...prev[key], physical: e.target.value } }))
+                          }
+                        >
+                          <option value="PASS">Pass</option>
+                          <option value="FAIL">Fail</option>
+                        </AdaptiveSelect>
+                      </div>
+                      <div className="field">
+                        <label htmlFor={`vf-edit-${key}-functionality`}>Functionality</label>
+                        <AdaptiveSelect
+                          id={`vf-edit-${key}-functionality`}
+                          value={editRounds[key]?.functionality}
+                          onChange={(e) =>
+                            setEditRounds((prev) => ({ ...prev, [key]: { ...prev[key], functionality: e.target.value } }))
+                          }
+                        >
+                          <option value="CHECKED">Checked</option>
+                          <option value="NOT_CHECKED">Not checked</option>
+                        </AdaptiveSelect>
+                      </div>
+                    </div>
+                  </section>
+                ))}
+                <section className="vf-form-section">
+                  <div className="vf-form-section-head">
+                    <h3>Custodian &amp; place</h3>
+                  </div>
+                  <div className="vf-verify-grid">
+                    {[
+                      ['Custodian name', custodianName, setCustodianName],
+                      ['Custodian contact', custodianContact, setCustodianContact],
+                      ['Current location', currentLocation, setCurrentLocation],
+                      ['Zone / area', zone, setZone],
+                    ].map(([label, value, onValue]) => (
+                      <div key={label} className="field">
+                        <label htmlFor={`vf-edit-${label}`}>{label}</label>
+                        <input
+                          id={`vf-edit-${label}`}
+                          value={value}
+                          maxLength={200}
+                          onChange={(e) => onValue(e.target.value)}
+                        />
+                      </div>
+                    ))}
+                    <div className="field vf-span-2">
+                      <label htmlFor="vf-edit-remarks">Remarks</label>
+                      <textarea
+                        id="vf-edit-remarks"
+                        value={callRemark}
+                        maxLength={1000}
+                        onChange={(e) => setCallRemark(e.target.value)}
+                        rows={2}
+                      />
+                    </div>
+                  </div>
+                </section>
+                <div className="vf-verify-actions">
+                  <button className="btn" type="submit" disabled={busy}>
+                    {busy ? 'Saving…' : 'Save changes'}
+                  </button>
+                </div>
+              </form>
             )}
 
-            {verifyStep === 'call' && (
+            {verifyStep === 'call' && !active.condition.nextRound && (
+              <p className="muted">Both rounds are complete for this month, so there is no call to log.</p>
+            )}
+
+            {verifyStep === 'call' && active.condition.nextRound && (
               <form className="vf-link-panel" onSubmit={submitCallAttempt}>
-                <button type="button" className="btn secondary btn-compact vf-back" onClick={() => setVerifyStep('choose')}>
-                  <ArrowLeft size={16} aria-hidden="true" />
-                  Back
-                </button>
                 {callRemark && (
                   <div className="vf-link-holder">
                     <span className="sv-label">Last call remark</span>
@@ -643,11 +817,6 @@ export default function VerificationsPage() {
 
             {verifyStep === 'manual' && (
               <form className="vf-verify-form" onSubmit={submitManual}>
-                <button type="button" className="btn secondary btn-compact vf-back" onClick={() => setVerifyStep('choose')}>
-                  <ArrowLeft size={16} aria-hidden="true" />
-                  Back
-                </button>
-
                 <section className="vf-form-section">
                   <div className="vf-form-section-head">
                     <h3>Photos</h3>
@@ -819,10 +988,6 @@ export default function VerificationsPage() {
 
             {verifyStep === 'link' && (
               <div className="vf-link-panel">
-                <button type="button" className="btn secondary btn-compact vf-back" onClick={() => setVerifyStep('choose')}>
-                  <ArrowLeft size={16} aria-hidden="true" />
-                  Back
-                </button>
                 <div className="vf-link-holder">
                   <span className="sv-label">Asset holder</span>
                   <strong>{active.holder?.name}</strong>
@@ -882,13 +1047,14 @@ export default function VerificationsPage() {
               </div>
             )}
 
-            {activity.length > 0 && (
+            {verifyStep === 'call' && !trail.length && <p className="muted">No calls logged this month.</p>}
+            {trail.length > 0 && (
               <div className="vf-activity">
-                <p className="section-label">Audit trail</p>
+                <p className="section-label">{verifyStep === 'call' ? 'Calls made' : 'Audit trail'}</p>
                 <ul className="vf-activity-list">
-                  {activity.map((a) => (
+                  {trail.map((a) => (
                     <li key={a._id}>
-                      <strong>{actionLabel(a.action)}</strong>
+                      <strong>{verifyStep === 'call' && a.round ? `Round ${a.round}` : actionLabel(a.action)}</strong>
                       <span className="muted">{a.message}</span>
                       <span className="mono-sm muted">
                         {a.actorName || a.actorEmail || 'System'} · {formatDateTime(a.at)}
@@ -998,7 +1164,7 @@ export default function VerificationsPage() {
                 <th>Rounds</th>
                 <th>Last verified</th>
                 <th>Reason</th>
-                {canWrite && <th />}
+                {showActions && <th>Actions</th>}
               </tr>
             </thead>
             <tbody>
@@ -1012,7 +1178,7 @@ export default function VerificationsPage() {
                     <td style={{ padding: '12px 14px' }}><Skeleton width="50px" height="20px" /></td>
                     <td style={{ padding: '12px 14px' }}><Skeleton width="80px" height="14px" /></td>
                     <td style={{ padding: '12px 14px' }}><Skeleton width="90%" height="14px" /></td>
-                    {canWrite && <td style={{ padding: '12px 14px' }}><Skeleton width="60px" height="28px" /></td>}
+                    {showActions && <td style={{ padding: '12px 14px' }}><Skeleton width="60px" height="28px" /></td>}
                   </tr>
                 ))
               ) : (
@@ -1051,13 +1217,13 @@ export default function VerificationsPage() {
                       : '-'}
                   </td>
                   <td className="muted vf-reason">{row.condition.reason}</td>
-                  {canWrite && (
+                  {showActions && (
                     <td>
-                      {row.condition.nextRound ? (
-                        <Button size="compact" type="button" onClick={() => openVerify(row)}>Verify</Button>
-                      ) : (
-                        <span className="badge tone-ok">Done</span>
-                      )}
+                      <RowActions
+                        menu
+                        subject={row.asset.deviceNameSnapshot || row.asset.serialNumber || 'asset'}
+                        items={rowActions(row)}
+                      />
                     </td>
                   )}
                 </tr>
@@ -1065,7 +1231,7 @@ export default function VerificationsPage() {
               )}
               {!loading && !rows.length && (
                 <tr>
-                  <td colSpan={canWrite ? 8 : 7}>
+                  <td colSpan={showActions ? 8 : 7}>
                     <div className="vf-empty">
                       <strong>No Medical Devices due for verification</strong>
                       <p className="muted">
@@ -1084,6 +1250,38 @@ export default function VerificationsPage() {
           </table>
         </div>
       </section>
+
+      <DeleteConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete this verification?"
+        message={
+          deleteTarget
+            ? `${deletable.length > 1 && deleteScope === 'all' ? 'Round 1 and Round 2' : deletable.at(-1)?.label} of “${
+                deleteTarget.asset.deviceNameSnapshot || deleteTarget.asset.serialNumber || 'this asset'
+              }” will be removed and become due again. The device stays in Asset One.`
+            : ''
+        }
+        details={
+          deletable.length > 1 ? (
+            <div className="field">
+              <label htmlFor="vf-delete-scope">What to delete</label>
+              <AdaptiveSelect
+                id="vf-delete-scope"
+                value={deleteScope}
+                onChange={(e) => setDeleteScope(e.target.value)}
+                disabled={busy}
+              >
+                <option value="latest">Round 2 only</option>
+                <option value="all">Both rounds</option>
+              </AdaptiveSelect>
+            </div>
+          ) : null
+        }
+        confirmLabel="Delete verification"
+        loading={busy}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </PageShell>
   );
 }

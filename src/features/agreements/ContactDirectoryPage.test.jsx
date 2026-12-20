@@ -16,11 +16,11 @@ vi.mock('../../shared/api.js', () => ({
 afterEach(cleanup);
 
 it.each([
-  { write: true, remove: true, buttons: ['Email Asha', 'Edit: Asha', 'Delete: Asha'] },
-  { write: true, remove: false, buttons: ['Email Asha', 'Edit: Asha'] },
-  { write: false, remove: true, buttons: ['Delete: Asha'] },
-  { write: false, remove: false, buttons: [] },
-])('shows only the row buttons allowed: write $write, delete $remove', async ({ buttons, ...rights }) => {
+  { write: true, remove: true, buttons: ['Email Asha', 'Actions: Asha'], menu: ['Edit', 'Delete'] },
+  { write: true, remove: false, buttons: ['Email Asha', 'Actions: Asha'], menu: ['Edit'] },
+  { write: false, remove: true, buttons: ['Actions: Asha'], menu: ['Delete'] },
+  { write: false, remove: false, buttons: [], menu: [] },
+])('shows only the row buttons allowed: write $write, delete $remove', async ({ buttons, menu, ...rights }) => {
   Object.assign(allowed, rights);
   render(
     <MemoryRouter>
@@ -30,4 +30,7 @@ it.each([
   await screen.findByText('Asha');
   const shown = [...document.querySelectorAll('tbody button')].map((b) => b.getAttribute('aria-label'));
   expect(shown).toEqual(buttons);
+  document.querySelector('[aria-label="Actions: Asha"]')?.click();
+  if (menu.length) await screen.findByRole('menu');
+  expect(screen.queryAllByRole('menuitem').map((item) => item.textContent)).toEqual(menu);
 });

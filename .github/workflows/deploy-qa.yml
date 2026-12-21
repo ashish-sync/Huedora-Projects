@@ -110,6 +110,19 @@ jobs:
             echo "ssh-keyscan failed for QA_SSH_HOST (check the host/IP and that port 22 is reachable from GitHub Actions)."
             # Do not print the host value (it is a secret). Show only scanner stderr class.
             sed -E 's/[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/<host>/g; s/[A-Za-z0-9.-]+\.[A-Za-z]{2,}/<host>/g' /tmp/ssh-keyscan.err || true
+            # Say which part is failing. Results only: never the host name or address.
+            port_state() {
+              if timeout 10 bash -c 'exec 3<>"/dev/tcp/$0/$1"' "${QA_SSH_HOST}" "$1" 2>/tmp/port.err; then
+                echo open
+              elif grep -qi refused /tmp/port.err; then
+                echo refused
+              else
+                echo "no answer"
+              fi
+            }
+            dns=failed
+            if getent ahosts "${QA_SSH_HOST}" >/dev/null; then dns=ok; fi
+            echo "::error title=Cannot reach the QA VPS over SSH::DNS lookup ${dns}; port 22 $(port_state 22); port 443 $(port_state 443); port 80 $(port_state 80)."
             exit 1
           fi
           chmod 600 "${HOME}/.ssh/known_hosts"

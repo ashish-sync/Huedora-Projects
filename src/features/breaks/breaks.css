@@ -30,7 +30,7 @@
   color: var(--text-primary);
 }
 
-.shift-picker {
+.choice-list {
   display: grid;
   gap: 8px;
   margin: 0 0 16px;
@@ -38,13 +38,13 @@
   border: 0;
 }
 
-.shift-picker legend {
+.choice-list legend {
   margin-bottom: 8px;
   font-weight: 600;
   text-align: left;
 }
 
-.shift-picker label {
+.choice-list label {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -55,17 +55,18 @@
   cursor: pointer;
 }
 
-.shift-picker label:has(:checked) {
+.choice-list label:has(:checked) {
   border-color: var(--accent-primary);
   background: var(--status-info-bg);
 }
 
-.shift-picker input {
+.choice-list input {
   width: auto;
   margin: 0;
 }
 
-.shift-greeting__actions {
+.shift-greeting__actions,
+.mark-dialog__actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
@@ -185,7 +186,21 @@
   margin: 0;
 }
 
-.shift-change {
+.mark-dialog {
   width: min(420px, calc(100vw - 32px));
   padding: 20px;
+}
+
+.mark-dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.break-range {
+  margin-bottom: 12px;
+}
+
+.break-note {
+  margin: 0 0 12px;
 }

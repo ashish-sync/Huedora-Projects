@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
 import { istTodayIso } from '../../shared/istTime.js';
-import { clearBreaksStatus, loadBreaksStatus, shiftDone, useBreaksStatus } from './breaksStatus.js';
+import { clearBreaksStatus, greetingDone, loadBreaksStatus, useBreaksStatus } from './breaksStatus.js';
 
 const ShiftGreeting = lazy(() => import('./ShiftGreeting.jsx'));
 /** Let the page itself load first. */
@@ -11,7 +11,7 @@ const START_DELAY_MS = 1200;
  * on a new day. While Break Monitoring is off this is the only thing that runs.
  */
 export default function BreaksHost({ user }) {
-  const { shifts, suggested } = useBreaksStatus();
+  const { greeting } = useBreaksStatus();
   const checkedOn = useRef('');
   const userId = user?.id || user?._id;
 
@@ -38,10 +38,10 @@ export default function BreaksHost({ user }) {
     };
   }, [userId]);
 
-  if (!shifts.length) return null;
+  if (!greeting) return null;
   return (
     <Suspense fallback={null}>
-      <ShiftGreeting name={user.fullName} shifts={shifts} suggested={suggested} onDone={shiftDone} />
+      <ShiftGreeting name={user.fullName} shift={greeting.shift} onDone={greetingDone} />
     </Suspense>
   );
 }

@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from 'react';
 import { api } from '../../shared/api.js';
 
-const OFF = { enabled: false, canManage: false, shifts: [], suggested: null };
+const OFF = { enabled: false, canManage: false, greeting: null };
 let status = OFF;
 const listeners = new Set();
 
@@ -16,7 +16,7 @@ export async function loadBreaksStatus() {
   set({ ...OFF, ...data });
 }
 
-export const shiftDone = () => set({ ...status, shifts: [] });
+export const greetingDone = () => set({ ...status, greeting: null });
 export const clearBreaksStatus = () => set(OFF);
 
 const subscribe = (listener) => {

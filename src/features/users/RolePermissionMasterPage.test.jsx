@@ -108,6 +108,23 @@ describe('RolePermissionMasterPage Access Control', () => {
     vi.clearAllMocks();
   });
 
+  it('shows the shift someone has, and saves a new one', async () => {
+    const person = { ...MOCK_USERS[0], shift: 'A' };
+    const mocked = api.getMockImplementation();
+    api.mockImplementation(async (path, options) => {
+      if (options?.method === 'PATCH') return { data: { ...person, ...options.body } };
+      return String(path).startsWith('/users?') ? { data: [person] } : mocked(path, options);
+    });
+    const user = userEvent.setup();
+    render(<MemoryRouter><RolePermissionMasterPage /></MemoryRouter>);
+    await screen.findByText('Priya Sharma (you)');
+    const shift = await screen.findByRole('combobox', { name: 'Shift starts' });
+    expect(shift.selectedOptions[0].textContent).toBe('09:00 AM');
+    await user.selectOptions(shift, '10:00 AM');
+    await user.click(screen.getByRole('button', { name: 'Update' }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith('/users/u1', expect.objectContaining({ method: 'PATCH', body: expect.objectContaining({ shift: 'C' }) })));
+  });
+
   it('renders Access Control with directory, KPIs, and Control Center', async () => {
     const user = userEvent.setup();
     render(

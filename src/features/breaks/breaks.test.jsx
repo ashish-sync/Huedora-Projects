@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { api } from '../../shared/api.js';
+import { api, downloadExcel } from '../../shared/api.js';
 import BreakBoard from './BreakBoard.jsx';
 import BreaksHost from './BreaksHost.jsx';
 import { playAlarm } from './alertSound.js';
 import { QUOTES, greetingFor, quoteFor } from './greetings.js';
 
-vi.mock('../../shared/api.js', () => ({ api: vi.fn() }));
+vi.mock('../../shared/api.js', () => ({ api: vi.fn(), downloadExcel: vi.fn() }));
 vi.mock('./alertSound.js', () => ({
   isSoundOn: vi.fn(() => true),
   turnSoundOn: vi.fn(async () => true),
@@ -15,9 +15,9 @@ vi.mock('./alertSound.js', () => ({
 }));
 
 const USER = { id: 'u1', fullName: 'Priya Shah' };
-const SHIFTS = [{ id: 'A', label: '9:00 am to 6:00 pm' }, { id: 'B', label: '9:30 am to 6:30 pm' }];
+const SHIFT = '9:00 am to 6:00 pm';
 const ROW = {
-  userId: 'u2', name: 'Ravi Kumar', pcName: 'Desk 2', status: 'on_break', over: false, alerts: [], shift: SHIFTS[0].label,
+  userId: 'u2', name: 'Ravi Kumar', pcName: 'Desk 2', status: 'on_break', over: false, alerts: [], shift: SHIFT,
   startedAt: Date.now(), since: Date.now(), usedMs: 600_000, breakCount: 1, missedSlots: 0,
 };
 const board = (rows) => ({ data: { isToday: true, maxOnBreak: 3, limitMs: 3_600_000, onBreak: 1, rows } });
@@ -44,24 +44,18 @@ describe('morning greeting', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('greets by first name and starts the chosen shift', async () => {
-    api.mockImplementation(async (path) => (path === '/breaks/me' ? { data: { enabled: true, shifts: SHIFTS, suggested: 'B' } } : { data: {} }));
+  it('greets by first name with the shift, and closes without asking anything', async () => {
+    api.mockResolvedValue({ data: { enabled: true, greeting: { shift: SHIFT } } });
     await open();
     expect(await screen.findByRole('heading', { name: /Priya!/ })).toBeTruthy();
-    expect(screen.getByLabelText(SHIFTS[1].label).checked).toBe(true);
-    fireEvent.click(screen.getByLabelText(SHIFTS[0].label));
-    fireEvent.click(screen.getByRole('button', { name: 'Start my shift' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(api).toHaveBeenLastCalledWith('/breaks/start', { method: 'POST', body: { shift: 'A' } });
-  });
-
-  it('closes on Not now without starting, and never breaks the app when the server fails', async () => {
-    api.mockResolvedValue({ data: { enabled: true, shifts: SHIFTS, suggested: 'A' } });
-    await open();
-    fireEvent.click(await screen.findByRole('button', { name: 'Not now' }));
+    expect(screen.getByRole('dialog').textContent).toContain(SHIFT);
+    expect(screen.queryByRole('radio')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Let’s go' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(api).toHaveBeenCalledTimes(1);
-    cleanup();
+  });
+
+  it('never breaks the app when the server fails', async () => {
     api.mockRejectedValue(new Error('down'));
     await open();
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -76,15 +70,36 @@ describe('morning greeting', () => {
 });
 
 describe('admin board', () => {
-  it('lets an admin correct a wrong shift', async () => {
-    api.mockResolvedValue({ data: { ...board([{ ...ROW, shiftId: 'A' }]).data, shifts: SHIFTS } });
+  it('marks someone who is not in, and never someone who is working', async () => {
+    const away = { ...ROW, userId: 'u3', name: 'Asha Rao', status: 'away', startedAt: null, since: null, breakCount: 0 };
+    api.mockImplementation(async (path) => (path === '/breaks/marks' ? { data: { marked: 1, skipped: 0 } } : board([ROW, away])));
     render(<BreakBoard />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Change shift: Ravi Kumar' }));
-    expect(screen.getByRole('button', { name: 'Save shift' }).disabled).toBe(true);
-    fireEvent.click(screen.getByLabelText(SHIFTS[1].label));
-    fireEvent.click(screen.getByRole('button', { name: 'Save shift' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(api).toHaveBeenCalledWith('/breaks/shift', { method: 'PUT', body: { userId: 'u2', shift: 'B' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark attendance: Asha Rao' }));
+    expect(screen.queryByRole('button', { name: 'Mark attendance: Ravi Kumar' })).toBeNull();
+    fireEvent.click(screen.getByLabelText('On leave'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved.')).toBeTruthy();
+    const [, { body }] = api.mock.calls.find(([path]) => path === '/breaks/marks');
+    expect(body).toMatchObject({ userId: 'u3', mark: 'leave' });
+    expect(body.from).toBe(body.to);
+  });
+
+  it('shows totals for a range, exports it, and goes back to today', async () => {
+    const total = { userId: 'u2', name: 'Ravi Kumar', pcName: 'Desk 2', present: 3, absent: ['2026-12-02'], leave: [], holiday: [], notMarked: [], breakCount: 6, missedSlots: 0, usedMs: 9_000_000, averageMs: 3_000_000, overDays: 1 };
+    api.mockImplementation(async (path) => (path.startsWith('/breaks/summary') ? { data: { holidays: ['2026-12-03'], rows: [total] } } : board([ROW])));
+    render(<BreakBoard />);
+    await screen.findByText('Ravi Kumar');
+    const from = screen.getByLabelText('From date');
+    fireEvent.change(from, { target: { value: '01-12-2020' } });
+    fireEvent.blur(from);
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+    expect(await screen.findByText('2 h 30 min')).toBeTruthy();
+    expect(screen.getByText('02-12-2026')).toBeTruthy();
+    expect(screen.getByText(/Office holidays: 03-12-2026/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    await waitFor(() => expect(downloadExcel).toHaveBeenCalledWith(expect.stringMatching(/^\/breaks\/export\?from=2020-12-01&to=/), expect.any(String)));
+    fireEvent.click(await screen.findByRole('button', { name: 'Today' }));
+    expect(await screen.findByText(/on break/)).toBeTruthy();
   });
 
   it('refreshes every 5 seconds and rings only while an alert is open', async () => {

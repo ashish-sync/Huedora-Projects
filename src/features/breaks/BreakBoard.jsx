@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BellRing, CalendarClock, Volume2, VolumeX } from 'lucide-react';
+import { BellRing, CalendarOff, UserX, Volume2, VolumeX } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
-import { DateInput } from '../../components/ui/DateInput.jsx';
+import DateRangeFilter from '../../components/ui/DateRangeFilter.jsx';
 import DataTable, { CellStatus, CellText } from '../../components/ui/DataTable.jsx';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
-import { api } from '../../shared/api.js';
+import { api, downloadExcel } from '../../shared/api.js';
 import { formatTime } from '../../shared/dateFormat.js';
 import { istTodayIso } from '../../shared/istTime.js';
-import ChangeShift from './ChangeShift.jsx';
+import BreakSummary from './BreakSummary.jsx';
+import MarkDialog from './MarkDialog.jsx';
 import { isSoundOn, playAlarm, turnSoundOff, turnSoundOn } from './alertSound.js';
+import { duration } from './duration.js';
 
 const REFRESH_MS = 5000;
 const ALARM_GAP_MS = 15_000;
@@ -21,35 +23,46 @@ const STATUS = {
   no_contact: ['PC out of contact', 'warn'],
   signed_off: ['Signed off', 'neutral'],
   shift_over: ['Shift over', 'neutral'],
-  away: ['Not in', 'neutral'],
+  away: ['Not in yet', 'neutral'],
+  absent: ['Absent', 'danger'],
+  leave: ['On leave', 'info'],
+  holiday: ['Holiday', 'neutral'],
 };
 
-const minutes = (ms) => `${Math.floor(ms / 60_000)} min`;
+/** On any other day only attendance matters, not what the PC is doing. */
+const ATTENDANCE = {
+  ...STATUS,
+  present: ['Present', 'ok'],
+  not_marked: ['Not marked', 'warn'],
+  day_off: ['Sunday', 'neutral'],
+  waiting: ['Upcoming', 'neutral'],
+};
+
 const clock = (ms) => formatTime(new Date(ms).toISOString());
 
 function TimeUsed({ row, limitMs }) {
   const tone = row.over ? 'is-over' : undefined;
   return (
     <div className="break-used">
-      <span className={tone}>{minutes(row.usedMs)}</span>
+      <span className={tone}>{duration(row.usedMs)}</span>
       <progress className={tone} max={limitMs} value={Math.min(row.usedMs, limitMs)} aria-label={`Break time used by ${row.name}`} />
     </div>
   );
 }
 
-function columnsFor(isPast, limitMs) {
+function columnsFor(isToday, limitMs) {
   return [
     { key: 'name', label: 'Employee', width: '24%', render: (row) => <CellText strong sub={row.pcName}>{row.name}</CellText> },
-    isPast ? null : {
+    {
       key: 'status',
       label: 'Status',
       width: '24%',
       render: (row) => {
-        const [label, tone] = STATUS[row.status];
+        const [label, tone] = isToday ? STATUS[row.status] : ATTENDANCE[row.attendance];
         return (
           <div className="cell-text">
             <span><CellStatus tone={tone}>{label}</CellStatus></span>
-            {row.since ? <span className="muted">since {clock(row.since)}</span> : null}
+            {isToday && row.since ? <span className="muted">since {clock(row.since)}</span> : null}
           </div>
         );
       },
@@ -61,8 +74,8 @@ function columnsFor(isPast, limitMs) {
       width: '12%',
       render: (row) => <CellText sub={row.missedSlots ? `${row.missedSlots} no slot` : ''}>{String(row.breakCount)}</CellText>,
     },
-    { key: 'shift', label: 'Shift', width: '20%', render: (row) => <CellText sub={row.startedAt ? `Started ${clock(row.startedAt)}` : ''}>{row.shift || 'Not started'}</CellText> },
-  ].filter(Boolean);
+    { key: 'shift', label: 'Shift', width: '20%', render: (row) => <CellText sub={row.startedAt ? `Started ${clock(row.startedAt)}` : row.shift ? '' : 'Set it in Access Control'}>{row.shift || 'Not set'}</CellText> },
+  ];
 }
 
 function Alerts({ items, onAcknowledge }) {
@@ -73,7 +86,7 @@ function Alerts({ items, onAcknowledge }) {
           <BellRing size={20} aria-hidden="true" />
           <p>
             <strong>{row.name}</strong>{' '}
-            {alert === 'over_limit' ? `is over the daily limit: ${minutes(row.usedMs)} of break today` : `is locked without a break slot since ${clock(row.since)}`}
+            {alert === 'over_limit' ? `is over the daily limit: ${duration(row.usedMs)} of break today` : `is locked without a break slot since ${clock(row.since)}`}
           </p>
           <Button size="compact" variant="secondary" onClick={() => onAcknowledge(row, alert)} aria-label={`Acknowledge alert for ${row.name}`}>Acknowledge</Button>
         </div>
@@ -91,14 +104,14 @@ function Slots({ used, total }) {
   );
 }
 
-/** The live board. `date` is empty for today. */
-export default function BreakBoard() {
+/** One day. `date` is empty for today, which stays live. */
+function DayBoard({ date }) {
   const today = istTodayIso();
-  const [date, setDate] = useState('');
   const [board, setBoard] = useState(null);
   const [error, setError] = useState('');
   const [sound, setSound] = useState(isSoundOn);
-  const [changing, setChanging] = useState(null);
+  const [marking, setMarking] = useState(null);
+  const [message, setMessage] = useState('');
   const lastAlarm = useRef(0);
 
   const load = useCallback(async (signal) => {
@@ -160,52 +173,111 @@ export default function BreakBoard() {
     }
   }
 
-  function pickDate(next) {
-    setBoard(null);
-    setDate(next && next !== today ? next : '');
-  }
-
-  const isPast = Boolean(date);
+  const isToday = !date;
   const rows = board?.rows || [];
-  const alerts = isPast ? [] : rows.flatMap((row) => row.alerts.map((alert) => ({ row, alert })));
+  const alerts = !isToday ? [] : rows.flatMap((row) => row.alerts.map((alert) => ({ row, alert })));
 
   return (
     <>
-      <FeedbackAlerts error={error} />
+      <FeedbackAlerts error={error} success={message} />
       {alerts.length ? <Alerts items={alerts} onAcknowledge={acknowledge} /> : null}
       <div className="break-bar">
-        {isPast ? null : <Slots used={board?.onBreak ?? 0} total={board?.maxOnBreak ?? 3} />}
-        <DateInput label="Day" hideLabel value={date || today} max={today} onChange={pickDate} />
-        {isPast ? <Button variant="secondary" onClick={() => pickDate('')}>Back to today</Button> : null}
-        {!isPast && sound ? <span className="break-sound muted"><Volume2 size={16} aria-hidden="true" /> Sound is on</span> : null}
-        {!isPast && !sound ? <Button variant="danger" icon={<VolumeX size={16} />} onClick={enableSound}>Sound is off. Turn on</Button> : null}
+        {isToday ? <Slots used={board?.onBreak ?? 0} total={board?.maxOnBreak ?? 3} /> : null}
+        {board?.isHoliday ? <CellStatus tone="info">Office holiday</CellStatus> : null}
+        {isToday && sound ? <span className="break-sound muted"><Volume2 size={16} aria-hidden="true" /> Sound is on</span> : null}
+        {isToday && !sound ? <Button variant="danger" icon={<VolumeX size={16} />} onClick={enableSound}>Sound is off. Turn on</Button> : null}
+        <Button variant="secondary" icon={<CalendarOff size={16} />} onClick={() => setMarking({})}>Office holiday</Button>
       </div>
       <DataTable
         label="Breaks"
-        columns={columnsFor(isPast, board?.limitMs || 3_600_000)}
+        columns={columnsFor(isToday, board?.limitMs || 3_600_000)}
         rows={rows}
         rowKey={(row) => row.userId}
-        rowTone={(row) => (!isPast && row.alerts.length ? 'danger' : undefined)}
+        rowTone={(row) => (isToday && row.alerts.length ? 'danger' : undefined)}
         rowName={(row) => row.name}
-        actions={isPast ? undefined : (row) => [
-          row.startedAt && row.status !== 'shift_over' && { key: 'shift', label: 'Change shift', icon: CalendarClock, onClick: () => setChanging(row) },
+        actions={(row) => [
+          !row.startedAt && { key: 'mark', label: 'Mark attendance', icon: UserX, onClick: () => setMarking({ person: row, current: row.mark }) },
         ]}
         loading={!board && !error}
-        empty={isPast
-          ? { title: 'No breaks recorded', description: 'Nobody started a shift on this day.' }
-          : { title: 'No PCs added yet', description: 'Open Manage PCs to add the first one.' }}
+        empty={isToday
+          ? { title: 'No PCs added yet', description: 'Open Manage PCs to add the first one.' }
+          : { title: 'Nothing recorded', description: 'No PCs were in use on this day.' }}
       />
-      {changing ? (
-        <ChangeShift
-          row={changing}
-          shifts={board?.shifts || []}
-          onClose={() => setChanging(null)}
-          onSaved={() => {
-            setChanging(null);
+      {marking ? (
+        <MarkDialog
+          person={marking.person}
+          current={marking.current}
+          date={date || today}
+          onClose={() => setMarking(null)}
+          onSaved={(text) => {
+            setMarking(null);
+            setMessage(text);
             reload.current();
           }}
         />
       ) : null}
+    </>
+  );
+}
+
+/** Break Monitoring for a day or a range of days, with an Excel file of either. */
+export default function BreakBoard() {
+  const today = istTodayIso();
+  const [draft, setDraft] = useState({ from: today, to: today });
+  // Empty means today, so a page left open overnight moves on to the new day.
+  const [shown, setShown] = useState(null);
+  const [exporting, setExporting] = useState(false);
+  const [error, setError] = useState('');
+
+  const complete = () => {
+    if (draft.from && draft.to) return true;
+    setError('Choose a From and To date');
+    return false;
+  };
+
+  function submit() {
+    if (!complete()) return;
+    setError('');
+    setShown(draft.from === today && draft.to === today ? null : draft);
+  }
+
+  function clear() {
+    setError('');
+    setDraft({ from: today, to: today });
+    setShown(null);
+  }
+
+  async function exportExcel() {
+    if (!complete()) return;
+    setExporting(true);
+    setError('');
+    try {
+      await downloadExcel(`/breaks/export?from=${draft.from}&to=${draft.to}`, `Break_Monitoring_${draft.from}_to_${draft.to}.xlsx`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  return (
+    <>
+      <DateRangeFilter
+        className="break-range"
+        from={draft.from}
+        to={draft.to}
+        onFromChange={(from) => setDraft((d) => ({ ...d, from }))}
+        onToChange={(to) => setDraft((d) => ({ ...d, to }))}
+        onSubmit={submit}
+        onClear={clear}
+        onExport={exportExcel}
+        exporting={exporting}
+        clearLabel="Today"
+      />
+      <FeedbackAlerts error={error} />
+      {shown && shown.from !== shown.to
+        ? <BreakSummary from={shown.from} to={shown.to} />
+        : <DayBoard key={shown?.from || 'today'} date={shown && shown.from !== today ? shown.from : ''} />}
     </>
   );
 }

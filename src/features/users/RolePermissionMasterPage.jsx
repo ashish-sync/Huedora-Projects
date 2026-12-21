@@ -43,6 +43,8 @@ const DEFAULT_DESIGNATIONS = [
 ];
 
 const SYSTEM_ROLES = ['Super Admin', 'Admin', 'User'];
+/** Shift ids are shared with Break Monitoring on the server. */
+const SHIFT_STARTS = [['A', '09:00 AM'], ['B', '09:30 AM'], ['C', '10:00 AM']];
 
 const EMPTY_USER = {
   email: '',
@@ -51,6 +53,7 @@ const EMPTY_USER = {
   designation: '',
   systemRole: 'User',
   reportingManagerId: '',
+  shift: '',
   password: '',
   passwordConfirm: '',
   roleIds: [],
@@ -119,6 +122,7 @@ function buildUserDraftFromRecord(user, modules, roles) {
     designation: canonicalizeDesignation(user.designation || ''),
     systemRole: user.systemRole || 'User',
     reportingManagerId: user.reportingManagerId ? String(user.reportingManagerId) : '',
+    shift: user.shift || '',
     password: '',
     passwordConfirm: '',
     roleIds: access.roleIds,
@@ -187,6 +191,7 @@ export function draftFingerprints(draft, modules = []) {
       d.designation || '',
       d.systemRole || '',
       d.reportingManagerId || '',
+      d.shift || '',
     ]),
     access: JSON.stringify([sorted(d.roleIds), ticked]),
     security: JSON.stringify([d.password || '', d.passwordConfirm || '', d.isActive !== false]),
@@ -523,6 +528,7 @@ export default function RolePermissionMasterPage() {
             designation: userDraft.designation,
             systemRole: userDraft.systemRole,
             reportingManagerId: userDraft.reportingManagerId || null,
+            shift: userDraft.shift,
             password: pwd,
             roleIds: access.roleIds,
             grantedPermissions: access.grantedPermissions,
@@ -544,6 +550,7 @@ export default function RolePermissionMasterPage() {
           designation: userDraft.designation,
           systemRole: userDraft.systemRole,
           reportingManagerId: userDraft.reportingManagerId || null,
+          shift: userDraft.shift,
           roleIds: access.roleIds,
           grantedPermissions: access.grantedPermissions,
           isActive: userDraft.isActive,
@@ -1218,6 +1225,20 @@ export default function RolePermissionMasterPage() {
                             {person.designation ? ` · ${person.designation}` : ''}
                           </option>
                         ))}
+                      </AdaptiveSelect>
+                    </div>
+                    <div className="field">
+                      <label htmlFor="user-shift">Shift starts</label>
+                      <AdaptiveSelect
+                        id="user-shift"
+                        aria-label="Shift starts"
+                        value={userDraft.shift}
+                        disabled={!canWrite}
+                        placeholder="Not set"
+                        onChange={(e) => setUserDraft((prev) => ({ ...prev, shift: e.target.value }))}
+                      >
+                        <option value="">Not set</option>
+                        {SHIFT_STARTS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                       </AdaptiveSelect>
                     </div>
                   </FormGrid>

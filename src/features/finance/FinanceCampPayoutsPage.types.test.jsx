@@ -10,6 +10,7 @@ const ROWS = vi.hoisted(() => [
 ]);
 const posts = vi.hoisted(() => []);
 const gets = vi.hoisted(() => []);
+const server = vi.hoisted(() => ({ meta: undefined }));
 
 vi.mock('../../shared/auth.jsx', () => ({ useAuth: () => ({ can: () => true, user: {} }) }));
 vi.mock('../../shared/api.js', async (importOriginal) => ({
@@ -18,16 +19,20 @@ vi.mock('../../shared/api.js', async (importOriginal) => ({
     if (opts?.method) posts.push([opts.method, path, opts.body]);
     else gets.push(path);
     const type = /type=(\w+)/.exec(path)?.[1];
-    return { data: path.includes('payout-queue') ? ROWS.filter((row) => !type || row.payoutType === type) : {} };
+    if (!path.includes('payout-queue')) return { data: {} };
+    return { data: ROWS.filter((row) => !type || row.payoutType === type), meta: server.meta?.(new URLSearchParams(path.split('?')[1])) };
   }),
   downloadExcel: vi.fn(),
 }));
 
+const { downloadExcel } = await import('../../shared/api.js');
 const { default: FinanceCampPayoutsPage } = await import('./FinanceCampPayoutsPage.jsx');
 
 beforeEach(() => {
   posts.length = 0;
   gets.length = 0;
+  server.meta = undefined;
+  downloadExcel.mockClear();
 });
 afterEach(cleanup);
 
@@ -103,5 +108,69 @@ describe('One payout queue for every type', () => {
     expect(screen.getByText('₹4,100.00')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Payout type'), { target: { value: 'reimbursement' } });
     await waitFor(() => expect(gets.some((path) => path.includes('type=reimbursement'))).toBe(true));
+  });
+});
+
+describe('Payout queue pages and dates', () => {
+  const queueGets = () => gets.filter((path) => path.includes('payout-queue')).map((path) => new URLSearchParams(path.split('?')[1]));
+  const last = () => queueGets().at(-1);
+  const pagedMeta = (params) => ({
+    page: Number(params.get('page')), limit: Number(params.get('limit')), total: 120, pages: 3,
+    totals: { campCount: 120, unpaidCount: 90, totalPayout: 500000, unpaidPayout: 300000 },
+    groups: params.get('groupBy') ? { Camp: { campCount: 80, unpaidCount: 60, totalPayout: 80000, unpaidPayout: 60000 } } : undefined,
+  });
+
+  it('moves between pages, with totals for the whole queue', async () => {
+    server.meta = pagedMeta;
+    render(<MemoryRouter><FinanceCampPayoutsPage /></MemoryRouter>);
+    await screen.findByText('Page 1 of 3');
+    expect(screen.getByText('₹5,00,000.00')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /CAMP-1/ }));
+    expect(screen.getByText('Selected')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await screen.findByText('Page 2 of 3');
+    expect(last().get('page')).toBe('2');
+    // Camps ticked on another page are not carried into a payment
+    expect(screen.queryByText('Selected')).toBeNull();
+
+    // A filter starts again at page 1
+    fireEvent.change(screen.getByLabelText('Payout status'), { target: { value: 'not_paid' } });
+    await screen.findByText('Page 1 of 3');
+    await waitFor(() => expect(last().get('status')).toBe('not_paid'));
+    expect(last().get('page')).toBe('1');
+  });
+
+  it('shows whole-group figures when a group runs over pages', async () => {
+    server.meta = pagedMeta;
+    render(<MemoryRouter><FinanceCampPayoutsPage /></MemoryRouter>);
+    await screen.findByText('Page 1 of 3');
+    fireEvent.change(screen.getByLabelText('Group by'), { target: { value: 'type' } });
+    expect(await screen.findByText(/80 items · 60 unpaid/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Select unpaid on this page' })).toBeTruthy();
+  });
+
+  it('filters by the dates picked, and the Excel uses them without a page', async () => {
+    server.meta = pagedMeta;
+    render(<MemoryRouter><FinanceCampPayoutsPage /></MemoryRouter>);
+    await screen.findByText('Page 1 of 3');
+    const type = (label, value) => {
+      const input = screen.getByLabelText(label);
+      fireEvent.change(input, { target: { value } });
+      fireEvent.blur(input);
+    };
+    type('From date', '01-12-2026');
+    type('To date', '15-12-2026');
+    await waitFor(() => expect(last().get('dateTo')).toBe('2026-12-15'));
+    expect(last().get('dateFrom')).toBe('2026-12-01');
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Download Excel' }).disabled).toBe(false));
+    fireEvent.click(screen.getByRole('button', { name: 'Download Excel' }));
+    await waitFor(() => expect(downloadExcel).toHaveBeenCalled());
+    const sent = new URLSearchParams(downloadExcel.mock.calls[0][0].split('?')[1]);
+    expect(Object.fromEntries(sent)).toEqual({ dateFrom: '2026-12-01', dateTo: '2026-12-15' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear dates' }));
+    await waitFor(() => expect(last().has('dateFrom')).toBe(false));
   });
 });

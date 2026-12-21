@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import { PageAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import { Link } from 'react-router-dom';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
@@ -75,7 +76,12 @@ export default function FinanceCampPayoutsPage() {
   const debouncedQ = useDebouncedValue(q, 300);
   const [statusFilter, setStatusFilter] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
-  const [truncatedAt, setTruncatedAt] = useState(0);
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(50);
+  const [listMeta, setListMeta] = useState(null);
+  const loadSeq = useRef(0);
   const [groupBy, setGroupBy] = useState('');
   const [collapsed, setCollapsed] = useState(() => new Set());
   const [selectedIds, setSelectedIds] = useState(() => new Set());
@@ -90,28 +96,58 @@ export default function FinanceCampPayoutsPage() {
   const [exportBusy, setExportBusy] = useState(false);
   const [rowExportBusy, setRowExportBusy] = useState(false);
 
+  /** The list and the download use the same filters, so the file always matches the queue. */
+  const filterParams = useCallback((search) => {
+    const params = new URLSearchParams();
+    if (search.trim()) params.set('q', search.trim());
+    if (statusFilter) params.set('status', statusFilter);
+    if (typeFilter) params.set('type', typeFilter);
+    if (dateFrom) params.set('dateFrom', dateFrom);
+    if (dateTo) params.set('dateTo', dateTo);
+    return params;
+  }, [statusFilter, typeFilter, dateFrom, dateTo]);
+
   const load = useCallback(async () => {
+    loadSeq.current += 1;
+    const seq = loadSeq.current;
     setLoading(true);
     setError('');
     try {
-      const params = new URLSearchParams();
-      if (debouncedQ.trim()) params.set('q', debouncedQ.trim());
-      if (statusFilter) params.set('status', statusFilter);
-      if (typeFilter) params.set('type', typeFilter);
+      const params = filterParams(debouncedQ);
+      params.set('page', String(page));
+      params.set('limit', String(limit));
+      if (groupBy) params.set('groupBy', groupBy);
       const { data, meta } = await api(`/finance/payout-queue?${params}`);
+      // A slower, older request must not replace the page asked for last
+      if (seq !== loadSeq.current) return;
       setRows(Array.isArray(data) ? data : []);
-      setTruncatedAt(meta?.truncated ? meta.limit : 0);
+      setListMeta(meta || null);
+      // The server answers with the last page when this one no longer exists
+      if (meta?.page && meta.page !== page) setPage(meta.page);
     } catch (err) {
+      if (seq !== loadSeq.current) return;
       setError(err.message || 'Could not load the payout queue');
       setRows([]);
+      setListMeta(null);
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
-  }, [debouncedQ, statusFilter, typeFilter]);
+  }, [filterParams, debouncedQ, groupBy, page, limit]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  // Ticked camps leave the screen with the page, so they are never paid unseen
+  useEffect(() => {
+    setSelectedIds(new Set());
+  }, [filterParams, debouncedQ, groupBy, page, limit]);
+
+  /** Every filter change starts again at page 1. */
+  const pickFilter = (setValue) => (value) => {
+    setValue(value);
+    setPage(1);
+  };
 
   useEffect(() => {
     let active = true;
@@ -131,6 +167,8 @@ export default function FinanceCampPayoutsPage() {
     () => buildPayoutPivotGroups(rows, groupBy),
     [rows, groupBy],
   );
+
+  const totals = listMeta?.totals || pivot.totals;
 
   const selectedRows = useMemo(
     () => rows.filter((row) => selectedIds.has(rowId(row))),
@@ -296,10 +334,9 @@ export default function FinanceCampPayoutsPage() {
             paymentDate: draft.paymentDate,
           },
         });
-        const byId = new Map((updated || []).map((row) => [rowId(row), row]));
-        setRows((prev) => prev.map((row) => ({ ...row, ...byId.get(rowId(row)) })));
-        setMsg(message || `Updated ${payTargetRows.length} camp payouts (${settlementLabel}).`);
         clearSelection();
+        await load();
+        setMsg(message || `Updated ${updated?.length || payTargetRows.length} camp payouts (${settlementLabel}).`);
       } else if (targetType !== 'camp') {
         if (targetType === 'vendor_bill') {
           await api(`/finance/vendor-bills/${target._id}/pay`, {
@@ -327,7 +364,7 @@ export default function FinanceCampPayoutsPage() {
         setMsg(`${target.payoutTypeLabel} ${target.campId} payment saved: ${settlementLabel}.`);
       } else {
         const selected = payTargetRows[0];
-        const { data: updated } = await api(`/finance/camp-payouts/${selected._id}`, {
+        await api(`/finance/camp-payouts/${selected._id}`, {
           method: 'PATCH',
           body: {
             paidAmount: amount,
@@ -336,7 +373,7 @@ export default function FinanceCampPayoutsPage() {
             paymentDate: draft.paymentDate,
           },
         });
-        setRows((prev) => prev.map((r) => (rowId(r) === rowId(updated) ? { ...r, ...updated } : r)));
+        await load();
         setMsg(`Payment saved: ${settlementLabel}.`);
       }
       setSavedCount((n) => n + 1);
@@ -351,11 +388,7 @@ export default function FinanceCampPayoutsPage() {
     setExportBusy(true);
     setError('');
     try {
-      const params = new URLSearchParams();
-      if (q.trim()) params.set('q', q.trim());
-      if (statusFilter) params.set('status', statusFilter);
-      if (typeFilter) params.set('type', typeFilter);
-      await downloadExcel(`/finance/payout-queue/export?${params}`, 'Payout_Queue.xlsx');
+      await downloadExcel(`/finance/payout-queue/export?${filterParams(q)}`, 'Payout_Queue.xlsx');
     } catch (err) {
       setError(err.message || 'Failed to download the payout queue');
     } finally {
@@ -424,13 +457,13 @@ export default function FinanceCampPayoutsPage() {
           { method: 'POST', body: {} },
         );
         const removedId = rowId(returnableRows[0]);
-        setRows((prev) => prev.filter((row) => rowId(row) !== removedId));
         setFocusId((prev) => (String(prev) === removedId ? '' : prev));
         setSelectedIds((prev) => {
           const next = new Set(prev);
           next.delete(removedId);
           return next;
         });
+        await load();
         setMsg(message || 'Camp returned to Camp One Financial.');
       } else {
         const { data, message } = await api('/finance/camp-payouts/bulk-return-to-camp-financial', {
@@ -438,9 +471,9 @@ export default function FinanceCampPayoutsPage() {
           body: { ids: returnableRows.map((row) => row._id) },
         });
         const returnedIds = new Set((data?.returned || []).map((row) => rowId(row)));
-        setRows((prev) => prev.filter((row) => !returnedIds.has(rowId(row))));
         setFocusId((prev) => (returnedIds.has(String(prev)) ? '' : prev));
         clearSelection();
+        await load();
         const skipped = Array.isArray(data?.skipped) ? data.skipped.length : 0;
         setMsg(
           message
@@ -484,7 +517,11 @@ export default function FinanceCampPayoutsPage() {
   }));
 
   function groupProps(group) {
-    const unpaidCamps = group.rows.filter((row) => isCamp(row) && row.financePaymentStatus !== 'paid');
+    const unpaidRows = group.rows.filter((row) => row.financePaymentStatus !== 'paid');
+    const unpaidCamps = unpaidRows.filter(isCamp);
+    // A group can run over several pages: the figures cover all of it, the button only this page
+    const whole = listMeta?.groups?.[group.key] || group;
+    const selectLabel = unpaidCamps.length === unpaidRows.length ? 'Select unpaid' : 'Select unpaid camps';
     return {
       key: group.id,
       label: group.label,
@@ -493,8 +530,8 @@ export default function FinanceCampPayoutsPage() {
       onToggle: () => toggleCollapsed(group.id),
       meta: (
         <>
-          {group.campCount} item{group.campCount === 1 ? '' : 's'} · {group.unpaidCount} unpaid · {formatInr(group.totalPayout)}
-          {group.unpaidCount ? <> · <span className="is-warn">{formatInr(group.unpaidPayout)} due</span></> : null}
+          {whole.campCount} item{whole.campCount === 1 ? '' : 's'} · {whole.unpaidCount} unpaid · {formatInr(whole.totalPayout)}
+          {whole.unpaidCount ? <> · <span className="is-warn">{formatInr(whole.unpaidPayout)} due</span></> : null}
         </>
       ),
       action: canWrite && unpaidCamps.length ? (
@@ -506,7 +543,7 @@ export default function FinanceCampPayoutsPage() {
             setFocusId('');
           }}
         >
-          {unpaidCamps.length === group.unpaidCount ? 'Select unpaid' : 'Select unpaid camps'}
+          {whole.campCount > group.rows.length ? `${selectLabel} on this page` : selectLabel}
         </button>
       ) : null,
     };
@@ -521,25 +558,25 @@ export default function FinanceCampPayoutsPage() {
             <div className="finance-payout-pivot-summary" role="group" aria-label="Queue totals">
               <div className="finance-payout-metric">
                 <span className="finance-payout-metric-label">Items</span>
-                <strong>{pivot.totals.campCount}</strong>
+                <strong>{totals.campCount}</strong>
               </div>
               <div className="finance-payout-metric">
                 <span className="finance-payout-metric-label">Unpaid</span>
-                <strong>{pivot.totals.unpaidCount}</strong>
+                <strong>{totals.unpaidCount}</strong>
               </div>
               <div className="finance-payout-metric">
                 <span className="finance-payout-metric-label">Total</span>
-                <strong>{formatInr(pivot.totals.totalPayout)}</strong>
+                <strong>{formatInr(totals.totalPayout)}</strong>
               </div>
               <div className="finance-payout-metric is-warn">
                 <span className="finance-payout-metric-label">Due</span>
-                <strong>{formatInr(pivot.totals.unpaidPayout)}</strong>
+                <strong>{formatInr(totals.unpaidPayout)}</strong>
               </div>
-              {selectedIds.size ? (
+              {selectedRows.length ? (
                 <div className="finance-payout-metric is-selected">
                   <span className="finance-payout-metric-label">Selected</span>
                   <strong>
-                    {selectedIds.size} · {formatInr(
+                    {selectedRows.length} · {formatInr(
                       selectedRows.reduce((sum, row) => sum + (Number(row.totalPayout) || 0), 0),
                     )}
                   </strong>
@@ -550,6 +587,43 @@ export default function FinanceCampPayoutsPage() {
               ) : null}
             </div>
             <div className="finance-camp-payouts-head-actions">
+              <div
+                className="finance-sub-nav-dates"
+                role="group"
+                aria-label="Payout date range"
+                title="Camp Date, Bill Date or Expense Date"
+              >
+                <DateInput
+                  hideLabel
+                  placeholder="From"
+                  aria-label="From date"
+                  value={dateFrom}
+                  max={dateTo || undefined}
+                  onChange={(next) => pickFilter(setDateFrom)(next || '')}
+                />
+                <span className="finance-sub-nav-dates-sep" aria-hidden="true">–</span>
+                <DateInput
+                  hideLabel
+                  placeholder="To"
+                  aria-label="To date"
+                  value={dateTo}
+                  min={dateFrom || undefined}
+                  onChange={(next) => pickFilter(setDateTo)(next || '')}
+                />
+                {dateFrom || dateTo ? (
+                  <button
+                    type="button"
+                    className="finance-sub-nav-dates-clear"
+                    aria-label="Clear dates"
+                    onClick={() => {
+                      setDateFrom('');
+                      pickFilter(setDateTo)('');
+                    }}
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                ) : null}
+              </div>
             <Link to="/camp-one/manage" className="btn secondary btn-compact">
               Open {MODULE.CAMP_MANAGEMENT}
             </Link>
@@ -593,13 +667,13 @@ export default function FinanceCampPayoutsPage() {
           >
             <MasterSearchField
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(e) => pickFilter(setQ)(e.target.value)}
               placeholder="Search client, payee, method, UTR…"
               aria-label="Search payout queue"
             />
             <AdaptiveSelect
               value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
+              onChange={(e) => pickFilter(setTypeFilter)(e.target.value)}
               aria-label="Payout type"
             >
               <option value="">All Types</option>
@@ -609,7 +683,7 @@ export default function FinanceCampPayoutsPage() {
             </AdaptiveSelect>
             <AdaptiveSelect
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => pickFilter(setStatusFilter)(e.target.value)}
               aria-label="Payout status"
             >
               <option value="">{FILTER.ALL_STATUSES}</option>
@@ -621,7 +695,7 @@ export default function FinanceCampPayoutsPage() {
             </AdaptiveSelect>
             <AdaptiveSelect
               value={groupBy}
-              onChange={(e) => setGroupBy(e.target.value)}
+              onChange={(e) => pickFilter(setGroupBy)(e.target.value)}
               aria-label="Group by"
             >
               <option value="">No Filter</option>
@@ -638,10 +712,6 @@ export default function FinanceCampPayoutsPage() {
           items={[
             error && { variant: 'error', message: error },
             msg && { variant: 'success', message: msg },
-            truncatedAt && {
-              variant: 'info',
-              message: `Showing the latest ${truncatedAt} of each type. Search or filter to find older ones.`,
-            },
           ].filter(Boolean)}
         />
 
@@ -667,7 +737,19 @@ export default function FinanceCampPayoutsPage() {
                 blocked: (row) => !isCamp(row) && 'Pay bills and reimbursements one at a time',
               }}
               loading={loading}
-              empty={{ title: 'No payouts in the queue yet.' }}
+              empty={{
+                title: q.trim() || typeFilter || statusFilter || dateFrom || dateTo
+                  ? 'No payouts match these filters.'
+                  : 'No payouts in the queue yet.',
+              }}
+              pagination={{
+                page,
+                limit,
+                total: listMeta?.total ?? rows.length,
+                pages: listMeta?.pages ?? 1,
+                onPageChange: setPage,
+                onLimitChange: pickFilter(setLimit),
+              }}
             />
           </div>
 

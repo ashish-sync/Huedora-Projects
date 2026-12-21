@@ -561,6 +561,16 @@
   }
 }
 
+/* Payout Queue: the dates keep their width and move to the next line when space runs out. */
+.finance-camp-payouts-head-actions .finance-sub-nav-dates {
+  flex: 0 0 auto;
+}
+
+.finance-camp-payouts-head-actions .finance-sub-nav-dates .date-input-field {
+  width: 7.75rem;
+  min-width: 7.75rem;
+}
+
 .finance-payout-ref {
   min-width: 5.5rem;
   overflow-wrap: anywhere;

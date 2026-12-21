@@ -10,12 +10,15 @@ function toQuery(params = {}) {
   return qs ? `?${qs}` : '';
 }
 
+/** File types a vendor document may be; the server checks the same list. */
+export const VENDOR_FILE_TYPES = ['.pdf', '.png', '.jpg', '.jpeg', '.webp'];
+
 export const vendorMasterApi = {
   list: (params) => api(`/logistics/vendors${toQuery(params)}`),
   get: (id) => api(`/logistics/vendors/${encodeURIComponent(id)}`),
-  uploadPdf: (id, file) => {
-    if (!id) throw new Error('Save the vendor first, then upload a PDF');
-    if (!file) throw new Error('Select a PDF to upload');
+  uploadDocument: (id, file) => {
+    if (!id) throw new Error('Save the vendor first, then upload a file');
+    if (!file) throw new Error('Select a file to upload');
     const fd = new FormData();
     fd.append('file', file);
     return api(`/logistics/vendors/${encodeURIComponent(id)}/document`, { method: 'POST', body: fd });

@@ -3,6 +3,7 @@ import FilePicker from '../../components/ui/FilePicker.jsx';
 import { PhoneField } from '../../components/ui/PhoneField.jsx';
 import { FormGrid } from '../../components/ui/FormLayout.jsx';
 import { ClientMasterStateSelect } from '../camps/components/ClientMasterStateSelect.jsx';
+import { VENDOR_FILE_TYPES } from '../finance/builder/vendorMasterApi.js';
 import { gstStateNameForCode } from '../camps/utils/indiaGstStateCodes.js';
 
 function digits(value, max) {
@@ -17,10 +18,10 @@ export default function VendorMasterFormGrid({
   setForm,
   supplyCategoryOptions = [],
   vendorCode = '',
-  pdfPickerKey = 0,
-  pdfFile = null,
+  filePickerKey = 0,
+  vendorFile = null,
   existingDocument = null,
-  onPdfPick,
+  onFilePick,
   onOpenDocument,
   busy = false,
 }) {
@@ -185,15 +186,15 @@ export default function VendorMasterFormGrid({
         />
       </div>
       <div className="field">
-        <label htmlFor="lm-vendor-pdf">Upload File</label>
+        <label htmlFor="lm-vendor-file">Upload File</label>
         <FilePicker
-          key={pdfPickerKey}
-          id="lm-vendor-pdf"
-          accept=".pdf,application/pdf"
-          buttonLabel={pdfFile ? 'Replace file' : 'Browse'}
-          emptyLabel="Choose PDF"
+          key={filePickerKey}
+          id="lm-vendor-file"
+          accept={[...VENDOR_FILE_TYPES, 'application/pdf', 'image/*'].join(',')}
+          buttonLabel={vendorFile ? 'Replace file' : 'Browse'}
+          emptyLabel="Choose PDF or image"
           disabled={busy}
-          onChange={onPdfPick}
+          onChange={onFilePick}
         />
         {existingDocument?.name || existingDocument?.url ? (
           <p className="muted logistics-form-hint">

@@ -296,45 +296,41 @@ export default function SignatureMasterPage({ embedded = false } = {}) {
                   editId === row._id ? 'is-selected' : ''
                 }`}
               >
-                <div className="sig-master-card-body">
-                  <div className="sig-master-preview sig-master-preview--thumb">
-                    {row.signatureType === 'DRAWN' ||
-                    row.signatureType === 'UPLOADED' ||
-                    row.signatureData?.startsWith('data:image') ? (
-                      <img src={row.signatureData} alt={`Signature of ${row.name}`} />
-                    ) : (
-                      <div className="esign-typed-sig">{row.signatureData || row.name}</div>
-                    )}
-                  </div>
-                  <div className="sig-master-card-head">
-                    <div className="sig-master-card-badges">
-                      <span className="badge tone-ok">{row.roleLabel}</span>
-                      {!row.isActive && <span className="badge">Inactive</span>}
-                      <span className="muted mono-sm">
-                        {row.signatureType === 'UPLOADED'
-                          ? 'Uploaded'
-                          : row.signatureType === 'DRAWN'
-                            ? 'Drawn'
-                            : 'Typed'}
-                      </span>
-                    </div>
-                    <strong>{row.name}</strong>
-                    <span className="muted mono-sm">
-                      {[row.email, row.department].filter(Boolean).join(' · ') || '-'}
+                <div className="sig-master-preview sig-master-preview--thumb">
+                  {row.signatureType === 'DRAWN' ||
+                  row.signatureType === 'UPLOADED' ||
+                  row.signatureData?.startsWith('data:image') ? (
+                    <img src={row.signatureData} alt={`Signature of ${row.name}`} />
+                  ) : (
+                    <div className="esign-typed-sig">{row.signatureData || row.name}</div>
+                  )}
+                </div>
+                <div className="sig-master-card-head">
+                  <strong title={row.name}>{row.name}</strong>
+                  <div className="sig-master-card-badges">
+                    <span className="badge tone-ok">{row.roleLabel}</span>
+                    {!row.isActive && <span className="badge">Inactive</span>}
+                    <span className="sig-master-card-meta">
+                      {row.signatureType === 'UPLOADED'
+                        ? 'Uploaded'
+                        : row.signatureType === 'DRAWN'
+                          ? 'Drawn'
+                          : 'Typed'}
                     </span>
                   </div>
+                  {row.email || row.department ? (
+                    <span className="sig-master-card-meta">{[row.email, row.department].filter(Boolean).join(' · ')}</span>
+                  ) : null}
                 </div>
                 {canWrite && (
-                  <div className="row sig-master-card-actions">
-                    <RowActions
-                      menu
-                      subject={row.name}
-                      items={[
-                        { label: 'Edit', icon: Pencil, onClick: () => startEdit(row) },
-                        row.isActive && canDelete && { label: 'Remove', icon: Trash2, danger: true, onClick: () => requestRemove(row) },
-                      ]}
-                    />
-                  </div>
+                  <RowActions
+                    menu
+                    subject={row.name}
+                    items={[
+                      { label: 'Edit', icon: Pencil, onClick: () => startEdit(row) },
+                      row.isActive && canDelete && { label: 'Remove', icon: Trash2, danger: true, onClick: () => requestRemove(row) },
+                    ]}
+                  />
                 )}
               </article>
             ))}

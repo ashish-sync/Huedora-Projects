@@ -7240,11 +7240,12 @@ body:has(.login-page),
 .sig-master-card {
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  padding: 10px 12px;
+  padding: var(--space-3);
   background: var(--bg-elevated);
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
 .sig-master-card.is-selected {
@@ -7256,18 +7257,10 @@ body:has(.login-page),
   opacity: 0.55;
 }
 
-.sig-master-card-body {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
 .sig-master-card-head {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
   min-width: 0;
   flex: 1;
 }
@@ -7285,9 +7278,10 @@ body:has(.login-page),
   gap: 6px;
 }
 
-.sig-master-card-actions {
-  margin-top: 0;
-  justify-content: flex-end;
+.sig-master-card-meta {
+  color: var(--muted);
+  font-size: var(--text-body-sm-size);
+  overflow-wrap: anywhere;
 }
 
 .sig-master-preview {
@@ -7302,12 +7296,10 @@ body:has(.login-page),
 }
 
 .sig-master-preview--thumb {
-  flex: 0 0 56px;
-  width: 56px;
-  height: 56px;
-  min-height: 56px;
-  aspect-ratio: 1 / 1;
+  flex: 0 0 72px;
+  height: 72px;
   padding: 4px;
+  border-style: solid;
   border-radius: var(--radius-sm);
 }
 

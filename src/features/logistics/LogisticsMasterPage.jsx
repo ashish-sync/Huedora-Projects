@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Eye, Pencil, Plus, Trash2 } from 'lucide-react';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import DataTable, { CellText } from '../../components/ui/DataTable.jsx';
@@ -18,7 +18,7 @@ import { INVENTORY_TRACKING_OPTIONS } from '../../shared/productMasterConfig.js'
 import FilePicker from '../../components/ui/FilePicker.jsx';
 import { validateUploadFile } from '../../shared/importErrors.js';
 import { openUploadView } from '../../shared/uploadViewUrl.js';
-import { vendorMasterApi } from '../finance/builder/vendorMasterApi.js';
+import { VENDOR_FILE_TYPES, vendorMasterApi } from '../finance/builder/vendorMasterApi.js';
 import OtherAwareSelect from '../../components/ui/OtherAwareSelect.jsx';
 import { usePicklistOptions } from '../../shared/usePicklistOptions.js';
 import { SUPPLY_CATEGORIES } from '../agreements/contactPicklists.js';
@@ -65,7 +65,7 @@ const MASTER_GROUPS = [
         label: 'Vendor Master',
         path: '/logistics/vendors',
         partyType: 'Vendor',
-        pdfUpload: true,
+        fileUpload: true,
         fields: [
           'name',
           'supplyCategory',
@@ -324,8 +324,8 @@ export default function LogisticsMasterPage({
   const [deleteConfirmRow, setDeleteConfirmRow] = useState(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [partyWarningPending, setPartyWarningPending] = useState(null);
-  const [pdfFile, setPdfFile] = useState(null);
-  const [pdfPickerKey, setPdfPickerKey] = useState(0);
+  const [vendorFile, setVendorFile] = useState(null);
+  const [filePickerKey, setFilePickerKey] = useState(0);
   const editingRow = useMemo(
     () => (editingId ? rows.find((r) => r._id === editingId) : null),
     [editingId, rows]
@@ -375,8 +375,8 @@ export default function LogisticsMasterPage({
     setEditingId('');
     setVendorFormOpen(false);
     setContactPick('');
-    setPdfFile(null);
-    setPdfPickerKey((n) => n + 1);
+    setVendorFile(null);
+    setFilePickerKey((n) => n + 1);
     setMsg('');
     setPage(1);
   }, [entityId, formFields, entity]);
@@ -418,8 +418,8 @@ export default function LogisticsMasterPage({
     setEditingId('');
     setForm(emptyFor(formFields));
     setContactPick('');
-    setPdfFile(null);
-    setPdfPickerKey((n) => n + 1);
+    setVendorFile(null);
+    setFilePickerKey((n) => n + 1);
     setMsg('');
     setError('');
     setVendorFormOpen(true);
@@ -434,8 +434,8 @@ export default function LogisticsMasterPage({
     }
     setForm(next);
     setContactPick(row.contactId || '');
-    setPdfFile(null);
-    setPdfPickerKey((n) => n + 1);
+    setVendorFile(null);
+    setFilePickerKey((n) => n + 1);
     setMsg('');
     setError('');
     if (entity?.id === 'vendors') setVendorFormOpen(true);
@@ -445,26 +445,26 @@ export default function LogisticsMasterPage({
     setEditingId('');
     setVendorFormOpen(false);
     setContactPick('');
-    setPdfFile(null);
-    setPdfPickerKey((n) => n + 1);
+    setVendorFile(null);
+    setFilePickerKey((n) => n + 1);
     setForm(emptyFor(formFields));
   };
 
-  const onVendorPdfPick = (e) => {
+  const onVendorFilePick = (e) => {
     const file = e.target.files?.[0] || null;
     if (!file) {
-      setPdfFile(null);
+      setVendorFile(null);
       return;
     }
-    const invalid = validateUploadFile(file, { acceptExt: ['.pdf'], label: 'PDF' });
+    const invalid = validateUploadFile(file, { acceptExt: VENDOR_FILE_TYPES });
     if (invalid) {
       setError(invalid);
-      setPdfFile(null);
-      setPdfPickerKey((n) => n + 1);
+      setVendorFile(null);
+      setFilePickerKey((n) => n + 1);
       return;
     }
     setError('');
-    setPdfFile(file);
+    setVendorFile(file);
   };
 
   const applyContact = (contactId) => {
@@ -569,11 +569,11 @@ export default function LogisticsMasterPage({
         savedId = created?.data?._id || '';
         setMsg('Created.');
       }
-      if (entity.pdfUpload && pdfFile && savedId) {
+      if (entity.fileUpload && vendorFile && savedId) {
         try {
-          await vendorMasterApi.uploadPdf(savedId, pdfFile);
+          await vendorMasterApi.uploadDocument(savedId, vendorFile);
         } catch (uploadErr) {
-          setError(`Vendor saved, but the PDF could not be uploaded: ${uploadErr.message}`);
+          setError(`Vendor saved, but the file could not be uploaded: ${uploadErr.message}`);
           cancelEdit();
           load();
           return;
@@ -728,10 +728,10 @@ export default function LogisticsMasterPage({
             setForm={setForm}
             supplyCategoryOptions={supplyCategoryOptions}
             vendorCode={editingRow?.code || ''}
-            pdfPickerKey={pdfPickerKey}
-            pdfFile={pdfFile}
+            filePickerKey={filePickerKey}
+            vendorFile={vendorFile}
             existingDocument={editingRow?.document || null}
-            onPdfPick={onVendorPdfPick}
+            onFilePick={onVendorFilePick}
             onOpenDocument={
               editingRow?.document?.url
                 ? () =>
@@ -929,39 +929,6 @@ export default function LogisticsMasterPage({
                 )}
               </div>
             ))}
-            {entity.pdfUpload ? (
-              <div className="field logistics-form-field--full">
-                <label htmlFor="lm-vendor-pdf">Upload PDF</label>
-                <FilePicker
-                  key={pdfPickerKey}
-                  id="lm-vendor-pdf"
-                  accept=".pdf,application/pdf"
-                  buttonLabel={pdfFile ? 'Replace PDF' : 'Browse PDF'}
-                  emptyLabel="No PDF chosen"
-                  disabled={busy}
-                  onChange={onVendorPdfPick}
-                />
-                {editingRow?.document?.name || editingRow?.document?.url ? (
-                  <p className="muted logistics-form-hint">
-                    Current file: {editingRow.document.name || 'Vendor PDF'}
-                    {' · '}
-                    <button
-                      type="button"
-                      className="inv-link"
-                      onClick={() =>
-                        openUploadView(editingRow.document.url).catch((err) => setError(err.message))
-                      }
-                    >
-                      View
-                    </button>
-                  </p>
-                ) : (
-                  <p className="muted logistics-form-hint">
-                    Optional. PDF only — GST certificate, PAN, or vendor agreement.
-                  </p>
-                )}
-              </div>
-            ) : null}
             {usePairFormLayout ? (
               <div className="logistics-form-actions logistics-form-actions--inline">
                 <button className="btn" type="submit" disabled={busy}>
@@ -1049,21 +1016,23 @@ export default function LogisticsMasterPage({
               </CellText>
             ),
           })),
-          ...(entity.pdfUpload
+          ...(entity.fileUpload
             ? [
                 {
-                  key: 'pdf',
-                  label: 'PDF',
+                  key: 'document',
+                  label: 'Document',
                   width: '10%',
                   render: (row) =>
                     row.document?.url ? (
-                      <button
-                        type="button"
-                        className="inv-link"
+                      <Button
+                        variant="secondary"
+                        size="compact"
+                        title={row.document.name || 'View document'}
+                        aria-label={`View document: ${row.name || 'vendor'}`}
                         onClick={() => openUploadView(row.document.url).catch((err) => setError(err.message))}
                       >
-                        <CellText>{row.document.name || 'View PDF'}</CellText>
-                      </button>
+                        <Eye size={16} aria-hidden="true" /> View
+                      </Button>
                     ) : (
                       '-'
                     ),

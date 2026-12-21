@@ -11,6 +11,7 @@ import { ProgramCampRequestLink } from './components/ProgramCampRequestLink.jsx'
 import ClientMisStatusLine from './components/ClientMisStatusLine.jsx';
 import { ClientOneAccessPanel } from './components/ClientOneAccessPanel.jsx';
 import { clientMasterApi } from './campOpsApi.js';
+import { programDevicesApi } from '../deviceSchedule/programDevicesApi.js';
 import { clientMasterEditPath, clientMasterListPath } from './clientMasterPaths.js';
 import {
   CAMP_TERMS,
@@ -128,6 +129,10 @@ export default function ClientMasterFormPage() {
   const [clientMasterRecords, setClientMasterRecords] = useState([]);
   const [orgOptions, setOrgOptions] = useState(() => loadOrgListCache());
   const [fileDeleteConfirm, setFileDeleteConfirm] = useState(null);
+  // Device types live in their own list on the server, but save and cancel with Program Configuration.
+  const [devices, setDevices] = useState([]);
+  const [savedDevices, setSavedDevices] = useState([]);
+  const [devicesError, setDevicesError] = useState('');
   const assignedUsersTouchedRef = useRef(false);
   const programScopeKeyRef = useRef('');
   const formRef = useRef(null);
@@ -168,6 +173,21 @@ export default function ClientMasterFormPage() {
 
     return undefined;
   }, [routeId, isEditRoute, orgOptions]);
+
+  useEffect(() => {
+    if (!routeId) return undefined;
+    let cancelled = false;
+    setDevicesError('');
+    programDevicesApi.list(routeId).then(
+      (rows) => {
+        if (cancelled) return;
+        setDevices(rows);
+        setSavedDevices(rows);
+      },
+      (err) => { if (!cancelled) setDevicesError(err?.message || 'Could not load device types'); },
+    );
+    return () => { cancelled = true; };
+  }, [routeId]);
 
   useEffect(() => {
     if (!form.billerOrgProfileId || form.billerOrgName) return;
@@ -369,6 +389,7 @@ export default function ClientMasterFormPage() {
   function cancelSectionEdit() {
     if (editSnapshot && activeSection) {
       setForm(restoreSectionFromSnapshot(form, editSnapshot, activeSection));
+      if (activeSection === 'program') setDevices(savedDevices);
       if (activeSection === 'campTerms') {
         setPendingCampTermsFiles([]);
         setPendingPoFiles({});
@@ -377,6 +398,17 @@ export default function ClientMasterFormPage() {
     setActiveSection(null);
     setEditSnapshot(null);
     setFieldErrors({});
+  }
+
+  async function saveDevices(savedId, clientId) {
+    const ids = (rows) => rows.map((row) => row.deviceMasterId).sort().join();
+    if (ids(devices) === ids(savedDevices)) return;
+    try {
+      await programDevicesApi.save(savedId, clientId, devices);
+    } catch (err) {
+      throw new Error(`Everything except Device type was saved. ${err?.message || 'Please try again.'}`);
+    }
+    setSavedDevices(devices);
   }
 
   async function uploadPendingCampFiles(savedId) {
@@ -446,11 +478,16 @@ export default function ClientMasterFormPage() {
         setForm(recordToForm(data.data, { orgOptions }));
         await uploadPendingCampFiles(savedId);
         await uploadPendingPoFiles(savedId);
+        await saveDevices(savedId, data.data.clientId || form.clientId);
         navigate(clientMasterEditPath(savedId), { replace: true });
       } else {
         const payload = buildSectionPayload(sectionId, form);
         const { data } = await clientMasterApi.update(savedId, payload);
         setForm(recordToForm(data.data, { orgOptions }));
+        if (sectionId === 'program') {
+          await saveDevices(savedId, data.data.clientId || form.clientId);
+          if (!routeId) navigate(clientMasterEditPath(savedId), { replace: true });
+        }
 
         // Company-canonical sections (Client Info / Billing): re-fetch so preview
         // summary matches live Client Master after mirror/rename.
@@ -752,6 +789,11 @@ export default function ClientMasterFormPage() {
             row.label === 'Assigned Users' ? { ...row, value: displayEmails || '—' } : row
           ));
         }
+        if (section.id === 'program') {
+          const names = devicesError ? devicesError : savedDevices.map((row) => row.deviceMasterName).join(', ');
+          const after = summary.findIndex((row) => row.label === 'Healthcare Worker') + 1;
+          summary = [...summary.slice(0, after), { label: 'Device Type', value: names || '—', span: 2 }, ...summary.slice(after)];
+        }
         const sectionErrors = sectionFieldErrors(section.id, fieldErrors);
 
         return (
@@ -816,8 +858,10 @@ export default function ClientMasterFormPage() {
                 fieldErrors={sectionErrors}
                 loading={sectionSaving}
                 canCreateCompany={canCreateCompany}
-                recordId={recordId}
                 mappingEditable={isEditing}
+                devices={devices}
+                devicesError={devicesError}
+                onDevicesChange={setDevices}
                 onFieldChange={updateField}
                 onClientNameChange={updateClientName}
                 onSelectRecord={applySuggestion}

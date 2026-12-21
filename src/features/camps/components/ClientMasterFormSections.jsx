@@ -37,7 +37,9 @@ export function ClientMasterFormSectionFields({
   fieldErrors = {},
   loading = false,
   canCreateCompany = false,
-  recordId = '',
+  devices = [],
+  devicesError = '',
+  onDevicesChange,
   onFieldChange,
   onClientNameChange,
   onSelectRecord,
@@ -201,6 +203,7 @@ export function ClientMasterFormSectionFields({
               value={selectedHealthcareWorkers}
               disabled={loading}
               error={fieldErrors.healthcareWorker}
+              applyOnOutsideClick
               onChange={(next) => updateField('healthcareWorker', next)}
             />
           </div>
@@ -238,9 +241,10 @@ export function ClientMasterFormSectionFields({
             />
             <div className="client-master-program-device">
               <ClientMasterDeviceMappingPanel
-                clientId={form.clientId}
-                clientMasterId={recordId}
-                disabled={!mappingEditable || loading}
+                value={devices}
+                error={devicesError}
+                disabled={!mappingEditable || loading || Boolean(devicesError)}
+                onChange={onDevicesChange}
               />
             </div>
           </div>

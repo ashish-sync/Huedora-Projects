@@ -167,13 +167,16 @@ export function HealthcareWorkerMultiSelect({
     };
   }, [open, positionPanel]);
 
+  // Pressing Save without Done first must keep the ticks. Cancel and Escape still drop them.
+  const leave = applyOnOutsideClick ? commitAndClose : closeWithoutCommit;
+
   useEffect(() => {
     if (!open) return undefined;
     const onPointerDown = (event) => {
       const target = event.target;
       if (rootRef.current?.contains(target)) return;
       if (panelRef.current?.contains(target)) return;
-      closeWithoutCommit();
+      leave();
     };
     const onKeyDown = (event) => {
       if (event.key === 'Escape') {
@@ -187,7 +190,7 @@ export function HealthcareWorkerMultiSelect({
       document.removeEventListener('mousedown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [open, closeWithoutCommit]);
+  }, [open, closeWithoutCommit, leave]);
 
   const toggleOption = (option) => {
     const key = optionKey(option);
@@ -347,7 +350,7 @@ export function HealthcareWorkerMultiSelect({
         aria-controls={open ? listId : undefined}
         aria-invalid={Boolean(error) || undefined}
         aria-required={required || undefined}
-        onClick={() => (open ? closeWithoutCommit() : openPanel())}
+        onClick={() => (open ? leave() : openPanel())}
       >
         <span className="hcw-multi-select__chips">
           {selected.length === 0 ? (

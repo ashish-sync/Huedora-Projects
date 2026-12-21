@@ -2254,6 +2254,7 @@
 }
 
 .hcw-multi-select__search {
+  --control-pad-inline-start: 32px; /* room for the search icon */
   position: relative;
   display: flex;
   align-items: center;

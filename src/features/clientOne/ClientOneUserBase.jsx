@@ -597,7 +597,7 @@ export default function ClientOneUserBase() {
     const lines = importResult.created.map(
       (m) => `${m.fullName} | ${m.mobile} | ${normalizeDesignation(m)} | PIN: ${m.pin || 'N/A'}`
     );
-    const text = `TYLO ONE — Member Credentials\n\n${lines.join('\n')}`;
+    const text = `TYLO One — Member Credentials\n\n${lines.join('\n')}`;
     copyToClipboard(text);
     setCopiedAllPins(true);
     setTimeout(() => setCopiedAllPins(false), 2000);

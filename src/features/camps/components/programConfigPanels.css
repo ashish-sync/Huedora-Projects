@@ -241,7 +241,7 @@ html[data-theme='dark'] .program-config-panel {
   margin: 8px 0 0;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1279px) {
   .program-config-permissions__grid,
   .program-config-permissions--inline .program-config-permissions__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -533,7 +533,7 @@ html[data-theme='dark'] .client-hq-panel__chip {
   min-width: 148px;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   .client-hq-panel__form-grid {
     grid-template-columns: 1fr 1fr;
   }

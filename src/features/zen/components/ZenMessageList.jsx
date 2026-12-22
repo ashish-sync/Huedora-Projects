@@ -164,7 +164,7 @@ export default function ZenMessageList({
   };
 
   if (!messages.length) {
-    const moduleName = routeContext?.module || 'TYLO ONE';
+    const moduleName = routeContext?.module || 'TYLO One';
     return (
       <div className="zen-messages zen-messages--empty">
         <div className="zen-welcome">
@@ -178,7 +178,7 @@ export default function ZenMessageList({
           <p className="zen-welcome__desc">
             {routeContext?.guest
               ? <>I’m Zen. Ask me how to use the <strong>{moduleName}</strong>.</>
-              : <>I’m Zen, your guide to TYLO ONE. What would you like to do in <strong>{moduleName}</strong>?</>}
+              : <>I’m Zen, your guide to TYLO One. What would you like to do in <strong>{moduleName}</strong>?</>}
           </p>
 
           <div className="zen-suggestions" role="group" aria-label="Suggested questions">

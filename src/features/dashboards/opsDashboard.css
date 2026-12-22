@@ -609,7 +609,7 @@ html[data-theme='dark'] .opx {
 .opx-skeleton > :nth-child(2) { grid-column: span 8; height: 320px; }
 .opx-skeleton > :nth-child(3) { height: 320px; }
 
-@media (max-width: 1180px) {
+@media (max-width: 1279px) {
   .opx-grid > .is-third,
   .opx-skeleton > * { grid-column: span 6; }
 

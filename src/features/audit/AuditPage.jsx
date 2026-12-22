@@ -744,7 +744,7 @@ export default function AuditPage({
       description={
         embedded
           ? ''
-          : 'Who did what, and when, across TYLO ONE. Select an entry to see the full details.'
+          : 'Who did what, and when, across TYLO One. Select an entry to see the full details.'
       }
       actions={
         canSeeTechnical ? (
@@ -807,7 +807,7 @@ export default function AuditPage({
             embedded
             rowKey={(m) => m.month}
             rows={archives.months || []}
-            empty={{ title: 'Nothing has been archived yet.' }}
+            empty={{ title: 'Nothing archived yet' }}
             columns={[
               { key: 'month', label: 'Month', render: (m) => <CellText strong>{m.month}</CellText> },
               { key: 'count', label: 'Entries', align: 'right', render: (m) => (m.count == null ? '-' : Number(m.count).toLocaleString()) },

@@ -33,6 +33,6 @@ describe('opsReviewCatalog', () => {
 
   it('names notification modules for managers', () => {
     expect(notificationModuleLabel('camp')).toBe('Camp One');
-    expect(notificationModuleLabel('system')).toBe('Tylo One');
+    expect(notificationModuleLabel('system')).toBe('TYLO One');
   });
 });

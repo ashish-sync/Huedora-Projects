@@ -73,6 +73,8 @@ describe('CampOpsLayout return context', () => {
     expect(screen.getByRole('link', { name: 'Manage Camps' })).toBeTruthy();
     // Tabs name the section — no duplicate page H2 beside the switcher.
     expect(screen.queryByRole('heading', { level: 2, name: 'Manage Camps' })).toBeNull();
+    // The page still has one h1 for screen readers.
+    expect(screen.getByRole('heading', { level: 1, name: 'Camp One: Manage Camps' })).toBeTruthy();
   });
 
   it('activates Deleted Camps tab on the recovery route', async () => {

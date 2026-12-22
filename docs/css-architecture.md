@@ -204,5 +204,7 @@ Moved to the standard table: Asset One, Document One, Camp One, Sab Theek, Finan
 
 - No screen text is smaller than 11px. `scripts/postcss/min-text-size.js` (in `postcss.config.js`) rewrites any `font-size` below 0.764rem to `max(<size>, 11px)` at build time, and the small text tokens have the same floor (`--text-caption-size`, `--text-label-size`, `--text-body-sm-size`). Printed finance documents and `@media print` are left alone. The dev server reads PostCSS settings only when it starts, so restart it after changing them.
 - Size text with the text tokens or `rem`, and gaps and controls with the `--space-*` and `--control-*` tokens. A `px` text size does not shrink.
+- Font weights: 400, 500, 600 and 700 only. Inter is loaded in just those four, so any other number is drawn as one of them anyway.
+- Screen widths in `@media`: 560, 640, 768, 1024, 1280 (one less for `max-width`), 1440 for laptop mode, 1600 and 1920 for large screens. The design check refuses others.
 - Invoices and other printed documents use `px` on purpose: their size must not change with the screen.
 - Check new screens at 1366×641 as well as a large screen and a phone.

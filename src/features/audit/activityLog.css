@@ -199,7 +199,7 @@
   border-top: 1px dashed var(--color-border-default);
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1279px) {
   .page-metrics-toolbar .activity-log-filters .date-range-filter-fields,
   .activity-log-filters.date-range-filter .date-range-filter-fields {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
@@ -395,7 +395,7 @@
   padding: 2px 8px;
   border-radius: var(--radius-full, 999px);
   font-size: 0.6875rem;
-  font-weight: 650;
+  font-weight: 700;
   letter-spacing: 0.02em;
   background: var(--color-bg-sunken);
   color: var(--color-text-secondary);
@@ -408,7 +408,7 @@
   padding: 2px 8px;
   border-radius: var(--radius-sm, 6px);
   font-size: 0.6875rem;
-  font-weight: 650;
+  font-weight: 700;
   letter-spacing: 0.02em;
   border: 1px solid var(--color-border-default);
   background: var(--color-bg-sunken);
@@ -674,7 +674,7 @@
 .activity-log-tech summary {
   cursor: pointer;
   font-size: 0.8125rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--color-text-secondary);
   padding: 4px 0;
   user-select: none;
@@ -845,7 +845,7 @@
 
 /* ── Responsive Behavior ────────────────────────────────────────────────── */
 
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   .activity-log--split {
     grid-template-columns: 1fr;
   }

@@ -35,7 +35,7 @@
    ≤1200px the grid stacks into auto rows, but the shared panel chrome still
    forced height:100% + overflow:hidden, clipping KPI tiles, schedule rows and
    pipeline stages. Let panels grow with their content instead. */
-@media (max-width: 1200px) {
+@media (max-width: 1279px) {
   /* The home <main> is a flex column: without this the dashboard shrank to the
      viewport height and squeezed the tiles inside each card. */
   .app-shell .tylo-home,

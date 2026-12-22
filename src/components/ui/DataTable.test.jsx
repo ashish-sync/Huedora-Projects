@@ -73,6 +73,11 @@ describe('DataTable', () => {
     expect(screen.queryByText('Actions')).toBeNull();
   });
 
+  it('says there is nothing to show when a screen gives no empty message', () => {
+    render(<DataTable label="Things" columns={columns} rows={[]} />);
+    expect(screen.getByText('No records to show')).toBeTruthy();
+  });
+
   it('shows rows under headings that open and close, with one tick box for the whole group', async () => {
     const selection = {
       selected: new Set(),

@@ -292,7 +292,7 @@ export default function LoginGlassCard({
       <div className="ll-card-top">
         <div className="ll-card-heading">
           <h2 id="login-heading">Welcome back</h2>
-          <p className="ll-card-lead">Sign in to TYLO ONE</p>
+          <p className="ll-card-lead">Sign in to TYLO One</p>
         </div>
         <span className="ll-secure-badge">
           <ShieldLockIcon />

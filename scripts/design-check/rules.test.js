@@ -32,6 +32,17 @@ describe('design rules', () => {
     expect(countIn('src/x.jsx', good)).toEqual({});
   });
 
+  it('allows only the standard screen widths in media queries', () => {
+    const css = `
+      @media (max-width: 900px) { .a { gap: 0 } }
+      @media (min-width: 721px) and (max-width: 1100px) { .b { gap: 0 } }
+      @media (max-width: 1023px) { .c { gap: 0 } }
+      @media (min-width: 768px) and (max-width: 1279px) { .d { gap: 0 } }
+      @media (min-width: 1024px) and (max-width: 1439px) and (pointer: fine) { .e { gap: 0 } }
+      .f { max-width: 900px }`;
+    expect(countIn('src/x.css', css)).toEqual({ breakpoint: 2 });
+  });
+
   it('allows old exceptions, and nothing on top of them', () => {
     const allowed = { 'a.css': { fontSize: 2 } };
     expect(findNew({ 'a.css': { fontSize: 2 } }, allowed)).toEqual([]);

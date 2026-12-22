@@ -84,7 +84,7 @@
   display: grid;
   place-items: center;
   font-size: 0.9rem;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--color-white);
   background: var(--accent-primary);
   border-color: var(--accent-primary);
@@ -195,7 +195,7 @@
 
 .client-one-sidebar__programme-name {
   font-size: 0.72rem;
-  font-weight: 650;
+  font-weight: 700;
   color: #E2E8F0;
 }
 
@@ -309,7 +309,7 @@
   place-items: center;
   flex-shrink: 0;
   font-size: 0.85rem;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--text-on-brand, var(--color-white));
   background: var(--accent-primary);
   border: 1px solid var(--accent-primary);
@@ -964,7 +964,7 @@ html[data-theme='dark'] .client-one--gate::before {
 .client-one-gate__title {
   margin: 0;
   font-size: clamp(1.2rem, 3.6vw, 1.4rem);
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1;
   color: var(--c1-gate-ink);
@@ -1788,7 +1788,7 @@ html[data-theme='dark'] .client-one-gate__auth-mode-btn.is-active {
   min-width: 0;
   align-self: center;
   font-size: 1.15rem;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.2;
   color: var(--text-primary);
@@ -1849,7 +1849,7 @@ html[data-theme='dark'] .client-one-gate__auth-mode-btn.is-active {
   height: 28px;
   padding: 0 12px;
   font-size: 0.72rem;
-  font-weight: 650;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: -0.01em;
   border: 0;
@@ -1991,7 +1991,7 @@ html[data-theme='dark'] .client-one-gate__auth-mode-btn.is-active {
 
 .c1-hero-card__label {
   font-size: 0.68rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--text-muted);
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -1999,7 +1999,7 @@ html[data-theme='dark'] .client-one-gate__auth-mode-btn.is-active {
 
 .c1-hero-card__val {
   font-size: 1.45rem;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--text-primary);
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
@@ -2007,7 +2007,7 @@ html[data-theme='dark'] .client-one-gate__auth-mode-btn.is-active {
 
 .c1-hero-card__sub {
   font-size: 0.7rem;
-  font-weight: 550;
+  font-weight: 600;
   color: var(--text-muted);
   margin: 0;
   white-space: nowrap;
@@ -2181,7 +2181,7 @@ html[data-theme='dark'] .client-one-gate__auth-mode-btn.is-active {
   border: 1px solid var(--border-divider, var(--border-default));
   border-radius: var(--radius-xs);
   font-size: 0.68rem;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
@@ -2243,14 +2243,14 @@ html[data-theme='dark'] .client-one-gate__auth-mode-btn.is-active {
 
 .c1-donut-count {
   font-size: 0.95rem;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
 
 .c1-donut-unit {
   font-size: 0.58rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--text-muted);
   margin-top: 2px;
   text-transform: capitalize;
@@ -2322,7 +2322,7 @@ html[data-theme='dark'] .client-one-gate__auth-mode-btn.is-active {
 
 .c1-legend-label {
   font-size: 0.66rem;
-  font-weight: 550;
+  font-weight: 600;
   color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;
@@ -2471,7 +2471,7 @@ html[data-theme='dark'] .c1-field-toggle button.is-active {
   padding: 0 5px;
   border-radius: var(--radius-xs);
   font-size: 0.64rem;
-  font-weight: 750;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   background: var(--bg-muted);
   color: var(--text-secondary);
@@ -2493,13 +2493,13 @@ html[data-theme='dark'] .c1-field-toggle button.is-active {
 }
 
 .c1-perf-name {
-  font-weight: 650;
+  font-weight: 700;
   color: var(--text-primary);
 }
 
 .c1-perf-num {
   font-variant-numeric: tabular-nums;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--text-primary);
 }
 
@@ -2538,7 +2538,7 @@ html[data-theme='dark'] .c1-field-toggle button.is-active {
 }
 
 /* Single-screen Overview lock (desktop / laptop) */
-@media (min-width: 1100px) and (min-height: 760px) {
+@media (min-width: 1280px) and (min-height: 760px) {
   .client-one.client-one--overview .client-one-workspace__body {
     overflow: hidden;
   }
@@ -2841,7 +2841,7 @@ html[data-theme='dark'] .c1-field-toggle button.is-active {
   }
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1023px) {
   .client-one-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2924,7 +2924,7 @@ html[data-theme='dark'] .c1-field-toggle button.is-active {
   background: none;
   color: var(--brand);
   font: inherit;
-  font-weight: 650;
+  font-weight: 700;
   cursor: pointer;
   padding: 0;
 }
@@ -3135,7 +3135,7 @@ html[data-theme='dark'] .c1-field-toggle button.is-active {
   border-radius: 4px;
   padding: 3px 6px;
   font-size: 0.68rem;
-  font-weight: 650;
+  font-weight: 700;
   text-align: left;
   cursor: pointer;
   color: var(--color-white);
@@ -3390,7 +3390,7 @@ html[data-theme='dark'] .c1-field-toggle button.is-active {
 .c1-drilldown-title {
   margin: 0;
   font-size: 1.15rem;
-  font-weight: 750;
+  font-weight: 700;
   line-height: 1.25;
   color: var(--text-primary, #263445);
   letter-spacing: -0.01em;
@@ -3690,7 +3690,7 @@ html[data-theme='dark'] .c1-field-toggle button.is-active {
   padding: 2px 7px;
   border-radius: 4px;
   font-size: 0.72rem;
-  font-weight: 650;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -3744,7 +3744,7 @@ html[data-theme='dark'] .c1-field-toggle button.is-active {
   color: var(--text-secondary, #475569);
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1279px) {
   .c1-drilldown-banner {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -3946,7 +3946,7 @@ html[data-theme='dark'] .c1-field-toggle button.is-active {
   background: var(--bg-muted, #f1f5f9);
   color: var(--text-secondary, #64748b);
   font-size: 0.6875rem;
-  font-weight: 650;
+  font-weight: 700;
   letter-spacing: 0.01em;
   text-transform: none;
   height: 52px;
@@ -3967,7 +3967,7 @@ html[data-theme='dark'] .c1-field-toggle button.is-active {
 
 .c1-visibility-matrix__corner-label {
   font-size: 0.6875rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--text-muted, #64748b);
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -4030,7 +4030,7 @@ html[data-theme='dark'] .c1-field-toggle button.is-active {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-weight: 650;
+  font-weight: 700;
   letter-spacing: 0.01em;
 }
 
@@ -4252,7 +4252,7 @@ html.dark .c1-visibility-matrix__table tbody tr:nth-child(even) th {
 
 .c1-org-kpi__value {
   font-size: 1.18rem;
-  font-weight: 750;
+  font-weight: 700;
   line-height: 1.1;
   color: var(--text-primary, #263445);
   font-variant-numeric: tabular-nums;
@@ -4311,7 +4311,7 @@ html.dark .c1-visibility-matrix__table tbody tr:nth-child(even) th {
 
 .c1-org-panel-head__badge {
   font-size: 0.7rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--text-secondary, #475569);
   background: color-mix(in srgb, var(--text-secondary) 12%, transparent);
   padding: 2px 8px;
@@ -4474,7 +4474,7 @@ html.dark .c1-visibility-matrix__table tbody tr:nth-child(even) th {
   align-items: center;
   justify-content: center;
   font-size: 0.72rem;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: -0.02em;
   flex-shrink: 0;
 }
@@ -4662,7 +4662,7 @@ html.dark .c1-visibility-matrix__table tbody tr:nth-child(even) th {
 .c1-org-empty-state__title {
   margin: 0;
   font-size: 0.98rem;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--text-primary, #263445);
 }
 
@@ -4727,7 +4727,7 @@ html.dark .c1-visibility-matrix__table tbody tr:nth-child(even) th {
 .c1-org-detail__hero-title-row h3 {
   margin: 0;
   font-size: 1.1rem;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--text-primary, #263445);
 }
@@ -4779,7 +4779,7 @@ html.dark .c1-visibility-matrix__table tbody tr:nth-child(even) th {
 .c1-org-detail__section-title {
   margin: 0;
   font-size: 0.72rem;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-secondary);
@@ -4899,7 +4899,7 @@ html.dark .c1-visibility-matrix__table tbody tr:nth-child(even) th {
   padding: 0;
   color: var(--accent-primary, #2563EB);
   font-size: 0.82rem;
-  font-weight: 650;
+  font-weight: 700;
   cursor: pointer;
   text-align: left;
   display: inline-flex;
@@ -5047,7 +5047,7 @@ html.dark .c1-visibility-matrix__table tbody tr:nth-child(even) th {
   align-items: center;
   gap: 5px;
   font-size: 0.65rem;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: 0.05em;
   color: var(--accent-primary, #2563EB);
 }
@@ -5309,7 +5309,7 @@ html.dark .c1-visibility-matrix__table tbody tr:nth-child(even) th {
 
 .c1-import-dropzone__text {
   font-size: 0.82rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--text-primary, #263445);
   margin: 0;
 }
@@ -5453,7 +5453,7 @@ html.dark .c1-visibility-matrix__table tbody tr:nth-child(even) th {
 .c1-import-banner__text h4 {
   margin: 0 0 2px;
   font-size: 0.88rem;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--text-primary, #263445);
 }
 
@@ -5828,7 +5828,7 @@ html[data-theme='dark'] .c1-import-dropzone {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   font-size: 0.68rem;
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .c1-book-legend__item {
@@ -5941,7 +5941,7 @@ html[data-theme='dark'] .c1-import-dropzone {
 
 .c1-book-day__meta {
   font-size: 0.625rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--text-muted, #64748b);
   line-height: 1.1;
 }
@@ -6053,7 +6053,7 @@ html[data-theme='dark'] .c1-import-dropzone {
 .c1-book-form .field > label,
 .c1-book-form .field > span:first-child {
   font-size: 0.75rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--text-secondary, #64748B);
 }
 
@@ -6117,7 +6117,7 @@ html[data-theme='dark'] .c1-import-dropzone {
   font-size: 0.8125rem;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1023px) {
   .c1-book__layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -6271,7 +6271,7 @@ html[data-theme='dark'] .c1-book-date-chip.has-value {
 .c1-ci__title {
   margin: 0;
   font-size: 1.15rem;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--text-primary);
 }
@@ -6324,7 +6324,7 @@ html[data-theme='dark'] .c1-book-date-chip.has-value {
 
 .c1-ci-stat__value {
   font-size: 1.35rem;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: -0.03em;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
@@ -6364,7 +6364,7 @@ html[data-theme='dark'] .c1-book-date-chip.has-value {
   background: transparent;
   color: var(--accent-primary);
   font-size: 0.78rem;
-  font-weight: 650;
+  font-weight: 700;
   cursor: pointer;
   padding: 0;
 }
@@ -6386,7 +6386,7 @@ html[data-theme='dark'] .c1-book-date-chip.has-value {
 
 .c1-ci__empty p {
   margin: 0;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--text-primary);
 }
 
@@ -6421,7 +6421,7 @@ html[data-theme='dark'] .c1-book-date-chip.has-value {
   background: var(--bg-muted);
   color: var(--text-secondary);
   font-size: 0.68rem;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -6448,7 +6448,7 @@ html[data-theme='dark'] .c1-book-date-chip.has-value {
 .c1-ci-place span:first-child,
 .c1-ci-hcw span:first-child {
   color: var(--text-primary);
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .c1-ci-mono {
@@ -6498,7 +6498,7 @@ html[data-theme='dark'] .c1-book-date-chip.has-value {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .c1-ci-loc--ok { color: var(--status-success-text); }
@@ -6510,7 +6510,7 @@ html[data-theme='dark'] .c1-book-date-chip.has-value {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--text-primary);
 }
 
@@ -6577,7 +6577,7 @@ html[data-theme='dark'] .c1-book-date-chip.has-value {
   cursor: pointer;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   .c1-ci__stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

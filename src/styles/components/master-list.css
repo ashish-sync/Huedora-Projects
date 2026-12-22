@@ -348,12 +348,12 @@
 
 .master-nav-trigger__sep {
   color: var(--muted);
-  font-weight: 300;
+  font-weight: 400;
   opacity: 0.6;
 }
 
 .master-nav-trigger__name {
-  font-weight: 650;
+  font-weight: 700;
   color: var(--ink);
 }
 
@@ -602,7 +602,7 @@
   color: var(--muted);
   font-family: inherit;
   font-size: 0.78rem;
-  font-weight: 550;
+  font-weight: 600;
   cursor: pointer;
   user-select: none;
   white-space: nowrap;
@@ -622,7 +622,7 @@
   border-color: color-mix(in srgb, var(--brand, #2563eb) 40%, transparent);
   background: color-mix(in srgb, var(--brand, #2563eb) 12%, var(--bg-elevated));
   color: var(--ink);
-  font-weight: 650;
+  font-weight: 700;
 }
 
 /* ── Context Header Sub-Strip ──────────────────────────────── */

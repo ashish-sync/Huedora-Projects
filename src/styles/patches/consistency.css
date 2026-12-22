@@ -509,7 +509,7 @@ html[data-theme='dark'] .camp-ops-root .dashboard-filter-panel {
   top: 0;
   z-index: 1;
   background: var(--bg-muted, var(--color-bg-muted, var(--bg-elevated)));
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .import-preview-table tbody tr:hover td {

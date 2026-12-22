@@ -1,4 +1,20 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { Inbox } from 'lucide-react';
+
+const APP_NAME = 'TYLO One';
+
+/** Names the browser tab after the page, such as "Master One · TYLO One". */
+export function usePageTitle(title) {
+  useEffect(() => {
+    if (typeof title !== 'string' || !title.trim()) return undefined;
+    const previous = document.title;
+    document.title = `${title.trim()} · ${APP_NAME}`;
+    return () => {
+      document.title = previous;
+    };
+  }, [title]);
+}
 
 export function Breadcrumbs({ items = [] }) {
   if (!items.length) return null;
@@ -64,9 +80,14 @@ export function QuickActions({ items = [] }) {
   );
 }
 
-export function EmptyState({ title, description, action, variant = 'card' }) {
+/**
+ * The one empty message: an icon, a short title, an optional line and an optional action.
+ * Pass icon={null} to leave the icon out.
+ */
+export function EmptyState({ title, description, action, variant = 'card', icon: Icon = Inbox }) {
   return (
     <div className={`empty-state ${variant === 'inline' ? 'empty-state--inline' : 'card'}`}>
+      {Icon ? <Icon className="empty-state-icon" size={24} strokeWidth={1.6} aria-hidden="true" /> : null}
       <h3 className="empty-state-title">{title}</h3>
       {description && <p className="muted empty-state-desc">{description}</p>}
       {action ? <div className="empty-state-action">{action}</div> : null}
@@ -91,6 +112,7 @@ export default function PageShell({
   /** When true, skip the outer module-shell (parent layout already provides it). */
   bare = false,
 }) {
+  usePageTitle(hideChrome ? null : title);
   const showTopbar = !hideChrome && (title || breadcrumbs.length > 0 || description || actions);
   const body = (
     <div className={`page-shell${className ? ` ${className}` : ''}`}>
@@ -98,7 +120,7 @@ export default function PageShell({
         <div className="topbar">
           <div className="topbar-copy">
             {breadcrumbs.length > 0 && <Breadcrumbs items={breadcrumbs} />}
-            {title ? <h2 className="topbar-title">{title}</h2> : null}
+            {title ? <h1 className="topbar-title">{title}</h1> : null}
             {description && (
               <p className="muted topbar-desc">{description}</p>
             )}

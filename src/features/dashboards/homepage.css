@@ -193,6 +193,7 @@
 .tylo-home-mode-toggle {
   display: inline-flex;
   align-items: center;
+  min-height: var(--control-h);
   gap: 2px;
   padding: 2px;
   border-radius: var(--radius-sm);
@@ -242,7 +243,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
+  height: var(--control-h);
   width: 240px;
   padding: 0 8px;
   border: 1px solid var(--home-border);
@@ -398,7 +399,7 @@
   min-height: 0;
 }
 
-@media (max-width: 1200px) {
+@media (max-width: 1279px) {
   .tylo-home-3col-grid {
     grid-template-columns: 1.1fr 1.2fr 0.9fr;
   }
@@ -2415,7 +2416,7 @@
   }
 }
 
-@media (max-width: 1200px) {
+@media (max-width: 1279px) {
   .tylo-home-ops-dashboard {
     height: auto;
     max-height: none;
@@ -3680,7 +3681,7 @@
   background: var(--home-muted);
   color: var(--home-text);
   font-size: 0.6875rem;
-  font-weight: 650;
+  font-weight: 700;
   cursor: pointer;
 }
 

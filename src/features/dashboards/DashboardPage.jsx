@@ -1932,7 +1932,7 @@ export default function DashboardPage() {
             onClick={() => setActiveMode('dashboard')}
           >
             <DashboardIcon />
-            <span>Tylo One Dashboard</span>
+            <span>TYLO One Dashboard</span>
           </button>
           <button
             type="button"

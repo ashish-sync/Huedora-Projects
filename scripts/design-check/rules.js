@@ -25,6 +25,12 @@ export const RULES = {
     fix: 'Avoid !important: change the rule that sets the style instead.',
     pattern: /!\s*important/g,
   },
+  breakpoint: {
+    files: 'css',
+    fix: 'Use a standard screen width in @media: 560, 640, 768, 1024 or 1280 (or one less for max-width), 1440 for laptop mode, 1600 or 1920 for large screens. See src/styles/tokens/layout.css.',
+    pattern:
+      /@media[^{]*?\b(?:min|max)-width\s*:\s*(?!(?:559|560|561|639|640|641|767|768|769|1023|1024|1025|1279|1280|1281|1439|1440|1600|1920)px)\d+(?:\.\d+)?px/g,
+  },
   table: {
     files: 'jsx',
     fix: 'Use the standard table: src/components/ui/DataTable.jsx.',

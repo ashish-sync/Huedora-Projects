@@ -332,7 +332,7 @@ export default function NotificationsPage({ embedded = false } = {}) {
           <option value="assets">Asset One / Requests</option>
           <option value="documents">Document One</option>
           <option value="masters">Master One</option>
-          <option value="system">Tylo One</option>
+          <option value="system">TYLO One</option>
         </AdaptiveSelect>
       </label>
       <div className="nc-inbox-filter-actions">

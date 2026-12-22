@@ -31,7 +31,8 @@
  },
  "src/components/uploadEditor/uploadEditor.css": {
   "fontSize": 1,
-  "color": 4
+  "color": 4,
+  "breakpoint": 3
  },
  "src/features/agreements/AgreementCreatePage.jsx": {
   "table": 1,
@@ -55,7 +56,8 @@
  "src/features/assets/assetInventory.css": {
   "fontSize": 9,
   "color": 4,
-  "important": 22
+  "important": 22,
+  "breakpoint": 2
  },
  "src/features/audit/AuditPage.jsx": {
   "table": 1
@@ -63,7 +65,8 @@
  "src/features/audit/activityLog.css": {
   "fontSize": 30,
   "color": 5,
-  "important": 27
+  "important": 27,
+  "breakpoint": 5
  },
  "src/features/auth/lamp-login/Flashlight.jsx": {
   "inlineSvg": 1
@@ -80,7 +83,8 @@
  "src/features/auth/lamp-login/lamp-login.css": {
   "fontSize": 24,
   "color": 33,
-  "important": 13
+  "important": 13,
+  "breakpoint": 1
  },
  "src/features/buzz/BuzzPanel.jsx": {
   "inlineSvg": 1
@@ -105,7 +109,8 @@
  "src/features/camps/campOps.css": {
   "fontSize": 255,
   "color": 135,
-  "important": 190
+  "important": 190,
+  "breakpoint": 27
  },
  "src/features/camps/campOps.theme.css": {
   "fontSize": 14,
@@ -178,11 +183,13 @@
  },
  "src/features/camps/components/campTravelKmField.css": {
   "fontSize": 3,
-  "color": 5
+  "color": 5,
+  "breakpoint": 1
  },
  "src/features/camps/components/programConfigPanels.css": {
   "fontSize": 17,
-  "color": 4
+  "color": 4,
+  "breakpoint": 2
  },
  "src/features/camps/executor/CampExecutePage.jsx": {
   "iconSymbol": 2
@@ -190,20 +197,24 @@
  "src/features/camps/executor/campExecute.css": {
   "fontSize": 39,
   "color": 39,
-  "important": 6
+  "important": 6,
+  "breakpoint": 2
  },
  "src/features/camps/monitoring/monitoring.css": {
   "fontSize": 7,
   "color": 20,
-  "important": 21
+  "important": 21,
+  "breakpoint": 1
  },
  "src/features/camps/requestForm/campProgramRequest.css": {
   "fontSize": 9,
-  "important": 6
+  "important": 6,
+  "breakpoint": 3
  },
  "src/features/camps/requestForm/olaAddressAutocomplete.css": {
   "fontSize": 4,
-  "color": 6
+  "color": 6,
+  "breakpoint": 1
  },
  "src/features/chat/internalChat.css": {
   "fontSize": 41,
@@ -237,7 +248,8 @@
  "src/features/clientOne/clientOne.css": {
   "fontSize": 187,
   "color": 410,
-  "important": 19
+  "important": 19,
+  "breakpoint": 7
  },
  "src/features/dashboards/CampPipelinePanel.jsx": {
   "inlineSvg": 4
@@ -258,12 +270,14 @@
  "src/features/dashboards/homepage.css": {
   "fontSize": 143,
   "color": 57,
-  "important": 267
+  "important": 267,
+  "breakpoint": 2
  },
  "src/features/dashboards/opsDashboard.css": {
   "fontSize": 25,
   "color": 15,
-  "important": 1
+  "important": 1,
+  "breakpoint": 1
  },
  "src/features/dashboards/opsReviewHeader.css": {
   "fontSize": 4,
@@ -275,7 +289,8 @@
  },
  "src/features/deviceSchedule/hqMaster.css": {
   "fontSize": 6,
-  "color": 2
+  "color": 2,
+  "breakpoint": 1
  },
  "src/features/devices/DevicesPage.jsx": {
   "table": 1
@@ -315,7 +330,8 @@
  "src/features/finance/finance-commercial.css": {
   "fontSize": 28,
   "color": 23,
-  "important": 26
+  "important": 26,
+  "breakpoint": 5
  },
  "src/features/finance/invoiceGenerator/tylo-invoice-template.css": {
   "fontSize": 67,
@@ -342,7 +358,8 @@
  },
  "src/features/legal/legalPages.css": {
   "fontSize": 10,
-  "color": 29
+  "color": 29,
+  "breakpoint": 2
  },
  "src/features/logistics/LogisticsHubPage.jsx": {
   "inlineSvg": 1
@@ -389,15 +406,18 @@
  },
  "src/features/notifications/emailCentre/emailCentreLayout.css": {
   "fontSize": 32,
-  "color": 18
+  "color": 18,
+  "breakpoint": 2
  },
  "src/features/notifications/notifications.css": {
   "fontSize": 15,
-  "important": 3
+  "important": 3,
+  "breakpoint": 3
  },
  "src/features/proof/proof.css": {
   "fontSize": 11,
-  "color": 53
+  "color": 53,
+  "breakpoint": 2
  },
  "src/features/repairs/RepairsPage.jsx": {
   "table": 2,
@@ -412,12 +432,14 @@
  "src/features/users/accessControl.css": {
   "fontSize": 45,
   "color": 5,
-  "important": 12
+  "important": 12,
+  "breakpoint": 1
  },
  "src/features/users/headerPhotoEditor.css": {
   "fontSize": 20,
   "color": 92,
-  "important": 14
+  "important": 14,
+  "breakpoint": 1
  },
  "src/features/verifications/VerificationsPage.jsx": {
   "table": 1,
@@ -428,7 +450,8 @@
  },
  "src/features/whatsapp/whatsapp.css": {
   "fontSize": 16,
-  "color": 29
+  "color": 29,
+  "breakpoint": 1
  },
  "src/features/zen/components/ZenIcon.jsx": {
   "inlineSvg": 1
@@ -465,7 +488,8 @@
  "src/styles/components/master-list.css": {
   "fontSize": 19,
   "color": 11,
-  "important": 19
+  "important": 19,
+  "breakpoint": 1
  },
  "src/styles/components/modal.css": {
   "fontSize": 2
@@ -481,7 +505,8 @@
  "src/styles/design-system.css": {
   "fontSize": 8,
   "color": 3,
-  "important": 94
+  "important": 94,
+  "breakpoint": 1
  },
  "src/styles/foundations/compact.css": {
   "fontSize": 1
@@ -489,7 +514,8 @@
  "src/styles/global.css": {
   "fontSize": 441,
   "color": 367,
-  "important": 121
+  "important": 121,
+  "breakpoint": 20
  },
  "src/styles/patches/consistency.css": {
   "fontSize": 1,
@@ -497,7 +523,8 @@
  },
  "src/styles/patches/responsive.css": {
   "fontSize": 5,
-  "important": 64
+  "important": 64,
+  "breakpoint": 1
  },
  "src/styles/patches/ui-system.css": {
   "fontSize": 1,

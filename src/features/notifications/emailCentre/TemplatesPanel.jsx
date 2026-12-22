@@ -213,7 +213,7 @@ export default function TemplatesPanel({
       <ConfirmDialog
         open={restoring}
         title={`Restore the original “${selected?.name || ''}”?`}
-        message="Your edited wording will be replaced by the original TYLO ONE wording."
+        message="Your edited wording will be replaced by the original TYLO One wording."
         confirmLabel="Restore original"
         confirmVariant="danger"
         onCancel={() => setRestoring(false)}

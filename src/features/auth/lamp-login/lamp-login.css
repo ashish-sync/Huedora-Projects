@@ -95,7 +95,7 @@ body:has(.lamp-login),
 .ll-ambient__plus {
   position: absolute;
   color: rgba(26, 111, 232, 0.08);
-  font-weight: 300;
+  font-weight: 400;
   line-height: 1;
   user-select: none;
   pointer-events: none;
@@ -186,7 +186,7 @@ body:has(.lamp-login),
 .ll-headline {
   margin: 0;
   font-size: clamp(1.75rem, 3vw, 2.35rem);
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: -0.028em;
   line-height: 1.15;
   color: var(--ll-blue-deep);
@@ -347,7 +347,7 @@ body:has(.lamp-login),
 .lamp-login .ll-card h2 {
   margin: 0 0 6px;
   font-size: 1.65rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.15;
   color: var(--ll-ink);
@@ -395,7 +395,7 @@ body:has(.lamp-login),
 
 .lamp-login .ll-field > label {
   font-size: 0.8rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--ll-label);
   letter-spacing: 0.01em;
 }
@@ -548,7 +548,7 @@ html[data-theme='dark'] .lamp-login .ll-card input:-webkit-autofill:active {
   align-items: center;
   gap: 8px;
   font-size: 0.86rem;
-  font-weight: 550;
+  font-weight: 600;
   color: var(--ll-label);
   cursor: pointer;
   user-select: none;
@@ -573,7 +573,7 @@ html[data-theme='dark'] .lamp-login .ll-remember input[type='checkbox'] {
   color: var(--ll-blue);
   font: inherit;
   font-size: 0.86rem;
-  font-weight: 650;
+  font-weight: 700;
   cursor: pointer;
   text-decoration: none;
   transition: color 140ms var(--ll-ease);
@@ -725,7 +725,7 @@ html[data-theme='dark'] .lamp-login .ll-remember input[type='checkbox'] {
 }
 
 .ll-legal-brand {
-  font-weight: 650;
+  font-weight: 700;
   color: var(--ll-ink);
 }
 
@@ -739,7 +739,7 @@ html[data-theme='dark'] .lamp-login .ll-remember input[type='checkbox'] {
 
 .lamp-login .engineered-by--login .engineered-by__link {
   color: inherit;
-  font-weight: 650;
+  font-weight: 700;
   text-decoration: none;
 }
 
@@ -752,7 +752,7 @@ html[data-theme='dark'] .lamp-login .ll-remember input[type='checkbox'] {
 
 /* ── Responsive ────────────────────────────────────────────── */
 
-@media (max-width: 960px) {
+@media (max-width: 1023px) {
   .lamp-login {
     overflow: auto;
   }

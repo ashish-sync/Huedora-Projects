@@ -17,7 +17,7 @@ const MODULE_GUIDANCE = {
   'Document One':
     'In Document One, you can prepare, send, track, and verify agreements, MOUs, and training certificates.',
   Home:
-    'From Home, you can view live operational health across camps, quick metrics, pipeline stages, and jump to any TYLO ONE module.',
+    'From Home, you can view live operational health across camps, quick metrics, pipeline stages, and jump to any TYLO One module.',
 };
 
 function createAbortError() {

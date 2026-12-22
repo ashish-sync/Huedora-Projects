@@ -7,7 +7,7 @@ import { CampWorkingStageSelect } from './components/CampWorkingStageSelect.jsx'
 import { CampRecoveryActionsProvider } from './CampRecoveryActionsContext.jsx';
 import { CampWorkingStageProvider, useCampWorkingStage } from './CampWorkingStageContext.jsx';
 import { useCampOpsAuth } from './useCampOpsAuth.js';
-import PageShell, { Breadcrumbs } from '../../components/ui/PageShell.jsx';
+import PageShell, { Breadcrumbs, usePageTitle } from '../../components/ui/PageShell.jsx';
 import ModuleSubNav from '../../components/ui/ModuleSubNav.jsx';
 import AppErrorBoundary from '../../components/AppErrorBoundary.jsx';
 import { MODULE, MODULE_BLURB, NAV } from '../../shared/labels.js';
@@ -60,6 +60,7 @@ function CampOpsLayoutBody({
   showSectionTitle,
 }) {
   const { workingStage } = useCampWorkingStage();
+  usePageTitle(meta.title);
   const campRootRef = useRef(null);
   useSuppressBrowserAutofill(campRootRef);
   const isRequestStage = workingStage === 'request';
@@ -81,7 +82,11 @@ function CampOpsLayoutBody({
             <div className="camp-ops-strip__headline">
               <div className="camp-ops-strip__title-block">
                 <div className="camp-ops-strip__title-row">
-                  {showSectionTitle ? <h2 className="topbar-title">{meta.title}</h2> : null}
+                  {showSectionTitle ? (
+                    <h1 className="topbar-title">{meta.title}</h1>
+                  ) : (
+                    <h1 className="sr-only">{`${MODULE.CAMP_MANAGEMENT}: ${meta.title}`}</h1>
+                  )}
                   {navItems.length > 0 && (
                     <ModuleSubNav
                       variant="segmented"

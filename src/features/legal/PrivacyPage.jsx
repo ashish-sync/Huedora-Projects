@@ -11,14 +11,14 @@ export default function PrivacyPage() {
     <LegalPageShell title="Privacy" active="privacy">
       <h1 className="legal-page__title">Privacy</h1>
       <p className="legal-page__lede">
-        This notice explains how TYLO ONE, operated by Tylo Care Pvt. Ltd., handles information
-        when you use the TYLO ONE web application. It is an operational summary for users and
+        This notice explains how TYLO One, operated by Tylo Care Pvt. Ltd., handles information
+        when you use the TYLO One web application. It is an operational summary for users and
         does not replace a separately issued legal privacy policy if your organisation requires one.
       </p>
 
       <h2>Who controls the platform</h2>
       <p>
-        TYLO ONE is provided by Tylo Care Pvt. Ltd. (also referred to as Tylo Care Private Limited
+        TYLO One is provided by Tylo Care Pvt. Ltd. (also referred to as Tylo Care Private Limited
         in organisational records). The public website is{' '}
         <a href="https://tylocare.com/" target="_blank" rel="noopener noreferrer">tylocare.com</a>.
         Production and QA application hosts are operated for authorised customer use.
@@ -52,7 +52,7 @@ export default function PrivacyPage() {
 
       <h2>Access, permissions and security</h2>
       <p>
-        Access inside TYLO ONE is governed by role-based permissions enforced on the server.
+        Access inside TYLO One is governed by role-based permissions enforced on the server.
         Users only receive the modules and actions granted to their roles. Administrative and
         Super Admin capabilities are restricted. Session access uses short-lived access tokens
         with refresh cookies configured for the application domain model.
@@ -63,7 +63,7 @@ export default function PrivacyPage() {
         download links where applicable).
       </p>
       <p>
-        TYLO ONE applies standard application security controls (authentication, authorisation,
+        TYLO One applies standard application security controls (authentication, authorisation,
         audit logging, transport security in production deployments). This page does <strong>not</strong> claim
         ISO 27001, ISO 27701, SOC 2, HIPAA, or similar certifications.
       </p>
@@ -71,7 +71,7 @@ export default function PrivacyPage() {
       <h2>Storage, sharing, retention and deletion</h2>
       <ul>
         <li>
-          Data is stored in the TYLO ONE application databases and configured object storage used
+          Data is stored in the TYLO One application databases and configured object storage used
           by your deployment environment.
         </li>
         <li>

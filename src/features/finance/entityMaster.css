@@ -63,7 +63,7 @@
 .entity-master-title {
   margin: 0;
   font-size: 1.25rem;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--color-text-primary);
   letter-spacing: -0.01em;
   line-height: 1.2;
@@ -79,7 +79,7 @@
   border: 1px solid color-mix(in srgb, var(--color-brand-primary) 28%, transparent);
   font-family: var(--font-mono, monospace);
   font-size: 0.78rem;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: 0.04em;
 }
 
@@ -155,7 +155,7 @@
 .entity-selector-title {
   margin: 0;
   font-size: 0.88rem;
-  font-weight: 750;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--color-text-secondary);
@@ -264,7 +264,7 @@
   color: var(--color-brand-primary);
   font-family: var(--font-mono, monospace);
   font-size: 0.8125rem;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: 0.03em;
   border: 1px solid color-mix(in srgb, var(--color-brand-primary) 20%, transparent);
 }
@@ -292,7 +292,7 @@
 
 .entity-name {
   font-size: 0.875rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--color-text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -301,7 +301,7 @@
 
 .entity-badge-default {
   font-size: 0.68rem;
-  font-weight: 750;
+  font-weight: 700;
   padding: 1px 6px;
   border-radius: var(--radius-full, 999px);
   background: var(--color-success-subtle, rgba(22, 163, 74, 0.12));
@@ -429,14 +429,14 @@
   border: 1px solid color-mix(in srgb, var(--color-brand-primary) 28%, transparent);
   font-family: var(--font-mono, monospace);
   font-size: 0.72rem;
-  font-weight: 750;
+  font-weight: 700;
   line-height: 1;
 }
 
 .entity-section-title {
   margin: 0;
   font-size: 0.94rem;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--color-text-primary);
   line-height: 1.3;
 }
@@ -449,7 +449,7 @@
 
 .entity-section-badge {
   font-size: 0.72rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--color-text-secondary);
   padding: 2px 8px;
   border-radius: var(--radius-full, 999px);
@@ -498,7 +498,7 @@
   align-items: center;
   justify-content: space-between;
   font-size: 0.78rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--color-text-secondary);
   user-select: none;
 }
@@ -607,7 +607,7 @@
 
 .entity-upload-label {
   font-size: 0.8125rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--color-text-primary);
 }
 
@@ -700,7 +700,7 @@
 
 .entity-toggle-chip-check {
   font-size: 0.75rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* Live Letterhead Preview Container */
@@ -717,7 +717,7 @@
 
 .entity-preview-kicker {
   font-size: 0.68rem;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-text-tertiary);
@@ -726,7 +726,7 @@
 
 .entity-preview-line1 {
   font-size: 0.94rem;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: 0.01em;
 }
 
@@ -798,7 +798,7 @@
   color: var(--color-white);
   padding: 8px 12px;
   font-size: 0.72rem;
-  font-weight: 750;
+  font-weight: 700;
   text-align: left;
   letter-spacing: 0.05em;
 }
@@ -815,7 +815,7 @@
 .entity-table-mock tbody tr.is-total td {
   background: var(--org-primary, #0a5ac2);
   color: var(--color-white);
-  font-weight: 750;
+  font-weight: 700;
   border-top: none;
 }
 
@@ -849,7 +849,7 @@
 .entity-numbering-sample {
   font-family: var(--font-mono, monospace);
   font-size: 0.8125rem;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--color-brand-primary);
 }
 

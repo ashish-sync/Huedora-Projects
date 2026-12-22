@@ -6,6 +6,8 @@ import RowActions, { MAX_ICON_ACTIONS } from './RowActions.jsx';
 import Skeleton from './Skeleton.jsx';
 
 const SKELETON_ROWS = 5;
+/** Shown when a screen gives no empty message of its own. */
+const DEFAULT_EMPTY = { title: 'No records to show' };
 
 /**
  * Text in a table cell: a main line and, if given, a smaller grey line under it.
@@ -81,7 +83,7 @@ function ToggleButton({ open, label, onClick }) {
  *   around the table may scroll or have `overflow: hidden`
  * @param {boolean} [cards] false keeps a table on phones, scrolled sideways, instead of one card per row
  * @param {number} [minWidth] for lists with many columns: below this width the table scrolls sideways
- * @param {{ title: string, description?: string, action?: any }} empty
+ * @param {{ title: string, description?: string, action?: any }} [empty] message for no rows; "No records to show" if left out
  * @param {object} [pagination] props of PaginationBar
  */
 export default function DataTable({
@@ -104,7 +106,7 @@ export default function DataTable({
   cards = true,
   minWidth,
   loading = false,
-  empty,
+  empty = DEFAULT_EMPTY,
   pagination,
 }) {
   const shown = groups ? groups.flatMap((group) => group.rows) : rows;

@@ -233,7 +233,7 @@ function UploadCard({ title, hint, busy, onCheck, onSave }) {
           Check file
         </button>
         <button className="btn" type="button" disabled={!file || busy} onClick={() => onSave(file)}>
-          Save to Tylo One
+          Save to TYLO One
         </button>
       </div>
     </div>

@@ -237,7 +237,7 @@
 
 .role-list-item strong {
   font-size: 0.875rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--color-text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -660,7 +660,7 @@
   border-radius: var(--radius-full, 999px);
   background: var(--color-bg-elevated);
   font-size: 0.75rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--color-text-primary);
   cursor: pointer;
   user-select: none;
@@ -784,7 +784,7 @@
 
 .rp-actions--sticky.is-dirty .rp-actions__status {
   color: var(--color-warning-text, #b45309);
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .rp-actions--sticky.is-dirty .rp-actions__status::before {
@@ -829,7 +829,7 @@
   background: none;
   font: inherit;
   font-size: 0.875rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--color-text-secondary);
   cursor: pointer;
 }
@@ -1008,7 +1008,7 @@
 
 .org-node-name {
   font-size: 0.875rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--color-text-primary);
 }
 
@@ -1040,7 +1040,7 @@
   padding: 2px 8px;
   border-radius: var(--radius-full, 999px);
   font-size: 0.6875rem;
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .org-pill--team {
@@ -1063,7 +1063,7 @@
   border-radius: var(--radius-full, 999px);
   background: var(--color-bg-sunken);
   font-size: 0.6875rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--color-text-secondary);
   cursor: pointer;
   transition: all var(--duration, 150ms) ease;
@@ -1249,7 +1249,7 @@
     border: 1px solid var(--color-border-default);
     border-radius: var(--radius-full, 999px);
     font-size: 0.75rem;
-    font-weight: 650;
+    font-weight: 700;
     color: var(--color-text-primary);
   }
 

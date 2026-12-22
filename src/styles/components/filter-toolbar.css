@@ -274,7 +274,7 @@
 
 /* ── Responsive: wrap only when space is tight ──────────────── */
 
-@media (max-width: 960px) {
+@media (max-width: 1023px) {
   .master-filter-shell,
   .vf-toolbar,
   .page-metrics-toolbar,

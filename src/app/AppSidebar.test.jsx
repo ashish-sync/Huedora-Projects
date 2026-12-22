@@ -73,7 +73,7 @@ describe('AppSidebar', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByRole('link', { name: /Dashboard Home/i })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Home' })).toBeTruthy();
     expect(screen.getByRole('link', { name: /Operations/i })).toBeTruthy();
     expect(screen.getByRole('link', { name: /Camp One/i })).toBeTruthy();
     expect(screen.getByRole('link', { name: /Client One/i })).toBeTruthy();

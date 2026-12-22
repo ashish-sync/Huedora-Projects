@@ -200,7 +200,7 @@ export default function FinanceVendorBillsPage() {
           columns={COLUMNS}
           rows={rows}
           loading={loading}
-          empty={{ title: 'No vendor bills found.' }}
+          empty={{ title: 'No vendor bills found' }}
           pagination={{
             page: listMeta.page || page,
             pages: listMeta.pages || 1,

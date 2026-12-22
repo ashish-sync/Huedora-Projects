@@ -207,7 +207,7 @@
   background: var(--bg-muted, #f1f5f9);
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1279px) {
   .cm-filterbar,
   .cm-filterbar__fields {
     flex-wrap: wrap;

@@ -93,7 +93,7 @@ export const MODULE_BLURB = {
     'Products, Expense Master, Contact Directory, Document Templates, Signatures, Client Master, and PIN Geography.',
   DASHBOARD: 'Executive project health and module drill-down by date range.',
   ACTIVITY_LOG: 'Who did what, where, and how it turned out.',
-  TEAM: 'Who is on Tylo One and whether they can sign in.',
+  TEAM: 'Who is on TYLO One and whether they can sign in.',
   INBOX: 'Approvals that need a decision, and updates on what changed.',
   UPLOADS: 'Check a spreadsheet, then save the good rows.',
 };

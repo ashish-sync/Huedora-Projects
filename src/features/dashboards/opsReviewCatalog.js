@@ -6,12 +6,12 @@ export const NOTIFICATION_MODULE_LABELS = {
   assets: 'Asset One / Requests',
   documents: 'Document One',
   masters: 'Master One',
-  system: 'Tylo One',
+  system: 'TYLO One',
 };
 
 export function notificationModuleLabel(module) {
   const key = String(module || 'system').toLowerCase();
-  return NOTIFICATION_MODULE_LABELS[key] || 'Tylo One';
+  return NOTIFICATION_MODULE_LABELS[key] || 'TYLO One';
 }
 
 export function notificationImportanceLabel(priority) {

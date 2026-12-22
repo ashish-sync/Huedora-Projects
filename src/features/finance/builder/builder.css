@@ -367,7 +367,7 @@
 
 .ib-po-tracker-title {
   font-size: var(--text-body-sm-size);
-  font-weight: 650;
+  font-weight: 700;
   color: var(--color-text-primary);
 }
 
@@ -380,7 +380,7 @@
 
 .ib-po-tracker-po {
   font-size: var(--text-caption-size);
-  font-weight: 650;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--color-text-tertiary);
   letter-spacing: 0.02em;
@@ -465,7 +465,7 @@
 
 .ib-po-tracker-kpi strong {
   font-size: var(--text-body-size);
-  font-weight: 650;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--color-text-primary);
   overflow-wrap: anywhere;
@@ -520,7 +520,7 @@
 }
 
 .ib-po-tracker-footer strong {
-  font-weight: 650;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--color-text-primary);
   white-space: nowrap;
@@ -551,7 +551,7 @@
 .ib-po-billed-title {
   margin: 0;
   font-size: var(--text-body-size);
-  font-weight: 650;
+  font-weight: 700;
   color: var(--color-text-primary);
 }
 
@@ -1131,7 +1131,7 @@
 }
 
 /* ─── Responsive ─── */
-@media (max-width: 1100px) {
+@media (max-width: 1279px) {
   .ib-toolbar-right {
     gap: 2px;
   }

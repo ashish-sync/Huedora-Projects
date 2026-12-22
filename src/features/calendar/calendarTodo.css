@@ -307,7 +307,7 @@
 
 .tylo-cal-cell.has-events:not(.is-selected):not(.is-today) .tylo-cal-day-num {
   color: #F59E0B;
-  font-weight: 800;
+  font-weight: 700;
   background: transparent;
 }
 
@@ -739,7 +739,7 @@
   flex: 0 1 auto;
   min-width: 0;
   font-size: 0.75rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--cal-text);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1401,7 +1401,7 @@ html[data-theme='dark'] .tylo-cal-field .tylo-cal-control input[type='time']::-w
 .tylo-cal--compact .tylo-cal-cell.has-events:not(.is-selected):not(.is-today) .tylo-cal-day-num {
   background: transparent !important;
   color: #F59E0B;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .tylo-cal--compact .tylo-cal-cell.has-events.is-sunday:not(.is-selected):not(.is-today) .tylo-cal-day-num {

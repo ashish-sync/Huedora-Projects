@@ -21,7 +21,7 @@ const unavailable = {
     return {
       id: `zen-${Date.now()}`,
       role: 'assistant',
-      text: 'Zen help is not available on this page yet. Please ask your TYLO ONE contact.',
+      text: 'Zen help is not available on this page yet. Please ask your TYLO One contact.',
       createdAt: new Date().toISOString(),
     };
   },

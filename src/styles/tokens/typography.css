@@ -14,17 +14,17 @@
 
   /* ── Base scale ─────────────────────────────────────────── */
   --text-h1-size: 1.5rem;
-  --text-h1-weight: 650;
+  --text-h1-weight: 700;
   --text-h1-leading: 1.2;
   --text-h1-tracking: -0.02em;
 
   --text-h2-size: 1.125rem;
-  --text-h2-weight: 650;
+  --text-h2-weight: 700;
   --text-h2-leading: 1.3;
   --text-h2-tracking: -0.015em;
 
   --text-h3-size: 1rem;
-  --text-h3-weight: 650;
+  --text-h3-weight: 700;
   --text-h3-leading: 1.35;
 
   --text-body-size: 0.875rem;
@@ -68,7 +68,7 @@
   --text-nav-group-weight: 700;
 
   --text-nav-item-size: var(--text-body-sm-size);
-  --text-nav-item-weight: 550;
+  --text-nav-item-weight: 600;
 
   --text-crumb-size: var(--text-body-sm-size);
   --text-crumb-weight: 500;

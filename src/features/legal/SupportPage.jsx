@@ -113,7 +113,7 @@ export default function SupportPage() {
     <LegalPageShell title="Support" active="support">
       <h1 className="legal-page__title">Support</h1>
       <p className="legal-page__lede">
-        Get help with TYLO ONE — account access, module issues, and security or privacy reports.
+        Get help with TYLO One — account access, module issues, and security or privacy reports.
         General requests can be submitted without signing in. Account-specific data requests require
         an authenticated session.
       </p>

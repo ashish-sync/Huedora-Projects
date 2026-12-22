@@ -351,7 +351,7 @@ export default function Layout({ children }) {
               value={headerSearch}
               onChange={(e) => setHeaderSearch(e.target.value)}
               placeholder="Search camps, clients, assets, documents…"
-              aria-label="Search across TYLO ONE"
+              aria-label="Search across TYLO One"
               autoComplete="off"
             />
             <kbd className="header-search-kbd" aria-hidden="true">Ctrl K</kbd>

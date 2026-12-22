@@ -61,7 +61,7 @@ export default function AppSidebar({
             <Link
               to="/"
               className={`sidebar-nav-item${isNavActive(pathname, '/') ? ' is-active' : ''}`}
-              title="Dashboard Home"
+              title={MODULE.HOME}
               onClick={onNavigate}
             >
               <span className="sidebar-nav-icon" aria-hidden="true">
@@ -69,14 +69,14 @@ export default function AppSidebar({
                   <path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1V9.5Z" />
                 </svg>
               </span>
-              <span className="sidebar-nav-label">Dashboard Home</span>
+              <span className="sidebar-nav-label">{MODULE.HOME}</span>
             </Link>
 
             {canSeeDashboard && (
               <Link
                 to="/dashboard"
                 className={`sidebar-nav-item${isNavActive(pathname, '/dashboard') ? ' is-active' : ''}`}
-                title="Operations Dashboard"
+                title={MODULE.DASHBOARD}
                 onClick={onNavigate}
               >
                 <span className="sidebar-nav-icon" aria-hidden="true">
@@ -85,7 +85,7 @@ export default function AppSidebar({
                     <path d="m7 14 4-4 4 4 5-6" />
                   </svg>
                 </span>
-                <span className="sidebar-nav-label">Operations</span>
+                <span className="sidebar-nav-label">{MODULE.DASHBOARD}</span>
               </Link>
             )}
           </div>
@@ -150,14 +150,14 @@ export default function AppSidebar({
                       <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                     </svg>
                   </span>
-                  <span className="sidebar-nav-label">Roles & Access</span>
+                  <span className="sidebar-nav-label">{MODULE.ROLES_PERMISSIONS}</span>
                 </Link>
               )}
               {canSeeAudit && (
                 <Link
                   to="/audit"
                   className={`sidebar-nav-item${isNavActive(pathname, '/audit') ? ' is-active' : ''}`}
-                  title="Audit Trail"
+                  title={MODULE.ACTIVITY_LOG}
                   onClick={onNavigate}
                 >
                   <span className="sidebar-nav-icon" aria-hidden="true">
@@ -166,7 +166,7 @@ export default function AppSidebar({
                       <polyline points="12 6 12 12 16 14" />
                     </svg>
                   </span>
-                  <span className="sidebar-nav-label">Audit Trail</span>
+                  <span className="sidebar-nav-label">{MODULE.ACTIVITY_LOG}</span>
                 </Link>
               )}
               {canSeeEmailCentre && (

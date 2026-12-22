@@ -55,7 +55,7 @@ export default function SettingsPanel({ overview, draft, saved, dirty, loading, 
             <span>{draft.enabled ? 'On' : 'Off'}</span>
           </label>
         </Row>
-        <Row title="Daily send limit" hint="The most emails TYLO ONE will send in one day. Extra emails wait until tomorrow.">
+        <Row title="Daily send limit" hint="The most emails TYLO One will send in one day. Extra emails wait until tomorrow.">
           <Input
             label="Emails per day"
             type="number"

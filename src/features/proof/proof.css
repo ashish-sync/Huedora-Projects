@@ -179,7 +179,7 @@
   background: color-mix(in srgb, var(--color-white) 90%, transparent);
   color: var(--proof-muted);
   font-size: 0.78rem;
-  font-weight: 650;
+  font-weight: 700;
   line-height: 1;
   text-decoration: none;
   box-sizing: border-box;
@@ -280,7 +280,7 @@
 .proof-card__fields .field label {
   margin-bottom: 6px;
   font-size: 0.84rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--proof-ink);
 }
 
@@ -405,7 +405,7 @@
 }
 
 .proof-portal__legal-brand {
-  font-weight: 650;
+  font-weight: 700;
   color: var(--proof-ink);
 }
 
@@ -427,7 +427,7 @@
 
 .proof-portal__engineered .engineered-by__link {
   color: inherit;
-  font-weight: 650;
+  font-weight: 700;
   text-decoration: none;
 }
 
@@ -478,7 +478,7 @@
 .proof-result__status {
   margin: 0 0 2px;
   font-size: 1rem;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.25;
 }
@@ -526,7 +526,7 @@
 .proof-result__facts dd {
   margin: 0;
   color: var(--proof-ink);
-  font-weight: 650;
+  font-weight: 700;
   font-size: 0.88rem;
   word-break: break-word;
 }

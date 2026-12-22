@@ -1311,7 +1311,7 @@ export default function RolePermissionMasterPage() {
                         <strong>{userDraft.isActive ? 'Can sign in (Active)' : 'Cannot sign in (Blocked)'}</strong>
                         <em>
                           {userDraft.isActive
-                            ? 'Active account permitted to authenticate and access authorized TYLO ONE features.'
+                            ? 'Active account permitted to authenticate and access authorized TYLO One features.'
                             : 'Deactivated account. User is prohibited from signing in until re-enabled.'}
                         </em>
                       </span>

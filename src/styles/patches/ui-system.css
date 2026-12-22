@@ -71,6 +71,11 @@ td.muted:only-child {
   line-height: var(--text-body-sm-leading);
 }
 
+.empty-state-icon {
+  flex-shrink: 0;
+  color: var(--color-text-tertiary);
+}
+
 .empty-state--inline {
   padding: var(--space-5) var(--space-4);
   border: 0;
@@ -368,7 +373,7 @@ html[data-theme='dark'] .import-action__menu {
 .page-shell.arq-page .arq-table thead th {
   padding: 12px 14px !important;
   font-size: 0.72rem !important;
-  font-weight: 650 !important;
+  font-weight: 700 !important;
   letter-spacing: 0.04em !important;
   line-height: 1.25 !important;
   vertical-align: middle !important;

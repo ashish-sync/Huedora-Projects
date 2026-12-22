@@ -81,7 +81,7 @@ export default function UsersPage({ embedded = false } = {}) {
           ? ''
           : teamOnly
             ? 'People who report to you: designations, reporting lines, and access status.'
-            : 'Directory of colleagues across TYLO ONE: departments, designations, reporting lines, and access status.'
+            : 'Directory of colleagues across TYLO One: departments, designations, reporting lines, and access status.'
       }
       actions={
         canManageAccess ? (

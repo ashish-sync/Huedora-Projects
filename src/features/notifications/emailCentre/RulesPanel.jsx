@@ -35,7 +35,7 @@ export default function RulesPanel({
   return (
     <div className="ecx-stack">
       <p className="muted ecx-intro">
-        These are the only emails TYLO ONE sends: critical and formal messages. Turning one off stops new emails of that kind.
+        These are the only emails TYLO One sends: critical and formal messages. Turning one off stops new emails of that kind.
       </p>
 
       {!loading && !emailSendingOn ? (

@@ -1,6 +1,6 @@
 /**
  * Base typography — uses design tokens.
- * PageShell titles use h2 scale (design-system); document h1 stays display scale.
+ * PageShell titles are the page h1 but keep the page-title scale through .topbar-title.
  */
 
 body {

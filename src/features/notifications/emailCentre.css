@@ -79,7 +79,7 @@
 .ec-section-intro__title {
   margin: 0;
   font-size: 1.15rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--ink);
 }
 
@@ -117,7 +117,7 @@
 .ec-card__header h2 {
   margin: 0;
   font-size: 1.05rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--ink);
 }
 
@@ -155,7 +155,7 @@
 .ec-hero__eyebrow {
   margin: 0 0 4px;
   font-size: 0.75rem;
-  font-weight: 650;
+  font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted);
@@ -367,7 +367,7 @@
   cursor: pointer;
   list-style: none;
   padding: 14px 16px;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--ink);
   user-select: none;
 }
@@ -453,7 +453,7 @@
 .ec-trigger-card__titles h3 {
   margin: 0 0 4px;
   font-size: 1rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--ink);
 }
 
@@ -584,7 +584,7 @@
 }
 
 .ec-template-nav__name {
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .ec-code-area {
@@ -617,7 +617,7 @@
   color: var(--ink-soft, var(--ink));
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   .ec-hero {
     grid-template-columns: 1fr;
   }

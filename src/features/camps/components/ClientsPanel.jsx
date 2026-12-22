@@ -183,7 +183,7 @@ export function ClientsPanel({
             : undefined
         }
         empty={{
-          title: 'No Clients found',
+          title: 'No clients found',
           description: 'Add a Client to link program configurations.',
           action: canCreate ? (
             <button type="button" className="btn" onClick={startCreate}>

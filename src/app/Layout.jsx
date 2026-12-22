@@ -28,6 +28,8 @@ import ZenLauncherButton from '../features/zen/components/ZenLauncherButton.jsx'
 import ZenDrawerHost from '../features/zen/components/ZenDrawerHost.jsx';
 import { formatWeekdayDate } from '../shared/dateFormat.js';
 import '../features/notifications/notifications.css';
+import './profileMenu.css';
+import useHomeSearchAlign from './useHomeSearchAlign.js';
 
 function initials(name = '') {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
@@ -50,6 +52,8 @@ export default function Layout({ children }) {
   const [bellOpen, setBellOpen] = useState(false);
   const [headerSearch, setHeaderSearch] = useState('');
   const headerSearchRef = useRef(null);
+  const headerSearchFormRef = useRef(null);
+  useHomeSearchAlign(headerSearchFormRef, isHome);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
       return localStorage.getItem('tylo:sidebar-collapsed') === 'true';
@@ -342,7 +346,7 @@ export default function Layout({ children }) {
             </Link>
           </div>
 
-          <form className="header-search-bar" role="search" onSubmit={submitHeaderSearch}>
+          <form ref={headerSearchFormRef} className="header-search-bar" role="search" onSubmit={submitHeaderSearch}>
             <Search className="header-search-icon" aria-hidden="true" />
             <input
               ref={headerSearchRef}
@@ -359,19 +363,6 @@ export default function Layout({ children }) {
 
           <div className="header-actions">
             <HeaderPulseIndicator />
-            <button
-              type="button"
-              className="header-icon-btn header-theme-toggle"
-              onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
-            >
-              {theme === 'dark' ? (
-                <Sun aria-hidden="true" />
-              ) : (
-                <Moon aria-hidden="true" />
-              )}
-            </button>
             {canSeeNotifications && (
               <div className="header-bell-wrap" ref={bellRef}>
                 <button
@@ -469,6 +460,16 @@ export default function Layout({ children }) {
                       </span>
                     ) : null}
                   </div>
+                  <button
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={theme === 'dark'}
+                    className="header-profile-link header-profile-theme"
+                    onClick={toggleTheme}
+                  >
+                    {theme === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+                    <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+                  </button>
                   {Boolean(isSuperAdmin?.()) && (
                     <Link
                       to="/access-control"

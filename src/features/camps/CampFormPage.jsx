@@ -1422,6 +1422,8 @@ export default function CampFormPage() {
     delete payload.hqManuallyEdited;
     delete payload.addressPlacesAvailable;
     delete payload.markComplete;
+    // Request-form answers are kept as submitted; the camp form never rewrites them.
+    delete payload.formResponses;
 
     // Documents are owned by upload/delete endpoints — never replace via full-form Save.
     delete payload.executionDocuments;

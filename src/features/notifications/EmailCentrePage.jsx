@@ -24,6 +24,12 @@ import {
 import './emailCentre.css';
 import './emailCentre/emailCentreLayout.css';
 
+/** Scrolls only the tab strip, never the page. */
+function showOpenTab(tab) {
+  const strip = tab?.parentElement;
+  if (strip) strip.scrollLeft = tab.offsetLeft - strip.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2;
+}
+
 export default function EmailCentrePage() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -251,6 +257,8 @@ export default function EmailCentrePage() {
             type="button"
             role="tab"
             aria-selected={activeTab === tab.id}
+            // On phones the tabs scroll sideways: keep the open one in view
+            ref={activeTab === tab.id ? showOpenTab : undefined}
             className={`ecx-tab${activeTab === tab.id ? ' is-active' : ''}`}
             onClick={() => goTo(tab.id)}
           >

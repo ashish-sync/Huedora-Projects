@@ -230,6 +230,7 @@ export function ClientMasterFormSectionFields({
             <ProgramFormMasterSelect
               purpose="activity"
               className="client-master-program-form-select"
+              hint="Saved with the programme for later use. HCW screens do not use this form yet."
               value={form.activityFormMasterId || ''}
               formName={form.activityFormMasterName || ''}
               disabled={loading}

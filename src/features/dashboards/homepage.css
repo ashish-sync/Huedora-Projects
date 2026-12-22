@@ -4416,9 +4416,13 @@ html[data-theme='dark'] .tylo-home-ops-grid > .tylo-home-buzz-panel,
   }
 
   .tylo-home-welcome-buckets {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
     gap: 10px !important;
   }
+
+  /* Five tiles: three, then two */
+  .tylo-home-welcome-buckets > * { grid-column: span 2; }
+  .tylo-home-welcome-buckets > :nth-child(n + 4) { grid-column: span 3; }
 
   .tylo-home-welcome-bucket {
     min-height: 88px !important;
@@ -4466,7 +4470,7 @@ html[data-theme='dark'] .tylo-home-ops-grid > .tylo-home-buzz-panel,
   .tylo-home-ops-grid .tylo-home-schedule-table tfoot td,
   .tylo-home-ops-grid .tylo-home-schedule-table tfoot th {
     font-size: 0.75rem !important;
-    padding: 0.5rem 0.55rem !important;
+    padding: 0.5rem 0.3rem !important;
     letter-spacing: 0.01em !important;
     white-space: nowrap;
   }

@@ -191,7 +191,7 @@ export default function CampOperationsBoard({
     return (
       <>
         {useSharedHeader ? <OpsReviewSlot totalLabel="Total Camps" totalValue={0} /> : null}
-        <div className="empty-state">Loading operations board…</div>
+        <div className="empty-state">Loading operations boardï¿½</div>
       </>
     );
   }
@@ -248,7 +248,7 @@ export default function CampOperationsBoard({
           onChange={(e) => onMethodChange(e.target.value)}
         >
           <option value="">
-            {catalogLoading ? 'Loading…' : 'All'}
+            {catalogLoading ? 'Loadingï¿½' : 'All'}
           </option>
           {methodOptions.map((method) => (
             <option key={method} value={method}>{method}</option>
@@ -266,7 +266,7 @@ export default function CampOperationsBoard({
           onChange={(e) => onDivisionChange(e.target.value)}
         >
           <option value="">
-            {catalogLoading ? 'Loading…' : 'All'}
+            {catalogLoading ? 'Loadingï¿½' : 'All'}
           </option>
           {divisionOptions.map((division) => (
             <option key={division} value={division}>{division}</option>
@@ -284,7 +284,7 @@ export default function CampOperationsBoard({
           onChange={(e) => onClientChange(e.target.value)}
         >
           <option value="">
-            {catalogLoading ? 'Loading…' : 'All'}
+            {catalogLoading ? 'Loadingï¿½' : 'All'}
           </option>
           {clientOptions.map((client) => (
             <option key={client._id} value={client._id}>{client.name}</option>
@@ -302,7 +302,7 @@ export default function CampOperationsBoard({
           onChange={(e) => setAssignedUserEmail(e.target.value)}
         >
           <option value="">
-            {catalogLoading ? 'Loading…' : 'All'}
+            {catalogLoading ? 'Loadingï¿½' : 'All'}
           </option>
           {assignedUserOptions.map((user) => (
             <option key={user.email} value={user.email}>{user.label}</option>
@@ -434,7 +434,7 @@ export default function CampOperationsBoard({
                     })}
                     state={manageLinkState}
                   >
-                    Open in Manage ?
+                    Open in Manage
                   </Link>
                 </footer>
               </article>

@@ -10,6 +10,7 @@ import {
   fetchCommercialOrgMaster,
   orgMasterFromDocument,
 } from './commercialOrgMaster.js';
+import { DEFAULT_PREVIEW_SCALE, usePreviewScale } from './documentGenerator/usePreviewScale.js';
 import { docTypeLabel } from './commercialDocumentConfig.js';
 import { apiDocToForm, loadCommercialDocument } from './builder/builderPersistence.js';
 import { exportDocumentPdf, printDocumentPreview } from './builder/exportInvoicePdf.js';
@@ -49,6 +50,21 @@ function applyOrgForType(documentType, form, master) {
 
 export function pageOrientationForType(documentType) {
   return documentType === 'purchase_order' ? 'portrait' : 'landscape';
+}
+
+/** On phones the whole A4 page is shrunk to the screen; wider screens keep the page as it is. */
+function PreviewCanvas({ orientation, children }) {
+  const { wrapRef, scale, pagePx } = usePreviewScale({ orientation });
+  const phoneFit = scale < DEFAULT_PREVIEW_SCALE
+    ? { width: pagePx.w, padding: 0, margin: '0 auto', zoom: scale }
+    : undefined;
+  return (
+    <div ref={wrapRef}>
+      <div className="finance-html-preview-canvas" data-orientation={orientation} style={phoneFit}>
+        {children}
+      </div>
+    </div>
+  );
 }
 
 function PreviewBody({ documentType, form, previewRef }) {
@@ -232,9 +248,9 @@ export default function CommercialDocumentHtmlPreviewModal({
             {loading ? 'Loading document…' : 'Preparing preview…'}
           </div>
         ) : (
-          <div className="finance-html-preview-canvas" data-orientation={orientation}>
+          <PreviewCanvas orientation={orientation}>
             <PreviewBody documentType={documentType} form={form} previewRef={previewRef} />
-          </div>
+          </PreviewCanvas>
         )}
       </div>
       <div className="modal-actions finance-pdf-preview-actions">

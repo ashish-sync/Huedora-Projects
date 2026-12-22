@@ -712,12 +712,6 @@ html[data-theme='dark'] .header-bell.is-active {
   height: var(--icon-size-md);
 }
 
-.header-bell:hover,
-.header-bell.is-active {
-  background: color-mix(in srgb, var(--color-text-on-primary) 16%, transparent);
-  color: var(--color-text-on-primary);
-}
-
 .header-bell-badge {
   position: absolute;
   top: -4px;

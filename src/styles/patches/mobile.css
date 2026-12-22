@@ -1,0 +1,906 @@
+/**
+ * TYLO One — phone layout (loaded after responsive.css).
+ *
+ * Designed at 360px first, then checked at 380px and 393px. Every rule sits in
+ * a max-width query, so tablet (768px and up) and desktop never see it.
+ * Rules start with #root because page CSS loads later than this file and the
+ * same strength would lose to it. No !important: where an older rule has one,
+ * that rule was changed instead.
+ */
+
+/* ── Sizes for fingers ─────────────────────────────────────────────────── */
+@media screen and (max-width: 767px) {
+  :root {
+    --control-height: 44px;
+    --control-height-sm: 40px;
+    --dropdown-option-pad-y: 12px;
+    /* Used by the field rule in responsive.css (overrides layer). */
+    --text-field-phone-size: 16px;
+  }
+
+  /* Searchable selects size their typing box from this container. */
+  html body .adaptive-select__input-container {
+    font-size: var(--text-field-phone-size);
+  }
+
+  html body ::placeholder {
+    font-size: var(--text-body-size);
+  }
+
+  html body :is(input[type='checkbox'], input[type='radio']):not(.ib-canvas *, .ecx-toggle *, [role='switch'], .sr-only) {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+  }
+}
+
+/* ── Master One navigation ─────────────────────────────────────────────── */
+@media screen and (max-width: 767px) {
+  #root .master-nav-trigger {
+    justify-content: flex-start;
+  }
+
+  #root .master-nav-trigger__prefix {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  #root .master-nav-trigger__chevron {
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+
+  /* All four groups fit one row instead of hiding Camp One off the edge. */
+  #root .master-nav-pill {
+    flex: 1 1 auto;
+    padding: 0 4px;
+    font-size: var(--text-label-size);
+  }
+}
+
+/* ── Filter bars and page toolbars ─────────────────────────────────────── */
+@media screen and (max-width: 640px) {
+  #root main .master-filter-actions {
+    width: 100%;
+  }
+
+  #root main .master-filter-actions > .btn {
+    justify-content: center;
+  }
+
+  #root main .master-filter-actions .master-excel-toolbar > .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  #root main .master-filter-actions .master-excel-toolbar {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  #root .client-master-toolbar-actions {
+    flex-wrap: wrap;
+  }
+
+  #root .client-master-toolbar-actions .master-excel-toolbar {
+    width: 100%;
+  }
+
+  #root .client-master-toolbar-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  /* An odd control at the end takes the whole row, no empty half. */
+  #root main .master-filter-main > :is(.master-search-field, .pm-search-field, .esign-search) ~ :last-child:nth-child(even) {
+    grid-column: 1 / -1;
+  }
+
+  /* Contacts */
+  #root main .master-filter-main > .cd-filter-row {
+    grid-column: 1 / -1;
+  }
+
+  #root .cd-top-actions,
+  #root .cd-filter-row {
+    flex-wrap: wrap;
+  }
+
+  #root .cd-top-actions > *,
+  #root .cd-filter-row > * {
+    flex: 1 1 auto;
+  }
+
+  #root .cd-filter-row .cd-category-tabs,
+  #root .cd-filter-row .master-search-field {
+    flex: 1 1 100%;
+  }
+
+  #root .cd-cat-tab {
+    flex: 1 0 auto;
+    justify-content: center;
+    min-height: var(--control-height-sm);
+    padding-inline: var(--space-2);
+  }
+
+  /* Expense Master */
+  #root .expense-master-header__actions,
+  #root .expense-master-header__controls {
+    flex-wrap: wrap;
+  }
+
+  #root .expense-master-header__actions > *,
+  #root .expense-master-header__actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  #root .expense-master-tabs {
+    display: flex;
+    width: 100%;
+  }
+
+  #root .expense-master-tabs > * {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+}
+
+/* ── Table cards ───────────────────────────────────────────────────────── */
+@media screen and (max-width: 640px) {
+  #root main table[data-mobile-cards] > tbody > tr > td::before {
+    min-width: 0;
+    font-family: var(--font-family-ui, inherit);
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ── Camp One: create / edit steps ─────────────────────────────────────── */
+@media screen and (max-width: 640px) {
+  #root .camp-form-chrome .camp-lifecycle-step,
+  #root .camp-form-chrome .camp-lifecycle-step:last-child {
+    position: relative;
+    flex: 1 1 0;
+    justify-content: center;
+  }
+
+  #root .camp-form-chrome .camp-lifecycle-step-btn {
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    min-height: var(--control-height);
+    padding: 4px 2px;
+    border-radius: var(--radius-sm);
+  }
+
+  #root .camp-form-chrome .camp-lifecycle-step-title {
+    font-size: var(--text-caption-size);
+  }
+
+  /* Line runs behind the circles, so titles get the full column width. */
+  #root .camp-form-chrome .camp-lifecycle-step-connector {
+    position: absolute;
+    top: 15px;
+    left: calc(50% + 16px);
+    width: calc(100% - 32px);
+    min-width: 0;
+    margin: 0;
+  }
+}
+
+/* ── Page headings, tabs and form fields ───────────────────────────────── */
+@media screen and (max-width: 640px) {
+  /* "HOME / MASTER ONE": same gap on both sides of the slash. */
+  #root .eyebrow span > .crumb-sep {
+    margin-right: 6px;
+  }
+
+  #root .topbar .page-actions,
+  #root .topbar .page-actions > .ops-dash-actions {
+    justify-content: flex-start;
+  }
+
+  /* Long tab names use two lines instead of running past the tab. */
+  #root main .module-sub-nav--bar .module-sub-nav__link {
+    white-space: normal;
+    line-height: 1.25;
+  }
+
+  /* Two dates side by side: the whole date fits beside the calendar button. */
+  html body .date-input-display:not(#_) {
+    min-width: 0;
+    padding-inline: 10px 30px;
+    letter-spacing: -0.03em;
+  }
+
+  html body .date-input-display::placeholder {
+    font-size: var(--text-body-sm-size);
+    letter-spacing: -0.02em;
+  }
+}
+
+/* ── Table cards: tick box in the corner, not on a line of its own ─────── */
+@media screen and (max-width: 640px) {
+  #root main table[data-mobile-cards] > tbody > tr > td[data-label='']:first-child:has(> input[type='checkbox'], > label > input[type='checkbox']) {
+    z-index: 1;
+    align-self: flex-end;
+    margin-bottom: -28px;
+  }
+
+  #root main table[data-mobile-cards] > tbody > tr > td[data-label='']:first-child:has(input[type='checkbox']) + td {
+    padding-right: 32px;
+  }
+}
+
+/* ── Sign in: the form comes first, "what's included" after it ─────────── */
+@media screen and (max-width: 640px) {
+  #root .lamp-login .ll-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #root .lamp-login :is(.ll-brand-col, .ll-brand-inner) {
+    display: contents;
+  }
+
+  #root .lamp-login .ll-tylo-mark {
+    width: 160px;
+    margin-inline: auto;
+  }
+
+  #root .lamp-login :is(.ll-headline, .ll-sub) {
+    text-align: center;
+  }
+
+  #root .lamp-login .ll-sub br {
+    display: none;
+  }
+
+  #root .lamp-login .ll-eye {
+    width: 40px;
+    height: 40px;
+  }
+
+  #root .lamp-login .ll-capabilities {
+    order: 2;
+    text-align: center;
+  }
+
+  #root .lamp-login .ll-features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #root .lamp-login .ll-card-shell {
+    order: 1;
+  }
+}
+
+/* ── Operations Dashboard ──────────────────────────────────────────────── */
+@media screen and (max-width: 640px) {
+  #root .ops-review-header__presets {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  #root .ops-review-header__presets > * {
+    flex-shrink: 0;
+    min-height: var(--control-height-sm);
+  }
+
+  #root .ops-review-header__range .date-range-filter-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #root .ops-review-header__range :is(.module-review-module, .date-range-filter-actions) {
+    grid-column: 1 / -1;
+  }
+
+  #root .ops-review-header__range .date-range-filter-actions {
+    width: 100%;
+  }
+
+  #root .ops-review-header__range .date-range-filter-actions > .btn {
+    flex: 1 1 0;
+  }
+
+  #root .ops-review-header__filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ── Camp One ──────────────────────────────────────────────────────────── */
+@media screen and (max-width: 640px) {
+  /* Back · camp number · actions on one line */
+  #root .camp-form-chrome-divider {
+    display: none;
+  }
+
+  #root .camp-form-chrome :is(.camp-form-chrome-start, .camp-form-chrome-end, .camp-form-header-actions) {
+    gap: 6px;
+  }
+
+  #root .camp-form-chrome .form-back-btn {
+    padding-inline: 8px;
+  }
+
+  #root .camp-info-btn,
+  #root .camp-contact-add-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  #root .camp-form-chrome .form-page-header h3 {
+    margin: 0;
+  }
+
+  #root .camp-ops-header-actions .camp-export-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #root .camp-ops-header-actions .camp-create-mode-field {
+    display: block;
+  }
+
+  /* Paste: three steps across, headings on the left */
+  #root .paste-workflow-header {
+    align-items: flex-start;
+  }
+
+  #root .paste-workflow-stepper {
+    flex-direction: row;
+    justify-content: space-between;
+    padding-inline: var(--space-2);
+  }
+
+  #root .paste-workflow-stepper .paste-workflow-step {
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  #root .paste-workflow-stepper .paste-workflow-step-body {
+    flex-direction: column;
+    gap: 4px;
+    text-align: center;
+  }
+
+  #root .paste-workflow-stepper .paste-workflow-step-copy {
+    align-items: center;
+  }
+
+  #root .paste-context-fields-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  #root .paste-context-fields-heading > span {
+    text-align: left;
+  }
+
+  /* Email Picker: search box, then its two buttons side by side */
+  #root .communications-search-row {
+    flex-flow: row wrap;
+  }
+
+  #root .communications-search-row > .communications-search-field {
+    flex: 1 1 100%;
+  }
+
+  #root .communications-search-row > .btn {
+    flex: 1 1 0;
+    width: auto;
+  }
+
+  #root .communications-filter-dates {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #root .communications-filter-dates .communications-filter-date-hint {
+    grid-column: 1 / -1;
+  }
+
+  #root .communications-filter-dates > label,
+  #root .communications-filter-dates > label > .date-input-field {
+    min-width: 0;
+    width: 100%;
+  }
+
+  /* Upload steps in two even columns */
+  #root .import-steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  #root .import-steps .step-pill {
+    justify-content: center;
+    margin: 0;
+    text-align: center;
+  }
+
+  /* Download: label above each field, fields full width */
+  #root .camp-download-date-range {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3) var(--space-2);
+    width: 100%;
+  }
+
+  #root .camp-download-date-range > .camp-export-date-sep {
+    display: none;
+  }
+
+  #root .camp-download-date-range > .camp-export-date-inline {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    min-width: 0;
+  }
+
+  #root .camp-download-date-range > .camp-export-date-inline > :not(span) {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  #root .camp-download-date-range > .camp-export-format-inline {
+    grid-column: 1 / -1;
+  }
+
+  #root .camp-download-actions,
+  #root .camp-download-mode-tabs {
+    width: 100%;
+  }
+
+  #root .camp-download-actions > .btn,
+  #root .camp-download-mode-tabs > * {
+    flex: 1 1 0;
+  }
+}
+
+/* ── Sab Theek ─────────────────────────────────────────────────────────── */
+@media screen and (max-width: 640px) {
+  #root .cm-filterbar {
+    --cm-filter-h: var(--control-height);
+  }
+
+  #root .cm-filterbar .cm-filter-dates {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  #root .cm-filterbar .cm-filter-dates > :not(.cm-filter-dates__sep) {
+    min-width: 0;
+  }
+
+  #root .cm-filterbar__actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  #root .cm-filterbar__actions > * {
+    flex: 1 1 0;
+    min-height: var(--control-height);
+    justify-content: center;
+  }
+}
+
+/* ── Finance One ───────────────────────────────────────────────────────── */
+@media screen and (max-width: 640px) {
+  /* Payout Queue: totals in two columns, dates across the card */
+  #root .finance-payout-pivot-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  #root .finance-payout-pivot-summary .finance-payout-metric {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  #root .finance-camp-payouts-head-actions > .finance-sub-nav-dates {
+    flex: 1 1 100%;
+  }
+
+  #root .finance-camp-payouts-head-actions > .finance-sub-nav-dates > .date-input-field {
+    flex: 1 1 0;
+  }
+
+  /* Organisation */
+  #root .entity-master-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #root .entity-master-topbar-actions {
+    flex-wrap: wrap;
+  }
+
+  #root .entity-master-topbar-actions > .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    white-space: nowrap;
+  }
+
+  #root .entity-search-input {
+    padding-left: 36px;
+  }
+
+  /* Document builder: bigger buttons; organisation picker on its own row so
+     it no longer pushes the title over the back arrow */
+  #root .ib-shell .ib-toolbar {
+    --ib-control-h: 40px;
+  }
+
+  #root .ib-toolbar .ib-zoom-pct {
+    min-width: 52px;
+  }
+
+  #root .ib-toolbar .ib-zoom-btn {
+    width: 36px;
+  }
+
+  #root .ib-toolbar-left {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+  }
+
+  #root .ib-toolbar-left .ib-toolbar-title {
+    flex: 1 1 0;
+  }
+
+  #root .ib-toolbar-left .ib-org-picker {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+
+  #root .ib-toolbar-left .ib-org-picker select {
+    flex: 1 1 auto;
+    max-width: none;
+    min-width: 0;
+  }
+}
+
+/* ── Document One ──────────────────────────────────────────────────────── */
+@media screen and (max-width: 640px) {
+  #root .esign-top > .row:last-child {
+    gap: var(--space-2);
+  }
+
+  #root .esign-top > .row:last-child > .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding-inline: 10px;
+  }
+
+  #root .esign-top .esign-icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  #root .esign-sign-modes > .btn {
+    flex: 1 1 0;
+    justify-content: center;
+    padding-inline: 8px;
+  }
+}
+
+/* ── Verification One ──────────────────────────────────────────────────── */
+@media screen and (max-width: 640px) {
+  #root .vf-board-toolbar .vf-toolbar-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #root .vf-board-toolbar .vf-toolbar-field {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    min-width: 0;
+    width: 100%;
+  }
+
+  #root .vf-board-toolbar .vf-toolbar-actions {
+    grid-column: 1 / -1;
+    flex-wrap: nowrap;
+  }
+
+  #root .vf-board-toolbar .vf-toolbar-actions > .btn {
+    flex: 1 1 0;
+    width: auto;
+  }
+}
+
+/* ── Movement One ──────────────────────────────────────────────────────── */
+@media screen and (max-width: 640px) {
+  #root .ilog-dash-panel {
+    max-width: none;
+    margin-inline: 0;
+  }
+
+  #root .ilog-source-tab {
+    min-height: var(--control-height-sm);
+  }
+
+  #root .ilog-dash-metric-field,
+  #root .ilog-dash-metric {
+    width: 100%;
+    max-width: none;
+  }
+
+  #root .ilog-dash-metric > * {
+    flex: 1 1 0;
+    min-height: var(--control-height-sm);
+  }
+}
+
+/* ── Email Centre and WhatsApp Centre ──────────────────────────────────── */
+@media screen and (max-width: 767px) {
+  #root .ecx-pills {
+    display: flex;
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  #root .ecx-pill {
+    flex-shrink: 0;
+    min-height: var(--control-height-sm);
+  }
+
+  #root .ecx-toolbar__right {
+    flex: 1 1 100%;
+    justify-content: stretch;
+    min-width: 0;
+  }
+
+  #root .ecx-toolbar__right > * {
+    flex: 1 1 auto;
+  }
+
+  #root .ecx-toolbar__right > .ecx-search {
+    flex: 1 1 100%;
+  }
+
+  #root .ecx-search,
+  #root .wa-list__filters input[type='search'],
+  #root .wa-field :is(input:not([type='checkbox']), select, textarea) {
+    width: 100%;
+    min-height: var(--control-height);
+    padding: 0 12px;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-button);
+    background-color: var(--bg-elevated);
+    color: var(--text-primary);
+  }
+
+  #root .wa-field textarea {
+    padding-block: 10px;
+  }
+
+  #root .wa-inbox {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #root .wa-list {
+    min-width: 0;
+  }
+
+  #root .wa-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  #root .wa-tabs button {
+    flex-shrink: 0;
+    min-height: var(--control-height);
+    padding-inline: 10px;
+  }
+
+  #root .wa-settings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ── Small controls that miss the shared size tokens ───────────────────── */
+@media screen and (max-width: 767px) {
+  #root :is(.ops-view-chip, .file-picker__browse, .file-picker__name, .legal-page__nav-link, .ecx-segmented button, .wa-check) {
+    min-height: var(--control-height-sm);
+  }
+
+  #root .legal-page__nav-link {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  html body select {
+    text-overflow: ellipsis;
+  }
+
+  #root .arq-filter-shell .arq-filter-date .date-input-display {
+    height: var(--control-height);
+    min-height: var(--control-height);
+  }
+
+  #root .camp-download-date-range .date-input-display::placeholder {
+    font-size: var(--text-label-size);
+  }
+
+  #root .list-table .empty-state {
+    width: 100%;
+  }
+}
+
+/* ── Menus, dialogs and drawers ────────────────────────────────────────── */
+@media screen and (max-width: 640px) {
+  /* The bell sits mid-header, so its panel is placed against the screen. */
+  #root .header-notif-panel {
+    position: fixed;
+    top: calc(var(--header-h, 56px) + 8px);
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
+
+  /* Drawer header and footer reach both edges, as in every other drawer. */
+  html body .cd-drawer > .cd-drawer-form {
+    padding: 0;
+  }
+
+  /* Two dates side by side are too narrow inside a dialog. */
+  html body .mark-dates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html body .arq-process-form .field + .field,
+  html body .arq-process-form__lead + .field {
+    margin-top: 12px;
+  }
+
+  #root .client-master-camp-terms-box .client-master-camp-terms-grid.is-type-only {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Save bars that stay on screen: rest on the bottom edge (the page keeps 72px
+   free there) and leave the corner to the chat button. */
+@media screen and (max-width: 768px) {
+  #root :is(.rp-actions--sticky, .entity-workspace-footer, .camp-export-sticky-bar) {
+    bottom: calc(-72px - env(safe-area-inset-bottom, 0px));
+    padding-right: 76px;
+  }
+}
+
+/* ── Client One portal ─────────────────────────────────────────────────── */
+@media screen and (max-width: 640px) {
+  #root .client-one-workspace :is(.btn, .btn-compact, .client-one-subnav__tab, .master-search-input, .c1-camps-search, .client-one-date-field__control, .client-one-date-icon-btn),
+  #root .client-one-gate__auth-mode-btn {
+    height: auto;
+    min-height: var(--control-height);
+  }
+
+  #root .client-one-workspace .c1-camps-head .client-one-subnav {
+    height: auto;
+  }
+
+  /* Dates share a row; Apply and Clear sit under them with their names. */
+  #root .client-one-workspace .client-one-date-filter {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  #root .client-one-workspace .client-one-date-filter__sep {
+    display: none;
+  }
+
+  #root .client-one-workspace .client-one-date-field {
+    width: auto;
+    min-width: 0;
+  }
+
+  #root .client-one-workspace .client-one-date-filter__actions {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    gap: 8px;
+  }
+
+  #root .client-one-workspace .client-one-date-icon-btn {
+    gap: 6px;
+    width: 100%;
+    font-size: var(--text-body-sm-size);
+    font-weight: 600;
+  }
+
+  #root .client-one-workspace .client-one-date-icon-btn::after {
+    content: attr(title);
+  }
+
+  #root .client-one-workspace .c1-camps-head__tools {
+    flex-wrap: wrap;
+  }
+
+  #root .client-one-workspace .c1-camps-head__tools > .btn {
+    flex: 1 1 100%;
+  }
+
+  #root .client-one-workspace .c1-user-base-head {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #root .client-one-workspace .c1-user-base-head,
+  #root .client-one-workspace .c1-page-head__actions {
+    height: auto;
+    max-height: none;
+  }
+
+  #root .client-one-workspace .c1-page-head__actions .btn {
+    display: inline-flex;
+    align-items: center;
+    height: auto;
+    min-height: var(--control-height);
+  }
+
+  #root .client-one-workspace .c1-user-base-head > * {
+    position: static;
+    width: 100%;
+    margin: 0;
+    transform: none;
+  }
+
+  #root .client-one-workspace .c1-legend-btn {
+    min-height: 36px;
+  }
+
+  /* Clinic Insights: tiles and filters in pairs, buttons on their own row. */
+  #root .c1-ci__stats,
+  #root .c1-ci__filters,
+  #root .c1-ci__filter-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  #root .c1-ci__filter-actions {
+    grid-column: 1 / -1;
+    margin-left: 0;
+  }
+
+  #root .c1-ci-filter,
+  #root .c1-ci-link {
+    width: 100%;
+    min-width: 0;
+    height: var(--control-height);
+  }
+}
+
+/* ── Public forms ──────────────────────────────────────────────────────── */
+@media screen and (max-width: 640px) {
+  /* The help button floats over the bottom-right corner. */
+  #root .camp-program-request__body {
+    padding-bottom: 88px;
+  }
+
+  #root .camp-execute__footer {
+    padding-right: 84px;
+  }
+
+  #root .camp-contact-add-btn {
+    width: var(--control-height-sm);
+    height: var(--control-height-sm);
+  }
+}

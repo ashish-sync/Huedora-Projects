@@ -132,17 +132,6 @@
    sit under the input) but the row never wrapped, squeezing the input to
    ~2px. The status select was pinned by `width:auto !important; max-width:
    16rem !important`, overriding its own ≤768px full-width rule. */
-@media (max-width: 560px) {
-  .app-shell .camp-ops-root .camps-filter-group--search {
-    flex-wrap: wrap !important;
-    row-gap: var(--space-2);
-  }
-
-  .app-shell .camp-ops-root .camps-filter-group--search > .camps-filter-search.master-search-field {
-    flex: 1 1 100% !important;
-  }
-}
-
 @media (max-width: 768px) {
   .app-shell .camp-ops-root .camps-filter-toolbar__filters .camps-filter-status {
     width: 100% !important;
@@ -308,12 +297,30 @@
   }
 }
 
+/* In the overrides layer so they also beat older !important rules in page CSS. */
+@layer overrides {
+  /* Below 16px, iPhones zoom the whole page when a field is tapped. Fields on
+     the scaled A4 document preview keep their print size. */
+  @media screen and (max-width: 767px) {
+    html body :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea):not(.ib-canvas *, .doc-studio-canvas *) {
+      font-size: var(--text-field-phone-size) !important;
+    }
+  }
+
+  /* Filter actions share their row: one button fills it, two sit side by side. */
+  @media screen and (max-width: 640px) {
+    main .master-filter-actions > .btn {
+      flex: 1 1 auto !important;
+    }
+  }
+}
+
 /* ══ Data tables as cards — phones (≤640px) ═══════════════════════════════
    Tables marked by shared/mobileTableLabels.js (data-mobile-cards) stack each
    row into a card: one "Label  value" line per column. Header row is hidden
    except a select-all checkbox. Every cell, link and button stays in place. */
 @media (max-width: 640px) {
-  .app-shell main table[data-mobile-cards] {
+  :is(.app-shell main, .modal-card, .client-one-workspace) table[data-mobile-cards] {
     display: block;
     width: 100% !important;
     min-width: 0 !important;
@@ -321,22 +328,22 @@
     table-layout: auto !important;
   }
 
-  .app-shell main table[data-mobile-cards] > thead,
-  .app-shell main table[data-mobile-cards] > tbody {
+  :is(.app-shell main, .modal-card, .client-one-workspace) table[data-mobile-cards] > thead,
+  :is(.app-shell main, .modal-card, .client-one-workspace) table[data-mobile-cards] > tbody {
     display: block;
   }
 
-  .app-shell main table[data-mobile-cards] > thead tr {
+  :is(.app-shell main, .modal-card, .client-one-workspace) table[data-mobile-cards] > thead tr {
     display: flex;
     width: 100%;
   }
 
-  .app-shell main table[data-mobile-cards] > thead th {
+  :is(.app-shell main, .modal-card, .client-one-workspace) table[data-mobile-cards] > thead th {
     display: none;
   }
 
   /* Keep "select all" when the first header cell carries a checkbox. */
-  .app-shell main table[data-mobile-cards] > thead th:has(input[type='checkbox']) {
+  :is(.app-shell main, .modal-card, .client-one-workspace) table[data-mobile-cards] > thead th:has(input[type='checkbox']) {
     display: flex;
     flex: 1 1 auto;
     align-items: center;
@@ -345,7 +352,7 @@
     padding: var(--space-2) var(--space-3) !important;
   }
 
-  .app-shell main table[data-mobile-cards] > thead th:has(input[type='checkbox'])::after {
+  :is(.app-shell main, .modal-card, .client-one-workspace) table[data-mobile-cards] > thead th:has(input[type='checkbox'])::after {
     content: 'Select all';
     font-size: 0.75rem;
     font-weight: 600;
@@ -354,7 +361,7 @@
     color: var(--text-secondary);
   }
 
-  .app-shell main table[data-mobile-cards] > tbody > tr {
+  :is(.app-shell main, .modal-card, .client-one-workspace) table[data-mobile-cards] > tbody > tr {
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -363,7 +370,7 @@
     height: auto !important;
   }
 
-  .app-shell main table[data-mobile-cards] > tbody > tr > td {
+  :is(.app-shell main, .modal-card, .client-one-workspace) table[data-mobile-cards] > tbody > tr > td {
     display: grid;
     grid-template-columns: minmax(88px, 36%) minmax(0, 1fr);
     align-items: start;
@@ -382,7 +389,7 @@
     position: static !important;
   }
 
-  .app-shell main table[data-mobile-cards] > tbody > tr > td::before {
+  :is(.app-shell main, .modal-card, .client-one-workspace) table[data-mobile-cards] > tbody > tr > td::before {
     content: attr(data-label);
     padding-top: 2px;
     font-size: 0.7rem;
@@ -395,13 +402,13 @@
 
   /* Every value line sits in the value column, under the first one; pills
      and buttons keep their natural width. */
-  .app-shell main table[data-mobile-cards] > tbody > tr > td:not([data-label='']) > * {
+  :is(.app-shell main, .modal-card, .client-one-workspace) table[data-mobile-cards] > tbody > tr > td:not([data-label='']) > * {
     grid-column: 2;
     justify-self: start;
   }
 
   /* Values wrap instead of being truncated to "Demo Ass…". */
-  .app-shell main table[data-mobile-cards] > tbody > tr > td :is(span, div, a, strong, small, code, p) {
+  :is(.app-shell main, .modal-card, .client-one-workspace) table[data-mobile-cards] > tbody > tr > td :is(span, div, a, strong, small, code, p) {
     min-width: 0;
     max-width: 100%;
     white-space: normal;
@@ -410,29 +417,29 @@
   }
 
   /* Unlabelled cells (row checkbox, icon columns) and empty-state rows. */
-  .app-shell main table[data-mobile-cards] > tbody > tr > td[data-label=''],
-  .app-shell main table[data-mobile-cards] > tbody > tr > td[colspan]:only-child {
+  :is(.app-shell main, .modal-card, .client-one-workspace) table[data-mobile-cards] > tbody > tr > td[data-label=''],
+  :is(.app-shell main, .modal-card, .client-one-workspace) table[data-mobile-cards] > tbody > tr > td[colspan]:only-child {
     display: block;
   }
 
-  .app-shell main table[data-mobile-cards] > tbody > tr > td[data-label='']::before,
-  .app-shell main table[data-mobile-cards] > tbody > tr > td[colspan]:only-child::before {
+  :is(.app-shell main, .modal-card, .client-one-workspace) table[data-mobile-cards] > tbody > tr > td[data-label='']::before,
+  :is(.app-shell main, .modal-card, .client-one-workspace) table[data-mobile-cards] > tbody > tr > td[colspan]:only-child::before {
     content: none;
   }
 
-  .app-shell main table[data-mobile-cards] > tbody > tr:not(.list-table__detail) > td[colspan]:only-child {
+  :is(.app-shell main, .modal-card, .client-one-workspace) table[data-mobile-cards] > tbody > tr:not(.list-table__detail) > td[colspan]:only-child {
     text-align: center !important;
     padding: var(--space-4) 0 !important;
   }
 
   /* First column reads as the card title. */
-  .app-shell main table[data-mobile-cards] > tbody > tr > td:not([data-label='']):first-of-type,
-  .app-shell main table[data-mobile-cards] > tbody > tr > td[data-label=''] + td:not([data-label='']) {
+  :is(.app-shell main, .modal-card, .client-one-workspace) table[data-mobile-cards] > tbody > tr > td:not([data-label='']):first-of-type,
+  :is(.app-shell main, .modal-card, .client-one-workspace) table[data-mobile-cards] > tbody > tr > td[data-label=''] + td:not([data-label='']) {
     font-weight: 600;
   }
 
   /* Action buttons: label on the left, buttons left-aligned and wrapping. */
-  .app-shell main table[data-mobile-cards] > tbody > tr > td :is(.actions, .row-actions, .table-actions) {
+  :is(.app-shell main, .modal-card, .client-one-workspace) table[data-mobile-cards] > tbody > tr > td :is(.actions, .row-actions, .table-actions) {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-start;

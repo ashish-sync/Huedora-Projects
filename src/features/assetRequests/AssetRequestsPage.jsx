@@ -4813,9 +4813,9 @@ export default function AssetRequestsPage() {
                       }`}
                     >
                       {displayStatus.label}
-                    </span>
+                    </span>{' '}
                     {overdue && displayStatus.label === 'Requested' ? (
-                      <span className="badge tone-danger" style={{ marginLeft: 6 }}>
+                      <span className="badge tone-danger">
                         Overdue
                       </span>
                     ) : null}

@@ -562,10 +562,14 @@ export default function ClientOneApp({
       setCampsHubTab(LEGACY_TAB_TO_CAMPS[tab]);
       return;
     }
-    if (!navItems.some((item) => item.id === tab) && navItems[0]) {
+    // Clinic Insights opens from the header button, so it is not one of the sidebar items.
+    const tabAvailable = tab === 'clinic-insights'
+      ? features?.clinicInsights !== false
+      : navItems.some((item) => item.id === tab);
+    if (!tabAvailable && navItems[0]) {
       setTab(navItems[0].id);
     }
-  }, [navItems, tab]);
+  }, [navItems, tab, features?.clinicInsights]);
 
   useEffect(() => {
     if (tab !== 'camps') return;

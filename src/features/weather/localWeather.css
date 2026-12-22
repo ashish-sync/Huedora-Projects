@@ -1,0 +1,87 @@
+/* Home page header: weather where you are. Tokens only; follows the home page's light and dark colours. */
+
+.tylo-home-ops-grid .tylo-home-greeting.has-weather {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.tylo-home-greeting-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.local-weather {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  color: var(--home-text, var(--color-text-primary));
+  white-space: nowrap;
+}
+
+.local-weather__icon {
+  flex-shrink: 0;
+  color: var(--home-secondary, var(--color-text-secondary));
+}
+
+.local-weather__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.local-weather__now {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.local-weather__temp {
+  font-size: var(--text-h2-size);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.local-weather__sky {
+  font-size: var(--text-body-sm-size);
+  font-weight: 600;
+}
+
+.local-weather__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-caption-size);
+  color: var(--home-secondary, var(--color-text-secondary));
+}
+
+.local-weather__range {
+  margin-left: var(--space-2);
+}
+
+.local-weather--ask,
+.local-weather--loading {
+  min-height: var(--control-h-sm);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--home-border, var(--color-border-default));
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--home-secondary, var(--color-text-secondary));
+  font-size: var(--text-control-size);
+  font-weight: 600;
+}
+
+.local-weather--ask {
+  cursor: pointer;
+}
+
+.local-weather--ask:hover {
+  color: var(--home-text, var(--color-text-primary));
+  border-color: var(--home-text, var(--color-border-strong));
+}

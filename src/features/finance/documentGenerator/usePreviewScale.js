@@ -5,12 +5,21 @@ import { A4_LANDSCAPE_PX, A4_PORTRAIT_PX } from '../shared/a4Landscape.js';
  * Preview zoom for commercial builders.
  * Default / auto-fit is locked at 88% minimum — never auto-zooms above 88%.
  * Manual + / − can still go higher (up to MAX) or stay at the 88% floor.
+ *
+ * Phones are the exception: at 88% an A4 page is three screens wide, so there the
+ * page fits the screen first and the floor drops to that fitted size.
  */
 export const DEFAULT_PREVIEW_SCALE = 0.88;
 const MIN_SCALE = 0.88;
 const MAX_SCALE = 1.5;
 /** Auto-fit never exceeds this (stops wide canvases jumping to 115%+). */
 const AUTO_FIT_CAP = 0.88;
+/** Preview areas narrower than this are phones. */
+const PHONE_WIDTH = 640;
+const PHONE_MIN_SCALE = 0.25;
+
+const isPhone = (wrap) => Boolean(wrap?.clientWidth) && wrap.clientWidth < PHONE_WIDTH;
+const minScaleFor = (wrap) => (isPhone(wrap) ? PHONE_MIN_SCALE : MIN_SCALE);
 
 export function usePreviewScale({
   defaultScale = DEFAULT_PREVIEW_SCALE,
@@ -29,7 +38,9 @@ export function usePreviewScale({
     const byWidth = availableW / pagePx.w;
     // Prefer filling width, but lock auto-fit to 88% (MIN = CAP).
     const next = Math.min(byWidth, AUTO_FIT_CAP, MAX_SCALE);
-    setScale(Math.max(MIN_SCALE, Math.round(next * 100) / 100));
+    // Phones round down, so the fitted page never ends up a few pixels too wide.
+    const rounded = isPhone(wrap) ? Math.floor(next * 100) / 100 : Math.round(next * 100) / 100;
+    setScale(Math.max(minScaleFor(wrap), rounded));
   }, [pagePx.w]);
 
   const resetZoom = useCallback(() => {
@@ -57,7 +68,7 @@ export function usePreviewScale({
   }, [autoFit, fitToWidth, orientation]);
 
   const zoomIn = () => setScale((s) => Math.min(MAX_SCALE, Math.round((s + 0.08) * 100) / 100));
-  const zoomOut = () => setScale((s) => Math.max(MIN_SCALE, Math.round((s - 0.08) * 100) / 100));
+  const zoomOut = () => setScale((s) => Math.max(minScaleFor(wrapRef.current), Math.round((s - 0.08) * 100) / 100));
 
   return { wrapRef, scale, setScale, zoomIn, zoomOut, fitToWidth, resetZoom, pagePx, orientation };
 }

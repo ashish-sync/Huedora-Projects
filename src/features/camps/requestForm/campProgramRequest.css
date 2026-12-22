@@ -319,3 +319,34 @@
     grid-template-columns: 1fr !important;
   }
 }
+
+/* Extra Form Master fields ("Additional details") */
+.camp-program-request__form .camp-extra-fields {
+  margin-top: var(--space-4);
+}
+.camp-program-request__form .camp-extra-fields__title {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: var(--text-body-size);
+  font-weight: 600;
+  color: var(--ce-ink);
+}
+.camp-program-request__form .camp-extra-field__req {
+  color: var(--color-danger, var(--ce-ink));
+}
+.camp-program-request__form .camp-extra-field__help {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-caption-size);
+  color: var(--ce-muted);
+}
+.camp-program-request__form .camp-extra-field__group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.camp-program-request__form .camp-extra-field__option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-right: var(--space-3);
+}

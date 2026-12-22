@@ -433,7 +433,7 @@ export default function InvoiceBuilderShell({
                   transform: `scale(${scale})`,
                   width: pagePx.w,
                   height: pagePx.h,
-                  transformOrigin: 'top center',
+                  transformOrigin: 'top left',
                 }}
               >
                 {typeof children === 'function' ? children(previewRef) : children}

@@ -722,7 +722,6 @@ export default function FinanceCampPayoutsPage() {
               embedded
               autoWidth
               stickyHeader
-              cards={false}
               columns={columns}
               rows={pivot.rows}
               groups={groupBy ? pivot.groups.map(groupProps) : undefined}

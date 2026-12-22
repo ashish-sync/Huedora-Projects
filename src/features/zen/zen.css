@@ -496,7 +496,8 @@
 .zen-card__row {
   padding: 8px 10px;
   border-radius: 10px;
-  background: var(--bg-surface, #fff);
+  background: var(--bg-card);
+  color: var(--text-primary);
   border: 1px solid var(--border-board);
 }
 

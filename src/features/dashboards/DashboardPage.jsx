@@ -18,6 +18,7 @@ import { OPERATIONAL_MODULES } from '../../shared/navModules.jsx';
 import { api } from '../../shared/api.js';
 import CalendarTodo from '../calendar/CalendarTodo.jsx';
 import WelcomeMetrics from './WelcomeMetrics.jsx';
+import LocalWeather from '../weather/LocalWeather.jsx';
 import CampPipelinePanel from './CampPipelinePanel.jsx';
 import BuzzPanel from '../buzz/BuzzPanel.jsx';
 import { formatDateTime, formatWeekdayDate } from '../../shared/dateFormat.js';
@@ -1507,12 +1508,15 @@ export default function DashboardPage() {
               const welcomeFirst = welcomeHeadingName(user);
               const welcomeDate = formatWeekdayDate(new Date());
               return (
-                <div className="tylo-home-greeting">
-                  <h2 className="tylo-home-greeting-title">
-                    {welcomeFirst ? `Welcome ${welcomeFirst}` : 'Welcome'}
-                  </h2>
-                  <p className="tylo-home-greeting-date">{welcomeDate}</p>
+                <div className="tylo-home-greeting has-weather">
+                  <div className="tylo-home-greeting-text">
+                    <h2 className="tylo-home-greeting-title">
+                      {welcomeFirst ? `Welcome ${welcomeFirst}` : 'Welcome'}
+                    </h2>
+                    <p className="tylo-home-greeting-date">{welcomeDate}</p>
                   </div>
+                  <LocalWeather />
+                </div>
               );
             })()}
             <WelcomeMetrics enabled={canSeeDashboard} />

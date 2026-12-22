@@ -17,6 +17,7 @@ const annexures = vi.fn();
 const mis = vi.fn();
 const campRequestLink = vi.fn();
 const purchaseOrders = vi.fn();
+const clinicInsightsToday = vi.fn();
 
 vi.mock('./clientOneApi.js', () => ({
   setClientOneApiMode: vi.fn(),
@@ -38,6 +39,7 @@ vi.mock('./clientOneApi.js', () => ({
     mis: (...args) => mis(...args),
     campRequestLink: (...args) => campRequestLink(...args),
     purchaseOrders: (...args) => purchaseOrders(...args),
+    clinicInsightsToday: (...args) => clinicInsightsToday(...args),
     listMembers: vi.fn(async () => ({ tree: [], members: [], capabilities: { canManage: true, role: 'programme', maxCreateLevel: 'ho' } })),
     createMember: vi.fn(),
     updateMember: vi.fn(),
@@ -278,5 +280,42 @@ describe('ClientOneApp', () => {
 
     await user.click(screen.getByRole('button', { name: 'Exit preview' }));
     expect(onExitPreview).toHaveBeenCalledTimes(1);
+  });
+
+  describe('Clinic Insights', () => {
+    const openPortal = async (features) => {
+      const client = { name: 'Apex Diagnostics', programName: 'Apex Dialysis', campName: 'BMD' };
+      setClientOneSession({
+        token: 'tok',
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+        client,
+        features,
+        mode: 'preview',
+      }, 'preview');
+      dashboard.mockResolvedValue({ client, features, kpis: {}, charts: {}, leaderboards: { doctors: [], mrs: [] } });
+      clinicInsightsToday.mockReset();
+      clinicInsightsToday.mockResolvedValue({ date: '2026-12-23', summary: {}, rows: [] });
+      render(<MemoryRouter><ClientOneApp mode="preview" /></MemoryRouter>);
+      await screen.findByRole('heading', { name: 'Operations Overview' });
+    };
+
+    it('opens from the header button, stays open, and leaves through the sidebar', async () => {
+      const user = userEvent.setup();
+      await openPortal({ dashboard: true, clinicInsights: true });
+
+      await user.click(screen.getByRole('button', { name: 'Clinic Insights' }));
+      expect(await screen.findByText(/No clinics in today/)).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'Clinic Insights' })).toBeTruthy();
+      expect(screen.queryByRole('heading', { name: 'Operations Overview' })).toBeNull();
+
+      await user.click(screen.getByRole('button', { name: 'Overview' }));
+      expect(await screen.findByRole('heading', { name: 'Operations Overview' })).toBeTruthy();
+    });
+
+    it('has no button when the client does not have the feature', async () => {
+      await openPortal({ dashboard: true, clinicInsights: false });
+      expect(screen.queryByRole('button', { name: 'Clinic Insights' })).toBeNull();
+      expect(clinicInsightsToday).not.toHaveBeenCalled();
+    });
   });
 });

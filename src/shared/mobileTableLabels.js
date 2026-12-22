@@ -19,6 +19,15 @@ const EXCLUDE_SELECTOR = [
   '.docx-wrapper',
 ].join(', ');
 
+/** Page tables, list tables in dialogs, and the Client One portal's registers. */
+const TABLE_SELECTOR = [
+  'main table',
+  '.modal-card .list-table table',
+  '.client-one-workspace .client-one-table',
+  '.client-one-workspace .c1-drilldown-table',
+  '.client-one-workspace .c1-ci-table',
+].join(', ');
+
 const MIN_COLUMNS = 3;
 
 function headerLabels(table) {
@@ -54,7 +63,7 @@ export function labelTable(table) {
 }
 
 export function labelTablesIn(root) {
-  root.querySelectorAll('main table').forEach(labelTable);
+  root.querySelectorAll(TABLE_SELECTOR).forEach(labelTable);
 }
 
 /**

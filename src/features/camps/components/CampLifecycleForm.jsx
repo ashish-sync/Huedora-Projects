@@ -957,6 +957,19 @@ export function CampLifecycleForm({
             </>
           )}
         </div>
+        {!requestOnly && Array.isArray(form.formResponses) && form.formResponses.length ? (
+          <section className="camp-form-responses" aria-label="Additional details from the request form">
+            <h4 className="camp-form-responses__title">Additional details (from the request form)</h4>
+            <dl className="camp-form-responses__list">
+              {form.formResponses.map((row) => (
+                <div key={row.key} className="camp-form-responses__row">
+                  <dt>{row.label || row.key}</dt>
+                  <dd>{row.value === true ? 'Yes' : Array.isArray(row.value) ? row.value.join(', ') : String(row.value ?? '')}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ) : null}
       </div>
     );
   }

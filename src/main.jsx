@@ -35,6 +35,7 @@ import './styles/components/search-field.css';
 import './styles/components/app-error-boundary.css';
 import './styles/patches/ui-system.css';
 import './styles/patches/responsive.css';
+import './styles/patches/mobile.css';
 import { applyFinanceLocalResetIfNeeded } from './features/finance/clearFinanceLocalData.js';
 import { installMobileTableLabels } from './shared/mobileTableLabels.js';
 import { installStaleChunkReload } from './shared/staleChunkReload.js';

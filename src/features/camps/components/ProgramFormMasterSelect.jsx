@@ -31,6 +31,7 @@ export function ProgramFormMasterSelect({
   error = '',
   onChange,
   className = '',
+  hint = '',
 }) {
   const config = PURPOSE[purpose] || PURPOSE.request;
   const [rows, setRows] = useState([]);
@@ -117,6 +118,7 @@ export function ProgramFormMasterSelect({
         ))}
       </AdaptiveSelect>
       {error ? <FieldError message={error} /> : null}
+      {hint ? <small className="meta-text">{hint}</small> : null}
       {!error && loadError && !rows.length ? (
         <span className="meta-text" style={{ color: 'var(--muted)', fontSize: '0.75rem', marginTop: 2 }}>
           {loadError}

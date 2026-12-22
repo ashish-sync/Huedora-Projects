@@ -1037,6 +1037,11 @@ export default function FormMasterPage({ embedded = false } = {}) {
               <p className="form-master-preview__hint">
                 Light-mode preview. Add a label and type to see each field here.
               </p>
+              <p className="form-master-preview__hint">
+                On the public camp request form, the standard fields (Doctor Name, Camp Date and others) keep their usual
+                place and take only these rules. Any other field appears under “Additional details”, and the camp keeps
+                its answer. Photo and file fields are not shown there.
+              </p>
               <FormLivePreview form={form} fieldTypes={fieldTypes} />
             </aside>
           </div>

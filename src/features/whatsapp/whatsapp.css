@@ -63,6 +63,7 @@
 .wa-thread__title { display: flex; flex-direction: column; min-width: 0; }
 .wa-thread__actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .wa-thread__messages {
+  list-style: none; margin: 0;
   flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px;
   background: var(--surface, rgba(0, 0, 0, 0.02));
 }
@@ -97,6 +98,7 @@
 .wa-compose__actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
 .wa-field { display: flex; flex-direction: column; gap: 4px; }
 .wa-field > span { font-size: 0.82rem; font-weight: 600; }
+.wa-compose .wa-field > :is(input, textarea) { width: 100%; min-height: var(--control-height); padding: 8px 12px; border: 1px solid var(--color-border-default); border-radius: var(--radius-sm); background: var(--color-bg-elevated); color: inherit; }
 .wa-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 640px) { .wa-grid-2 { grid-template-columns: 1fr; } }
 .wa-results { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-sm); max-height: 220px; overflow-y: auto; }

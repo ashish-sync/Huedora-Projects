@@ -108,14 +108,16 @@ export default function DeletedContactsDialog({ open, onClose, onRestored }) {
           </p>
           {error ? <FeedbackBanner variant="error">{error}</FeedbackBanner> : null}
           {message ? <FeedbackBanner variant="success">{message}</FeedbackBanner> : null}
-          <input
-            className="field-input"
-            type="search"
-            placeholder="Search name, phone, email, city…"
-            aria-label="Search deleted contacts"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
+          <div className="field">
+            <input
+              className="field-input"
+              type="search"
+              placeholder="Search name, phone, email, city…"
+              aria-label="Search deleted contacts"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
+          </div>
           <div className="cd-deleted-list">
             <DataTable
               label="Deleted contacts"

@@ -18,8 +18,10 @@ import {
   applyFieldFormat,
   getFormMasterCampDateErrors,
   normalizeFormSettings,
+  UPLOAD_FIELD_TYPES,
   validateFormMasterValues,
 } from '../../masters/formFieldRuntime.js';
+import { FormMasterExtraFields } from './FormMasterExtraFields.jsx';
 import {
   ADVANCE_BOOKING_LEAD_TIME_ERROR,
   getAdvanceBookingEligibility,
@@ -100,6 +102,18 @@ export default function CampProgramRequestPage() {
   const formMasterFields = useMemo(
     () => (Array.isArray(context?.form?.fields) ? context.form.fields : []),
     [context?.form?.fields],
+  );
+
+  // Fields the form adds beyond the standard request (drawn in "Additional details").
+  const extraFields = useMemo(() => {
+    const keys = new Set(Array.isArray(context?.form?.extraFieldKeys) ? context.form.extraFieldKeys : []);
+    return formMasterFields.filter((field) => keys.has(field.key));
+  }, [formMasterFields, context?.form?.extraFieldKeys]);
+
+  // Upload-type fields cannot be filled on this page, so they are not checked here (same as the server).
+  const ruleFields = useMemo(
+    () => formMasterFields.filter((field) => !UPLOAD_FIELD_TYPES.has(field.type)),
+    [formMasterFields],
   );
 
   const formSettings = useMemo(
@@ -189,8 +203,8 @@ export default function CampProgramRequestPage() {
       setError(requestErrors[0]);
       return;
     }
-    if (formSettings.enforceFieldRules && formMasterFields.length) {
-      const masterErrors = validateFormMasterValues(formMasterFields, form);
+    if (formSettings.enforceFieldRules && ruleFields.length) {
+      const masterErrors = validateFormMasterValues(ruleFields, form);
       if (masterErrors.length) {
         setError(masterErrors[0]);
         return;
@@ -359,6 +373,7 @@ export default function CampProgramRequestPage() {
                   advanceBookingHint={advanceBookingHint}
                 />
               </GeoLookupContext.Provider>
+              <FormMasterExtraFields fields={extraFields} values={form} onChange={updateField} />
               <div className="camp-program-request__actions">
                 <button
                   type="submit"

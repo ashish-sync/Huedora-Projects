@@ -6349,6 +6349,7 @@ html[data-theme='dark'] .c1-book-date-chip.has-value {
 }
 
 .c1-ci-filter--select {
+  flex: 0 1 180px;
   min-width: 150px;
 }
 

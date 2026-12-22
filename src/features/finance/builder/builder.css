@@ -744,7 +744,8 @@
   min-width: 100%;
   display: flex;
   align-items: flex-start;
-  justify-content: center;
+  /* safe: a page wider than the canvas starts at its left edge, so all of it scrolls into view */
+  justify-content: safe center;
   padding: 4px 4px 16px;
 }
 
@@ -755,7 +756,7 @@
 }
 
 .ib-page-scaler {
-  transform-origin: top center;
+  transform-origin: top left;
   box-shadow: var(--ib-shadow), 0 24px 48px rgba(15, 23, 42, 0.12);
   border-radius: var(--radius-xs);
   overflow: hidden;

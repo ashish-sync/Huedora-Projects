@@ -179,7 +179,7 @@ export default function LampLoginPage() {
             <div className="ll-brand-copy">
               <h1 className="ll-headline">Clarity for every operation</h1>
               <p className="ll-sub">
-                Sign in to manage camps, assets, documents, finance and
+                Sign in to manage camps, assets, documents, finance and{' '}
                 <br />
                 much more from one secure workspace built for Tylo Care.
               </p>

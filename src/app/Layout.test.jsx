@@ -198,5 +198,20 @@ describe('Layout Shell Architecture', () => {
     expect(sidebar.classList.contains('app-sidebar--collapsed')).toBe(true);
     expect(localStorage.getItem('tylo:sidebar-collapsed')).toBe('true');
   });
+
+  it('offers light/dark mode in the profile menu, not in the top bar', () => {
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Layout>
+          <div>Workspace Content</div>
+        </Layout>
+      </MemoryRouter>
+    );
+
+    expect(screen.queryByRole('button', { name: /switch to dark theme/i })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /profile menu for/i }));
+    const item = screen.getByRole('menuitemcheckbox', { name: 'Dark mode' });
+    expect(item.getAttribute('aria-checked')).toBe('false');
+  });
 });
 

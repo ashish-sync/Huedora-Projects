@@ -837,6 +837,8 @@ export function campToForm(camp) {
     ...emptyLifecycleForm(),
     _id: camp._id || '',
     campId: camp.campId || '',
+    // Answers to extra Form Master fields from the public request form (read-only).
+    formResponses: Array.isArray(camp.formResponses) ? camp.formResponses : [],
     clientId: resolveCampClientId(camp),
     clientName: camp.clientName || camp.client?.name || '',
     campaignName: camp.campaignName || '',

@@ -99,6 +99,9 @@ export function applyFieldFormat(value, format) {
   }
 }
 
+/** Field types that need an upload; the public camp request form cannot take them. */
+export const UPLOAD_FIELD_TYPES = new Set(['image', 'gps_photo', 'file']);
+
 export function evaluateShowWhen(rule, values = {}) {
   if (!rule?.field) return true;
   const current = String(values[rule.field] ?? '').trim();
@@ -178,6 +181,17 @@ export function validateFieldValue(field, value, { values = {}, skipHidden = tru
   if (empty) return '';
 
   if (field.type === 'checkbox') return '';
+
+  // Dropdown / radio / checkbox group: only the listed options (same rule as the server).
+  const listed = (field.type === 'select' || field.type === 'radio' || field.type === 'checkbox_group')
+    && Array.isArray(field.options) && field.options.length;
+  if (listed) {
+    const picked = Array.isArray(value) ? value : [value];
+    const allowed = new Set(field.options.map((opt) => String(opt).trim()));
+    if (picked.some((opt) => !allowed.has(String(opt).trim()))) {
+      return `${label}: choose one of the listed options`;
+    }
+  }
 
   const text = Array.isArray(value) ? value.join(', ') : String(value);
   const trimmed = text.trim();

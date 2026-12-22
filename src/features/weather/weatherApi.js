@@ -10,4 +10,7 @@ function toQuery(params = {}) {
 export const weatherApi = {
   watch: (params, options) => api(`/weather/camps${toQuery(params)}`, options),
   camp: (id, options) => api(`/weather/camps/${encodeURIComponent(id)}`, options),
+  /** Rounded to ~1 km here too, so a precise position never leaves the browser. */
+  local: (lat, lng, options) =>
+    api(`/weather/local${toQuery({ lat: Number(lat).toFixed(2), lng: Number(lng).toFixed(2) })}`, options),
 };

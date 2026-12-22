@@ -1,0 +1,216 @@
+/* Weather Watch (Sab Theek?) and the camp forecast dialog. Tokens only. */
+
+.weather-watch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Risk summary tiles: also quick filters. */
+.ww-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.ww-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-left-width: 4px;
+  border-radius: var(--radius-button);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ww-tile:hover {
+  background: var(--color-bg-hover);
+}
+
+.ww-tile.is-active {
+  border-color: var(--color-border-strong);
+  box-shadow: inset 0 0 0 1px var(--color-border-strong);
+}
+
+.ww-tile--danger { border-left-color: var(--status-danger-dot); }
+.ww-tile--warn { border-left-color: var(--status-warning-dot); }
+.ww-tile--ok { border-left-color: var(--status-success-dot); }
+.ww-tile--neutral { border-left-color: var(--color-border-strong); }
+
+.ww-tile__count {
+  font-size: var(--text-h2-size);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.ww-tile__label {
+  font-size: var(--text-body-sm-size);
+  color: var(--color-text-secondary);
+}
+
+/* Table cells */
+.ww-forecast-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ww-forecast-cell img {
+  flex-shrink: 0;
+}
+
+.ww-risk-cell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.ww-risk-cell__why {
+  font-size: var(--text-caption-size);
+  color: var(--color-text-secondary);
+}
+
+.ww-credit {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-caption-size);
+}
+
+/* Forecast dialog */
+.ww-dialog {
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.ww-dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ww-dialog__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-muted);
+}
+
+.ww-dialog__facts > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.ww-dialog__label {
+  font-size: var(--text-caption-size);
+  color: var(--color-text-secondary);
+}
+
+.ww-dialog__sub {
+  font-size: var(--text-caption-size);
+}
+
+.ww-dialog__heading {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-h3-size);
+  font-weight: var(--text-h3-weight);
+}
+
+.ww-risks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ww-risk {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-left-width: 4px;
+  border-radius: var(--radius-button);
+}
+
+.ww-risk--high { border-left-color: var(--status-danger-dot); }
+.ww-risk--moderate { border-left-color: var(--status-warning-dot); }
+.ww-risk--low { border-left-color: var(--color-border-strong); }
+
+.ww-risk__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ww-risk__advice {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-body-sm-size);
+}
+
+.ww-clear {
+  margin: 0;
+  color: var(--status-success-text);
+}
+
+.ww-error {
+  margin: 0;
+  color: var(--status-danger-text);
+}
+
+.ww-sky {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (max-width: 1023px) {
+  .ww-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Sab Theek? view switch */
+.sab-theek-views {
+  display: inline-flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-muted);
+  align-self: flex-start;
+}
+
+.sab-theek-views__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-h-sm);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--text-control-size);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sab-theek-views__tab:hover {
+  color: var(--color-text-primary);
+}
+
+.sab-theek-views__tab.is-active {
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-xs);
+}

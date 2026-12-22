@@ -92,6 +92,7 @@ const CAMP_FYI_NOTIFICATION_TYPES = new Set([
   'CAMP_BULK_REJECT',
   'CAMP_CANCELLED_TYLO',
   'CAMP_INFO_UNANSWERED',
+  'CAMP_WEATHER_RISK',
 ]);
 
 function isCampFyiNotificationType(type) {

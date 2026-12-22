@@ -11,7 +11,10 @@
   align-items: start;
 }
 
-/* ── Full-width filter toolbar (2×4 aligned grid) ───────────────────────── */
+/* ── Filter toolbar ──────────────────────────────────────────────────────
+   Row 1: Search (wide) · From · To · Module · More filters · Submit · Clear.
+   "More filters" opens a second row with the rest. Grid order is set here so
+   the shared DateRangeFilter markup (dates first, actions last) can stay. */
 
 .page-metrics:has(.activity-log-filters),
 .page-metrics-toolbar:has(.activity-log-filters) {
@@ -22,27 +25,34 @@
 
 .page-metrics-toolbar .activity-log-filters.date-range-filter,
 .activity-log-filters.date-range-filter {
-  display: flex !important;
-  flex-direction: column !important;
-  flex-wrap: nowrap !important;
-  align-items: stretch !important;
+  display: block !important;
   width: 100% !important;
   max-width: none !important;
   margin-left: 0 !important;
-  gap: 0;
 }
 
 .page-metrics-toolbar .activity-log-filters .date-range-filter-fields,
 .activity-log-filters.date-range-filter .date-range-filter-fields {
   display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  grid-template-columns: minmax(220px, 2.2fr) repeat(3, minmax(130px, 1fr)) auto auto !important;
   grid-auto-rows: auto !important;
   align-items: end !important;
-  column-gap: 16px !important;
+  column-gap: 12px !important;
   row-gap: 14px !important;
   width: 100% !important;
 }
 
+/* Visual order of row 1 */
+.activity-log-filters .activity-filter--search { order: 1; }
+.activity-log-filters .date-range-filter-field:has(input[aria-label="From date"]) { order: 2; }
+.activity-log-filters .date-range-filter-field:has(input[aria-label="To date"]) { order: 3; }
+.activity-log-filters .date-range-filter-field:has([aria-label="Module"]) { order: 4; }
+.activity-log-filters .activity-log-more { order: 5; }
+.activity-log-filters .date-range-filter-actions { order: 6; }
+.activity-log-filters .activity-log-more-fields { order: 10; }
+
+/* The label element is styled as an uppercase caption across the app; only its
+   caption should look like that, not the boxes inside it. */
 .activity-log-filters .date-range-filter-field {
   display: flex;
   flex-direction: column;
@@ -50,9 +60,12 @@
   min-width: 0 !important;
   width: 100% !important;
   margin: 0;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  font-weight: 400 !important;
 }
 
-.activity-log-filters .date-range-filter-field span {
+.activity-log-filters .date-range-filter-field > span {
   display: block;
   min-height: 1rem;
   font-size: 0.6875rem;
@@ -82,6 +95,17 @@
   box-sizing: border-box;
 }
 
+.activity-log-filters .date-range-filter-field .ops-filter-input,
+.activity-log-filters .date-range-filter-field select,
+.activity-log-filters .date-range-filter-field .adaptive-select__single-value,
+.activity-log-filters .date-range-filter-field .adaptive-select__placeholder,
+.activity-log-filters .date-range-filter-field .date-input-display {
+  font-size: 0.875rem !important;
+  font-weight: 400 !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+
 .activity-log-filters .date-range-filter-field .ops-filter-input {
   padding: 0 12px;
   border: 1px solid var(--line, var(--color-border-default));
@@ -89,7 +113,18 @@
   background: var(--bg-input, var(--bg-elevated));
   color: var(--ink);
   font: inherit;
-  font-size: 0.875rem;
+}
+
+/* Placeholders read as hints, never as typed values */
+.activity-log-filters .date-range-filter-field .ops-filter-input::placeholder,
+.activity-log-filters .date-range-filter-field .adaptive-select__placeholder {
+  color: var(--color-text-tertiary, #8a94a6) !important;
+  font-weight: 400 !important;
+  opacity: 1;
+}
+
+.activity-log-filters .date-range-filter-field select:has(option[value=""]:checked) {
+  color: var(--color-text-tertiary, #8a94a6);
 }
 
 .activity-log-filters .date-range-filter-field .date-input-display {
@@ -97,7 +132,6 @@
   padding-bottom: 0;
   padding-left: var(--control-pad-inline-start, 10px);
   padding-right: 42px !important;
-  font-size: 0.875rem;
 }
 
 .activity-log-filters .date-range-filter-field .date-input-picker-btn {
@@ -107,20 +141,17 @@
 }
 
 .activity-log-filters .date-range-filter-actions {
-  grid-column: 1 / -1;
   display: flex !important;
-  flex-wrap: wrap;
   align-items: center !important;
-  justify-content: flex-end;
   gap: 8px !important;
-  margin: 2px 0 0 !important;
+  margin: 0 !important;
   white-space: nowrap;
 }
 
-.activity-log-filters .date-range-filter-actions .btn {
+.activity-log-filters .date-range-filter-actions .btn,
+.activity-log-filters .activity-log-more {
   height: var(--control-h, 40px);
   min-height: var(--control-h, 40px);
-  min-width: 5rem;
   padding: 0 14px;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -128,10 +159,63 @@
   flex: 0 0 auto;
 }
 
-@media (max-width: 1100px) {
+.activity-log-filters .date-range-filter-actions .btn {
+  min-width: 5rem;
+}
+
+.activity-log-filters .activity-log-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.activity-log-filters .activity-log-more.is-open {
+  border-color: var(--color-brand-primary);
+  color: var(--color-brand-primary);
+}
+
+.activity-log-more__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--color-brand-primary);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.activity-log-more-fields {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px 12px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--color-border-default);
+}
+
+@media (max-width: 1180px) {
   .page-metrics-toolbar .activity-log-filters .date-range-filter-fields,
   .activity-log-filters.date-range-filter .date-range-filter-fields {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  .activity-log-filters .activity-filter--search { grid-column: 1 / -1; }
+
+  .activity-log-filters .activity-log-more { grid-column: 1 / 2; justify-self: start; }
+
+  .activity-log-filters .date-range-filter-actions {
+    grid-column: 2 / -1;
+    justify-content: flex-end;
+  }
+
+  .activity-log-more-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -141,20 +225,65 @@
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 
-  .activity-log-filters .date-range-filter-actions {
-    justify-content: stretch;
-  }
+  .activity-log-filters .date-range-filter-field:has([aria-label="Module"]) { grid-column: 1 / -1; }
 
-  .activity-log-filters .date-range-filter-actions .btn {
-    flex: 1 1 auto;
+  .activity-log-filters .activity-log-more { grid-column: 1 / -1; justify-self: stretch; justify-content: center; }
+
+  .activity-log-filters .date-range-filter-actions { grid-column: 1 / -1; }
+
+  .activity-log-filters .date-range-filter-actions .btn { flex: 1 1 auto; }
+
+  .activity-log-more-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .activity-log-filters .date-range-filter-actions {
+    width: 100%;
   }
 }
 
 @media (max-width: 520px) {
+  .activity-log-row__top {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 360px) {
   .page-metrics-toolbar .activity-log-filters .date-range-filter-fields,
-  .activity-log-filters.date-range-filter .date-range-filter-fields {
+  .activity-log-filters.date-range-filter .date-range-filter-fields,
+  .activity-log-more-fields {
     grid-template-columns: 1fr !important;
   }
+}
+
+/* ── Results bar: view switch · count · Export ─────────────────────────── */
+
+.activity-log-resultsbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 0 0 10px;
+}
+
+.activity-log-count {
+  margin-right: auto;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.activity-log-resultsbar .activity-log-view + .activity-log-count {
+  margin-left: 4px;
+}
+
+.activity-log-export {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 /* ── View Switcher ──────────────────────────────────────────────────────── */
@@ -802,4 +931,61 @@
 .activity-integrity__problems {
   margin: 8px 0 0;
   padding-left: 18px;
+}
+
+/* ── Entry rows: title · record name, then who · when ─────────────────── */
+
+.activity-log-row__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
+}
+
+.activity-log-row__subject {
+  color: var(--color-text-secondary);
+  font-weight: 500;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.activity-log-row__top {
+  align-items: flex-start;
+}
+
+.activity-log-row__badges {
+  padding-top: 1px;
+}
+
+.activity-log-row__who {
+  color: var(--color-text-secondary);
+  font-weight: 600;
+  max-width: 28ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Keep the select's arrow inside the box in narrow columns */
+.activity-log-filters .adaptive-select__control {
+  flex-wrap: nowrap !important;
+}
+
+.activity-log-filters .adaptive-select__value-container {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+
+.activity-log-row__reason {
+  margin: 4px 0 0;
+  color: var(--color-danger, #b91c1c);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 760px) {
+  .activity-log-filters .date-range-filter-actions .btn {
+    flex: 1 1 0 !important;
+  }
 }

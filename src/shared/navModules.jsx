@@ -324,6 +324,21 @@ export const OPERATIONAL_MODULES = [
       </svg>
     ),
   },
+  {
+    id: 'zen-voice',
+    to: '/zen-voice',
+    title: 'Zen Voice',
+    blurb: 'Turn Hinglish and Indian English text into natural speech.',
+    tone: 'tone-client',
+    section: 'system',
+    keywords: ['zen', 'voice', 'speech', 'tts', 'text to speech', 'audio', 'read aloud', 'hinglish', 'elevenlabs'],
+    canShow: () => true,
+    icon: (
+      <svg {...iconProps}>
+        <path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3" />
+      </svg>
+    ),
+  },
 ];
 
 export function isNavActive(pathname = '', targetPath = '') {

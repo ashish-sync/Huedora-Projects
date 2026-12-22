@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Archive, Check, ClipboardList, History, Hourglass, RotateCcw, SearchX, ShieldCheck, X } from 'lucide-react';
+import { Archive, Check, ClipboardList, Download, History, Hourglass, RotateCcw, SearchX, ShieldCheck, SlidersHorizontal, X } from 'lucide-react';
 import { api } from '../../shared/api.js';
 import { useAuth } from '../../shared/auth.jsx';
 import { MODULE } from '../../shared/labels.js';
@@ -67,6 +67,11 @@ function shortBrowser(agent = '') {
   const browser = /Edg\//.test(a) ? 'Edge' : /Chrome\//.test(a) ? 'Chrome' : /Firefox\//.test(a) ? 'Firefox' : /Safari\//.test(a) ? 'Safari' : 'Other browser';
   const system = /Windows/.test(a) ? 'Windows' : /Android/.test(a) ? 'Android' : /iPhone|iPad/.test(a) ? 'iPhone/iPad' : /Mac OS/.test(a) ? 'Mac' : /Linux/.test(a) ? 'Linux' : '';
   return [browser, system].filter(Boolean).join(' on ');
+}
+
+/** Short name for the list: the person's name, else their email, else who acted. */
+function rowPerson(row, described) {
+  return String(row.actorName || '').trim() || String(row.actorEmail || '').trim() || described.employee;
 }
 
 function StatusPill({ status, failed }) {
@@ -288,6 +293,7 @@ export default function AuditPage({
   const [limit, setLimit] = useState(25);
   const [listMeta, setListMeta] = useState({ page: 1, limit: 25, total: 0, pages: 0 });
   const [selectedId, setSelectedId] = useState('');
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
 
   useEffect(() => {
     const next = defaultActivityRange();
@@ -462,6 +468,7 @@ export default function AuditPage({
   };
 
   const showRecordHistory = (recordId) => {
+    setShowMoreFilters(true);
     setEntityId(recordId);
     setSearch('');
     setModuleId('');
@@ -530,9 +537,9 @@ export default function AuditPage({
   };
 
   const filterClass = embedded ? 'ops-review-header__filter' : 'date-range-filter-field';
-  const filterFields = (
+  const primaryFilterFields = (
     <>
-      <label className={filterClass}>
+      <label className={`${filterClass} activity-filter--search`}>
         <span>Search</span>
         <input
           className="ops-filter-input"
@@ -542,7 +549,7 @@ export default function AuditPage({
             setSearch(e.target.value);
             if (embedded) applyEmbedded({ q: e.target.value.trim() });
           }}
-          placeholder="Camp ID, name, person or words"
+          placeholder="Camp ID, name, person or any words"
           aria-label="Search activity"
         />
       </label>
@@ -563,6 +570,10 @@ export default function AuditPage({
           ))}
         </AdaptiveSelect>
       </label>
+    </>
+  );
+  const moreFilterFields = (
+    <>
       <label className={filterClass}>
         <span>Employee</span>
         <input
@@ -619,7 +630,7 @@ export default function AuditPage({
             setEntityId(e.target.value);
             if (embedded) applyEmbedded({ entityId: e.target.value.trim() });
           }}
-          placeholder="Record ID"
+          placeholder="Paste a record ID"
           aria-label="Record ID"
         />
       </label>
@@ -643,6 +654,10 @@ export default function AuditPage({
     </>
   );
 
+  const moreFilterCount = [employee, activityType, severity, entityId, status]
+    .filter((v) => String(v || '').trim()).length;
+  const moreFiltersOpen = showMoreFilters;
+
   const toolbar = (
     <DateRangeFilter
       className="activity-log-filters"
@@ -651,13 +666,74 @@ export default function AuditPage({
       onFromChange={setFrom}
       onToChange={setTo}
       onSubmit={submitFilters}
-      onClear={clearFilters}
-      onExport={exportFiltered}
+      onClear={() => {
+        clearFilters();
+        setShowMoreFilters(false);
+      }}
       submitting={loading}
       exporting={exportBusy}
     >
-      {filterFields}
+      {primaryFilterFields}
+      <button
+        type="button"
+        className={`btn secondary activity-log-more${moreFiltersOpen ? ' is-open' : ''}`}
+        aria-expanded={moreFiltersOpen}
+        aria-controls="activity-more-filters"
+        onClick={() => setShowMoreFilters(!moreFiltersOpen)}
+        title={moreFilterCount > 0 ? `${moreFilterCount} more ${moreFilterCount === 1 ? 'filter is' : 'filters are'} in use` : undefined}
+      >
+        <SlidersHorizontal size={14} aria-hidden="true" />
+        {moreFiltersOpen ? 'Fewer filters' : 'More filters'}
+        {moreFilterCount > 0 ? <span className="activity-log-more__count">{moreFilterCount}</span> : null}
+      </button>
+      {moreFiltersOpen ? (
+        <div className="activity-log-more-fields" id="activity-more-filters">
+          {moreFilterFields}
+        </div>
+      ) : null}
     </DateRangeFilter>
+  );
+
+  const total = Number(listMeta.total) || 0;
+  const resultsBar = (
+    <div className="activity-log-resultsbar">
+      {canSeeTechnical ? (
+        <div className="activity-log-view" role="tablist" aria-label="Activity views">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'activity'}
+            className={`ops-view-chip${view === 'activity' ? ' is-active' : ''}`}
+            onClick={() => setView('activity')}
+          >
+            Activity
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'technical'}
+            className={`ops-view-chip${view === 'technical' ? ' is-active' : ''}`}
+            onClick={() => setView('technical')}
+          >
+            Technical log
+          </button>
+        </div>
+      ) : null}
+      <span className="activity-log-count" aria-live="polite">
+        {loading ? 'Loading…' : `${total.toLocaleString()} ${total === 1 ? 'entry' : 'entries'}`}
+      </span>
+      {embedded ? null : (
+        <button
+          type="button"
+          className="btn secondary btn-compact activity-log-export"
+          onClick={exportFiltered}
+          disabled={exportBusy || loading || total === 0}
+        >
+          <Download size={14} aria-hidden="true" />
+          {exportBusy ? 'Exporting…' : 'Export'}
+        </button>
+      )}
+    </div>
   );
 
   return (
@@ -668,39 +744,19 @@ export default function AuditPage({
       description={
         embedded
           ? ''
-          : 'Unified audit trail of actions, approvals, transitions, and system changes across TYLO ONE.'
+          : 'Who did what, and when, across TYLO ONE. Select an entry to see the full details.'
       }
       actions={
         canSeeTechnical ? (
           <div className="activity-log-actions">
-          <button type="button" className="btn secondary btn-compact" onClick={checkIntegrity} disabled={integrityBusy}>
-            <ShieldCheck size={14} aria-hidden="true" />
-            {integrityBusy ? 'Checking…' : 'Check integrity'}
-          </button>
-          <button type="button" className="btn secondary btn-compact" onClick={loadArchives}>
-            <Archive size={14} aria-hidden="true" />
-            Archived months
-          </button>
-          <div className="activity-log-view" role="tablist" aria-label="Activity views">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === 'activity'}
-              className={`ops-view-chip${view === 'activity' ? ' is-active' : ''}`}
-              onClick={() => setView('activity')}
-            >
-              Activity
+            <button type="button" className="btn secondary btn-compact" onClick={checkIntegrity} disabled={integrityBusy}>
+              <ShieldCheck size={14} aria-hidden="true" />
+              {integrityBusy ? 'Checking…' : 'Check integrity'}
             </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === 'technical'}
-              className={`ops-view-chip${view === 'technical' ? ' is-active' : ''}`}
-              onClick={() => setView('technical')}
-            >
-              Technical log
+            <button type="button" className="btn secondary btn-compact" onClick={loadArchives}>
+              <Archive size={14} aria-hidden="true" />
+              Archived months
             </button>
-          </div>
           </div>
         ) : null
       }
@@ -708,7 +764,8 @@ export default function AuditPage({
     >
       {embedded ? (
         <OpsReviewSlot totalLabel="Total activities" totalValue={listMeta.total}>
-          {filterFields}
+          {primaryFilterFields}
+          {moreFilterFields}
         </OpsReviewSlot>
       ) : null}
       {error ? <p className="error">{error}</p> : null}
@@ -766,6 +823,8 @@ export default function AuditPage({
           <button type="button" className="btn secondary btn-compact" onClick={clearFilters}>Back to all activity</button>
         </p>
       ) : null}
+
+      {resultsBar}
 
       {view === 'technical' && canSeeTechnical ? (
         <div className="activity-table-card table-wrap">
@@ -826,15 +885,26 @@ export default function AuditPage({
                   aria-expanded={open}
                 >
                   <div className="activity-log-row__top">
-                    <p className="activity-log-row__title">{described.title}</p>
+                    <p className="activity-log-row__title">
+                      <span>{described.title}</span>
+                      {described.subject && !described.title.includes(described.subject) ? (
+                        <span className="activity-log-row__subject">{described.subject}</span>
+                      ) : null}
+                    </p>
                     <div className="activity-log-row__badges">
+                      {described.severity !== 'informational' ? (
+                        <SeverityPill severity={described.severity} label={described.severityLabel} />
+                      ) : null}
+                      {described.failed ? <StatusPill status={described.status} failed /> : null}
                       <span className="activity-module-pill">{described.moduleLabel}</span>
-                      <SeverityPill severity={described.severity} label={described.severityLabel} />
-                      <StatusPill status={described.status} failed={described.failed} />
                     </div>
                   </div>
-                  <p className="activity-log-row__summary">{described.summary}</p>
+                  {described.failed && !described.denied && described.reason ? (
+                    <p className="activity-log-row__reason">{described.reason}</p>
+                  ) : null}
                   <div className="activity-log-row__meta">
+                    <span className="activity-log-row__who" title={described.employee}>{rowPerson(row, described)}</span>
+                    <span className="activity-log-row__meta-dot" aria-hidden="true">·</span>
                     <span className="activity-log-row__time">{formatDateTime(row.at)}</span>
                     {described.changeCount ? (
                       <>
@@ -849,13 +919,16 @@ export default function AuditPage({
             {loading && !rows.length ? (
               <div className="activity-log-empty activity-log-empty--hero">
                 <span className="activity-log-empty-icon" aria-hidden="true"><Hourglass size={28} /></span>
-                <p>Loading activity stream…</p>
+                <p>Loading activity…</p>
               </div>
             ) : null}
             {!rows.length && !loading ? (
               <div className="activity-log-empty activity-log-empty--hero">
                 <span className="activity-log-empty-icon" aria-hidden="true"><SearchX size={28} /></span>
-                <p>No activity records found matching the selected filter criteria.</p>
+                <p>No activity matches these filters.</p>
+                <button type="button" className="btn secondary btn-compact" onClick={() => { clearFilters(); setShowMoreFilters(false); }}>
+                  Clear filters
+                </button>
               </div>
             ) : null}
           </div>

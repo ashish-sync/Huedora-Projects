@@ -56,6 +56,9 @@ describe('AuditPage Activity Log', () => {
 
     expect(await screen.findByRole('heading', { name: 'Activity Log' })).toBeTruthy();
     expect(screen.queryByText('Total Records')).toBeNull();
+    // Less-used filters sit behind "More filters"
+    expect(screen.queryByLabelText('Activity type')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'More filters' }));
     expect(screen.getByLabelText('Activity type')).toBeTruthy();
     expect(screen.getByLabelText('Severity')).toBeTruthy();
     expect(screen.getByLabelText('Record ID')).toBeTruthy();
@@ -64,10 +67,15 @@ describe('AuditPage Activity Log', () => {
     expect(screen.queryByText('camp_ops.approve')).toBeNull();
     expect(screen.queryByRole('tab', { name: 'Technical log' })).toBeNull();
 
-    expect(screen.getByText(/priya@tylo.test approved a camp/i)).toBeTruthy();
+    // The list row names who and what without repeating the title as a sentence
+    expect(screen.getByText('priya@tylo.test')).toBeTruthy();
+    expect(screen.getByText('26-10-0042')).toBeTruthy();
+    expect(screen.queryByText(/priya@tylo.test approved a camp/i)).toBeNull();
+    // Routine "Informational" / "Completed" badges are left off list rows
+    expect(document.querySelector('.activity-log-row .activity-log-status')).toBeNull();
     await user.click(screen.getByRole('button', { name: /Approved a camp/i }));
     expect(await screen.findByText('Event ID')).toBeTruthy();
-    expect(screen.getAllByText(/priya@tylo.test approved a camp/i)).toHaveLength(2);
+    expect(screen.getAllByText(/priya@tylo.test approved a camp/i)).toHaveLength(1);
     expect(screen.getAllByText('26-10-0042').length).toBeGreaterThan(0);
 
     const closeBtn = screen.getByRole('button', { name: /Close activity detail/i });
@@ -102,7 +110,7 @@ describe('AuditPage Activity Log', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText(/No activity records found matching the selected filter criteria/i)).toBeTruthy();
+    expect(await screen.findByText('No activity matches these filters.')).toBeTruthy();
   });
 
   it('exports filtered activity rows from the Submit / Clear / Export row', async () => {
@@ -181,10 +189,13 @@ describe('AuditPage auditor tools', () => {
   it('reads as a sentence, shows a before/after table and jumps to the record history', async () => {
     const user = userEvent.setup();
     render(<MemoryRouter><AuditPage /></MemoryRouter>);
-    expect(await screen.findByText('Asha (asha@tylo.test) changed a product (Glucometer).')).toBeTruthy();
+    expect(await screen.findByText('Changed a product')).toBeTruthy();
+    expect(screen.getByText('Glucometer')).toBeTruthy();
+    expect(screen.getByText('Asha')).toBeTruthy();
     expect(screen.getByText('1 field changed')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: /Changed a product/i }));
     expect(await screen.findByRole('columnheader', { name: 'Before' })).toBeTruthy();
+    expect(screen.getByText('Asha (asha@tylo.test) changed a product (Glucometer).')).toBeTruthy();
     expect(screen.getAllByText('100').length).toBeGreaterThan(0);
     expect(screen.getAllByText('120').length).toBeGreaterThan(0);
     expect(screen.getByText('41')).toBeTruthy();
@@ -195,10 +206,23 @@ describe('AuditPage auditor tools', () => {
     expect(screen.getByText(/All activity on record/)).toBeTruthy();
   });
 
+  it('counts extra filters that are in use while they are hidden', async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter><AuditPage /></MemoryRouter>);
+    await screen.findByText('Changed a product');
+    await user.click(screen.getByRole('button', { name: 'More filters' }));
+    await user.type(screen.getByLabelText('Employee'), 'asha');
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith(expect.stringContaining('employee=asha')));
+    await user.click(screen.getByRole('button', { name: /Fewer filters/ }));
+    expect(screen.queryByLabelText('Employee')).toBeNull();
+    expect(screen.getByRole('button', { name: /More filters/ }).textContent).toContain('1');
+  });
+
   it('searches, checks integrity and lists archived months', async () => {
     const user = userEvent.setup();
     render(<MemoryRouter><AuditPage /></MemoryRouter>);
-    await screen.findByText('Asha (asha@tylo.test) changed a product (Glucometer).');
+    await screen.findByText('Changed a product');
     await user.type(screen.getByLabelText('Search activity'), 'Glucometer');
     await user.click(screen.getByRole('button', { name: 'Submit' }));
     await waitFor(() => expect(api).toHaveBeenCalledWith(expect.stringContaining('q=Glucometer')));
@@ -215,7 +239,7 @@ describe('AuditPage auditor tools', () => {
   it('hides integrity and archive tools from people without full access', async () => {
     authState.isAdmin = () => false;
     render(<MemoryRouter><AuditPage /></MemoryRouter>);
-    await screen.findByText('Asha (asha@tylo.test) changed a product (Glucometer).');
+    await screen.findByText('Changed a product');
     expect(screen.queryByRole('button', { name: 'Check integrity' })).toBeNull();
   });
 });

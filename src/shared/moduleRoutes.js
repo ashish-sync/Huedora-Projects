@@ -23,6 +23,7 @@ export const MODULE_PATH = {
   EMAIL_CENTRE: '/email-centre',
   WHATSAPP_CENTRE: '/whatsapp-centre',
   BREAK_MONITORING: '/break-monitoring',
+  ZEN_VOICE: '/zen-voice',
 };
 
 /** Finance One sub-routes */

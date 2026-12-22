@@ -1,0 +1,234 @@
+/* Zen Voice: built only from Tylo One tokens, so light and dark themes follow automatically. */
+
+.zen-voice-page .zv-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.zv-card-title {
+  margin: 0;
+  font-size: var(--text-section-title-size);
+  font-weight: var(--text-section-title-weight);
+  line-height: var(--text-section-title-leading);
+  color: var(--color-text-primary);
+}
+
+/* ---------- voices ---------- */
+
+.zv-voices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-3);
+}
+
+.zv-voice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.zv-voice:hover {
+  border-color: var(--color-border-strong);
+}
+
+.zv-voice.is-selected {
+  border-color: var(--brand-primary);
+  background: var(--brand-selected-bg, var(--color-brand-primary-subtle));
+  box-shadow: 0 0 0 1px var(--brand-primary);
+}
+
+.zv-voice-pick {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.zv-voice-name {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.zv-voice-tag {
+  font-size: var(--text-caption-size);
+  color: var(--color-text-secondary);
+}
+
+.zv-voice-play {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-elevated);
+  color: var(--brand-primary);
+  cursor: pointer;
+}
+
+.zv-voice-play svg {
+  width: 14px;
+  height: 14px;
+}
+
+.zv-voice-play:hover:not(:disabled) {
+  border-color: var(--brand-primary);
+}
+
+.zv-voice-play:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.zv-voice-pick:focus-visible,
+.zv-voice-play:focus-visible,
+.zv-link:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* ---------- text and speed ---------- */
+
+.zv-text {
+  width: 100%;
+  min-height: 160px;
+  resize: vertical;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-input, var(--color-bg-surface));
+  color: var(--color-text-primary);
+  font: inherit;
+  line-height: 1.55;
+}
+
+.zv-text:focus {
+  outline: none;
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+
+.zv-text-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-caption-size);
+}
+
+.zv-count {
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.zv-count.is-over {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.zv-speed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-1);
+}
+
+.zv-speed label {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.zv-speed input[type='range'] {
+  flex: 1;
+  max-width: 420px;
+  accent-color: var(--brand-primary);
+}
+
+.zv-speed-value {
+  min-width: 3.5em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+.zv-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--brand-primary);
+  font: inherit;
+  font-size: var(--text-body-sm-size);
+  cursor: pointer;
+}
+
+.zv-link:disabled {
+  color: var(--color-text-tertiary);
+  cursor: default;
+}
+
+.zv-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+
+.zv-status {
+  margin: 0;
+  font-size: var(--text-body-sm-size);
+  color: var(--color-text-secondary);
+}
+
+.zv-status.is-error {
+  color: var(--color-danger);
+}
+
+/* ---------- result ---------- */
+
+.zv-result audio {
+  width: 100%;
+}
+
+.zv-result-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.zv-note {
+  margin: 0;
+  font-size: var(--text-caption-size);
+}
+
+@media (max-width: 640px) {
+  .zv-voices {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .zv-speed {
+    flex-wrap: wrap;
+  }
+
+  .zv-speed input[type='range'] {
+    flex-basis: 100%;
+    max-width: none;
+    order: 3;
+  }
+}

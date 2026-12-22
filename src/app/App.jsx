@@ -44,6 +44,7 @@ const NotificationsPage = lazy(() => import('../features/notifications/Notificat
 const EmailCentrePage = lazy(() => import('../features/notifications/EmailCentrePage.jsx'));
 const BreakMonitorPage = lazy(() => import('../features/breaks/BreakMonitorPage.jsx'));
 const WhatsAppCentrePage = lazy(() => import('../features/whatsapp/WhatsAppCentrePage.jsx'));
+const ZenVoicePage = lazy(() => import('../features/zenVoice/ZenVoicePage.jsx'));
 const CampOpsLayout = lazy(() => import('../features/camps/CampOpsLayout.jsx'));
 const CampManagePage = lazy(() => import('../features/camps/CampManagePage.jsx'));
 const CampRecoveryPage = lazy(() => import('../features/camps/CampRecoveryPage.jsx'));
@@ -397,6 +398,8 @@ export default function App() {
                 <Route path={MODULE_PATH.IMPORTS} element={<ImportsPage />} />
                 <Route path={MODULE_PATH.AUDIT} element={<AuditPage />} />
                 <Route path={MODULE_PATH.NOTIFICATIONS} element={<NotificationsPage />} />
+                {/* Every signed-in user; the API checks the login too. */}
+                <Route path={MODULE_PATH.ZEN_VOICE} element={<ZenVoicePage />} />
                 <Route path={MODULE_PATH.EMAIL_CENTRE} element={
                   <RequirePermission anyOf={['*']}>
                     <EmailCentrePage />

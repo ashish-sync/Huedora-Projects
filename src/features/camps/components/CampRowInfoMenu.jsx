@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import useFocusTrap from '../../../components/ui/useFocusTrap.js';
 import { AlertBadge, RequestReviewStatusBadge } from './DashboardWidgets';
 import { formatClosureSummary } from '../constants/campClosure';
 import { formatDateTimeDDMMYYYY, formatOverdueExecutionMessage } from '../utils/dateFormat';
@@ -29,6 +30,8 @@ function SectionDivider() {
 
 /** Read-only details of one camp, and asking its requester for more information. */
 export function CampInfoDialog({ camp, hasPermission, onAction, showStageActions = true, onClose }) {
+  const panelRef = useRef(null);
+  useFocusTrap(panelRef, true, { preferField: false });
   useEffect(() => {
     function handleEscape(event) {
       if (event.key === 'Escape') onClose();
@@ -74,6 +77,8 @@ export function CampInfoDialog({ camp, hasPermission, onAction, showStageActions
         onClick={onClose}
       >
         <div
+          ref={panelRef}
+          tabIndex={-1}
           className="modal-card camp-info-modal"
           role="dialog"
           aria-modal="true"

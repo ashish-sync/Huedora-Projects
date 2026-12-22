@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FileText, History, Pencil, Plus } from 'lucide-react';
+import useFocusTrap from '../../components/ui/useFocusTrap.js';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { api, apiFetch, downloadExcel } from '../../shared/api.js';
 import { fetchContactsList } from '../../shared/contactsApi.js';
@@ -171,6 +172,8 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
   const formRef = useRef(null);
 
   const [viewRow, setViewRow] = useState(null);
+  const viewPanelRef = useRef(null);
+  useFocusTrap(viewPanelRef, Boolean(viewRow), { preferField: false });
   const [viewDocs, setViewDocs] = useState([]);
   const [viewLoading, setViewLoading] = useState(false);
   const [viewError, setViewError] = useState('');
@@ -1030,6 +1033,8 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
         ? createPortal(
             <div className="inv-modal-backdrop" role="presentation" onClick={closeView}>
               <div
+                ref={viewPanelRef}
+                tabIndex={-1}
                 className={`inv-modal inv-modal-wide inv-modal--agreement${previewUrl ? ' inv-modal--preview-open' : ''}${!viewLoading && hasSignedCopy ? ' inv-modal--signed' : ''}`}
                 role="dialog"
                 aria-modal="true"

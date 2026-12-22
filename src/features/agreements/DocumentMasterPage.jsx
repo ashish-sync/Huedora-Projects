@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import useFocusTrap from '../../components/ui/useFocusTrap.js';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import { api, apiFetch } from '../../shared/api.js';
@@ -170,6 +171,8 @@ function TemplatePreviewModal({ template, onClose }) {
   const [zoom, setZoom] = useState(1);
   const [overview, setOverview] = useState(false);
   const [printPdfUrl, setPrintPdfUrl] = useState('');
+  const panelRef = useRef(null);
+  useFocusTrap(panelRef, true, { preferField: false });
   const [printPdfBusy, setPrintPdfBusy] = useState(false);
   const [printPdfEngine, setPrintPdfEngine] = useState('');
   const [printPdfError, setPrintPdfError] = useState('');
@@ -320,6 +323,8 @@ function TemplatePreviewModal({ template, onClose }) {
   return createPortal(
     <div className="dm-modal-backdrop" role="presentation" onClick={onClose}>
       <div
+        ref={panelRef}
+        tabIndex={-1}
         className={`dm-modal${useNativeDocx && printPdfUrl ? ' dm-modal-pdf' : ''}`}
         role="dialog"
         aria-modal="true"

@@ -757,15 +757,15 @@
 }
 
 .tylo-home-stage-num--danger {
-  color: var(--home-red) !important;
+  color: var(--status-danger-text) !important;
 }
 
 .tylo-home-stage-num--success {
-  color: var(--home-green) !important;
+  color: var(--status-success-text) !important;
 }
 
 .tylo-home-stage-num--warn {
-  color: var(--home-amber) !important;
+  color: var(--status-warning-text) !important;
 }
 
 .tylo-home-stage-tile--closure {
@@ -2371,15 +2371,15 @@
 }
 
 .tylo-home-welcome-bucket--ok .tylo-home-welcome-bucket-value {
-  color: var(--home-green);
+  color: var(--status-success-text);
 }
 
 .tylo-home-welcome-bucket--warn .tylo-home-welcome-bucket-value {
-  color: var(--home-amber);
+  color: var(--status-warning-text);
 }
 
 .tylo-home-welcome-bucket--danger .tylo-home-welcome-bucket-value {
-  color: var(--home-red);
+  color: var(--status-danger-text);
 }
 
 .tylo-home-welcome-bucket--info .tylo-home-welcome-bucket-value {
@@ -3621,9 +3621,9 @@
   font-weight: 500;
 }
 
-.tylo-home-ops-grid .tylo-home-stage-num--danger { color: var(--home-red) !important; }
-.tylo-home-ops-grid .tylo-home-stage-num--success { color: var(--home-green) !important; }
-.tylo-home-ops-grid .tylo-home-stage-num--warn { color: var(--home-amber) !important; }
+.tylo-home-ops-grid .tylo-home-stage-num--danger { color: var(--status-danger-text) !important; }
+.tylo-home-ops-grid .tylo-home-stage-num--success { color: var(--status-success-text) !important; }
+.tylo-home-ops-grid .tylo-home-stage-num--warn { color: var(--status-warning-text) !important; }
 
 /* Quick Access embedded in workspace (replaces Messages tab) */
 .tylo-home-sticky-notes--quick,
@@ -4236,8 +4236,8 @@ html[data-theme='dark'] .tylo-home-welcome-range-apply,
 .dark .tylo-home-welcome-range-apply,
 html.dark .tylo-home-welcome-range-apply {
   /* Keep solid brand fill so white text stays readable on light accent tokens */
-  background: var(--brand-primary) !important;
-  border-color: var(--brand-primary) !important;
+  background: var(--button-primary-bg, var(--brand-primary)) !important;
+  border-color: var(--button-primary-bg, var(--brand-primary)) !important;
 }
 
 [data-theme='dark'] .tylo-home-ops-grid > .tylo-home-panel,

@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import { createPortal } from 'react-dom';
+import useFocusTrap from '../../../components/ui/useFocusTrap.js';
 import {
   CANCELLATION_SOURCE_OPTIONS,
   closureSubReasonRequiresRemarks,
@@ -228,6 +230,8 @@ export function CampActionConfirmModal({
   onCancel,
   loading = false,
 }) {
+  const panelRef = useRef(null);
+  useFocusTrap(panelRef, Boolean(request), { preferField: false });
   if (!request) return null;
 
   const isBulk = request.mode === 'bulk';
@@ -278,6 +282,8 @@ export function CampActionConfirmModal({
     <div className="camp-ops-root camp-info-portal-root">
       <div className="modal-overlay camp-info-modal-overlay" onClick={loading ? undefined : onCancel}>
         <div
+          ref={panelRef}
+          tabIndex={-1}
           className={modalClassName}
           role="dialog"
           aria-modal="true"

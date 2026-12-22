@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import ModalShell from './ModalShell.jsx';
 import { isTopOverlay, popOverlay, pushOverlay } from './overlayStack.js';
 import CloseButton from './CloseButton.jsx';
+import useFocusTrap from './useFocusTrap.js';
 
 /**
  * Four enterprise form presentations:
@@ -42,6 +43,9 @@ function DrawerChrome({
 
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+
+  // Focus moves into the drawer, Tab stays inside, and focus returns on close
+  useFocusTrap(panelRef, open);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -100,6 +104,7 @@ function DrawerChrome({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
+      tabIndex={-1}
     >
       {asForm ? (
         <form

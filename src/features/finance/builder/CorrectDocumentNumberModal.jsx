@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import useFocusTrap from '../../../components/ui/useFocusTrap.js';
 import { documentNumberExample } from '../documentNumbering.js';
 
 export default function CorrectDocumentNumberModal({
@@ -12,6 +13,8 @@ export default function CorrectDocumentNumberModal({
 }) {
   const [nextNumber, setNextNumber] = useState('');
   const [remark, setRemark] = useState('');
+  const panelRef = useRef(null);
+  useFocusTrap(panelRef, Boolean(open && row));
 
   useEffect(() => {
     if (!open) return;
@@ -32,6 +35,8 @@ export default function CorrectDocumentNumberModal({
   return (
     <div className="modal-overlay" role="presentation" onClick={onClose}>
       <div
+        ref={panelRef}
+        tabIndex={-1}
         className="modal-card finance-payment-modal"
         role="dialog"
         aria-modal="true"

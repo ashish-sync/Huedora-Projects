@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import FeedbackBanner from '../../components/ui/FeedbackBanner.jsx';
+import useFocusTrap from '../../components/ui/useFocusTrap.js';
 import { Link } from 'react-router-dom';
 import { Archive, ArchiveRestore, Eye } from 'lucide-react';
 import DataTable, { CellStatus, CellText } from '../../components/ui/DataTable.jsx';
@@ -151,13 +152,22 @@ function EmailRulesPanel({ config, onSaved, setError }) {
 }
 
 function ConfirmDialog({ action, onCancel, onConfirm, loading }) {
-  if (!action) return null;
-  const copy = CONFIRM_COPY[action];
+  const panelRef = useRef(null);
+  const copy = action ? CONFIRM_COPY[action] : null;
+  useFocusTrap(panelRef, Boolean(copy), { preferField: false });
   if (!copy) return null;
 
   return (
     <div className="modal-overlay modal-overlay-nested" onClick={onCancel}>
-      <div className="modal-card" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        className="modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-label={copy.title}
+        onClick={(e) => e.stopPropagation()}
+      >
         <h2>{copy.title}</h2>
         <p className="modal-message">{copy.message}</p>
         <div className="modal-actions">

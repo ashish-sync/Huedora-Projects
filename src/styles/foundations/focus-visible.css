@@ -19,3 +19,9 @@ a:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
+
+/* A dialog panel takes focus itself only as a starting point (touch screens, panels with no
+   controls), so it shows no ring of its own. */
+[role='dialog'][tabindex='-1']:focus-visible {
+  outline: none;
+}

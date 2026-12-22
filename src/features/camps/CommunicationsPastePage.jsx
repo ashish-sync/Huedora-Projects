@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ImportInProgressGuard from '../../components/ui/ImportInProgressGuard.jsx';
+import useFocusTrap from '../../components/ui/useFocusTrap.js';
 import { communicationsApi, clientMasterApi } from './campOpsApi.js';
 import { searchClientsWithMasters } from './utils/searchClientsWithMasters.js';
 import { EmailPickBuffer } from './components/EmailPickBuffer';
@@ -44,13 +45,22 @@ const CONFIRM_COPY = {
 };
 
 function ConfirmDialog({ action, previewSummary, error = '', onCancel, onConfirm, loading }) {
-  if (!action) return null;
-  const copy = CONFIRM_COPY[action];
+  const panelRef = useRef(null);
+  const copy = action ? CONFIRM_COPY[action] : null;
+  useFocusTrap(panelRef, Boolean(copy), { preferField: false });
   if (!copy) return null;
 
   return (
     <div className="modal-overlay" onClick={loading ? undefined : onCancel}>
-      <div className="modal-card" role="dialog" aria-modal="true" onClick={(event) => event.stopPropagation()}>
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        className="modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-label={copy.title}
+        onClick={(event) => event.stopPropagation()}
+      >
         <h2>{copy.title}</h2>
         <p className="modal-message">{copy.message}</p>
         {action === 'process' && previewSummary && (

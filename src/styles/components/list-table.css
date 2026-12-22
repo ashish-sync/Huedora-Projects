@@ -12,11 +12,14 @@
   overflow-x: auto;
 }
 
-/* The class is doubled where a module's own `table`, `th` and `td` rules would otherwise win. */
+/* The class is doubled where a module's own `table`, `th` and `td` rules would otherwise win.
+   Columns size to their text, with a column's `width` as its target, so a short column is never
+   narrower than its longest word and words are not split in the middle. A list too wide for its
+   box scrolls sideways (`.list-table__scroll`). */
 .list-table.list-table table {
   width: 100%;
   min-width: 0;
-  table-layout: fixed;
+  table-layout: auto;
 }
 
 .list-table.list-table th,
@@ -37,7 +40,7 @@
   color: var(--color-text-primary);
   font-size: var(--text-body-sm-size);
   line-height: var(--text-body-sm-leading);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .list-table .is-right { text-align: right; font-variant-numeric: tabular-nums; }
@@ -118,9 +121,9 @@
 @media (min-width: 1280px) {
   .list-table.has-sticky-header .list-table__scroll { overflow: visible; }
 
-  /* Nothing scrolls sideways here, so on smaller screens a long word may break to fit */
+  /* Nothing scrolls sideways here, so on smaller screens a long word may be hyphenated to fit */
   @media (max-width: 1439px) {
-    .list-table.has-sticky-header td { overflow-wrap: anywhere; }
+    .list-table.has-sticky-header td { hyphens: auto; }
   }
 
   .list-table.has-sticky-header thead th {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, X } from 'lucide-react';
+import useFocusTrap from '../../../components/ui/useFocusTrap.js';
 import { encodeCanvasAsJpegBlob, gpsSelfieFileName } from '../utils/prepareGpsSelfieForUpload.js';
 
 async function openCameraStream() {
@@ -60,6 +61,8 @@ async function snapshotToFile(video) {
 export function GpsSelfieCapture({ open, busy = false, onCapture, onCancel }) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
+  const panelRef = useRef(null);
+  useFocusTrap(panelRef, Boolean(open), { preferField: false });
   const [starting, setStarting] = useState(false);
   const [snapping, setSnapping] = useState(false);
   const [camError, setCamError] = useState('');
@@ -128,7 +131,14 @@ export function GpsSelfieCapture({ open, busy = false, onCapture, onCancel }) {
   const blocked = busy || starting || snapping;
 
   return (
-    <div className="camp-execute__camera" role="dialog" aria-modal="true" aria-label="Capture GPS Selfie">
+    <div
+      ref={panelRef}
+      tabIndex={-1}
+      className="camp-execute__camera"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Capture GPS Selfie"
+    >
       <div className="camp-execute__camera-head">
         <strong>Live GPS Selfie</strong>
         <button

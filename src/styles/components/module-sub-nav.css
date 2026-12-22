@@ -39,7 +39,7 @@
 }
 
 .module-sub-nav--bar .module-sub-nav__link.is-active {
-  color: var(--color-brand-primary);
+  color: var(--color-brand-text, var(--color-brand-primary));
   border-color: color-mix(in srgb, var(--color-brand-primary) 28%, var(--color-border-default));
   background: color-mix(in srgb, var(--color-brand-primary) 8%, var(--color-bg-elevated));
 }

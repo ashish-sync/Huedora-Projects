@@ -31,16 +31,16 @@
   --text-body-weight: 400;
   --text-body-leading: 1.5;
 
-  --text-body-sm-size: 0.8125rem;
+  --text-body-sm-size: max(0.8125rem, 12px); /* floors keep laptop mode (90%) readable */
   --text-body-sm-weight: 400;
   --text-body-sm-leading: 1.45;
 
-  --text-label-size: 0.75rem;
+  --text-label-size: max(0.75rem, 11.5px);
   --text-label-weight: 600;
   --text-label-leading: 1.35;
   --text-label-tracking: 0.02em;
 
-  --text-caption-size: 0.6875rem;
+  --text-caption-size: max(0.6875rem, 11px);
   --text-caption-weight: 600;
   --text-caption-leading: 1.35;
   --text-caption-tracking: 0.04em;

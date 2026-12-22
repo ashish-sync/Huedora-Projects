@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CircleCheck, Copy, Hash, IndianRupee, Pencil, Plus, Printer, Trash2 } from 'lucide-react';
 import FeedbackBanner from '../../components/ui/FeedbackBanner.jsx';
+import useFocusTrap from '../../components/ui/useFocusTrap.js';
 import { Link, useNavigate } from 'react-router-dom';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import DataTable, { CellText } from '../../components/ui/DataTable.jsx';
@@ -122,6 +123,10 @@ export default function FinanceDocumentsList({ embedded = false, showCreateLink 
 
   const [statusRow, setStatusRow] = useState(null);
   const [statusValue, setStatusValue] = useState('');
+  const payPanelRef = useRef(null);
+  const statusPanelRef = useRef(null);
+  useFocusTrap(payPanelRef, Boolean(payRow));
+  useFocusTrap(statusPanelRef, Boolean(statusRow));
   const [statusError, setStatusError] = useState('');
 
   const [correctRow, setCorrectRow] = useState(null);
@@ -580,6 +585,8 @@ export default function FinanceDocumentsList({ embedded = false, showCreateLink 
       {payRow ? (
         <div className="modal-overlay" role="presentation" onClick={closePayment}>
           <div
+            ref={payPanelRef}
+            tabIndex={-1}
             className="modal-card finance-payment-modal"
             role="dialog"
             aria-modal="true"
@@ -660,6 +667,8 @@ export default function FinanceDocumentsList({ embedded = false, showCreateLink 
       {statusRow ? (
         <div className="modal-overlay" role="presentation" onClick={closeStatusUpdate}>
           <div
+            ref={statusPanelRef}
+            tabIndex={-1}
             className="modal-card finance-payment-modal"
             role="dialog"
             aria-modal="true"

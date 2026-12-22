@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ExternalLink, Image } from 'lucide-react';
+import useFocusTrap from '../../../components/ui/useFocusTrap.js';
 import { Link } from 'react-router-dom';
 import Button from '../../../components/ui/Button.jsx';
 import DataTable, { CellStatus, CellText } from '../../../components/ui/DataTable.jsx';
@@ -198,6 +199,9 @@ export default function CampMonitoringPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [previewUrl, setPreviewUrl] = useState('');
+  const previewPanelRef = useRef(null);
+  // Focus inside also makes the lightbox's own Escape handler work
+  useFocusTrap(previewPanelRef, Boolean(previewUrl), { preferField: false });
   const [exporting, setExporting] = useState(false);
   const [sortAsc, setSortAsc] = useState(true);
   const [pollError, setPollError] = useState('');
@@ -513,6 +517,8 @@ export default function CampMonitoringPage() {
 
       {previewUrl ? (
         <div
+          ref={previewPanelRef}
+          tabIndex={-1}
           className="cm-lightbox"
           role="dialog"
           aria-modal="true"

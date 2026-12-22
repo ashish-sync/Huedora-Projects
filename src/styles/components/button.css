@@ -8,7 +8,7 @@
   padding: 0 var(--space-4);
   border: 0;
   border-radius: var(--control-radius, var(--radius-button));
-  background: var(--brand-primary);
+  background: var(--button-primary-bg, var(--brand-primary));
   color: var(--text-on-brand);
   font-size: var(--text-body-sm-size);
   font-weight: 600;
@@ -35,11 +35,11 @@
 }
 
 .btn:hover:not(:disabled) {
-  background: var(--brand-primary-hover);
+  background: var(--button-primary-bg-hover, var(--brand-primary-hover));
 }
 
 .btn:active:not(:disabled) {
-  background: var(--brand-primary-pressed);
+  background: var(--button-primary-bg-pressed, var(--brand-primary-pressed));
   transform: translateY(1px);
 }
 

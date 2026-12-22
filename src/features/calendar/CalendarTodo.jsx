@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import useFocusTrap from '../../components/ui/useFocusTrap.js';
 import { Calendar, CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, Clock, Plus, User, X } from 'lucide-react';
 import { api } from '../../shared/api.js';
 import { useAuth } from '../../shared/auth.jsx';
@@ -162,6 +163,10 @@ export default function CalendarTodo({ compact = false, onBadgeChange }) {
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState(() => emptyForm(new Date()));
   const [dayPeekOpen, setDayPeekOpen] = useState(false);
+  const dayPeekRef = useRef(null);
+  const formPanelRef = useRef(null);
+  useFocusTrap(dayPeekRef, dayPeekOpen, { preferField: false });
+  useFocusTrap(formPanelRef, formOpen);
   const [suggestFor, setSuggestFor] = useState(null);
   const [suggestForm, setSuggestForm] = useState({ date: '', time: '11:00', endTime: '12:00', note: '' });
 
@@ -544,6 +549,8 @@ export default function CalendarTodo({ compact = false, onBadgeChange }) {
 
       {dayPeekOpen ? (
         <div
+          ref={dayPeekRef}
+          tabIndex={-1}
           className="tylo-cal-modal tylo-cal-day-peek"
           role="dialog"
           aria-modal="true"
@@ -618,6 +625,8 @@ export default function CalendarTodo({ compact = false, onBadgeChange }) {
 
       {formOpen ? (
         <div
+          ref={formPanelRef}
+          tabIndex={-1}
           className="tylo-cal-modal"
           role="dialog"
           aria-modal="true"

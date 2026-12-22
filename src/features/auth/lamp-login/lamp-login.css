@@ -516,7 +516,7 @@ html[data-theme='dark'] .lamp-login .ll-card input:-webkit-autofill:active {
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
-  color: #64748b;
+  color: #556477;
   cursor: pointer;
   transition:
     color 140ms var(--ll-ease),

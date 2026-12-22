@@ -5,6 +5,7 @@ import FeedbackBanner from '../../components/ui/FeedbackBanner.jsx';
 import QieIndicatorMark from './QieIndicatorMark.jsx';
 import { formatDateTime } from '../../shared/dateFormat.js';
 import CloseButton from '../../components/ui/CloseButton.jsx';
+import useFocusTrap from '../../components/ui/useFocusTrap.js';
 
 const HR_ACTIONS = [
   { id: 'approve', label: 'Approve', variant: 'primary' },
@@ -313,6 +314,8 @@ export default function QieReportDialog({
   const [notes, setNotes] = useState('');
   const [techOpen, setTechOpen] = useState(false);
   const loadInFlightRef = useRef(false);
+  const panelRef = useRef(null);
+  useFocusTrap(panelRef, Boolean(open), { preferField: false });
 
   const load = useCallback(async ({ silent = false } = {}) => {
     if (!verificationId) return;
@@ -513,6 +516,8 @@ export default function QieReportDialog({
   return (
     <div className="qie-report-backdrop" role="presentation" onClick={onClose}>
       <aside
+        ref={panelRef}
+        tabIndex={-1}
         className="qie-report-panel qie-report-panel--compact"
         role="dialog"
         aria-modal="true"

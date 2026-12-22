@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import useFocusTrap from '../../components/ui/useFocusTrap.js';
 import {
   Activity,
   AlertTriangle,
@@ -97,6 +98,9 @@ export default function ClientOneClinicInsights() {
   const [rows, setRows] = useState([]);
   const [scopeMode, setScopeMode] = useState('programme');
   const [previewUrl, setPreviewUrl] = useState('');
+  const previewPanelRef = useRef(null);
+  // Focus inside also makes the preview's own Escape handler work
+  useFocusTrap(previewPanelRef, Boolean(previewUrl), { preferField: false });
   const [filters, setFilters] = useState({
     city: '',
     hcw: '',
@@ -374,6 +378,8 @@ export default function ClientOneClinicInsights() {
 
       {previewUrl ? (
         <div
+          ref={previewPanelRef}
+          tabIndex={-1}
           className="c1-ci-preview"
           role="dialog"
           aria-modal="true"

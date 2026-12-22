@@ -3681,7 +3681,7 @@ html[data-theme='dark'] .c1-field-toggle button.is-active {
 
 .c1-status-badge--cancelled {
   background: #F1F5F9;
-  color: #64748B;
+  color: #556477;
 }
 
 .c1-metric-pill {
@@ -3700,7 +3700,7 @@ html[data-theme='dark'] .c1-field-toggle button.is-active {
 .c1-metric-pill--emerald { background: #ECFDF5; color: #059669; }
 .c1-metric-pill--amber { background: #FFFBEB; color: #D97706; }
 .c1-metric-pill--slate,
-.c1-metric-pill--grey { background: #F8FAFC; color: #64748B; }
+.c1-metric-pill--grey { background: #F8FAFC; color: #556477; }
 
 .c1-table-empty-cell {
   padding: 48px 16px;
@@ -4229,7 +4229,7 @@ html.dark .c1-visibility-matrix__table tbody tr:nth-child(even) th {
 
 .c1-org-kpi__icon--inactive {
   background: color-mix(in srgb, #64748B 14%, transparent);
-  color: #64748B;
+  color: #556477;
 }
 
 .c1-org-kpi__body {

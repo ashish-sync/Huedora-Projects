@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import { createPortal } from 'react-dom';
+import useFocusTrap from '../../../components/ui/useFocusTrap.js';
 import { financialWorkflowStatus } from '../constants/campWorkflowStatuses.js';
 import { formatDateDDMMYYYY } from '../utils/dateFormat.js';
 
@@ -12,6 +14,8 @@ function DetailRow({ label, children }) {
 }
 
 export function CampFinanceViewModal({ camp, onClose }) {
+  const panelRef = useRef(null);
+  useFocusTrap(panelRef, Boolean(camp), { preferField: false });
   if (!camp) return null;
 
   const paymentStatus = financialWorkflowStatus(camp).label;
@@ -19,6 +23,8 @@ export function CampFinanceViewModal({ camp, onClose }) {
     <div className="camp-ops-root camp-info-portal-root">
       <div className="modal-overlay camp-info-modal-overlay" onClick={onClose}>
         <div
+          ref={panelRef}
+          tabIndex={-1}
           className="modal-card camp-approval-issues-modal"
           role="dialog"
           aria-modal="true"

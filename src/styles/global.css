@@ -369,7 +369,7 @@ textarea {
   align-items: center;
   justify-content: center;
   background: var(--bg-tier-2, #1E293B);
-  color: var(--color-text-muted, #94A3B8);
+  color: var(--text-muted);
   font-size: 0.6875rem;
   font-weight: 600;
   padding: 2px 6px;
@@ -454,7 +454,7 @@ textarea {
   border: 1px solid color-mix(in srgb, var(--brand-primary, #2563eb) 18%, var(--border-divider, #d8e0ea));
   border-radius: 999px;
   background: var(--brand-selected-bg, color-mix(in srgb, var(--brand-primary, #2563eb) 10%, transparent));
-  color: var(--brand-primary, var(--accent-primary, #2563eb));
+  color: var(--color-brand-text, var(--brand-primary));
   box-shadow: none;
   cursor: pointer;
   flex-shrink: 0;
@@ -770,7 +770,7 @@ html[data-theme='dark'] .header-bell.is-active {
   height: 30px;
   border-radius: 9999px;
   background: var(--color-brand-primary-subtle, rgba(14, 116, 244, 0.12));
-  color: var(--color-brand-primary, #0284c7);
+  color: var(--color-brand-text, var(--color-brand-primary));
   display: grid;
   place-items: center;
   font-size: 0.72rem;
@@ -1385,7 +1385,7 @@ html[data-theme='light'] .app-sidebar {
 }
 
 .eyebrow a {
-  color: var(--brand);
+  color: var(--color-brand-text, var(--brand));
 }
 
 .eyebrow a:hover {
@@ -6606,7 +6606,7 @@ body:has(.login-page),
 .rs-header-tag {
   font-size: 0.72rem;
   font-weight: 600;
-  color: #64748b;
+  color: #556477;
   letter-spacing: 0.02em;
 }
 
@@ -6664,7 +6664,7 @@ body:has(.login-page),
 
 .rs-state-help {
   margin: 0;
-  color: #64748b;
+  color: #556477;
   font-size: 0.92rem;
   line-height: 1.5;
 }
@@ -6715,7 +6715,7 @@ body:has(.login-page),
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #64748b;
+  color: #556477;
 }
 
 .rs-sent-by strong {
@@ -6765,7 +6765,7 @@ body:has(.login-page),
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #64748b;
+  color: #556477;
 }
 
 .rs-facts strong {
@@ -6823,7 +6823,7 @@ body:has(.login-page),
 
 .rs-paper-sent {
   font-size: 0.78rem;
-  color: #64748b;
+  color: #556477;
 }
 
 .rs-paper-ref {
@@ -6892,7 +6892,7 @@ body:has(.login-page),
 .rs-doc-status {
   margin: 0;
   padding: 1rem 16px;
-  color: #64748b;
+  color: #556477;
 }
 
 .rs-pdf-frame-wrap {
@@ -6918,7 +6918,7 @@ body:has(.login-page),
   padding: 18px 16px 22px;
   border-top: 1px dashed #cbd5e1;
   background: var(--surface);
-  color: #64748b;
+  color: #556477;
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -6964,7 +6964,7 @@ body:has(.login-page),
 
 .rs-panel-lede {
   margin: 0 0 16px;
-  color: #64748b;
+  color: #556477;
   font-size: 0.94rem;
   line-height: 1.5;
 }

@@ -6,9 +6,10 @@ function toQuery(params = {}) {
   return qs ? `?${qs}` : '';
 }
 
-/** Weather Watch API (server: /api/v1/weather). Responses are `{ data }`. */
+/** Weather API (server: /api/v1/weather). Responses are `{ data }`. */
 export const weatherApi = {
-  watch: (params, options) => api(`/weather/camps${toQuery(params)}`, options),
+  /** Forecasts for the camps in a date range. */
+  camps: (params, options) => api(`/weather/camps${toQuery(params)}`, options),
   camp: (id, options) => api(`/weather/camps/${encodeURIComponent(id)}`, options),
   /** Rounded to ~1 km here too, so a precise position never leaves the browser. */
   local: (lat, lng, options) =>

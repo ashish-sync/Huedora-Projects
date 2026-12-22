@@ -24,6 +24,7 @@ export const MODULE_PATH = {
   WHATSAPP_CENTRE: '/whatsapp-centre',
   BREAK_MONITORING: '/break-monitoring',
   ZEN_VOICE: '/zen-voice',
+  PERFORMANCE: '/performance',
 };
 
 /** Finance One sub-routes */

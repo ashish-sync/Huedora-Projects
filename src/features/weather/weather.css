@@ -1,149 +1,283 @@
-/* Weather Watch (Sab Theek?) and the camp forecast dialog. Tokens only. */
+/* Camp forecasts: the table cell (Sab Theek?) and the forecast dialog. Tokens only. */
 
-.weather-watch {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-/* Risk summary tiles: also quick filters. */
-.ww-tiles {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-3);
-}
-
-.ww-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border-default);
-  border-left-width: 4px;
+.ww-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  min-height: var(--control-h-sm);
+  margin-left: calc(-1 * var(--space-2));
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid transparent;
   border-radius: var(--radius-button);
-  background: var(--color-bg-surface);
-  color: var(--color-text-primary);
+  background: transparent;
+  color: inherit;
+  font: inherit;
   text-align: left;
   cursor: pointer;
 }
 
-.ww-tile:hover {
+.ww-cell:hover {
+  border-color: var(--color-border-default);
   background: var(--color-bg-hover);
 }
 
-.ww-tile.is-active {
-  border-color: var(--color-border-strong);
-  box-shadow: inset 0 0 0 1px var(--color-border-strong);
-}
-
-.ww-tile--danger { border-left-color: var(--status-danger-dot); }
-.ww-tile--warn { border-left-color: var(--status-warning-dot); }
-.ww-tile--ok { border-left-color: var(--status-success-dot); }
-.ww-tile--neutral { border-left-color: var(--color-border-strong); }
-
-.ww-tile__count {
-  font-size: var(--text-h2-size);
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-.ww-tile__label {
-  font-size: var(--text-body-sm-size);
-  color: var(--color-text-secondary);
-}
-
-/* Table cells */
-.ww-forecast-cell {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.ww-forecast-cell img {
+.ww-cell img {
   flex-shrink: 0;
 }
 
-.ww-risk-cell {
-  display: inline-flex;
+.ww-cell__text {
+  display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-1);
+  gap: 2px;
+  min-width: 0;
 }
 
-.ww-risk-cell__why {
+.ww-cell__main {
+  text-decoration: underline;
+  text-decoration-color: var(--color-border-strong);
+  text-underline-offset: 3px;
+}
+
+.ww-cell__sub {
   font-size: var(--text-caption-size);
   color: var(--color-text-secondary);
 }
 
-.ww-credit {
-  margin: var(--space-3) 0 0;
-  font-size: var(--text-caption-size);
+/* Rain figures: never split; red above the limit */
+.ww-rain {
+  white-space: nowrap;
 }
 
-/* Forecast dialog */
-.ww-dialog {
-  max-height: 90vh;
-  overflow-y: auto;
+.ww-alert {
+  color: var(--status-danger-text);
+  font-weight: 700;
+}
+
+/* Forecast dialog: the title and buttons stay put, the middle scrolls. */
+.modal-card.ww-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: min(820px, calc(100vw - 32px));
+  max-width: none;
+  max-height: min(90vh, 820px);
+  padding: 0;
+  overflow: hidden;
+}
+
+.ww-dialog__head,
+.ww-dialog__foot {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+
+.ww-dialog__head {
+  align-items: flex-start;
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.ww-dialog__foot {
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--color-border-default);
+}
+
+.ww-dialog__title {
+  margin: 0;
+  font-size: var(--text-h2-size);
+  line-height: 1.25;
+}
+
+.ww-dialog__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-2);
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-body-sm-size);
+}
+
+.ww-dialog__meta span:not(:last-child)::after {
+  content: '·';
+  margin-left: var(--space-2);
+}
+
+.ww-dialog__close {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.ww-dialog__close:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
 }
 
 .ww-dialog__body {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-5);
+  min-height: 160px;
+  padding: var(--space-5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
-.ww-dialog__facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-button);
-  background: var(--color-bg-muted);
+.ww-dialog__body > * {
+  flex-shrink: 0;
 }
 
-.ww-dialog__facts > div {
+.ww-dialog__buttons {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-}
-
-.ww-dialog__label {
-  font-size: var(--text-caption-size);
-  color: var(--color-text-secondary);
-}
-
-.ww-dialog__sub {
-  font-size: var(--text-caption-size);
+  gap: var(--space-2);
 }
 
 .ww-dialog__heading {
-  margin: 0 0 var(--space-2);
+  margin: 0 0 var(--space-3);
   font-size: var(--text-h3-size);
   font-weight: var(--text-h3-weight);
+}
+
+.ww-dialog__note,
+.ww-error,
+.ww-credit {
+  margin: 0;
+}
+
+.ww-credit {
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption-size);
+}
+
+.ww-error {
+  color: var(--status-danger-text);
+}
+
+.ww-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.ww-empty strong {
+  color: var(--color-text-primary);
+}
+
+/* The answer: what it will be like during the camp */
+.ww-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-6);
+}
+
+.ww-now__main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ww-now__main > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ww-now__label,
+.ww-metric dt {
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption-size);
+}
+
+.ww-now__temp {
+  font-size: var(--text-h1-size);
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.ww-now__sky {
+  font-weight: 600;
+}
+
+.ww-metrics {
+  display: grid;
+  flex: 1 1 380px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 460px;
+  margin: 0;
+}
+
+.ww-metric {
+  padding: var(--space-1) var(--space-3);
+  border-left: 1px solid var(--color-border-default);
+}
+
+.ww-metric dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.ww-metric dd {
+  margin: var(--space-1) 0 0;
+  font-weight: 600;
+}
+
+/* What to plan for */
+.ww-risks,
+.ww-hours {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .ww-risks {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+
+.ww-risk,
+.ww-clear {
+  display: flex;
+  gap: var(--space-3);
   margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ww-risk {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border-subtle);
-  border-left-width: 4px;
+  padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-button);
+  background: var(--color-bg-muted);
 }
 
-.ww-risk--high { border-left-color: var(--status-danger-dot); }
-.ww-risk--moderate { border-left-color: var(--status-warning-dot); }
-.ww-risk--low { border-left-color: var(--color-border-strong); }
+.ww-risk > svg,
+.ww-clear > svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.ww-risk--high { background: var(--status-danger-bg); }
+.ww-risk--high > svg { color: var(--status-danger-text); }
+.ww-risk--moderate { background: var(--status-warning-bg); }
+.ww-risk--moderate > svg { color: var(--status-warning-text); }
 
 .ww-risk__head {
   display: flex;
@@ -152,65 +286,129 @@
   gap: var(--space-2);
 }
 
+.ww-risk__detail,
 .ww-risk__advice {
   margin: var(--space-1) 0 0;
   font-size: var(--text-body-sm-size);
 }
 
+.ww-risk__detail {
+  color: var(--color-text-secondary);
+}
+
 .ww-clear {
-  margin: 0;
-  color: var(--status-success-text);
-}
-
-.ww-error {
-  margin: 0;
-  color: var(--status-danger-text);
-}
-
-.ww-sky {
-  display: inline-flex;
   align-items: center;
+  background: var(--status-success-bg);
+  color: var(--status-success-text);
+  font-weight: 600;
+}
+
+/* Hour by hour */
+.ww-hours {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: var(--space-3);
+}
+
+.ww-hour {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-2);
-}
-
-@media (max-width: 1023px) {
-  .ww-tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* Sab Theek? view switch */
-.sab-theek-views {
-  display: inline-flex;
-  gap: var(--space-1);
-  padding: var(--space-1);
+  padding: var(--space-3);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-button);
-  background: var(--color-bg-muted);
-  align-self: flex-start;
 }
 
-.sab-theek-views__tab {
-  display: inline-flex;
+.ww-hour--travel {
+  border-style: dashed;
+  border-color: var(--color-border-strong);
+}
+
+.ww-hour__head,
+.ww-hour__sky {
+  display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--control-h-sm);
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-button);
-  background: transparent;
+}
+
+.ww-hour__head {
+  justify-content: space-between;
+}
+
+.ww-hour__tag,
+.ww-hour__feels {
   color: var(--color-text-secondary);
-  font-size: var(--text-control-size);
+  font-size: var(--text-caption-size);
+}
+
+.ww-hour__sky > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.ww-hour__temp {
+  font-size: var(--text-h2-size);
+  font-weight: 700;
+}
+
+.ww-hour__text {
+  font-size: var(--text-body-sm-size);
   font-weight: 600;
-  cursor: pointer;
 }
 
-.sab-theek-views__tab:hover {
-  color: var(--color-text-primary);
+.ww-hour__facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--text-caption-size);
 }
 
-.sab-theek-views__tab.is-active {
-  background: var(--color-bg-surface);
-  color: var(--color-text-primary);
-  box-shadow: var(--shadow-xs);
+.ww-hour__facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.ww-hour__facts dt {
+  color: var(--color-text-secondary);
+}
+
+.ww-hour__facts dd {
+  margin: 0;
+  text-align: right;
+}
+
+@media (max-width: 640px) {
+  .ww-dialog__head,
+  .ww-dialog__foot,
+  .ww-dialog__body {
+    padding-inline: var(--space-4);
+  }
+
+  .ww-dialog__foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ww-dialog__buttons > * {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+
+  .ww-metrics {
+    flex-basis: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2) 0;
+  }
+
+  .ww-hours {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ww-hour__sky > div {
+    flex-direction: column;
+    gap: 0;
+  }
 }

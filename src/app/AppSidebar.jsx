@@ -1,3 +1,4 @@
+import { Gauge } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import EngineeredBy from '../components/EngineeredBy.jsx';
 import { OPERATIONAL_MODULES, isNavActive } from '../shared/navModules.jsx';
@@ -8,6 +9,7 @@ export default function AppSidebar({
   pathname = '',
   can,
   isSuperAdmin = false,
+  isTeamLeader = false,
   isCollapsed = false,
   onToggleCollapse,
   onNavigate,
@@ -16,6 +18,8 @@ export default function AppSidebar({
   const canSeeAccess = Boolean(isSuperAdmin);
   const canSeeAudit = can('audit:read') || can('*');
   const canSeeEmailCentre = can('*');
+  /** Scores cover every client; Team Leaders see only their own programmes. */
+  const canSeePerformance = can('*') && !isTeamLeader;
   /** Only there while Break Monitoring is switched on. */
   const canSeeBreaks = useBreaksStatus().canManage;
 
@@ -183,6 +187,19 @@ export default function AppSidebar({
                     </svg>
                   </span>
                   <span className="sidebar-nav-label">Email Centre</span>
+                </Link>
+              )}
+              {canSeePerformance && (
+                <Link
+                  to="/performance"
+                  className={`sidebar-nav-item${isNavActive(pathname, '/performance') ? ' is-active' : ''}`}
+                  title="Performance"
+                  onClick={onNavigate}
+                >
+                  <span className="sidebar-nav-icon" aria-hidden="true">
+                    <Gauge strokeWidth={1.8} />
+                  </span>
+                  <span className="sidebar-nav-label">Performance</span>
                 </Link>
               )}
               {canSeeBreaks && (

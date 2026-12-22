@@ -1,10 +1,26 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import CampMonitoringPage from './CampMonitoringPage.jsx';
 
 const todayMock = vi.fn();
 const exportMock = vi.fn();
+const forecastsMock = vi.fn();
+const forecastMock = vi.fn();
+
+vi.mock('../../weather/weatherApi.js', () => ({
+  weatherApi: {
+    camps: (...args) => forecastsMock(...args),
+    camp: (...args) => forecastMock(...args),
+  },
+}));
+
+const STORMY = {
+  status: 'ok',
+  level: 'high',
+  risks: [{ type: 'thunderstorm', level: 'high', label: 'Thunderstorm', detail: 'Heavy rain around 11:00', advice: 'Keep devices indoors.' }],
+  summary: { conditionText: 'Heavy rain with thunder', icon: '', minTempC: 22, maxTempC: 25, chanceOfRain: 95, precipMm: 9 },
+};
 
 vi.mock('../campOpsApi.js', () => ({
   monitoringApi: {
@@ -24,6 +40,9 @@ function renderPage() {
 describe('CampMonitoringPage', () => {
   beforeEach(() => {
     todayMock.mockReset();
+    forecastMock.mockReset();
+    forecastsMock.mockReset();
+    forecastsMock.mockResolvedValue({ data: { configured: true, forecastDays: 3, rows: [{ _id: 'c1', weather: STORMY }] } });
     todayMock.mockResolvedValue({
       data: {
         data: {
@@ -100,6 +119,108 @@ describe('CampMonitoringPage', () => {
     });
     renderPage();
     expect(await screen.findByText('No GPS on selfie')).toBeTruthy();
+  });
+
+  it('shows each camp’s forecast in place of the actions menu and opens it on click', async () => {
+    forecastMock.mockResolvedValue({
+      data: {
+        configured: true,
+        forecastDays: 3,
+        setupError: '',
+        camp: {
+          _id: 'c1',
+          campId: '26-12-0001',
+          campDate: '2026-12-07',
+          location: { label: 'Mumbai', source: 'map' },
+          weather: {
+            ...STORMY,
+            hours: [{ time: '2026-12-07 10:00', hour: 10, tempC: 23, feelsLikeC: 24, chanceOfRain: 95, precipMm: 9, gustKph: 35, visKm: 4, aqi: 2, condition: { text: 'Patchy rain', icon: '' } }],
+          },
+        },
+      },
+    });
+    renderPage();
+    const cell = await screen.findByRole('button', { name: /Heavy rain with thunder.*view forecast for 26-12-0001/ });
+    expect(cell.textContent).toContain('22–25 °C · 95% rain, 9 mm/h');
+    expect([...cell.querySelectorAll('.ww-alert')].map((el) => el.textContent)).toEqual(['95% rain', '9 mm/h']);
+    expect(cell.textContent).toContain('High risk');
+    expect(screen.getByRole('columnheader', { name: 'Forecast' })).toBeTruthy();
+    expect(screen.queryByRole('columnheader', { name: 'Actions' })).toBeNull();
+
+    fireEvent.click(cell);
+    const dialog = await screen.findByRole('dialog', { name: 'Weather for 26-12-0001' });
+    expect(await within(dialog).findByText('Keep devices indoors.')).toBeTruthy();
+    expect(within(dialog).getByText('Patchy rain')).toBeTruthy();
+    expect(forecastMock).toHaveBeenCalledWith('c1', expect.anything());
+  });
+
+  it('keeps the camp list when forecasts fail or are not set up', async () => {
+    forecastsMock.mockRejectedValueOnce(new Error('down'));
+    renderPage();
+    expect(await screen.findByText('26-12-0001')).toBeTruthy();
+    expect(await screen.findByText('Unavailable')).toBeTruthy();
+    cleanup();
+
+    forecastsMock.mockResolvedValueOnce({ data: { configured: false, rows: [] } });
+    renderPage();
+    expect(await screen.findByText('Not set up')).toBeTruthy();
+  });
+
+  it('does not ask for forecasts of past days', async () => {
+    const row = (await todayMock()).data.data.rows[0];
+    todayMock.mockResolvedValue({ data: { data: { date: '2026-12-07', summary: { total: 1 }, rows: [{ ...row, campDate: '2020-01-01' }] } } });
+    renderPage();
+    await screen.findByText('26-12-0001');
+    await waitFor(() => expect(forecastsMock).toHaveBeenCalled());
+    forecastsMock.mockClear();
+    expect(screen.queryByRole('button', { name: /view forecast/ })).toBeNull();
+    for (const [label, value] of [['From date', '01-01-2020'], ['To date', '01-01-2020']]) {
+      const input = screen.getByLabelText(label);
+      fireEvent.change(input, { target: { value } });
+      fireEvent.blur(input);
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    await waitFor(() => expect(todayMock).toHaveBeenLastCalledWith(expect.objectContaining({ dateTo: '2020-01-01' }), expect.anything()));
+    expect(forecastsMock).not.toHaveBeenCalled();
+  });
+
+  it('switches between the table and a map of India with the same camps', async () => {
+    const row = (await todayMock()).data.data.rows[0];
+    todayMock.mockResolvedValue({
+      data: { data: { date: '2026-12-07', summary: { total: 3 }, rows: [
+        { ...row, state: 'Maharashtra' },
+        { ...row, _id: 'c2', campId: '26-12-0002', city: 'Chennai', state: 'Tamil Nadu', hcwName: 'Meena', attendanceStatus: 'late', attendanceLabel: 'Late' },
+        { ...row, _id: 'c3', campId: '26-12-0003', city: '', state: '', hcwName: 'Ravi' },
+      ] } },
+    });
+    renderPage();
+    await screen.findByText('26-12-0001');
+    fireEvent.click(screen.getByRole('button', { name: 'Map' }));
+
+    const panel = await screen.findByRole('complementary', { name: 'Camps: All India' }, { timeout: 10000 });
+    expect(screen.queryByRole('columnheader', { name: 'Camp ID' })).toBeNull();
+    expect(within(panel).getByText('26-12-0003')).toBeTruthy();
+    expect(within(panel).getByText(/1 camp not on the map/)).toBeTruthy();
+    expect(within(panel).getByRole('button', { name: /view forecast for 26-12-0001/ })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tamil Nadu: 1 camp' }));
+    const state = screen.getByRole('complementary', { name: 'Camps: Tamil Nadu' });
+    expect(within(state).getByText('Meena')).toBeTruthy();
+    expect(within(state).queryByText('Anita')).toBeNull();
+    fireEvent.keyDown(screen.getByRole('button', { name: /^Chennai: 1 camp, Late/ }), { key: 'Enter' });
+    expect(screen.getByRole('complementary', { name: 'Camps: Chennai' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Table' }));
+    expect(await screen.findByRole('columnheader', { name: 'Camp ID' })).toBeTruthy();
+  });
+
+  it('opens straight on the map from its link', async () => {
+    render(
+      <MemoryRouter initialEntries={['/sab-theek?view=map']}>
+        <CampMonitoringPage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('complementary', { name: 'Camps: All India' }, { timeout: 10000 })).toBeTruthy();
   });
 
   it('applies filter query params when Apply is clicked', async () => {

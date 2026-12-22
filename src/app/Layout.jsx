@@ -39,7 +39,7 @@ function initials(name = '') {
 }
 
 export default function Layout({ children }) {
-  const { user, logout, can, isSuperAdmin } = useAuth();
+  const { user, logout, can, isSuperAdmin, isTeamLeader } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -311,6 +311,7 @@ export default function Layout({ children }) {
           pathname={pathname}
           can={can}
           isSuperAdmin={Boolean(isSuperAdmin?.())}
+          isTeamLeader={Boolean(isTeamLeader?.())}
           isCollapsed={sidebarCollapsed}
           onToggleCollapse={toggleSidebarCollapse}
           onNavigate={handleNavModulePick}

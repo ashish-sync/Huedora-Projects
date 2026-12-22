@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ExternalLink, Image } from 'lucide-react';
+import { flushSync } from 'react-dom';
+import { MapPinned, Table2 } from 'lucide-react';
 import useFocusTrap from '../../../components/ui/useFocusTrap.js';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import Button from '../../../components/ui/Button.jsx';
 import DataTable, { CellStatus, CellText } from '../../../components/ui/DataTable.jsx';
 import { EmptyState } from '../../../components/ui/PageShell.jsx';
@@ -13,6 +14,9 @@ import { StdDateInput } from '../../../components/ui/StdDateTimeInputs.jsx';
 import { monitoringApi } from '../campOpsApi.js';
 import { DEFAULT_PAGE_SIZE, paginateClientRows } from '../constants/pagination.js';
 import { campPager } from '../utils/pager.js';
+import CampForecastCell from '../../weather/CampForecastCell.jsx';
+import CampForecastDialog from '../../weather/CampForecastDialog.jsx';
+import { useCampForecasts } from '../../weather/useCampForecasts.js';
 import MonitoringExportDialog from './MonitoringExportDialog.jsx';
 import './monitoring.css';
 
@@ -116,7 +120,27 @@ function locationDisplay(row) {
 
 const campLink = (row) => (row._id ? campManageEditPath(row._id) : CAMP_PATH.MANAGE);
 
-function monitoringColumns({ multiDay, onViewSelfie }) {
+/** The map and its state outlines load the first time they are needed. */
+const loadMapView = () => import('./CampMapView.jsx').then((m) => m.default);
+
+const warmMap = () => {
+  loadMapView().catch(() => {});
+};
+
+/** Swap table and map with an animation where the browser has one; otherwise at once. */
+function animateSwap(update) {
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (still || !document.startViewTransition) {
+    update();
+    return;
+  }
+  const root = document.documentElement;
+  root.classList.add('cm-switching');
+  const done = () => root.classList.remove('cm-switching');
+  document.startViewTransition(() => flushSync(update)).finished.then(done, done);
+}
+
+function monitoringColumns({ multiDay, onViewSelfie, renderForecast }) {
   return [
     {
       key: 'camp',
@@ -131,24 +155,24 @@ function monitoringColumns({ multiDay, onViewSelfie }) {
     {
       key: 'division',
       label: 'Division / Client Code',
-      width: '14%',
+      width: '13%',
       render: (row) => <CellText sub={row.clientCode || '-'}>{row.division}</CellText>,
     },
-    { key: 'hcw', label: 'HCW', width: '14%', render: (row) => <CellText sub={row.hcwCategory}>{row.hcwName}</CellText> },
+    { key: 'hcw', label: 'HCW', width: '12%', render: (row) => <CellText sub={row.hcwCategory}>{row.hcwName}</CellText> },
     {
       key: 'doctor',
       label: 'Dr. Name / Time',
-      width: '14%',
+      width: '13%',
       render: (row) => {
         const time = formatTime(row.scheduledStartTime) || row.scheduledStartTime || '-';
         return <CellText sub={multiDay && row.campDate ? `${formatDate(row.campDate)} · ${time}` : time}>{row.doctorName}</CellText>;
       },
     },
-    { key: 'uploaded', label: 'Selfie Upload', width: '10%', render: (row) => <CellText>{formatTime(row.selfieUploadedAt)}</CellText> },
+    { key: 'uploaded', label: 'Selfie Upload', width: '9%', render: (row) => <CellText>{formatTime(row.selfieUploadedAt)}</CellText> },
     {
       key: 'location',
       label: 'Location',
-      width: '14%',
+      width: '13%',
       render: (row) => {
         const text = locationDisplay(row);
         if (!text) return '-';
@@ -185,6 +209,12 @@ function monitoringColumns({ multiDay, onViewSelfie }) {
           '-'
         ),
     },
+    {
+      key: 'forecast',
+      label: 'Forecast',
+      width: '15%',
+      render: renderForecast,
+    },
   ];
 }
 
@@ -202,7 +232,17 @@ export default function CampMonitoringPage() {
   const previewPanelRef = useRef(null);
   // Focus inside also makes the lightbox's own Escape handler work
   useFocusTrap(previewPanelRef, Boolean(previewUrl), { preferField: false });
+  const [params, setParams] = useSearchParams();
+  const [view, setView] = useState(params.get('view') === 'map' ? 'map' : 'table');
+  const [MapView, setMapView] = useState(null);
   const [exporting, setExporting] = useState(false);
+  const [forecastCamp, setForecastCamp] = useState(null);
+  const today = todayIso();
+  const forecasts = useCampForecasts({
+    dateFrom: appliedFilters.dateFrom,
+    dateTo: appliedFilters.dateTo,
+    enabled: appliedFilters.dateTo >= today,
+  });
   const [sortAsc, setSortAsc] = useState(true);
   const [pollError, setPollError] = useState('');
   const [page, setPage] = useState(1);
@@ -318,7 +358,59 @@ export default function CampMonitoringPage() {
     ? `${formatDate(range.from)} to ${formatDate(range.to)}`
     : formatDate(range.from || dateLabel);
 
-  const viewSelfie = (row) => setPreviewUrl(resolveSelfieViewUrl(row.inTimeSelfieUrl));
+  // Opened straight on the map (?view=map).
+  useEffect(() => {
+    if (view !== 'map' || MapView) return undefined;
+    let current = true;
+    loadMapView().then(
+      (component) => current && setMapView(() => component),
+      () => current && setView('table'),
+    );
+    return () => {
+      current = false;
+    };
+  }, [view, MapView]);
+
+  async function switchView(next) {
+    if (next === view) return;
+    let component = MapView;
+    if (next === 'map' && !component) {
+      try {
+        component = await loadMapView();
+      } catch {
+        setPollError('The map could not be loaded. Check the connection and try again.');
+        return;
+      }
+    }
+    animateSwap(() => {
+      if (component) setMapView(() => component);
+      setView(next);
+    });
+    setParams(
+      (prev) => {
+        const nextParams = new URLSearchParams(prev);
+        if (next === 'map') nextParams.set('view', 'map');
+        else nextParams.delete('view');
+        return nextParams;
+      },
+      { replace: true },
+    );
+  }
+
+  /** A past day has no forecast. */
+  const renderForecast = useCallback((row) =>
+    row._id && !(row.campDate && row.campDate < today) ? (
+      <CampForecastCell
+        campLabel={row.campId}
+        weather={forecasts.byId.get(String(row._id))}
+        forecasts={forecasts}
+        onOpen={() => setForecastCamp(row)}
+      />
+    ) : (
+      '-'
+    ), [forecasts, today]);
+
+  const viewSelfie = useCallback((row) => setPreviewUrl(resolveSelfieViewUrl(row.inTimeSelfieUrl)), []);
 
   function updateDraft(key, value) {
     setDraftFilters((prev) => ({ ...prev, [key]: value }));
@@ -430,6 +522,22 @@ export default function CampMonitoringPage() {
               </p>
             </div>
             <div className="cm-main__tools">
+              <div className={`cm-switch${view === 'map' ? ' is-map' : ''}`} role="group" aria-label="View camps as">
+                <button type="button" aria-pressed={view === 'table'} onClick={() => switchView('table')}>
+                  <Table2 size={14} aria-hidden="true" />
+                  Table
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={view === 'map'}
+                  onClick={() => switchView('map')}
+                  onPointerEnter={warmMap}
+                  onFocus={warmMap}
+                >
+                  <MapPinned size={14} aria-hidden="true" />
+                  Map
+                </button>
+              </div>
               <button
                 type="button"
                 className="cm-sort"
@@ -445,7 +553,10 @@ export default function CampMonitoringPage() {
                 type="button"
                 variant="secondary"
                 size="compact"
-                onClick={() => load(appliedFilters)}
+                onClick={() => {
+                  load(appliedFilters);
+                  forecasts.refresh();
+                }}
                 disabled={loading}
               >
                 Refresh
@@ -474,19 +585,31 @@ export default function CampMonitoringPage() {
               Showing the first 2,000 camps only. Narrow the date range to see the rest.
             </p>
           ) : null}
+          <div className="cm-view">
+          {view === 'map' ? (
+            MapView ? (
+              <MapView
+                rows={sortedRows}
+                loading={loading}
+                emptyText={isTodayOnly ? 'No camps in today’s monitoring cohort' : `No camps for ${rangeLabel}`}
+                multiDay={multiDay}
+                campLink={campLink}
+                renderForecast={renderForecast}
+                onViewSelfie={viewSelfie}
+              />
+            ) : (
+              <p className="muted">Loading the map…</p>
+            )
+          ) : (
           <DataTable
             label="Camps"
-            columns={monitoringColumns({ multiDay, onViewSelfie: viewSelfie })}
+            columns={monitoringColumns({ multiDay, onViewSelfie: viewSelfie, renderForecast })}
             rows={pageRows}
             rowKey={(row) => row._id || row.campId}
             loading={loading}
             minWidth={1040}
             rowName={(row) => row.campId || ''}
             rowTone={(row) => (row.attentionRequired ? 'warn' : undefined)}
-            actions={(row) => [
-              { label: 'Open camp', icon: ExternalLink, to: campLink(row) },
-              row.inTimeSelfieUrl && { label: 'View selfie', icon: Image, onClick: () => viewSelfie(row) },
-            ]}
             empty={{
               title: isTodayOnly ? 'No camps in today’s monitoring cohort' : `No camps for ${rangeLabel}`,
               description: isTodayOnly
@@ -503,6 +626,8 @@ export default function CampMonitoringPage() {
               setPage(1);
             })}
           />
+          )}
+          </div>
             </>
           )}
       </section>
@@ -512,6 +637,15 @@ export default function CampMonitoringPage() {
           filters={toApiParams(appliedFilters)}
           filterLabels={describeFilters(appliedFilters)}
           onClose={() => setExporting(false)}
+        />
+      ) : null}
+
+      {forecastCamp ? (
+        <CampForecastDialog
+          campId={forecastCamp._id}
+          campLabel={forecastCamp.campId}
+          forecastDays={forecasts.forecastDays}
+          onClose={() => setForecastCamp(null)}
         />
       ) : null}
 

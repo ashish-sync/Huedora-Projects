@@ -1,4 +1,4 @@
-/** Labels and badge tones for Weather Watch. */
+/** Labels and badge tones for camp forecasts. */
 
 export const RISK_LABEL = {
   high: 'High risk',
@@ -13,16 +13,6 @@ export const RISK_TONE = {
   low: 'info',
   clear: 'ok',
 };
-
-export const RISK_FILTER_OPTIONS = [
-  { value: '', label: 'All risk levels' },
-  { value: 'attention', label: 'Needs attention' },
-  { value: 'high', label: 'High risk' },
-  { value: 'moderate', label: 'Moderate' },
-  { value: 'low', label: 'Low' },
-  { value: 'clear', label: 'Clear' },
-  { value: 'none', label: 'No forecast' },
-];
 
 /** What to show when a camp has no risk level yet. */
 export function statusText(weather = {}, forecastDays = 3) {
@@ -43,19 +33,24 @@ export function statusText(weather = {}, forecastDays = 3) {
 }
 
 function round(value) {
-  const n = Number(value);
+  const n = value == null ? NaN : Number(value);
   return Number.isFinite(n) ? Math.round(n) : null;
 }
 
-/** "18–26 °C · 70% rain" */
-export function forecastLine(summary) {
-  if (!summary) return '';
-  const lo = round(summary.minTempC);
-  const hi = round(summary.maxTempC);
-  const temp = lo != null && hi != null ? (lo === hi ? `${hi} °C` : `${lo}–${hi} °C`) : '';
-  const rain = Number(summary.chanceOfRain) > 0 ? `${summary.chanceOfRain}% rain` : '';
-  return [temp, rain].filter(Boolean).join(' · ');
+/** "18–26 °C" */
+export function tempRange(summary) {
+  const lo = round(summary?.minTempC);
+  const hi = round(summary?.maxTempC);
+  if (lo == null || hi == null) return '';
+  return lo === hi ? `${hi} °C` : `${lo}–${hi} °C`;
 }
+
+/** Shown in red above these: chance of rain (%) and rainfall (mm in an hour). */
+export const RAIN_CHANCE_LIMIT = 45;
+export const RAINFALL_LIMIT_MM = 5;
+
+export const isRainLikely = (chance) => Number(chance) > RAIN_CHANCE_LIMIT;
+export const isHeavyRainfall = (mm) => Number(mm) > RAINFALL_LIMIT_MM;
 
 const AQI_LABEL = { 1: 'Good', 2: 'Moderate', 3: 'Unhealthy for some', 4: 'Unhealthy', 5: 'Very unhealthy', 6: 'Hazardous' };
 

@@ -200,6 +200,9 @@
   "important": 6,
   "breakpoint": 2
  },
+ "src/features/camps/monitoring/CampMapView.jsx": {
+  "inlineSvg": 1
+ },
  "src/features/camps/monitoring/monitoring.css": {
   "fontSize": 7,
   "color": 20,

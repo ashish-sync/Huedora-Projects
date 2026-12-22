@@ -1,0 +1,313 @@
+/* Sab Theek? map view: camps on a map of India. Tokens only. */
+.cmap {
+  --cmap-land: color-mix(in srgb, var(--color-text-secondary) 14%, var(--color-bg-surface));
+  --cmap-h: clamp(420px, calc(100vh - 270px), 760px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--space-4);
+}
+
+.cmap__stage,
+.cmap__panel {
+  height: var(--cmap-h);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+}
+
+.cmap__stage {
+  position: relative;
+  overflow: hidden;
+  contain: strict;
+}
+
+.cmap__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: var(--space-3);
+  overflow: visible;
+}
+
+/* Zoom to a state, and back */
+.cmap__zoom,
+.cmap__spot {
+  transform-origin: 0 0;
+  transition: transform 420ms cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+.cmap__state {
+  fill: color-mix(in srgb, var(--color-brand-primary) var(--share, 0%), var(--cmap-land));
+  stroke: color-mix(in srgb, var(--color-text-secondary) 45%, var(--color-bg-surface));
+  stroke-width: 0.8;
+  vector-effect: non-scaling-stroke;
+  transition: fill 150ms ease;
+}
+
+.cmap__state.has-camps {
+  cursor: pointer;
+}
+
+.cmap__state.has-camps:hover,
+.cmap__state.has-camps:focus-visible {
+  fill: color-mix(in srgb, var(--color-brand-primary) 62%, var(--cmap-land));
+}
+
+.cmap__state:focus-visible,
+.cmap__state.is-selected {
+  outline: none;
+  stroke: var(--color-brand-primary);
+  stroke-width: 2;
+}
+
+.cmap__state.is-dimmed {
+  opacity: 0.35;
+}
+
+/* Dots */
+.cmap__dot {
+  --dot: var(--status-info-dot);
+  cursor: pointer;
+  outline: none;
+}
+
+.cmap__dot--investigate { --dot: var(--status-danger-dot); }
+.cmap__dot--late { --dot: var(--status-warning-dot); }
+.cmap__dot--awaiting { --dot: var(--status-info-dot); }
+.cmap__dot--on_time { --dot: var(--status-success-dot); }
+
+.cmap__disc {
+  fill: var(--color-bg-surface);
+  stroke: var(--dot);
+  stroke-width: 3;
+  transition: fill 150ms ease;
+}
+
+.cmap__dot.is-approx .cmap__disc {
+  stroke-dasharray: 4 2;
+}
+
+.cmap__dot:hover .cmap__disc,
+.cmap__dot:focus-visible .cmap__disc,
+.cmap__dot.is-selected .cmap__disc {
+  fill: color-mix(in srgb, var(--dot) 35%, var(--color-bg-surface));
+}
+
+.cmap__dot:focus-visible .cmap__disc,
+.cmap__dot.is-selected .cmap__disc {
+  stroke-width: 4.5;
+}
+
+.cmap__count,
+.cmap__label {
+  fill: var(--color-text-primary);
+  font-weight: 700;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.cmap__label {
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--color-bg-surface);
+  stroke-width: 2.5px;
+}
+
+.cmap__pulse {
+  fill: var(--dot);
+  opacity: 0;
+  /* Three beats to catch the eye, then still: nothing runs while the map just sits there. */
+  animation: cmap-pulse 1.6s ease-out 900ms 3;
+}
+
+.cmap__message {
+  position: absolute;
+  inset: auto var(--space-4) 50%;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-surface);
+  text-align: center;
+}
+
+.cmap__credit {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-2);
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+/* The camps beside the map */
+.cmap__panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.cmap__panel-head {
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.cmap__panel-head h3 {
+  margin: 0;
+  font-size: var(--text-h3-size);
+}
+
+.cmap__panel-head h3 span {
+  color: var(--color-text-secondary);
+}
+
+.cmap__back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-brand-text);
+  font-size: var(--text-body-sm-size);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cmap__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-caption-size);
+}
+
+.cmap__key::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--space-1);
+  border-radius: 50%;
+  background: var(--status-info-dot);
+}
+
+.cmap__key--investigate::before { background: var(--status-danger-dot); }
+.cmap__key--late::before { background: var(--status-warning-dot); }
+.cmap__key--on_time::before { background: var(--status-success-dot); }
+
+.cmap__note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption-size);
+}
+
+.cmap__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.cmap-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border-subtle);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 150px;
+}
+
+.cmap-card__top {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-body-sm-size);
+}
+
+.cmap-card__top a {
+  color: var(--color-brand-text);
+  font-weight: 600;
+}
+
+.cmap-card__top span,
+.cmap-card__sub {
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption-size);
+}
+
+.cmap-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.cmap-card__selfie {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-brand-text);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Opening: the map settles in with the page's swap, then the dots drop in */
+.cmap__dot {
+  animation: cmap-dot 320ms cubic-bezier(0.34, 1.5, 0.64, 1) backwards;
+}
+
+.cmap.is-intro .cmap__dot {
+  animation-delay: calc(260ms + var(--i) * 30ms);
+}
+
+@keyframes cmap-dot {
+  from { opacity: 0; transform: scale(0); }
+}
+
+@keyframes cmap-pulse {
+  0% { opacity: 0.5; transform: scale(1); }
+  70%, 100% { opacity: 0; transform: scale(2.1); }
+}
+
+@media (max-width: 1023px) {
+  .cmap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cmap__stage {
+    height: min(118vw, 620px);
+  }
+
+  .cmap__panel {
+    height: auto;
+    max-height: 70vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmap__zoom,
+  .cmap__state {
+    transition: none;
+  }
+
+  .cmap__dot,
+  .cmap.is-intro .cmap__dot,
+  .cmap__dot * {
+    animation: none;
+  }
+}

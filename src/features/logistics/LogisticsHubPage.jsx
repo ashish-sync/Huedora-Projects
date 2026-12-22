@@ -4,7 +4,9 @@ import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import DateRangeFilter from '../../components/ui/DateRangeFilter.jsx';
 import { api } from '../../shared/api.js';
 import { OpsReviewSlot } from '../dashboards/OpsReviewHeader.jsx';
-import { INDIA_MAP_ATTRIBUTION, INDIA_MAP_VIEW, INDIA_STATE_SHAPES } from './indiaStatesMap.js';
+import { INDIA_MAP_ATTRIBUTION, INDIA_MAP_VIEW, INDIA_STATE_SHAPES } from '../../shared/indiaStatesMap.js';
+import { CITY_COORDS_BY_NAME as CITY_COORDS } from '../../shared/indiaCityCoords.js';
+import { stateFrame } from '../../shared/indiaMapView.js';
 import { indiaStateKey } from '../../shared/indiaStateKey.js';
 
 const MAP_VIEW = INDIA_MAP_VIEW;
@@ -12,52 +14,9 @@ const STATE_BY_KEY = new Map(INDIA_STATE_SHAPES.map((shape) => [shape.key, shape
 
 /** viewBox that frames one state, padded and kept to the map's aspect ratio. */
 function stateViewBox(box) {
-  const [x0, y0, x1, y1] = box;
-  const ratio = MAP_VIEW.width / MAP_VIEW.height;
-  let w = Math.max(40, (x1 - x0) * 1.3);
-  let h = Math.max(46, (y1 - y0) * 1.3);
-  if (w / h > ratio) h = w / ratio;
-  else w = h * ratio;
-  const cx = (x0 + x1) / 2;
-  const cy = (y0 + y1) / 2;
-  const x = Math.max(0, Math.min(cx - w / 2, MAP_VIEW.width - w));
-  const y = Math.max(0, Math.min(cy - h / 2, MAP_VIEW.height - h));
-  return `${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;
+  const { x, y, w, h } = stateFrame(box);
+  return [x, y, w, h].map((n) => n.toFixed(1)).join(' ');
 }
-
-const CITY_COORDS = {
-  mumbai: [19.076, 72.877],
-  pune: [18.52, 73.856],
-  delhi: [28.614, 77.209],
-  'new delhi': [28.614, 77.209],
-  bengaluru: [12.972, 77.594],
-  bangalore: [12.972, 77.594],
-  hyderabad: [17.385, 78.487],
-  chennai: [13.083, 80.27],
-  kolkata: [22.573, 88.364],
-  ahmedabad: [23.023, 72.571],
-  jaipur: [26.912, 75.787],
-  lucknow: [26.847, 80.947],
-  indore: [22.719, 75.858],
-  bhopal: [23.26, 77.413],
-  nagpur: [21.146, 79.089],
-  surat: [21.17, 72.831],
-  patna: [25.595, 85.137],
-  raipur: [21.251, 81.63],
-  ranchi: [23.344, 85.309],
-  guwahati: [26.144, 91.736],
-  bhubaneswar: [20.296, 85.825],
-  kochi: [9.932, 76.267],
-  coimbatore: [11.016, 76.956],
-  visakhapatnam: [17.687, 83.219],
-  vizag: [17.687, 83.219],
-  chandigarh: [30.733, 76.779],
-  gurgaon: [28.459, 77.027],
-  gurugram: [28.459, 77.027],
-  noida: [28.535, 77.391],
-  thane: [19.218, 72.978],
-  'navi mumbai': [19.033, 73.029],
-};
 
 const STATE_COORDS = {
   'andaman and nicobar islands': [11.741, 92.659],

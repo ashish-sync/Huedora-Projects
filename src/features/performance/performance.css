@@ -1,0 +1,178 @@
+.hcw-score {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.hcw-score > strong {
+  min-width: 2ch;
+  font-size: var(--text-section-title-size);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.hcw-trend {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hcw-trend li {
+  display: grid;
+  font-variant-numeric: tabular-nums;
+}
+
+.hcw-trend strong {
+  font-weight: 500;
+}
+
+.hcw-trend li:last-child strong {
+  font-weight: 700;
+}
+
+.hcw-trend span,
+.hcw-measure__name span,
+.hcw-measure__result span {
+  color: var(--color-text-secondary);
+  font-size: var(--text-label-size);
+}
+
+.hcw-filter {
+  width: auto;
+  min-width: 180px;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-input);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.hcw-basis {
+  max-width: 75ch;
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.hcw-notes {
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+/* One worker: measures, then camps */
+.hcw-detail {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-3) 0;
+}
+
+.hcw-measures {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 860px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hcw-measure {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) minmax(120px, 2fr) minmax(170px, 1.2fr);
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.hcw-measure__name,
+.hcw-measure__result {
+  display: grid;
+}
+
+/* The two marks are the floor and the target: points are earned between them. */
+.hcw-measure__track {
+  position: relative;
+  height: 10px;
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--color-text-secondary) 22%, var(--color-bg-surface));
+}
+
+.hcw-measure__goal {
+  position: absolute;
+  inset: -3px calc(100% - var(--target)) -3px var(--floor);
+  border: solid var(--color-text-primary);
+  border-width: 0 2px;
+}
+
+.hcw-measure__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--value);
+  border-radius: inherit;
+  background: var(--color-brand-primary);
+}
+
+.hcw-measure.is-left-out .hcw-measure__fill {
+  opacity: 0.35;
+}
+
+.hcw-issues {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hcw-how {
+  margin-top: var(--space-4);
+}
+
+.hcw-how summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hcw-how p {
+  max-width: 75ch;
+  margin: var(--space-3) 0;
+}
+
+.hcw-how dl {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.hcw-how dt {
+  font-weight: 600;
+}
+
+.hcw-how dd {
+  margin: 0;
+}
+
+.hcw-how__numbers {
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 767px) {
+  .hcw-measure {
+    grid-template-columns: 1fr auto;
+    gap: var(--space-2) var(--space-3);
+  }
+
+  .hcw-measure__track {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .hcw-measure__result {
+    text-align: right;
+  }
+}
+
+.hcw-camp-link {
+  color: var(--color-brand-primary);
+  font-weight: 600;
+}

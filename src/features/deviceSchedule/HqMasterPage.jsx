@@ -170,8 +170,8 @@ export default function HqMasterPage({ embedded = false } = {}) {
         isActive: form.isActive !== false,
       };
       if (editId) {
-        await api(`/hq-masters/${editId}`, { method: 'PATCH', body });
-        setMsg('HQ updated.');
+        const updated = await api(`/hq-masters/${editId}`, { method: 'PATCH', body });
+        setMsg(`HQ updated.${updated?.meta?.renamePropagation?.message ? ` ${updated.meta.renamePropagation.message}` : ''}`);
       } else {
         await api('/hq-masters', { method: 'POST', body });
         setMsg('HQ created.');

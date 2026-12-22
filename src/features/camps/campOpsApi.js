@@ -268,6 +268,9 @@ export const clientApi = {
     return postForm(`${BASE}/clients/${id}/portal-brand-image`, formData);
   },
   deletePortalBrandImage: (id) => del(`${BASE}/clients/${id}/portal-brand-image`),
+  /** Fix old records: preview (changes nothing), then apply; joinClientIds joins copies of the same client. */
+  fixOldRecordsPreview: (id) => get(`${BASE}/clients/${id}/fix-old-records`),
+  fixOldRecords: (id, payload = {}) => post(`${BASE}/clients/${id}/fix-old-records`, payload),
 };
 
 export const clientMasterApi = {

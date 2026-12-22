@@ -33,6 +33,8 @@ const AssetRequestsPage = lazy(() => import('../features/assetRequests/AssetRequ
 const RequestProductUploadPage = lazy(() => import('../features/assetRequests/RequestProductUploadPage.jsx'));
 const CampExecutePage = lazy(() => import('../features/camps/executor/CampExecutePage.jsx'));
 const CampProgramRequestPage = lazy(() => import('../features/camps/requestForm/CampProgramRequestPage.jsx'));
+/** Help-only Zen for outside pages (request form, Activity Form, Client One portal). */
+const GuestZen = lazy(() => import('../features/zen/GuestZen.jsx'));
 const ClientOneApp = lazy(() => import('../features/clientOne/ClientOneApp.jsx'));
 const ClientOneHubPage = lazy(() => import('../features/clientOne/ClientOneHubPage.jsx'));
 const ClientOnePreviewPage = lazy(() => import('../features/clientOne/ClientOnePreviewPage.jsx'));
@@ -184,12 +186,12 @@ export default function App() {
       <Route path="/s/:token" element={<Suspense fallback={<PageLoader />}><RecipientSignPage /></Suspense>} />
       <Route path="/sign/:token" element={<Suspense fallback={<PageLoader />}><RecipientSignPage /></Suspense>} />
       <Route path="/request-upload/:token" element={<Suspense fallback={<PageLoader />}><RequestProductUploadPage /></Suspense>} />
-      <Route path="/camp-execute/:token" element={<Suspense fallback={<PageLoader />}><CampExecutePage /></Suspense>} />
-      <Route path="/e/:token" element={<Suspense fallback={<PageLoader />}><CampExecutePage /></Suspense>} />
-      <Route path="/camp-request/:token" element={<Suspense fallback={<PageLoader />}><CampProgramRequestPage /></Suspense>} />
-      <Route path="/c/:token" element={<Suspense fallback={<PageLoader />}><CampProgramRequestPage /></Suspense>} />
-      <Route path="/client-one" element={<Suspense fallback={<PageLoader />}><ClientOneApp /></Suspense>} />
-      <Route path="/o/:accessId" element={<Suspense fallback={<PageLoader />}><ClientOneApp /></Suspense>} />
+      <Route path="/camp-execute/:token" element={<Suspense fallback={<PageLoader />}><GuestZen page="activity-form"><CampExecutePage /></GuestZen></Suspense>} />
+      <Route path="/e/:token" element={<Suspense fallback={<PageLoader />}><GuestZen page="activity-form"><CampExecutePage /></GuestZen></Suspense>} />
+      <Route path="/camp-request/:token" element={<Suspense fallback={<PageLoader />}><GuestZen page="request-form"><CampProgramRequestPage /></GuestZen></Suspense>} />
+      <Route path="/c/:token" element={<Suspense fallback={<PageLoader />}><GuestZen page="request-form"><CampProgramRequestPage /></GuestZen></Suspense>} />
+      <Route path="/client-one" element={<Suspense fallback={<PageLoader />}><GuestZen page="client-one"><ClientOneApp /></GuestZen></Suspense>} />
+      <Route path="/o/:accessId" element={<Suspense fallback={<PageLoader />}><GuestZen page="client-one"><ClientOneApp /></GuestZen></Suspense>} />
       <Route
         path="/client-one/preview/:clientMasterId"
         element={(

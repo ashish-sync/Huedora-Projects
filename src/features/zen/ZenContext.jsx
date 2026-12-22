@@ -43,10 +43,12 @@ export function ZenProvider({
   user,
   shortcut = DEFAULT_ZEN_SHORTCUT,
   adapter = null,
+  context = null,
 }) {
   const drawerId = useId();
   const { pathname } = useLocation();
-  const routeContext = useMemo(() => extractZenContext(pathname), [pathname]);
+  // Outside pages (forms, Client One) pass their own context, so link tokens in the URL never leave as page ids
+  const routeContext = useMemo(() => context || extractZenContext(pathname), [context, pathname]);
 
   const [isOpen, setIsOpen] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);

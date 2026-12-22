@@ -9463,3 +9463,28 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Fix old records (Clients tab) */
+.fix-records-dialog .fix-records-section {
+  margin-top: var(--space-3);
+}
+.fix-records-dialog .fix-records-heading {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-body-sm-size);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.fix-records-dialog .fix-records-list {
+  margin: 0 0 var(--space-1);
+  padding-left: var(--space-5);
+}
+.fix-records-dialog .fix-records-note {
+  margin: 0;
+  font-size: var(--text-caption-size);
+  color: var(--color-text-secondary);
+}
+.fix-records-dialog .fix-records-join {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: var(--text-body-sm-size);
+}

@@ -23,7 +23,7 @@
  * list falls back to the default company page rather than an empty filter.
  */
 import { useEffect, useState } from 'react';
-import { Archive, Pencil, Power, PowerOff } from 'lucide-react';
+import { Archive, Pencil, Power, PowerOff, Wrench } from 'lucide-react';
 import FeedbackBanner from '../../../components/ui/FeedbackBanner.jsx';
 import DeleteConfirmDialog, { deletionReasonBody } from '../../../components/ui/DeleteConfirmDialog.jsx';
 import { clientApi } from '../campOpsApi.js';
@@ -33,6 +33,7 @@ import { campPager } from '../utils/pager.js';
 import { ClientsFilters } from './ClientsFilters';
 import DataTable, { CellActive, CellText } from '../../../components/ui/DataTable.jsx';
 import { ClientFormDrawer } from './ClientFormDrawer.jsx';
+import { FixOldRecordsDialog } from './FixOldRecordsDialog.jsx';
 
 const CLIENT_COLUMNS = [
   { key: 'name', label: 'Client Name', width: '36%', render: (c) => <CellText strong>{c.name}</CellText> },
@@ -58,6 +59,8 @@ export function ClientsPanel({
   const [drawerClient, setDrawerClient] = useState(null);
   const [archiveTarget, setArchiveTarget] = useState(null);
   const [archiveBusy, setArchiveBusy] = useState(false);
+  const [fixTarget, setFixTarget] = useState(null);
+  const [notice, setNotice] = useState('');
 
   useEffect(() => {
     loadClients(1, pageSize, initialSearch);
@@ -157,6 +160,7 @@ export function ClientsPanel({
       />
 
       {error && <FeedbackBanner variant="error">{error}</FeedbackBanner>}
+      <FeedbackBanner variant="success">{notice}</FeedbackBanner>
 
       <DataTable
         label="Clients"
@@ -168,6 +172,7 @@ export function ClientsPanel({
           canUpdate || canDelete
             ? (c) => [
                 canUpdate && { label: 'Edit', icon: Pencil, onClick: () => startEdit(c) },
+                canUpdate && { label: 'Fix old records', icon: Wrench, onClick: () => setFixTarget(c) },
                 canUpdate && {
                   label: c.isActive ? 'Deactivate' : 'Activate',
                   icon: c.isActive ? PowerOff : Power,
@@ -193,9 +198,21 @@ export function ClientsPanel({
         open={drawerOpen}
         client={drawerClient}
         onClose={closeDrawer}
-        onSaved={() => loadClients(page, pageSize)}
+        onSaved={(saved) => {
+          setNotice(saved?.renamePropagation?.message || '');
+          loadClients(page, pageSize);
+        }}
         canWrite={drawerClient ? canUpdate : canCreate}
       />
+
+      {fixTarget ? (
+        <FixOldRecordsDialog
+          client={fixTarget}
+          canJoin={canDelete}
+          onClose={() => setFixTarget(null)}
+          onFixed={() => loadClients(page, pageSize)}
+        />
+      ) : null}
 
       <DeleteConfirmDialog
         open={Boolean(archiveTarget)}

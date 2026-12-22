@@ -119,6 +119,8 @@ export default function ClientMasterFormPage() {
   const [form, setForm] = useState(emptyForm);
   const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState('');
+  // "Also updated N linked records …" after a name / division / method correction.
+  const [linkedNotice, setLinkedNotice] = useState('');
   const [fetching, setFetching] = useState(isEditRoute);
   const [activeSection, setActiveSection] = useState(isEditRoute ? null : 'clientInfo');
   const [editSnapshot, setEditSnapshot] = useState(null);
@@ -483,6 +485,7 @@ export default function ClientMasterFormPage() {
       } else {
         const payload = buildSectionPayload(sectionId, form);
         const { data } = await clientMasterApi.update(savedId, payload);
+        setLinkedNotice(data.data?.renamePropagation?.message || '');
         setForm(recordToForm(data.data, { orgOptions }));
         if (sectionId === 'program') {
           await saveDevices(savedId, data.data.clientId || form.clientId);
@@ -521,7 +524,7 @@ export default function ClientMasterFormPage() {
       const message = err?.message || 'Failed to save section';
       const isStale =
         err?.code === 'STALE_UPDATE'
-        || err?.status === 409
+        || (err?.status === 409 && !['CONFLICT', 'PROGRAM_HAS_CAMPS'].includes(err?.code))
         || /changed elsewhere|Reload and try again/i.test(message);
       if (isStale && savedId) {
         try {
@@ -769,6 +772,7 @@ export default function ClientMasterFormPage() {
     <div ref={formRef} className="form-card client-master-sections" autoComplete="off" data-form-type="other">
       <AutofillDecoyFields />
       {error ? <FeedbackBanner variant="error">{error}</FeedbackBanner> : null}
+      <FeedbackBanner variant="success">{linkedNotice}</FeedbackBanner>
 
       {!isPersisted ? (
         <p className="meta-text client-master-section-flow-hint">

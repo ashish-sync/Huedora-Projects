@@ -73,6 +73,7 @@ export function createApiZenAdapter({
   fetchImpl = apiFetch,
   fallback = mockZenAdapter,
   stallMs = ZEN_CLIENT_STALL_MS,
+  localHelp = true,
 } = {}) {
   let mode = "unknown"; // 'unknown' | 'live' | 'preview'
   let voiceInput = true;
@@ -103,7 +104,7 @@ export function createApiZenAdapter({
     // A built-in help question needs no server at all (instant, no credits). In preview mode
     // the server is still asked: it answers read-only data lookups (like a client SPOC) itself
     // and replies 503 at once for everything else, which falls back to preview guidance.
-    if (isLocalHelpQuestion(message)) {
+    if (localHelp && isLocalHelpQuestion(message)) {
       return fallback.sendMessage(message, context, options);
     }
 
@@ -165,9 +166,11 @@ export function createApiZenAdapter({
         }
         throw zenError(
           code,
-          res.status === 401
-            ? "Your session has expired. Sign in again to use Zen."
-            : GENERIC_ERROR,
+          code === "ZEN_GUEST_DENIED" && json?.error?.message
+            ? json.error.message
+            : res.status === 401
+              ? "Your session has expired. Sign in again to use Zen."
+              : GENERIC_ERROR,
         );
       }
       const reader = res.body?.getReader?.();

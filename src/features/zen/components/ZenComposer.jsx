@@ -60,6 +60,7 @@ function voiceStatusLabel(voiceState) {
 }
 
 export default function ZenComposer({
+  guest = false,
   inputRef,
   draft,
   onDraftChange,
@@ -252,7 +253,9 @@ export default function ZenComposer({
         </div>
       </div>
       <p id="zen-composer-hint" className="zen-composer__footnote">
-        Zen can make mistakes. It can only view data, never change it.
+        {guest
+          ? 'Zen can make mistakes. It cannot see or change your records.'
+          : 'Zen can make mistakes. It can only view data, never change it.'}
       </p>
     </div>
   );

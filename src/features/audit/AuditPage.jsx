@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, ClipboardList, Hourglass, SearchX, X } from 'lucide-react';
+import { Archive, Check, ClipboardList, History, Hourglass, RotateCcw, SearchX, ShieldCheck, X } from 'lucide-react';
 import { api } from '../../shared/api.js';
 import { useAuth } from '../../shared/auth.jsx';
 import { MODULE } from '../../shared/labels.js';
@@ -25,6 +25,13 @@ import { OpsReviewSlot } from '../dashboards/OpsReviewHeader.jsx';
 import './activityLog.css';
 import '../notifications/notifications.css';
 import CloseButton from '../../components/ui/CloseButton.jsx';
+import DataTable, { CellStatus, CellText } from '../../components/ui/DataTable.jsx';
+
+const CHANGE_COLUMNS = [
+  { key: 'field', label: 'Field', width: '28%', render: (c) => <CellText strong>{c.label}</CellText> },
+  { key: 'from', label: 'Before', width: '36%', render: (c) => <span className="activity-diff-table__from">{c.from}</span> },
+  { key: 'to', label: 'After', width: '36%', render: (c) => <span className="activity-diff-table__to">{c.to}</span> },
+];
 
 function ymd(date) {
   const y = date.getFullYear();
@@ -48,9 +55,18 @@ function emptyApplied(from, to) {
     activityType: '',
     severity: '',
     entityId: '',
+    q: '',
     from,
     to,
   };
+}
+
+function shortBrowser(agent = '') {
+  const a = String(agent);
+  if (!a) return '';
+  const browser = /Edg\//.test(a) ? 'Edge' : /Chrome\//.test(a) ? 'Chrome' : /Firefox\//.test(a) ? 'Firefox' : /Safari\//.test(a) ? 'Safari' : 'Other browser';
+  const system = /Windows/.test(a) ? 'Windows' : /Android/.test(a) ? 'Android' : /iPhone|iPad/.test(a) ? 'iPhone/iPad' : /Mac OS/.test(a) ? 'Mac' : /Linux/.test(a) ? 'Linux' : '';
+  return [browser, system].filter(Boolean).join(' on ');
 }
 
 function StatusPill({ status, failed }) {
@@ -71,7 +87,7 @@ function SeverityPill({ severity, label }) {
   );
 }
 
-function ActivityDetail({ row, described, canSeeTechnical, onClose }) {
+function ActivityDetail({ row, described, canSeeTechnical, onClose, onShowRecord }) {
   return (
     <section className="card activity-log-detail" aria-label="Activity details">
       <div className="activity-log-detail__header">
@@ -100,6 +116,24 @@ function ActivityDetail({ row, described, canSeeTechnical, onClose }) {
           <dt>When</dt>
           <dd>{formatDateTime(row.at)}</dd>
         </div>
+        {described.entryNumber ? (
+          <div>
+            <dt>Entry no.</dt>
+            <dd>{described.entryNumber}</dd>
+          </div>
+        ) : null}
+        {described.ip ? (
+          <div>
+            <dt>IP address</dt>
+            <dd><code className="mono-sm">{described.ip}</code></dd>
+          </div>
+        ) : null}
+        {described.browser ? (
+          <div>
+            <dt>Device</dt>
+            <dd title={described.browser}>{shortBrowser(described.browser)}</dd>
+          </div>
+        ) : null}
         <div>
           <dt>Module</dt>
           <dd>{described.moduleLabel}</dd>
@@ -161,24 +195,30 @@ function ActivityDetail({ row, described, canSeeTechnical, onClose }) {
       {described.changes.length ? (
         <div className="activity-diff-section">
           <p className="activity-diff-label">What changed</p>
-          <ul className="nc-changes">
-            {described.changes.map((change) => (
-              <li key={change.field}>
-                <span className="nc-change-label">{change.label}</span>
-                <span className="nc-change-values">
-                  <span className="nc-from">{change.from}</span>
-                  <span aria-hidden="true"> → </span>
-                  <span className="nc-to">{change.to}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
+          <DataTable
+            label="What changed"
+            columns={CHANGE_COLUMNS}
+            rows={described.changes}
+            rowKey={(c) => c.field}
+            embedded
+          />
         </div>
       ) : row.message ? (
         <p className="muted">{row.message}</p>
       ) : (
         <p className="muted">No further business details were stored for this activity.</p>
       )}
+
+      {described.recordId && onShowRecord ? (
+        <button
+          type="button"
+          className="btn secondary btn-compact activity-log-detail__history"
+          onClick={() => onShowRecord(String(described.recordId))}
+        >
+          <History size={14} aria-hidden="true" />
+          See all activity on this record
+        </button>
+      ) : null}
 
       {canSeeTechnical ? (
         <details className="activity-log-tech">
@@ -229,6 +269,11 @@ export default function AuditPage({
   const [activityType, setActivityType] = useState('');
   const [severity, setSeverity] = useState('');
   const [entityId, setEntityId] = useState('');
+  const [search, setSearch] = useState('');
+  const [integrity, setIntegrity] = useState(null);
+  const [integrityBusy, setIntegrityBusy] = useState(false);
+  const [archives, setArchives] = useState(null);
+  const [notice, setNotice] = useState('');
   const fallbackRange = defaultActivityRange();
   const [from, setFrom] = useState(initialFrom || fallbackRange.from);
   const [to, setTo] = useState(initialTo || fallbackRange.to);
@@ -293,6 +338,7 @@ export default function AuditPage({
     if (filters.activityType) params.set('activityType', filters.activityType);
     if (filters.severity) params.set('severity', filters.severity);
     if (filters.entityId) params.set('entityId', filters.entityId);
+    if (filters.q) params.set('q', filters.q);
     if (viewMode === 'technical') params.set('includeRoutine', '1');
     return params;
   };
@@ -327,6 +373,7 @@ export default function AuditPage({
     applied.activityType,
     applied.severity,
     applied.entityId,
+    applied.q,
   ]);
 
   if (!canRead) return <p className="error">You do not have access to the Activity Log.</p>;
@@ -338,6 +385,7 @@ export default function AuditPage({
     activityType,
     severity,
     entityId: entityId.trim(),
+    q: search.trim(),
     from,
     to,
   });
@@ -360,6 +408,7 @@ export default function AuditPage({
     setActivityType('');
     setSeverity('');
     setEntityId('');
+    setSearch('');
     const fallback = defaultActivityRange();
     const nextFrom = embedded ? initialFrom || fallback.from : fallback.from;
     const nextTo = embedded ? initialTo || fallback.to : fallback.to;
@@ -402,11 +451,61 @@ export default function AuditPage({
       downloadActivityLogCsv(buildActivityLogCsv(capped), activityLogExportFilename(filters));
       if (matchedTotal > ACTIVITY_LOG_EXPORT_MAX_ROWS) {
         setError(`Export limited to the first ${ACTIVITY_LOG_EXPORT_MAX_ROWS.toLocaleString()} matching rows.`);
+      } else {
+        setNotice(`Exported ${capped.length.toLocaleString()} ${capped.length === 1 ? 'entry' : 'entries'}.`);
       }
     } catch (err) {
       setError(err.message || 'Export failed');
     } finally {
       setExportBusy(false);
+    }
+  };
+
+  const showRecordHistory = (recordId) => {
+    setEntityId(recordId);
+    setSearch('');
+    setModuleId('');
+    setEmployee('');
+    setStatus('');
+    setActivityType('');
+    setSeverity('');
+    // A record's history may start long before the current date range.
+    const today = ymd(new Date());
+    setFrom('');
+    setTo(today);
+    setApplied({ ...emptyApplied('', today), entityId: recordId });
+    setPage(1);
+    setSelectedId('');
+  };
+
+  const checkIntegrity = async () => {
+    setIntegrityBusy(true);
+    setError('');
+    try {
+      const res = await api('/audit-logs/integrity');
+      setIntegrity(res?.data || null);
+    } catch (err) {
+      setError(err.message || 'Could not check the Activity Log');
+    } finally {
+      setIntegrityBusy(false);
+    }
+  };
+
+  const loadArchives = async () => {
+    try {
+      const res = await api('/audit-logs/archives');
+      setArchives(res?.data || { months: [] });
+    } catch (err) {
+      setError(err.message || 'Could not load archived months');
+    }
+  };
+
+  const restoreMonth = async (month) => {
+    try {
+      const res = await api(`/audit-logs/archives/${month}/restore`, { method: 'POST' });
+      setNotice(`Restored ${res?.data?.restored ?? 0} entries for ${month}. Set the dates to that month to see them.`);
+    } catch (err) {
+      setError(err.message || 'Could not restore that month');
     }
   };
 
@@ -433,6 +532,20 @@ export default function AuditPage({
   const filterClass = embedded ? 'ops-review-header__filter' : 'date-range-filter-field';
   const filterFields = (
     <>
+      <label className={filterClass}>
+        <span>Search</span>
+        <input
+          className="ops-filter-input"
+          type="search"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            if (embedded) applyEmbedded({ q: e.target.value.trim() });
+          }}
+          placeholder="Camp ID, name, person or words"
+          aria-label="Search activity"
+        />
+      </label>
       <label className={filterClass}>
         <span>Module</span>
         <AdaptiveSelect
@@ -559,6 +672,15 @@ export default function AuditPage({
       }
       actions={
         canSeeTechnical ? (
+          <div className="activity-log-actions">
+          <button type="button" className="btn secondary btn-compact" onClick={checkIntegrity} disabled={integrityBusy}>
+            <ShieldCheck size={14} aria-hidden="true" />
+            {integrityBusy ? 'Checking…' : 'Check integrity'}
+          </button>
+          <button type="button" className="btn secondary btn-compact" onClick={loadArchives}>
+            <Archive size={14} aria-hidden="true" />
+            Archived months
+          </button>
           <div className="activity-log-view" role="tablist" aria-label="Activity views">
             <button
               type="button"
@@ -579,6 +701,7 @@ export default function AuditPage({
               Technical log
             </button>
           </div>
+          </div>
         ) : null
       }
       toolbar={embedded ? null : toolbar}
@@ -589,9 +712,58 @@ export default function AuditPage({
         </OpsReviewSlot>
       ) : null}
       {error ? <p className="error">{error}</p> : null}
+      {notice ? <p className="activity-log-notice" role="status">{notice}</p> : null}
+      {integrity ? (
+        <section className={`card activity-integrity${integrity.ok ? ' is-ok' : ' is-bad'}`} aria-label="Integrity check">
+          <div className="activity-integrity__head">
+            <strong>
+              {integrity.ok
+                ? `All ${integrity.checked.toLocaleString()} entries check out: nothing has been changed or removed.`
+                : `Problems found: ${integrity.problems.length} ${integrity.problems.length === 1 ? 'entry' : 'entries'} changed or missing.`}
+            </strong>
+            <CloseButton onClick={() => setIntegrity(null)} label="Close integrity result" />
+          </div>
+          <p className="muted">
+            Checked {formatDateTime(integrity.checkedAt)}
+            {integrity.firstSeq ? ` · entries ${integrity.firstSeq}–${integrity.lastSeq}` : ''}
+            {integrity.archives?.length ? ` · ${integrity.archives.length} archived month(s) ${integrity.archives.every((a) => a.ok) ? 'link up correctly' : 'have a break in the chain'}` : ''}
+            {integrity.unnumbered ? ` · ${integrity.unnumbered.toLocaleString()} older entries were written before fingerprints started` : ''}
+          </p>
+          {integrity.problems?.length ? (
+            <ul className="activity-integrity__problems">
+              {integrity.problems.map((p) => <li key={`${p.kind}-${p.seq}`}>{p.note}{p.at ? ` (${formatDateTime(p.at)})` : ''}</li>)}
+            </ul>
+          ) : null}
+        </section>
+      ) : null}
+      {archives ? (
+        <section className="card activity-archives" aria-label="Archived months">
+          <div className="activity-integrity__head">
+            <strong>Archived months</strong>
+            <CloseButton onClick={() => setArchives(null)} label="Close archived months" />
+          </div>
+          <p className="muted">
+            The last {archives.liveMonths || 12} months stay in the live log. Older entries are packed into one compressed file per month and can be put back at any time.
+          </p>
+          <DataTable
+            label="Archived months"
+            embedded
+            rowKey={(m) => m.month}
+            rows={archives.months || []}
+            empty={{ title: 'Nothing has been archived yet.' }}
+            columns={[
+              { key: 'month', label: 'Month', render: (m) => <CellText strong>{m.month}</CellText> },
+              { key: 'count', label: 'Entries', align: 'right', render: (m) => (m.count == null ? '-' : Number(m.count).toLocaleString()) },
+              { key: 'chain', label: 'Chain', render: (m) => <CellStatus tone={m.chainHolds === false ? 'danger' : 'ok'}>{m.chainHolds === false ? 'Broken' : 'Intact'}</CellStatus> },
+            ]}
+            actions={canSeeTechnical ? (m) => [{ key: 'restore', label: 'Restore', icon: RotateCcw, onClick: () => restoreMonth(m.month) }] : undefined}
+          />
+        </section>
+      ) : null}
       {timelineMode && view === 'activity' ? (
         <p className="activity-timeline-banner muted">
-          Record timeline for ID <code className="mono-sm">{applied.entityId}</code>
+          All activity on record <code className="mono-sm">{applied.entityId}</code>, oldest changes at the bottom.{' '}
+          <button type="button" className="btn secondary btn-compact" onClick={clearFilters}>Back to all activity</button>
         </p>
       ) : null}
 
@@ -661,12 +833,15 @@ export default function AuditPage({
                       <StatusPill status={described.status} failed={described.failed} />
                     </div>
                   </div>
+                  <p className="activity-log-row__summary">{described.summary}</p>
                   <div className="activity-log-row__meta">
-                    <span>{described.employee}</span>
-                    <span className="activity-log-row__meta-dot">·</span>
-                    <span>{described.where || described.moduleLabel}</span>
-                    <span className="activity-log-row__meta-dot">·</span>
                     <span className="activity-log-row__time">{formatDateTime(row.at)}</span>
+                    {described.changeCount ? (
+                      <>
+                        <span className="activity-log-row__meta-dot">·</span>
+                        <span>{described.changeCount} {described.changeCount === 1 ? 'field' : 'fields'} changed</span>
+                      </>
+                    ) : null}
                   </div>
                 </button>
               );
@@ -690,6 +865,7 @@ export default function AuditPage({
               described={selectedDescribed}
               canSeeTechnical={canSeeTechnical}
               onClose={() => setSelectedId('')}
+              onShowRecord={showRecordHistory}
             />
           ) : null}
         </div>

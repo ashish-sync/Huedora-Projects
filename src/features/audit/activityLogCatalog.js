@@ -13,6 +13,7 @@ export const ACTIVITY_MODULES = [
   { id: 'movement-one', label: 'Movement One' },
   { id: 'master-one', label: 'Master One' },
   { id: 'access', label: 'User & Permissions' },
+  { id: 'email', label: 'Email Centre & MIS' },
   { id: 'automations', label: 'Automations' },
   { id: 'imports', label: 'Imports' },
   { id: 'other', label: 'Other' },
@@ -28,6 +29,7 @@ export const ACTIVITY_MODULES_ALL = [
 export const ACTIVITY_STATUSES = [
   { id: 'SUCCESS', label: 'Completed' },
   { id: 'FAILURE', label: 'Failed' },
+  { id: 'DENIED', label: 'Not allowed' },
 ];
 
 export const ACTIVITY_SEVERITIES = [
@@ -64,10 +66,11 @@ const MODULE_MATCHERS = [
   { id: 'document-one', action: /^(AGREEMENT\.|DOCUMENT\.|DOCUMENT_TEMPLATE\.|SIGNATURE\.)/i, entity: /agreement|document_template|signature/i },
   { id: 'verification-one', action: /^VERIFICATION\./i, entity: /verification/i },
   { id: 'request-one', action: /^(ASSET_REQUEST\.|REPAIR\.)/i, entity: /asset_request|repair/i },
-  { id: 'movement-one', action: /^Logistics/i, entity: /logistics/i },
+  { id: 'movement-one', action: /^Logistics/i, entity: /logistics|^movements$/i },
   { id: 'master-one', action: /^(CONTACT\.|GEO|SIGNATURE_MASTER\.|PICKLIST\.|HCW\.|REROUTER\.|FORM_MASTER\.)/i, entity: /contact|geo|signature|picklist|hcw|reroute|form_master|formmaster/i },
   { id: 'access', action: /^(USER\.(CREATE|UPDATE|DELETE|DEACTIV)|ROLE\.|SYSTEM\.)/i, entity: /user|role/i },
-  { id: 'automations', action: /^(JOB\.|SWEEP\.|RETENTION\.|RM\.|NOTIFY\.|purge)/i, entity: /job|sweep|retention/i },
+  { id: 'email', action: /^(EMAIL|CLIENT_MIS|MIS)\./i, entity: /^email_|client_mis/i },
+  { id: 'automations', action: /^(JOB\.|SWEEP\.|RETENTION\.|RM\.|NOTIFY\.|ACTIVITY\.|purge)/i, entity: /job|sweep|retention|activity_archive/i },
   { id: 'sign-in', action: /^USER\.(LOGIN|LOGOUT|TOKEN|PASSWORD|REFRESH)/i, entity: /session|auth/i },
   { id: 'imports', action: /import/i, entity: /import/i },
 ];
@@ -212,20 +215,28 @@ export function activityResultLabel(result) {
   const raw = String(result || '').trim().toUpperCase();
   if (raw === 'SUCCESS' || raw === 'OK' || raw === 'DONE') return 'Completed';
   if (raw === 'FAILURE' || raw === 'FAIL' || raw === 'ERROR') return 'Failed';
+  if (raw === 'DENIED') return 'Not allowed';
   if (!raw) return 'Recorded';
   return raw.charAt(0) + raw.slice(1).toLowerCase();
 }
 
 export function isFailedResult(result) {
   const raw = String(result || '').trim().toUpperCase();
-  return raw === 'FAILURE' || raw === 'FAIL' || raw === 'ERROR';
+  return raw === 'FAILURE' || raw === 'FAIL' || raw === 'ERROR' || raw === 'DENIED';
+}
+
+export function isDeniedResult(result) {
+  return String(result || '').trim().toUpperCase() === 'DENIED';
 }
 
 export function activityEmployee(row = {}) {
+  const name = String(row.actorName || '').trim();
   const email = String(row.actorEmail || '').trim();
+  if (name && email) return `${name} (${email})`;
   if (email) return email;
   const type = String(row.actorType || '').trim().toUpperCase();
   if (type === 'SYSTEM' || type === 'JOB') return 'System';
+  if (type === 'PUBLIC') return 'A visitor (not signed in)';
   return 'Someone on the team';
 }
 
@@ -260,7 +271,8 @@ function pickSubject(row = {}) {
       ? row.before
       : {};
   return String(
-    src.campId
+    src._label
+    || src.campId
     || src.clientName
     || src.fullName
     || src.name
@@ -311,20 +323,36 @@ export function activityChanges(before, after) {
   return rows;
 }
 
+/** Change rows stored with the entry (server) or worked out from before/after (older entries). */
+function storedChanges(row) {
+  if (!Array.isArray(row.changes) || !row.changes.length) return null;
+  return row.changes.map((c) => ({
+    field: String(c.field),
+    label: c.label || humanField(c.field),
+    from: stringifyValue(c.from),
+    to: stringifyValue(c.to),
+  }));
+}
+
 export function describeActivity(row = {}) {
   const module = resolveActivityModule(row.action, row.entityType, row.module);
-  const title = titleFromAction(row.action);
+  const title = String(row.title || '').trim() || titleFromAction(row.action);
   const employee = activityEmployee(row);
   const subject = pickSubject(row);
   const failed = isFailedResult(row.result);
+  const denied = isDeniedResult(row.result);
   const status = activityResultLabel(row.result);
   const severity = String(row.severity || 'informational').toLowerCase();
   const activityType = String(row.activityType || '').toLowerCase();
   const source = String(row.source || 'API');
   const where = [module.label, subject].filter(Boolean).join(' · ');
-  const summary = failed
-    ? `${employee} tried to ${title.charAt(0).toLowerCase()}${title.slice(1)}${subject ? ` (${subject})` : ''}, but it did not complete.`
-    : `${employee} ${title.charAt(0).toLowerCase()}${title.slice(1)}${subject ? ` (${subject})` : ''}.`;
+  const what = `${title}${subject ? ` (${subject})` : ''}`;
+  const summary = denied
+    ? `${employee} was refused (no permission): ${what}.`
+    : failed
+      ? `${employee} tried this, but it did not complete: ${what}.`
+      : `${employee} ${title.charAt(0).toLowerCase()}${title.slice(1)}${subject ? ` (${subject})` : ''}.`;
+  const changes = storedChanges(row) || activityChanges(row.before, row.after);
   return {
     moduleId: module.id,
     moduleLabel: module.label,
@@ -347,6 +375,11 @@ export function describeActivity(row = {}) {
     relatedEventId: row.relatedEventId || '',
     reversalOfEventId: row.reversalOfEventId || '',
     reversedByEventId: row.reversedByEventId || '',
-    changes: activityChanges(row.before, row.after),
+    changes,
+    changeCount: Math.max(Number(row.changeCount) || 0, changes.length),
+    entryNumber: row.seq ?? null,
+    ip: row.ip || '',
+    browser: row.userAgent || '',
+    denied,
   };
 }

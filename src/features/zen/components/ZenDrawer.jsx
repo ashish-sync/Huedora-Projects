@@ -178,7 +178,7 @@ export default function ZenDrawer() {
                 <h2 id={titleId} className="zen-drawer__title">
                   Zen
                 </h2>
-                {aiMode !== 'live' ? (
+                {aiMode !== 'live' && !routeContext?.guest ? (
                   <span
                     className="zen-preview-badge"
                     title="Zen is in preview: replies are built-in guidance, not live answers about your data"
@@ -336,6 +336,7 @@ export default function ZenDrawer() {
         />
 
         <ZenComposer
+          guest={Boolean(routeContext?.guest)}
           inputRef={inputRef}
           draft={draft}
           onDraftChange={setDraft}

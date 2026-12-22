@@ -134,6 +134,8 @@ export default function ContactDirectoryDrawer({
   const [pendingDestructiveLeave, setPendingDestructiveLeave] = useState(null);
   const [openSections, setOpenSections] = useState(() => formSectionsForDrawer({ isCreate: true }));
   const [qieReportId, setQieReportId] = useState('');
+  // Name correction with linked records: the server asks first (409 LINKED_RECORDS_CONFIRM).
+  const [linkedConfirm, setLinkedConfirm] = useState(null);
 
   const isResource = form.contactCategory === 'Resource';
   const isHcw = form.contactCategory === 'Healthcare Worker';
@@ -310,8 +312,10 @@ export default function ContactDirectoryDrawer({
     }
   };
 
-  const save = async (e) => {
-    e.preventDefault();
+  /** linkedChoice: true / false once the user chose whether linked records follow a name correction. */
+  const save = async (e, linkedChoice) => {
+    e?.preventDefault?.();
+    setLinkedConfirm(null);
     setError('');
     if (!form.contactCategory) {
       setError('Contact Category is required');
@@ -461,12 +465,14 @@ export default function ContactDirectoryDrawer({
           body.clearServiceProviderContactId = true;
         }
         if (editUpdatedAt) body.expectedUpdatedAt = editUpdatedAt;
+        if (typeof linkedChoice === 'boolean') body.updateLinkedRecords = linkedChoice;
         try {
           const res = await api(`/contacts/${editId}`, { method: 'PATCH', body });
           saved = res?.data;
         } catch (err) {
           // KYC/other writes bump updatedAt — refresh token and retry once (no second click).
-          const stale = err?.code === 'STALE_UPDATE' || err?.status === 409;
+          const stale = err?.code === 'STALE_UPDATE'
+            || (err?.status === 409 && err?.code !== 'LINKED_RECORDS_CONFIRM');
           if (!stale) throw err;
           const fresh = await api(`/contacts/${editId}`);
           const row = fresh?.data;
@@ -489,6 +495,10 @@ export default function ContactDirectoryDrawer({
       if (typeof onReload === 'function') onReload();
       closeDrawer(true);
     } catch (err) {
+      if (err?.code === 'LINKED_RECORDS_CONFIRM') {
+        setLinkedConfirm({ message: err.message, ...(err.details || {}) });
+        return;
+      }
       setError(err.message);
     } finally {
       setBusy(false);
@@ -1257,6 +1267,33 @@ export default function ContactDirectoryDrawer({
         onConfirm={() => closeDrawer(true)}
         onCancel={() => setConfirmDiscardOpen(false)}
       />
+
+      <ConfirmDialog
+        open={Boolean(linkedConfirm)}
+        title="Update Linked Records Too?"
+        message={linkedConfirm?.message}
+        confirmLabel="Update them too"
+        confirmVariant="primary"
+        cancelLabel="Cancel"
+        loading={busy}
+        onConfirm={() => save(null, true)}
+        onCancel={() => setLinkedConfirm(null)}
+      >
+        {linkedConfirm?.linkedRecords?.areas?.length ? (
+          <ul className="modal-message">
+            {linkedConfirm.linkedRecords.areas.map((area) => (
+              <li key={area.label}>{area.label}: {area.count}</li>
+            ))}
+          </ul>
+        ) : null}
+        <p className="modal-message">
+          Choose “Only this contact” if this contact was reused for a different person: older records then keep the earlier name.
+          Camps already with Finance keep their name either way.
+        </p>
+        <Button variant="secondary" disabled={busy} onClick={() => save(null, false)}>
+          Only this contact
+        </Button>
+      </ConfirmDialog>
 
       <QieReportDialog
         open={Boolean(qieReportId)}

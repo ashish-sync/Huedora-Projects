@@ -64,9 +64,10 @@ describe('AuditPage Activity Log', () => {
     expect(screen.queryByText('camp_ops.approve')).toBeNull();
     expect(screen.queryByRole('tab', { name: 'Technical log' })).toBeNull();
 
+    expect(screen.getByText(/priya@tylo.test approved a camp/i)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: /Approved a camp/i }));
-    expect(await screen.findByText(/priya@tylo.test approved a camp/i)).toBeTruthy();
     expect(await screen.findByText('Event ID')).toBeTruthy();
+    expect(screen.getAllByText(/priya@tylo.test approved a camp/i)).toHaveLength(2);
     expect(screen.getAllByText('26-10-0042').length).toBeGreaterThan(0);
 
     const closeBtn = screen.getByRole('button', { name: /Close activity detail/i });
@@ -137,5 +138,84 @@ describe('AuditPage Activity Log', () => {
 
     document.createElement.mockRestore();
     vi.unstubAllGlobals();
+  });
+});
+
+describe('AuditPage auditor tools', () => {
+  const CHANGED = {
+    _id: 'a2',
+    seq: 41,
+    at: '2026-12-20T06:12:00.000Z',
+    actorEmail: 'asha@tylo.test',
+    actorName: 'Asha',
+    action: 'RECORD.UPDATE',
+    title: 'Changed a product',
+    entityType: 'logistics_products',
+    entityId: 'prod-7',
+    result: 'SUCCESS',
+    before: { price: '100', _label: 'Glucometer' },
+    after: { price: '120', _label: 'Glucometer' },
+    changes: [{ field: 'price', label: 'Price', from: '100', to: '120' }],
+    changeCount: 1,
+  };
+
+  beforeEach(() => {
+    authState.can = () => true;
+    authState.isAdmin = () => true;
+    api.mockImplementation(async (path) => {
+      const p = String(path);
+      if (p === '/audit-logs/integrity') {
+        return { data: { ok: false, checked: 40, firstSeq: 1, lastSeq: 41, checkedAt: '2026-12-22T06:00:00.000Z', problems: [{ kind: 'changed', seq: 7, note: 'Entry 7 was changed after it was written' }], archives: [] } };
+      }
+      if (p === '/audit-logs/archives') return { data: { liveMonths: 12, months: [{ month: '2025-03', count: 3, chainHolds: true }] } };
+      if (p.startsWith('/audit-logs/a2')) return { data: CHANGED };
+      return { data: [CHANGED], meta: { page: 1, limit: 25, total: 1, pages: 1 } };
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it('reads as a sentence, shows a before/after table and jumps to the record history', async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter><AuditPage /></MemoryRouter>);
+    expect(await screen.findByText('Asha (asha@tylo.test) changed a product (Glucometer).')).toBeTruthy();
+    expect(screen.getByText('1 field changed')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /Changed a product/i }));
+    expect(await screen.findByRole('columnheader', { name: 'Before' })).toBeTruthy();
+    expect(screen.getAllByText('100').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('120').length).toBeGreaterThan(0);
+    expect(screen.getByText('41')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /See all activity on this record/i }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith(expect.stringContaining('entityId=prod-7')));
+    const last = api.mock.calls.map((c) => String(c[0])).filter((p) => p.startsWith('/audit-logs?')).pop();
+    expect(last).not.toContain('from=');
+    expect(screen.getByText(/All activity on record/)).toBeTruthy();
+  });
+
+  it('searches, checks integrity and lists archived months', async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter><AuditPage /></MemoryRouter>);
+    await screen.findByText('Asha (asha@tylo.test) changed a product (Glucometer).');
+    await user.type(screen.getByLabelText('Search activity'), 'Glucometer');
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith(expect.stringContaining('q=Glucometer')));
+
+    await user.click(screen.getByRole('button', { name: 'Check integrity' }));
+    expect(await screen.findByText(/Problems found: 1 entry changed or missing/)).toBeTruthy();
+    expect(screen.getByText(/Entry 7 was changed/)).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Archived months' }));
+    expect(await screen.findByText('2025-03')).toBeTruthy();
+    expect(screen.getByText('Intact')).toBeTruthy();
+  });
+
+  it('hides integrity and archive tools from people without full access', async () => {
+    authState.isAdmin = () => false;
+    render(<MemoryRouter><AuditPage /></MemoryRouter>);
+    await screen.findByText('Asha (asha@tylo.test) changed a product (Glucometer).');
+    expect(screen.queryByRole('button', { name: 'Check integrity' })).toBeNull();
   });
 });

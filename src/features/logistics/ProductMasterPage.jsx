@@ -309,7 +309,7 @@ export default function ProductMasterPage() {
         const res = await api(`/logistics/products/${editingId}`, { method: 'PATCH', body });
         setEditingCode(res.data?.code || editingCode);
         setProductRecord(res.data || productRecord);
-        setMsg('Product updated.');
+        setMsg(`Product updated.${res?.meta?.renamePropagation?.message ? ` ${res.meta.renamePropagation.message}` : ''}`);
       } else {
         const res = await api('/logistics/products', { method: 'POST', body });
         const createdId = res.data?._id || '';

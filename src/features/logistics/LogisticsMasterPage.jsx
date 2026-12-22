@@ -562,8 +562,8 @@ export default function LogisticsMasterPage({
       }
       let savedId = editingId;
       if (editingId) {
-        await api(`${entity.path}/${editingId}`, { method: 'PATCH', body });
-        setMsg('Updated.');
+        const updated = await api(`${entity.path}/${editingId}`, { method: 'PATCH', body });
+        setMsg(`Updated.${updated?.meta?.renamePropagation?.message ? ` ${updated.meta.renamePropagation.message}` : ''}`);
       } else {
         const created = await api(entity.path, { method: 'POST', body });
         savedId = created?.data?._id || '';

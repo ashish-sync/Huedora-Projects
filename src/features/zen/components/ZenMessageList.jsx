@@ -23,7 +23,12 @@ const MODULE_PROMPTS = {
   'Tracking Dashboard': ['Give me this month’s operations summary', 'How many camps were cancelled last month?'],
   Notifications: ['What’s waiting for me?', 'How do I act on an approval?'],
   'Roles & Permissions': ['How do I give someone access to a module?', 'What does each role allow?'],
+  // Help-only Zen on outside pages (no lookups, no keyboard tips)
+  'Camp Request Form': ['How do I fill this form?', 'Why must the camp be booked in advance?', 'The address is not listed. What do I do?'],
+  'Activity Form': ['What do I need to submit?', 'My camera or location is not working', 'How do I upload the Doctor Form?'],
+  'Client One Portal': ['What is in each section?', 'How do I export my camps?', 'Where are my invoices?'],
 };
+const GUEST_MODULES = new Set(['Camp Request Form', 'Activity Form', 'Client One Portal']);
 const DEFAULT_PROMPTS = ['What can I do here?', 'What’s waiting for me?'];
 const HELP_PROMPT = 'Explain keyboard & voice controls';
 
@@ -36,6 +41,7 @@ export function timeGreeting(date = new Date()) {
 }
 
 export function starterPromptsFor(module) {
+  if (GUEST_MODULES.has(module)) return MODULE_PROMPTS[module];
   return [...(MODULE_PROMPTS[module] || DEFAULT_PROMPTS), HELP_PROMPT];
 }
 
@@ -170,7 +176,9 @@ export default function ZenMessageList({
             {userFirstName ? `, ${userFirstName}` : ''}
           </h3>
           <p className="zen-welcome__desc">
-            I’m Zen, your guide to TYLO ONE. What would you like to do in <strong>{moduleName}</strong>?
+            {routeContext?.guest
+              ? <>I’m Zen. Ask me how to use the <strong>{moduleName}</strong>.</>
+              : <>I’m Zen, your guide to TYLO ONE. What would you like to do in <strong>{moduleName}</strong>?</>}
           </p>
 
           <div className="zen-suggestions" role="group" aria-label="Suggested questions">
@@ -187,7 +195,7 @@ export default function ZenMessageList({
               </button>
             ))}
           </div>
-          {aiMode !== 'live' ? (
+          {aiMode !== 'live' && !routeContext?.guest ? (
             <p className="zen-welcome__note">I’m in preview, so for now I share built-in guidance for each module.</p>
           ) : null}
         </div>

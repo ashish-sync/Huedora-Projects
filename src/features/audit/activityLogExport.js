@@ -11,7 +11,11 @@ const EXPORT_HEADERS = [
   'Severity',
   'Status',
   'Source',
+  'Record',
+  'What changed (before → after)',
+  'IP address',
   'Record ID',
+  'Entry no.',
   'Event ID',
   'Action',
 ];
@@ -27,6 +31,14 @@ export function csvEscape(value) {
   return text;
 }
 
+/** "Price: 100 → 120; Status: Open → Closed (+2 more)" for one cell. */
+export function changeText(described) {
+  const list = described.changes || [];
+  const text = list.map((c) => `${c.label}: ${c.from} → ${c.to}`).join('; ');
+  const more = Math.max(0, (described.changeCount || 0) - list.length);
+  return more ? `${text} (+${more} more)` : text;
+}
+
 export function activityRowToExportCells(row) {
   const described = describeActivity(row);
   return [
@@ -39,7 +51,11 @@ export function activityRowToExportCells(row) {
     described.severityLabel,
     described.status,
     described.sourceLabel,
+    described.subject,
+    changeText(described),
+    described.ip,
     described.recordId,
+    described.entryNumber ?? '',
     described.eventId,
     row.action || '',
   ];

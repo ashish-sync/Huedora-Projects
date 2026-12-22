@@ -119,7 +119,8 @@ describe('RolePermissionMasterPage Access Control', () => {
     render(<MemoryRouter><RolePermissionMasterPage /></MemoryRouter>);
     await screen.findByText('Priya Sharma (you)');
     const shift = await screen.findByRole('combobox', { name: 'Shift starts' });
-    expect(shift.selectedOptions[0].textContent).toBe('09:00 AM');
+    // The person's details arrive after the list; on a slow machine the box shows "Not set" first.
+    await waitFor(() => expect(shift.selectedOptions[0].textContent).toBe('09:00 AM'));
     await user.selectOptions(shift, '10:00 AM');
     await user.click(screen.getByRole('button', { name: 'Update' }));
     await waitFor(() => expect(api).toHaveBeenCalledWith('/users/u1', expect.objectContaining({ method: 'PATCH', body: expect.objectContaining({ shift: 'C' }) })));

@@ -243,20 +243,38 @@ export default function ZenDrawer() {
                         value={audio.selectedVoiceURI}
                         onChange={(e) => audio.setSelectedVoiceURI(e.target.value)}
                       >
-                        <option value="">
-                          {audio.activeVoice
-                            ? `Automatic (${audio.activeVoice.name})`
-                            : 'Automatic (best English voice)'}
-                        </option>
-                        {audio.voices.map((v) => {
-                          const val = String(v.voiceURI || v.name);
-                          return (
-                            <option key={val} value={val}>
-                              {v.name} ({v.lang})
+                        {audio.serverVoices.length ? (
+                          <optgroup label="TYLO One voices">
+                            {audio.serverVoices.map((v) => (
+                              <option key={v.uri} value={v.uri}>
+                                {v.name} ({v.gender})
+                              </option>
+                            ))}
+                          </optgroup>
+                        ) : null}
+                        {audio.browserSupported ? (
+                          <optgroup label={audio.serverVoices.length ? "This browser's voices" : 'Voices'}>
+                            <option value="">
+                              {audio.activeVoice
+                                ? `Automatic (${audio.activeVoice.name})`
+                                : 'Automatic (best English voice)'}
                             </option>
-                          );
-                        })}
+                            {audio.voices.map((v) => {
+                              const val = String(v.voiceURI || v.name);
+                              return (
+                                <option key={val} value={val}>
+                                  {v.name} ({v.lang})
+                                </option>
+                              );
+                            })}
+                          </optgroup>
+                        ) : null}
                       </select>
+                      {audio.selectedVoiceURI.startsWith('zen:') ? (
+                        <p className="zen-voice-menu__help">
+                          Hinglish and Indian English, made on Tylo&apos;s own server. Answers are not saved.
+                        </p>
+                      ) : null}
                       <button
                         type="button"
                         className={`zen-voice-test-btn${audio.isTestingVoice ? ' is-active' : ''}`}

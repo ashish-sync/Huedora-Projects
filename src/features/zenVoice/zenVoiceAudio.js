@@ -4,6 +4,11 @@ import { apiFetch } from '../../shared/api.js';
 
 let audioCtx = null;
 
+/** The shared audio context, if one exists, without creating or resuming it. */
+export function currentAudioContext() {
+  return audioCtx;
+}
+
 /** Created inside a click, so iPhone and Safari allow sound. */
 export function getAudioContext() {
   const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -31,6 +36,7 @@ export function livePlayer(ctx, rate) {
       nodes.push(src);
     },
     remaining: () => Math.max(0, at - ctx.currentTime),
+    played: () => nodes.length,
     stop() {
       for (const n of nodes) {
         try { n.stop(); } catch { /* not started yet */ }
@@ -75,16 +81,17 @@ const text = (bytes) => new TextDecoder().decode(bytes);
 
 /**
  * Streams speech and plays it live.
- * @param {{text: string, voice: string, speed: number, signal: AbortSignal,
+ * @param {{text: string, voice: string, speed: number, signal: AbortSignal, store?: boolean,
  *          onStatus: (msg: string) => void, onPlayer: (player) => void}} req
+ *   store: false for private text (assistant answers): the server never caches that audio.
  * @returns {Promise<{pieces: Int16Array[], rate: number, cached: boolean}>}
  */
-export async function streamSpeech({ text: input, voice, speed, signal, onStatus, onPlayer }) {
+export async function streamSpeech({ text: input, voice, speed, signal, store, onStatus, onPlayer }) {
   const ctx = getAudioContext();
   const res = await apiFetch('/zen-voice/stream', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text: input, voice, speed }),
+    body: JSON.stringify({ text: input, voice, speed, ...(store === false ? { store: false } : {}) }),
     signal,
   });
   if (!res.ok) {

@@ -295,7 +295,7 @@ export default function Layout({ children }) {
     unreadCount > 99 ? '99+' : unreadCount > 0 ? String(unreadCount) : '';
 
   return (
-    <ZenProvider user={user}>
+    <ZenProvider user={user} serverVoices>
     <div className={`app-shell${isHome ? ' app-shell--home' : ''}`}>
       <a className="skip-link" href="#main-content">
         Skip to content

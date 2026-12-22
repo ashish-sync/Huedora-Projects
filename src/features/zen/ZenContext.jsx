@@ -44,6 +44,8 @@ export function ZenProvider({
   shortcut = DEFAULT_ZEN_SHORTCUT,
   adapter = null,
   context = null,
+  /** Offer Tylo One's own voices (Aditi, Arjun) for read-aloud. Only the signed-in app sets this. */
+  serverVoices = false,
 }) {
   const drawerId = useId();
   const { pathname } = useLocation();
@@ -109,7 +111,7 @@ export function ZenProvider({
     onTranscript: appendRecognizedText,
     locale: 'en-IN',
   });
-  const audio = useZenSpeechSynthesis();
+  const audio = useZenSpeechSynthesis({ serverVoices });
 
   const abortInFlight = useCallback(() => {
     if (abortRef.current) {

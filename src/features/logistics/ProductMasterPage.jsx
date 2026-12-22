@@ -541,9 +541,11 @@ export default function ProductMasterPage() {
             <button type="button" className="btn btn-ghost" onClick={() => runBulk('deactivate')}>
               Deactivate
             </button>
-            <button type="button" className="btn btn-ghost" onClick={() => runBulk('delete')}>
-              Delete
-            </button>
+            {canDeleteRows && (
+              <button type="button" className="btn btn-ghost" onClick={() => runBulk('delete')}>
+                Delete
+              </button>
+            )}
           </div>
         )}
 

@@ -37,11 +37,14 @@ import './styles/patches/ui-system.css';
 import './styles/patches/responsive.css';
 import { applyFinanceLocalResetIfNeeded } from './features/finance/clearFinanceLocalData.js';
 import { installMobileTableLabels } from './shared/mobileTableLabels.js';
+import { installStaleChunkReload } from './shared/staleChunkReload.js';
 import { installImageUploadLimit } from './shared/imageCompression.js';
 import UploadEditorHost from './components/uploadEditor/UploadEditorHost.jsx';
 import { installUploadEditor } from './components/uploadEditor/uploadEditorBridge.js';
 
 applyFinanceLocalResetIfNeeded();
+// A tab left open across a deploy reloads once instead of showing a broken screen.
+installStaleChunkReload();
 installMobileTableLabels();
 // Every image uploaded anywhere in the app is compressed to ≤ 1 MB first.
 installImageUploadLimit();

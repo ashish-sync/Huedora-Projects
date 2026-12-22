@@ -94,6 +94,8 @@ async function openPdf(file) {
     data: bytes,
     worker,
     useWorkerFetch: false,
+    // Hardening: never compile code from a PDF's fonts (a past PDF.js attack path).
+    isEvalSupported: false,
     BinaryDataFactory: PdfAssets,
     cMapUrl: 'cmaps/',
     cMapPacked: true,

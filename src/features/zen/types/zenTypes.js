@@ -87,6 +87,7 @@ const ROUTE_MODULE_MAP = [
   ['/email-centre', 'Email Centre'],
   ['/whatsapp-centre', 'WhatsApp Centre'],
   ['/break-monitoring', 'Break Monitoring'],
+  ['/zen-voice', 'Zen Voice'],
   ['/imports', 'Imports'],
   // Older addresses that redirect to the modules above
   ['/camp-ops', 'Camp One'],

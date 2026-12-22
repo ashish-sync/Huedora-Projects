@@ -1,3 +1,4 @@
+import { AudioLines } from 'lucide-react';
 import { MODULE, MODULE_BLURB } from './labels.js';
 
 /** Shared stroke props for module marks */
@@ -333,11 +334,7 @@ export const OPERATIONAL_MODULES = [
     section: 'system',
     keywords: ['zen', 'voice', 'speech', 'tts', 'text to speech', 'audio', 'read aloud', 'hinglish', 'elevenlabs'],
     canShow: () => true,
-    icon: (
-      <svg {...iconProps}>
-        <path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3" />
-      </svg>
-    ),
+    icon: <AudioLines strokeWidth={1.7} aria-hidden="true" />,
   },
 ];
 

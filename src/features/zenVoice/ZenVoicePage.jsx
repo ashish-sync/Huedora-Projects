@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Play, Square } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import PageShell from '../../components/ui/PageShell.jsx';
 import { api } from '../../shared/api.js';
@@ -17,11 +18,7 @@ const store = {
 };
 
 function PlayIcon({ stop }) {
-  return stop ? (
-    <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5" fill="currentColor" /></svg>
-  ) : (
-    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.8v10.4l8.5-5.2z" fill="currentColor" /></svg>
-  );
+  return stop ? <Square fill="currentColor" aria-hidden="true" /> : <Play fill="currentColor" aria-hidden="true" />;
 }
 
 /** Zen Voice: Hinglish and Indian English text to speech, for signed-in users. */

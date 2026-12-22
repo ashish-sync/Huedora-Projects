@@ -15,7 +15,7 @@ vi.mock('../../shared/api.js', () => ({
 
 it('asks for a reason before rejecting a suggestion, and sends it', async () => {
   const user = userEvent.setup();
-  render(<PicklistApprovalsPage embedded />);
+  const { unmount } = render(<PicklistApprovalsPage embedded />);
   await user.click(await screen.findByRole('button', { name: 'Actions: Optometrist' }));
   await user.click(screen.getByRole('menuitem', { name: 'Reject' }));
   await user.type(screen.getByLabelText(/Reason/), 'Duplicate');
@@ -23,4 +23,11 @@ it('asks for a reason before rejecting a suggestion, and sends it', async () => 
   await waitFor(() =>
     expect(api).toHaveBeenCalledWith('/picklists/suggestions/k1/reject', { method: 'POST', body: { reason: 'Duplicate' } })
   );
+  // The page reloads the list after a reject: let that finish, then unmount, so no update lands after the test.
+  expect(await screen.findByText('Suggestion rejected.')).toBeTruthy();
+  await waitFor(() =>
+    expect(api.mock.calls.filter(([path]) => path.startsWith('/picklists/suggestions?'))).toHaveLength(2)
+  );
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Refresh' }).disabled).toBe(false));
+  unmount();
 });

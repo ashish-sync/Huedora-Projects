@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import '../zenCampBrief.css';
 import { clientMasterListPath } from '../../camps/clientMasterPaths.js';
 import { CAMP_PATH, FINANCE_PATH, MODULE_PATH, assetOneDetailPath } from '../../../shared/moduleRoutes.js';
 
@@ -220,6 +221,8 @@ function isAppPath(to) {
   return typeof to === 'string' && /^\/(?![/\\])/.test(to);
 }
 
+const BADGE_TONES = new Set(['danger', 'warning', 'success', 'info', 'plain']);
+
 /** Generic list of records: requests, notifications, stock, documents, devices, client summary. */
 function RecordsCard({ card }) {
   const items = Array.isArray(card.items) ? card.items : [];
@@ -229,6 +232,7 @@ function RecordsCard({ card }) {
         {items.map((item, i) => (
           <li key={item.id || i} className="zen-card__row">
             <p className="zen-card__title">
+              {item.badge?.text ? <span className={`zen-badge zen-tone--${BADGE_TONES.has(item.badge.tone) ? item.badge.tone : 'plain'}`}>{item.badge.text}</span> : null}
               {isAppPath(item.to) ? <Link to={item.to}>{item.title}</Link> : item.title}
               {item.sub ? <span className="zen-card__sub"> · {item.sub}</span> : null}
             </p>

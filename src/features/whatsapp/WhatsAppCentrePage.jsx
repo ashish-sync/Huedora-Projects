@@ -18,9 +18,11 @@ import './whatsapp.css';
 const TABS = [
   { id: 'inbox', label: 'Conversations' },
   { id: 'templates', label: 'Templates' },
-  { id: 'settings', label: 'Settings & health' },
+  { id: 'settings', label: 'Settings' },
 ];
 const LIST_POLL_MS = 10_000;
+const LIST_SIZE = 100;
+const SUCCESS_MS = 5000;
 
 export default function WhatsAppCentrePage() {
   const { can } = useAuth();
@@ -36,10 +38,13 @@ export default function WhatsAppCentrePage() {
   const [overview, setOverview] = useState(null);
   const [templates, setTemplates] = useState([]);
   const [conversations, setConversations] = useState([]);
+  const [total, setTotal] = useState(0);
+  /** The open conversation when a filter or its age keeps it off the list, for example from an alert. */
+  const [linked, setLinked] = useState(null);
   const [listLoading, setListLoading] = useState(true);
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebouncedValue(query, 350);
-  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [filter, setFilter] = useState('all');
   const [composeOpen, setComposeOpen] = useState(false);
   const [composeRecipient, setComposeRecipient] = useState(null);
   const [error, setError] = useState('');
@@ -47,11 +52,14 @@ export default function WhatsAppCentrePage() {
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
 
-  const setParam = (key, value) => {
+  /** Opening a conversation adds a step, so the phone's Back button returns to the list. */
+  const setParams = (changes, { replace = true } = {}) => {
     const next = new URLSearchParams(searchParams);
-    if (value) next.set(key, value);
-    else next.delete(key);
-    setSearchParams(next, { replace: true });
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    setSearchParams(next, { replace });
   };
 
   const loadOverview = useCallback(() => whatsappApi.overview().then((r) => setOverview(r.data)).catch((e) => setError(e.message)), []);
@@ -59,14 +67,15 @@ export default function WhatsAppCentrePage() {
   const loadConversations = useCallback(async ({ quiet = false } = {}) => {
     if (!quiet) setListLoading(true);
     try {
-      const r = await whatsappApi.conversations({ q: debouncedQuery, unread: unreadOnly ? 'true' : '', limit: 50 });
+      const r = await whatsappApi.conversations({ q: debouncedQuery, unread: filter === 'unread' ? 'true' : '', waiting: filter === 'waiting' ? 'true' : '', limit: LIST_SIZE });
       setConversations(r.data || []);
+      setTotal(r.meta?.total || 0);
     } catch (e) {
       if (!quiet) setError(e.message);
     } finally {
       if (!quiet) setListLoading(false);
     }
-  }, [debouncedQuery, unreadOnly]);
+  }, [debouncedQuery, filter]);
 
   useEffect(() => {
     loadOverview();
@@ -76,12 +85,30 @@ export default function WhatsAppCentrePage() {
   useEffect(() => {
     loadConversations();
     const t = window.setInterval(() => {
-      if (document.visibilityState === 'visible') loadConversations({ quiet: true });
+      if (document.visibilityState !== 'visible') return;
+      loadConversations({ quiet: true });
+      loadOverview();
     }, LIST_POLL_MS);
     return () => window.clearInterval(t);
-  }, [loadConversations]);
+  }, [loadConversations, loadOverview]);
 
-  const active = useMemo(() => conversations.find((c) => c.id === activeId) || null, [conversations, activeId]);
+  useEffect(() => {
+    if (!success) return undefined;
+    const t = window.setTimeout(() => setSuccess(''), SUCCESS_MS);
+    return () => window.clearTimeout(t);
+  }, [success]);
+
+  const listed = useMemo(() => conversations.find((c) => c.id === activeId) || null, [conversations, activeId]);
+  useEffect(() => {
+    if (!activeId || listed) return undefined;
+    let cancelled = false;
+    whatsappApi.conversation(activeId)
+      .then((r) => !cancelled && setLinked(r.data))
+      .catch((e) => !cancelled && setError(e.message));
+    return () => { cancelled = true; };
+    // Read again with the list, so its reply window and "Needs reply" stay right.
+  }, [activeId, listed, conversations]);
+  const active = listed || (linked?.id === activeId ? linked : null);
 
   function openCompose(recipient = null) {
     setComposeRecipient(recipient);
@@ -107,8 +134,8 @@ export default function WhatsAppCentrePage() {
     setError('');
     try {
       const r = await whatsappApi.syncTemplates();
-      setSuccess(`Synced ${r.data.upserted} template(s).`);
-      await loadTemplates();
+      setSuccess(`${r.data.upserted} templates checked with Meta.`);
+      await Promise.all([loadTemplates(), loadOverview()]);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -116,24 +143,24 @@ export default function WhatsAppCentrePage() {
     }
   }
 
-  const notReady = overview && !overview.readyToSend;
+  const sendingOn = !overview || overview.settings.enabled;
+  const waiting = overview?.counts?.waitingConversations || 0;
 
   return (
     <PageShell
       title="WhatsApp Centre"
-      description="Permission-based WhatsApp messaging through the official Meta Cloud API"
+      description="Messages with clients, field persons and healthcare workers"
       actions={canSend ? <Button onClick={() => openCompose(null)}><Plus size={16} aria-hidden="true" /> New message</Button> : null}
     >
       <FeedbackAlerts error={error} success={success} />
-      {notReady && (
-        <FeedbackAlerts
-          warning={overview.settings.enabled
-            ? 'Meta credentials are not configured — messages stay queued until an admin completes setup.'
-            : 'WhatsApp sending is switched off. New messages are blocked until an admin switches it on in Settings.'}
-        />
+      {!sendingOn && (
+        <FeedbackAlerts warning={`WhatsApp sending is switched off, so Zen and your team cannot answer anyone. ${canManage ? 'Switch it on in Settings.' : 'Ask an admin to switch it on.'}`} />
+      )}
+      {sendingOn && overview && !overview.readyToSend && (
+        <FeedbackAlerts warning="WhatsApp is not connected yet, so messages wait here until an admin finishes the setup." />
       )}
       {overview?.config?.provider === 'mock' && (
-        <FeedbackAlerts info="Test mode: the mock provider is active, so messages are not delivered to real phones." />
+        <FeedbackAlerts info="Test mode: messages do not reach real phones." />
       )}
 
       <div className="wa-tabs" role="tablist" aria-label="WhatsApp Centre sections">
@@ -144,30 +171,32 @@ export default function WhatsAppCentrePage() {
             role="tab"
             aria-selected={tab === t.id}
             className={tab === t.id ? 'is-active' : ''}
-            onClick={() => setParam('tab', t.id === 'inbox' ? '' : t.id)}
+            onClick={() => setParams({ tab: t.id === 'inbox' ? '' : t.id })}
           >
             {t.label}
-            {t.id === 'inbox' && overview?.counts?.unreadConversations > 0 && (
-              <span className="wa-badge">{overview.counts.unreadConversations}</span>
-            )}
+            {t.id === 'inbox' && waiting > 0 && <span className="wa-count" aria-label={`${waiting} need a reply`}>{waiting}</span>}
           </button>
         ))}
       </div>
 
       {tab === 'inbox' && (
-        <div className="wa-inbox">
+        <div className={`wa-inbox${activeId ? ' is-open' : ''}`}>
           <ConversationList
             conversations={conversations}
+            total={total}
             activeId={activeId}
-            onSelect={(c) => setParam('c', c.id)}
+            onSelect={(c) => setParams({ c: c.id }, { replace: Boolean(activeId) })}
             loading={listLoading}
             query={query}
             onQueryChange={setQuery}
-            unreadOnly={unreadOnly}
-            onUnreadOnlyChange={setUnreadOnly}
+            filter={filter}
+            onFilterChange={setFilter}
+            waitingCount={waiting}
           />
           <ConversationThread
             conversation={active}
+            sendingOn={sendingOn}
+            onBack={() => setParams({ c: '' })}
             canSend={canSend}
             canManage={canManage}
             canSeePii={canSeePii}
@@ -206,10 +235,9 @@ export default function WhatsAppCentrePage() {
           initialRecipient={composeRecipient}
           onSent={(msg) => {
             setComposeOpen(false);
-            setSuccess('Message queued for sending.');
+            setSuccess('Message on its way.');
             loadConversations({ quiet: true });
-            if (msg?.conversationId) setParam('c', msg.conversationId);
-            if (tab !== 'inbox') setParam('tab', '');
+            setParams({ tab: '', ...(msg?.conversationId ? { c: msg.conversationId } : {}) });
           }}
         />
       )}

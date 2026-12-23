@@ -28,8 +28,9 @@ const unavailable = {
 };
 
 /**
- * Help-only Zen adapter: talks to /zen/guest/* with the page's own link (or Client One
- * session) as its pass. No staff sign-in, no cookies, nothing looked up.
+ * Zen adapter for outside pages: talks to /zen/guest/* with the page's own link (or Client One
+ * session) as its pass. No staff sign-in, no cookies. Forms get help only; Client One also gets
+ * live answers about that login's own camps.
  */
 export function createGuestZenAdapter(page, getToken, fetchImpl = globalThis.fetch) {
   return createApiZenAdapter({

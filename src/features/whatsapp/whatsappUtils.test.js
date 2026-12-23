@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
   checkPhoneInput,
+  formatDay,
+  initials,
+  problemText,
   conversationTitle,
   newIdempotencyKey,
   renderTemplate,
   statusMeta,
   templateFieldCounts,
+  templateFieldLabels,
   templatePreview,
   templateValueError,
+  waitedFor,
   windowRemaining,
 } from './whatsappUtils.js';
 
@@ -48,11 +53,35 @@ describe('whatsappUtils', () => {
   });
 
   it('maps statuses and titles', () => {
-    expect(statusMeta('read').tick).toBe('✓✓');
+    expect(statusMeta('read').icon).toBe('ticks');
     expect(statusMeta('ambiguous').label).toBe('Not confirmed');
     expect(statusMeta('weird').label).toBe('weird');
     expect(conversationTitle({ contact: { phoneMasked: '+91 98•••••210' } })).toBe('+91 98•••••210');
     expect(conversationTitle({ contact: { displayName: 'Asha', profileName: 'A' } })).toBe('Asha');
+  });
+
+  it('names each blank from the wording of the template', () => {
+    expect(templateFieldLabels('*Camp Reminder*\n*Doctor Name:* Dr. {{1}}\n*Clinic Date:* {{2}}\n\nCall {{3}}.')).toEqual(['Doctor Name', 'Clinic Date', 'Value 3']);
+    expect(templateFieldLabels('No blanks')).toEqual([]);
+  });
+
+  it('explains problems in plain words', () => {
+    expect(problemText({ status: 'failed', lastError: { code: '131026', message: 'Message undeliverable' } })).toMatch(/not on WhatsApp/);
+    expect(problemText({ status: 'failed', lastError: { code: '999', message: 'Odd' } })).toMatch(/could not deliver.*Odd/);
+    expect(problemText({ status: 'blocked', blockedReason: 'Opted out' })).toBe('Opted out');
+    expect(problemText({ status: 'ambiguous', lastError: { code: 'TIMEOUT' } })).toMatch(/may have been delivered/);
+  });
+
+  it('shows days, waiting time and initials', () => {
+    const now = new Date('2026-12-24T12:00:00');
+    expect(formatDay('2026-12-24T08:00:00', now)).toBe('Today');
+    expect(formatDay('2026-12-23T23:00:00', now)).toBe('Yesterday');
+    expect(formatDay('2026-12-18T08:00:00', now)).toBe('Fri, 18-12-2026');
+    expect(waitedFor('2026-12-24T11:55:00', +now)).toBe('5 min');
+    expect(waitedFor('2026-12-24T09:00:00', +now)).toBe('3 h');
+    expect(waitedFor('2026-12-22T09:00:00', +now)).toBe('2 days');
+    expect(initials('asha rani patil')).toBe('AP');
+    expect(initials('+91 98•••••441')).toBe('#');
   });
 
   it('creates unique idempotency keys', () => {

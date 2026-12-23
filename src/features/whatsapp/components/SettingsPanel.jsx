@@ -1,104 +1,137 @@
 import { useEffect, useState } from 'react';
+import { CircleCheck, CircleX } from 'lucide-react';
 import Button from '../../../components/ui/Button.jsx';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog.jsx';
-import { statusMeta } from '../whatsappUtils.js';
-import { Check as CheckIcon, X } from 'lucide-react';
 
-function Check({ ok, label }) {
+function Check({ ok, label, hint }) {
   return (
     <li className={`wa-check-row ${ok ? 'is-ok' : 'is-missing'}`}>
-      {ok ? <CheckIcon size={14} aria-hidden="true" /> : <X size={14} aria-hidden="true" />} {label}
+      {ok ? <CircleCheck size={18} aria-hidden="true" /> : <CircleX size={18} aria-hidden="true" />}
+      <span>{label}<span className="wa-sr">{ok ? ': yes' : ': no'}</span>{!ok && hint && <small>{hint}</small>}</span>
     </li>
   );
 }
 
-/** Health, kill switch and privacy settings. Secrets are never shown — only “configured”. */
+function Status({ on, title, children, action = null }) {
+  return (
+    <li className="wa-switch-row">
+      <div>
+        <strong>{title}</strong> <span className={`wa-pill ${on ? 'wa-pill--ok' : 'wa-pill--error'}`}>{on ? 'On' : 'Off'}</span>
+        <p>{children}</p>
+      </div>
+      {action}
+    </li>
+  );
+}
+
+const SENT = ['accepted', 'sent', 'delivered', 'read'];
+
+/** Switches, connection and privacy. Keys are never shown, only whether they are set. */
 export default function SettingsPanel({ overview, canManage, saving, onSave, onResume }) {
   const settings = overview?.settings || {};
   const config = overview?.config || {};
+  const features = overview?.features || {};
   const dispatcher = overview?.dispatcher || {};
   const counts = overview?.counts || {};
+  const keywordText = (settings.optOutKeywords || []).join(', ');
   const [retention, setRetention] = useState(settings.retentionDays || 180);
-  const [optOut, setOptOut] = useState((settings.optOutKeywords || []).join(', '));
+  const [optOut, setOptOut] = useState(keywordText);
   const [confirm, setConfirm] = useState(null);
 
   useEffect(() => {
     setRetention(settings.retentionDays || 180);
-    setOptOut((settings.optOutKeywords || []).join(', '));
-  }, [settings.retentionDays, settings.optOutKeywords]);
+    setOptOut(keywordText);
+  }, [settings.retentionDays, keywordText]);
 
   const keywords = optOut.split(',').map((k) => k.trim()).filter(Boolean);
   const retentionOk = Number.isInteger(Number(retention)) && Number(retention) >= 30 && Number(retention) <= 3650;
+  const changed = Number(retention) !== settings.retentionDays || keywords.join(', ') !== keywordText;
+  const sum = (keys) => keys.reduce((n, k) => n + (counts.outbound?.[k] || 0), 0);
+  const stats = [
+    ['Sent', sum(SENT)],
+    ['Delivered', sum(['delivered', 'read'])],
+    ['Read', sum(['read'])],
+    ['Waiting to send', sum(['queued', 'sending'])],
+    ['Not delivered', sum(['failed', 'ambiguous'])],
+    ['Refused by our rules', sum(['blocked'])],
+  ];
+  const webhookProblems = (counts.webhooks?.failed || 0) + (counts.webhooks?.dead || 0);
 
+  if (!overview) return <p className="wa-muted" role="status">Loading…</p>;
   return (
-    <section className="wa-panel wa-settings" aria-label="Settings">
+    <section className="wa-settings" aria-label="Settings">
       <div className="wa-card">
-        <h3>Sending</h3>
-        <p>
-          WhatsApp sending is <strong>{settings.enabled ? 'ON' : 'OFF'}</strong>.
-          {' '}When off, every new message is blocked and recorded; nothing reaches Meta.
-        </p>
-        {canManage && (
-          <Button
-            variant={settings.enabled ? 'danger' : 'primary'}
-            onClick={() => setConfirm(settings.enabled ? 'off' : 'on')}
-            loading={saving}
+        <h3>What is switched on</h3>
+        <ul className="wa-switches">
+          <Status
+            on={settings.enabled}
+            title="Sending"
+            action={canManage && (
+              <Button size="compact" variant={settings.enabled ? 'secondary' : 'primary'} onClick={() => setConfirm(settings.enabled ? 'off' : 'on')} loading={saving}>
+                {settings.enabled ? 'Switch sending off' : 'Switch sending on'}
+              </Button>
+            )}
           >
-            {settings.enabled ? 'Switch sending off' : 'Switch sending on'}
-          </Button>
-        )}
+            {settings.enabled ? 'Zen and your team can send messages.' : 'Nothing goes out. Zen and your team cannot answer anyone.'}
+          </Status>
+          <Status on={features.zen && settings.enabled} title="Zen's answers">
+            {features.zen
+              ? settings.enabled ? 'Zen answers clients about their own camps.' : 'Ready, but needs sending to be on.'
+              : 'Every message goes to your team. Changed in the server settings.'}
+          </Status>
+          <Status on={features.campMessages && settings.enabled} title="Automatic camp messages">
+            {features.campMessages
+              ? 'Healthcare workers get camp details, reminders and changes.'
+              : 'Healthcare workers get no automatic messages. Changed in the server settings.'}
+          </Status>
+        </ul>
         {dispatcher.paused && (
-          <div className="wa-alert">
-            <p><strong>Dispatch paused:</strong> {dispatcher.pauseReason}</p>
+          <div className="wa-waiting" role="alert">
+            <span><strong>Sending is paused.</strong> {dispatcher.pauseReason}</span>
             {canManage && <Button size="compact" variant="secondary" onClick={onResume}>Resume now</Button>}
           </div>
         )}
       </div>
 
       <div className="wa-card">
-        <h3>Meta connection</h3>
+        <h3>Connection to Meta</h3>
         <ul className="wa-checks">
-          <Check ok={config.provider === 'meta'} label={config.provider === 'meta' ? 'Live Meta Cloud API' : 'Test mode (mock provider — nothing is delivered)'} />
-          <Check ok={config.accessTokenConfigured} label="Access token" />
-          <Check ok={Boolean(config.phoneNumberId)} label={`Phone number ID ${config.phoneNumberId || ''}`} />
-          <Check ok={config.wabaConfigured} label="WhatsApp Business Account ID (template sync)" />
-          <Check ok={config.appSecretConfigured} label="App secret (webhook signatures)" />
-          <Check ok={config.verifyTokenConfigured} label="Webhook verify token" />
-          <Check ok={config.piiPepperConfigured} label="Privacy hashing key" />
+          <Check ok={config.provider === 'meta'} label="Connected to WhatsApp" hint="Test mode: nothing reaches real phones." />
+          <Check ok={config.accessTokenConfigured} label="Access key" />
+          <Check ok={Boolean(config.phoneNumberId)} label="Phone number" />
+          <Check ok={config.wabaConfigured} label="WhatsApp account" hint="Needed to load templates." />
+          <Check ok={config.appSecretConfigured && config.verifyTokenConfigured} label="Receiving messages" hint="Needs the app secret and verify token." />
+          <Check ok={config.piiPepperConfigured} label="Number protection" hint="Needs the privacy key." />
+          <Check ok={!webhookProblems} label="Received messages processed" hint={`${webhookProblems} could not be processed.`} />
+          <Check ok={counts.approvedTemplates > 0} label={`${counts.approvedTemplates || 0} of ${counts.templates || 0} templates approved`} />
         </ul>
-        <p className="wa-muted">Webhook URL: <code>{config.webhookPath}</code> · Graph API {config.graphVersion}</p>
       </div>
 
       <div className="wa-card">
-        <h3>Delivery health</h3>
-        <dl className="wa-stats">
-          {Object.entries(counts.outbound || {}).filter(([, n]) => n > 0).map(([s, n]) => (
-            <div key={s}><dt>{statusMeta(s).label}</dt><dd>{n}</dd></div>
-          ))}
-          <div><dt>Conversations</dt><dd>{counts.conversations ?? 0}</dd></div>
-          <div><dt>Webhook events failed</dt><dd>{(counts.webhooks?.failed || 0) + (counts.webhooks?.dead || 0)}</dd></div>
-        </dl>
-        {dispatcher.lastError && <p className="wa-muted">Last dispatch error: {dispatcher.lastError}</p>}
+        <h3>Messages so far</h3>
+        <dl className="wa-stats">{stats.map(([label, n]) => <div key={label}><dt>{label}</dt><dd>{n}</dd></div>)}</dl>
       </div>
 
       <div className="wa-card">
-        <h3>Privacy (DPDP)</h3>
+        <h3>Privacy</h3>
         <label className="wa-field">
-          <span>Keep message text for (days)</span>
+          <span>Delete message text after (days)</span>
           <input type="number" min={30} max={3650} value={retention} disabled={!canManage} onChange={(e) => setRetention(e.target.value)} />
-          {!retentionOk && <small className="wa-error">Between 30 and 3650 days</small>}
+          {retentionOk
+            ? <small className="wa-muted">Who, when and delivery status are kept. Deleted text cannot be brought back.</small>
+            : <small className="wa-error">Enter 30 to 3650 days.</small>}
         </label>
         <label className="wa-field">
-          <span>Opt-out keywords (comma separated)</span>
+          <span>Words that stop updates</span>
           <input value={optOut} disabled={!canManage} onChange={(e) => setOptOut(e.target.value)} />
-          <small className="wa-muted">A customer who sends one of these is opted out of all business-initiated messages.</small>
+          <small className="wa-muted">Separate with commas. Someone who sends one of these gets no more updates until they send START.</small>
         </label>
         {canManage && (
           <Button
             variant="secondary"
-            disabled={!retentionOk || !keywords.length}
+            disabled={!changed || !retentionOk || !keywords.length}
             loading={saving}
-            onClick={() => onSave({ retentionDays: Number(retention), optOutKeywords: keywords })}
+            onClick={() => (Number(retention) < settings.retentionDays ? setConfirm('retention') : onSave({ retentionDays: Number(retention), optOutKeywords: keywords }))}
           >
             Save privacy settings
           </Button>
@@ -107,16 +140,19 @@ export default function SettingsPanel({ overview, canManage, saving, onSave, onR
 
       <ConfirmDialog
         open={Boolean(confirm)}
-        title={confirm === 'on' ? 'Switch WhatsApp sending on?' : 'Switch WhatsApp sending off?'}
-        message={confirm === 'on'
-          ? 'Messages queued from now on will be sent to Meta and may be charged.'
-          : 'All new messages will be blocked until sending is switched on again.'}
-        confirmLabel={confirm === 'on' ? 'Switch on' : 'Switch off'}
+        title={{ on: 'Switch WhatsApp sending on?', off: 'Switch WhatsApp sending off?', retention: 'Delete older message text?' }[confirm]}
+        message={{
+          on: 'Zen and your team will be able to send messages. Meta may charge for some of them.',
+          off: 'Zen stops answering and nobody can reply until sending is switched on again.',
+          retention: `Text older than ${retention} days will be deleted within a day and cannot be brought back.`,
+        }[confirm]}
+        confirmLabel={{ on: 'Switch on', off: 'Switch off', retention: 'Save and delete' }[confirm]}
+        confirmVariant={confirm === 'on' ? 'primary' : 'danger'}
         onCancel={() => setConfirm(null)}
         onConfirm={async () => {
-          const next = confirm === 'on';
+          const what = confirm;
           setConfirm(null);
-          await onSave({ enabled: next });
+          await onSave(what === 'retention' ? { retentionDays: Number(retention), optOutKeywords: keywords } : { enabled: what === 'on' });
         }}
       />
     </section>

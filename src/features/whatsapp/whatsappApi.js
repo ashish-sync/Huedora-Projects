@@ -1,4 +1,4 @@
-import { api } from '../../shared/api.js';
+import { api, apiFetch } from '../../shared/api.js';
 
 const BASE = '/whatsapp';
 
@@ -29,6 +29,16 @@ export const whatsappApi = {
   conversations: (params) => api(`${BASE}/conversations${qs(params)}`),
   conversation: (id) => api(`${BASE}/conversations/${encodeURIComponent(id)}`),
   messages: (id, params) => api(`${BASE}/conversations/${encodeURIComponent(id)}/messages${qs(params)}`),
+  /** A received photo, voice note or file, as a blob. */
+  media: async (messageId) => {
+    const res = await apiFetch(`${BASE}/messages/${encodeURIComponent(messageId)}/media`);
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      throw new Error(body?.error?.message || 'This file could not be opened.');
+    }
+    return res.blob();
+  },
+  markAnswered: (id) => api(`${BASE}/conversations/${encodeURIComponent(id)}/answered`, { method: 'POST' }),
   markRead: (id) => api(`${BASE}/conversations/${encodeURIComponent(id)}/read`, { method: 'POST' }),
   revealPhone: (id, reason) =>
     api(`${BASE}/conversations/${encodeURIComponent(id)}/reveal-phone`, { method: 'POST', body: { reason } }),

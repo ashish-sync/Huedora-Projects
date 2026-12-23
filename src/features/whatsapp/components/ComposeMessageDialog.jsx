@@ -6,16 +6,19 @@ import { useDebouncedValue } from '../../../shared/useDebouncedValue.js';
 import { whatsappApi } from '../whatsappApi.js';
 import {
   CONSENT_BASIS_OPTIONS,
-  PURPOSE_OPTIONS,
   RECIPIENT_SOURCE_LABEL,
   checkPhoneInput,
   newIdempotencyKey,
+  purposeOf,
   templateFieldCounts,
+  templateFieldLabels,
   templatePreview,
+  templateTitle,
   templateValueError,
   windowRemaining,
 } from '../whatsappUtils.js';
 import CloseButton from '../../../components/ui/CloseButton.jsx';
+import MessagePreview from './MessagePreview.jsx';
 
 const templateKey = (t) => `${t.name}|${t.language}`;
 
@@ -43,7 +46,6 @@ export default function ComposeMessageDialog({
   const [phone, setPhone] = useState('');
   const [preview, setPreview] = useState(null);
   const [previewLoading, setPreviewLoading] = useState(false);
-  const [purpose, setPurpose] = useState('transactional');
   const [kind, setKind] = useState('template');
   const [tplKey, setTplKey] = useState('');
   const [params, setParams] = useState([]);
@@ -55,10 +57,14 @@ export default function ComposeMessageDialog({
   const [sending, setSending] = useState(false);
   const [touched, setTouched] = useState(false);
   const keyRef = useRef(newIdempotencyKey());
+  const startedFor = useRef(null);
 
   const usable = useMemo(() => templates.filter((t) => t.usable), [templates]);
   const template = usable.find((t) => templateKey(t) === tplKey) || null;
   const counts = templateFieldCounts(template);
+  const purpose = purposeOf(template);
+  const bodyLabels = templateFieldLabels(template?.analysis?.bodyText);
+  const headerLabels = templateFieldLabels(template?.analysis?.headerText);
 
   useEffect(() => {
     if (!open) return;
@@ -67,6 +73,7 @@ export default function ComposeMessageDialog({
     setTouched(false);
     setSending(false);
     setText('');
+    setTplKey('');
     setParams([]);
     setHeaderParams([]);
     setBasis('');
@@ -128,7 +135,10 @@ export default function ComposeMessageDialog({
       .then((res) => {
         if (cancelled) return;
         setPreview(res.data);
-        setKind((k) => (k === 'text' && !res.data.canSendText ? 'template' : k));
+        // Writing freely is easier, so a new recipient starts there whenever WhatsApp allows it.
+        const isNew = startedFor.current !== recipientTo;
+        startedFor.current = recipientTo;
+        setKind((k) => (!res.data.canSendText ? 'template' : isNew ? 'text' : k));
       })
       .catch((e) => !cancelled && setError(e.message))
       .finally(() => !cancelled && setPreviewLoading(false));
@@ -191,14 +201,15 @@ export default function ComposeMessageDialog({
     }
   }
 
-  const tplPreview = template ? templatePreview(template, { params, headerParams }) : null;
+  const shown = (values, labels) => values.map((v, i) => v.trim() || `[${labels[i]}]`);
+  const tplPreview = template ? templatePreview(template, { params: shown(params, bodyLabels), headerParams: shown(headerParams, headerLabels) }) : null;
   const remaining = windowRemaining(preview?.serviceWindowExpiresAt);
 
   return (
     <ModalShell open={open} onClose={onClose} titleId="wa-compose-title" panelClassName="modal-card wa-compose">
       <form onSubmit={submit} noValidate>
         <header className="wa-compose__head">
-          <h2 id="wa-compose-title" className="wa-compose__title">New WhatsApp message</h2>
+          <h2 id="wa-compose-title" className="wa-compose__title">{mode === 'conversation' ? 'Send a template' : 'New WhatsApp message'}</h2>
           <CloseButton onClick={onClose} />
         </header>
 
@@ -286,9 +297,9 @@ export default function ComposeMessageDialog({
             <div className="wa-recipient-facts">
               <span className={`wa-pill wa-pill--${preview.recipientSource}`}>{RECIPIENT_SOURCE_LABEL[preview.recipientSource]}</span>
               {preview.windowOpen
-                ? <span className="wa-pill wa-pill--ok">Reply window open · {remaining} left</span>
-                : <span className="wa-pill">Reply window closed · template only</span>}
-              {preview.contact?.optedOut && <span className="wa-pill wa-pill--error">Opted out</span>}
+                ? <span className="wa-pill wa-pill--ok">You can write freely for {remaining}</span>
+                : <span className="wa-pill">Approved template only</span>}
+              {preview.contact?.optedOut && <span className="wa-pill wa-pill--error">Opted out of updates</span>}
             </div>
           )}
           {isExternal && !canSendExternal && (
@@ -312,60 +323,43 @@ export default function ComposeMessageDialog({
                 className={kind === 'text' ? 'is-active' : ''}
                 onClick={() => setKind('text')}
                 disabled={!preview.canSendText}
-                title={preview.canSendText ? '' : preview.textBlockedReason || ''}
+                title={preview.canSendText ? '' : 'Only within 24 hours of their last message'}
               >
-                Free text
+                Write a message
               </button>
             </div>
 
             {kind === 'template' && (
               <>
-                <div className="wa-grid-2">
                   <label className="wa-field">
                     <span>Template</span>
                     <select value={tplKey} onChange={(e) => setTplKey(e.target.value)}>
                       <option value="">Choose an approved template…</option>
                       {usable.map((t) => (
                         <option key={templateKey(t)} value={templateKey(t)}>
-                          {t.name} ({t.language}) · {t.category.toLowerCase()}
+                          {templateTitle(t.name)}{t.category === 'MARKETING' ? ' (marketing)' : ''}{t.language.startsWith('en') ? '' : ` (${t.language})`}
                         </option>
                       ))}
                     </select>
-                    {usable.length === 0 && <small className="wa-muted">No approved templates. Ask an admin to sync templates.</small>}
+                    {usable.length === 0 && <small className="wa-muted">No template can be sent yet. Meta is still reviewing them, or they need a refresh in the Templates tab.</small>}
                   </label>
-                  <label className="wa-field">
-                    <span>Purpose</span>
-                    <select value={purpose} onChange={(e) => setPurpose(e.target.value)}>
-                      {PURPOSE_OPTIONS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-                    </select>
-                  </label>
-                </div>
 
                 {headerParams.map((v, i) => (
                   <label key={`h${i}`} className="wa-field">
-                    <span>Header value {`{{${i + 1}}}`}</span>
+                    <span>{headerLabels[i] || `Value ${i + 1}`}</span>
                     <input value={v} maxLength={1024} onChange={(e) => setHeaderParams((arr) => arr.map((x, j) => (j === i ? e.target.value : x)))} />
                     {touched && headerErrors[i] && <small className="wa-error">{headerErrors[i]}</small>}
                   </label>
                 ))}
                 {params.map((v, i) => (
                   <label key={`b${i}`} className="wa-field">
-                    <span>Value {`{{${i + 1}}}`}</span>
+                    <span>{bodyLabels[i] || `Value ${i + 1}`}</span>
                     <input value={v} maxLength={1024} onChange={(e) => setParams((arr) => arr.map((x, j) => (j === i ? e.target.value : x)))} />
                     {touched && paramErrors[i] && <small className="wa-error">{paramErrors[i]}</small>}
                   </label>
                 ))}
 
-                {tplPreview && (
-                  <figure className="wa-bubble wa-bubble--out wa-bubble--preview" aria-label="Message preview">
-                    {tplPreview.header && <strong className="wa-bubble__header">{tplPreview.header}</strong>}
-                    <p>{tplPreview.body}</p>
-                    {tplPreview.footer && <small className="wa-muted">{tplPreview.footer}</small>}
-                    {tplPreview.buttons.length > 0 && (
-                      <div className="wa-bubble__buttons">{tplPreview.buttons.map((b) => <span key={b.text}>{b.text}</span>)}</div>
-                    )}
-                  </figure>
-                )}
+                {tplPreview && <MessagePreview {...tplPreview} />}
               </>
             )}
 
@@ -373,13 +367,13 @@ export default function ComposeMessageDialog({
               <label className="wa-field">
                 <span>Message</span>
                 <textarea rows={4} maxLength={4096} value={text} onChange={(e) => setText(e.target.value)} />
-                <small className="wa-muted">{text.length}/4096 · allowed only while the reply window is open</small>
+                <small className="wa-muted">Put *stars* around words to make them bold.</small>
               </label>
             )}
 
             {needsAttestation && (
               <fieldset className="wa-attest">
-                <legend>Consent (required for external numbers)</legend>
+                <legend>Permission to message this number</legend>
                 <label className="wa-field">
                   <span>How did they agree to WhatsApp messages?</span>
                   <select value={basis} onChange={(e) => setBasis(e.target.value)}>
@@ -388,10 +382,10 @@ export default function ComposeMessageDialog({
                   </select>
                 </label>
                 <label className="wa-field">
-                  <span>Evidence / note</span>
+                  <span>Note</span>
                   <input value={evidence} maxLength={500} onChange={(e) => setEvidence(e.target.value)} placeholder="e.g. Signed form at Pune camp, 12 Dec" />
                 </label>
-                <small className="wa-muted">Recorded in the consent log with your name, as required by the DPDP Act.</small>
+                <small className="wa-muted">Kept in the consent log with your name, as the DPDP Act requires.</small>
                 {touched && attestationError && <small className="wa-error">{attestationError}</small>}
               </fieldset>
             )}

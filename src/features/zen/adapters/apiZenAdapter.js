@@ -99,6 +99,12 @@ export function createApiZenAdapter({
     return { mode, voiceInput };
   }
 
+  /** Camps at a glance for the opening view, or null (no camp access, or an older server). */
+  async function getBrief({ signal } = {}) {
+    const res = await fetchImpl("/zen/brief", { signal });
+    return res.ok ? ((await readJsonSafe(res))?.data ?? null) : null;
+  }
+
   async function sendMessage(message, context, options = {}) {
     const { signal, onChunk, history } = options;
     // A built-in help question needs no server at all (instant, no credits). In preview mode
@@ -232,6 +238,7 @@ export function createApiZenAdapter({
 
   return {
     getStatus,
+    getBrief,
     sendMessage,
     /** @internal for tests */
     get mode() {

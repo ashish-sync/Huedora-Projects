@@ -3,15 +3,16 @@ import { ArrowRight, Pause, Play, Square } from 'lucide-react';
 import { AUDIO_STATES, ZEN_ROLES } from '../types/zenTypes.js';
 import ZenIcon from './ZenIcon.jsx';
 import ZenDataCard from './ZenDataCard.jsx';
+import ZenCampBrief, { hasCampBrief } from './ZenCampBrief.jsx';
 
 /**
  * Starter questions per module: how-to questions, plus a live read-only lookup where one fits.
  * The last one is answered locally (no AI request).
  */
 const MODULE_PROMPTS = {
-  Home: ['What’s waiting for me?', 'Give me today’s operations summary'],
-  'Camp One': ['What is tomorrow’s camp schedule?', 'Which camps are unassigned this month?'],
-  'Sab Theek': ['Give me today’s Sab Theek summary', 'How do I review camp attendance?'],
+  Home: ['What’s waiting for me?', 'How are our camps doing this month?'],
+  'Camp One': ['How are our camps doing this month?', 'Which camps are unassigned this month?'],
+  'Sab Theek': ['Which HCWs have not reached yet?', 'Which camps have weather risk?'],
   'Finance One': ['Which client invoices are overdue?', 'How many camp payouts are pending?'],
   'Asset One': ['How many devices are under repair?', 'How do I run an asset audit?'],
   'Movement One': ['How many goods issues are still open?', 'How do I record a goods receipt?'],
@@ -20,13 +21,13 @@ const MODULE_PROMPTS = {
   'Master One': ['How do I add a client contact?', 'How does KYC review work?'],
   'Document One': ['Which agreements expire soon?', 'How do I send an agreement?'],
   'Verification One': ['Which devices are in Danger?', 'How many verifications are pending?'],
-  'Tracking Dashboard': ['Give me this month’s operations summary', 'How many camps were cancelled last month?'],
+  'Tracking Dashboard': ['Compare camps this month and last month', 'Give me this month’s operations summary'],
   Notifications: ['What’s waiting for me?', 'How do I act on an approval?'],
   'Roles & Permissions': ['How do I give someone access to a module?', 'What does each role allow?'],
-  // Help-only Zen on outside pages (no lookups, no keyboard tips)
+  // Outside pages (no keyboard tips). Client One also answers about the client's own camps
   'Camp Request Form': ['How do I fill this form?', 'Why must the camp be booked in advance?', 'The address is not listed. What do I do?'],
   'Activity Form': ['What do I need to submit?', 'My camera or location is not working', 'How do I upload the Doctor Form?'],
-  'Client One Portal': ['What is in each section?', 'How do I export my camps?', 'Where are my invoices?'],
+  'Client One Portal': ['How are our camps doing this month?', 'Show my camps tomorrow', 'How do I export my camps?'],
 };
 const GUEST_MODULES = new Set(['Camp Request Form', 'Activity Form', 'Client One Portal']);
 const DEFAULT_PROMPTS = ['What can I do here?', 'What’s waiting for me?'];
@@ -139,6 +140,8 @@ export default function ZenMessageList({
   userFirstName = '',
   aiMode = 'unknown',
   audio,
+  isOpen = false,
+  loadBrief,
   onQuickPrompt,
 }) {
   const bottomRef = useRef(null);
@@ -165,9 +168,10 @@ export default function ZenMessageList({
 
   if (!messages.length) {
     const moduleName = routeContext?.module || 'TYLO One';
+    const showBrief = Boolean(loadBrief) && hasCampBrief(routeContext?.module);
     return (
       <div className="zen-messages zen-messages--empty">
-        <div className="zen-welcome">
+        <div className={`zen-welcome${showBrief ? ' zen-welcome--brief' : ''}`}>
           <div className="zen-welcome__avatar" aria-hidden="true">
             <ZenIcon size={34} />
           </div>
@@ -176,10 +180,14 @@ export default function ZenMessageList({
             {userFirstName ? `, ${userFirstName}` : ''}
           </h3>
           <p className="zen-welcome__desc">
-            {routeContext?.guest
+            {routeContext?.guest && showBrief
+              ? <>I’m Zen. Ask me about your camps, or how to use <strong>Client One</strong>.</>
+              : routeContext?.guest
               ? <>I’m Zen. Ask me how to use the <strong>{moduleName}</strong>.</>
               : <>I’m Zen, your guide to TYLO One. What would you like to do in <strong>{moduleName}</strong>?</>}
           </p>
+
+          {showBrief ? <ZenCampBrief isOpen={isOpen} loadBrief={loadBrief} onAsk={onQuickPrompt} /> : null}
 
           <div className="zen-suggestions" role="group" aria-label="Suggested questions">
             <p className="zen-suggestions__label">You could ask me</p>
@@ -256,8 +264,8 @@ const ZenMessageItem = memo(function ZenMessageItem({ msg, audio }) {
 });
 
 /**
- * Honest wait states, shown only until the first word arrives. Zen has no tools yet, so
- * there are no "checking records" stages: just thinking, then a plain note if it's slow.
+ * Honest wait states, shown only until the first word arrives: just thinking, then a plain
+ * note if it's slow.
  * The thresholds sit below the server's 15 s first-word limit, after which Retry appears.
  */
 export const ZEN_PENDING_STAGES = [

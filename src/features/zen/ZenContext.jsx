@@ -315,6 +315,11 @@ export function ZenProvider({
     [abortVoice, adapter, keepPartialReply, routeContext, stopAudio],
   );
 
+  const loadBrief = useCallback(
+    (options) => (typeof activeAdapter?.getBrief === 'function' ? activeAdapter.getBrief(options) : null),
+    [activeAdapter],
+  );
+
   const retryLastPrompt = useCallback(() => {
     if (!lastFailedPrompt || isSending) return;
     void sendPrompt(lastFailedPrompt, { reuseExistingUserBubble: true });
@@ -375,6 +380,7 @@ export function ZenProvider({
       clearError: () => setError(''),
       lastFailedPrompt,
       sendPrompt,
+      loadBrief,
       retryLastPrompt,
       stopGenerating,
       clearSession,
@@ -398,6 +404,7 @@ export function ZenProvider({
       isOpen,
       isSending,
       lastFailedPrompt,
+      loadBrief,
       messages,
       openDrawer,
       retryLastPrompt,

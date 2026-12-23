@@ -12,11 +12,10 @@ export const WA_PERMS = Object.freeze({
 
 export const WA_ANY_ACCESS = [WA_PERMS.READ, WA_PERMS.SEND, WA_PERMS.MANAGE];
 
-export const PURPOSE_OPTIONS = [
-  { value: 'transactional', label: 'Transactional (updates, reminders)' },
-  { value: 'marketing', label: 'Marketing (needs opt-in)' },
-  { value: 'authentication', label: 'Authentication (one-time codes)' },
-];
+/** Why a template is sent follows from the category Meta approved it in. */
+export function purposeOf(template) {
+  return { MARKETING: 'marketing', AUTHENTICATION: 'authentication' }[template?.category] || 'transactional';
+}
 
 export const CONSENT_BASIS_OPTIONS = [
   { value: 'explicit_consent', label: 'They explicitly agreed to WhatsApp messages' },
@@ -25,21 +24,43 @@ export const CONSENT_BASIS_OPTIONS = [
 ];
 
 const STATUS_META = {
-  queued: { label: 'Queued', tone: 'pending', tick: '🕓' },
-  sending: { label: 'Sending', tone: 'pending', tick: '🕓' },
-  accepted: { label: 'Sent to WhatsApp', tone: 'pending', tick: '✓' },
-  sent: { label: 'Sent', tone: 'ok', tick: '✓' },
-  delivered: { label: 'Delivered', tone: 'ok', tick: '✓✓' },
-  read: { label: 'Read', tone: 'read', tick: '✓✓' },
-  failed: { label: 'Failed', tone: 'error', tick: '!' },
-  ambiguous: { label: 'Not confirmed', tone: 'warning', tick: '?' },
-  blocked: { label: 'Blocked', tone: 'error', tick: '⦸' },
-  cancelled: { label: 'Cancelled', tone: 'muted', tick: '–' },
-  received: { label: 'Received', tone: 'muted', tick: '' },
+  queued: { label: 'Waiting to send', tone: 'pending', icon: 'clock' },
+  sending: { label: 'Sending', tone: 'pending', icon: 'clock' },
+  accepted: { label: 'Sent', tone: 'pending', icon: 'tick' },
+  sent: { label: 'Sent', tone: 'ok', icon: 'tick' },
+  delivered: { label: 'Delivered', tone: 'ok', icon: 'ticks' },
+  read: { label: 'Read', tone: 'read', icon: 'ticks' },
+  failed: { label: 'Not delivered', tone: 'error', icon: 'alert' },
+  ambiguous: { label: 'Not confirmed', tone: 'warning', icon: 'alert' },
+  blocked: { label: 'Not sent', tone: 'error', icon: 'alert' },
+  cancelled: { label: 'Cancelled', tone: 'muted', icon: '' },
+  received: { label: 'Received', tone: 'muted', icon: '' },
 };
 
 export function statusMeta(status) {
-  return STATUS_META[status] || { label: status || 'Unknown', tone: 'muted', tick: '' };
+  return STATUS_META[status] || { label: status || 'Unknown', tone: 'muted', icon: '' };
+}
+
+/** Meta's error codes in plain words, with what to do. */
+const META_ERRORS = {
+  130472: 'WhatsApp chose not to deliver this message to them. Call them instead.',
+  131026: 'This number is not on WhatsApp, or it cannot receive messages. Check the number or call them.',
+  131042: 'There is a payment problem on the WhatsApp account. Ask an admin to check billing in Meta.',
+  131047: 'More than 24 hours have passed since they last wrote. Send a template instead.',
+  131049: 'WhatsApp held this back so they do not get too many messages. Try again tomorrow, or call them.',
+  131050: 'They have stopped marketing messages from us.',
+  132000: 'The number of details does not match the approved template.',
+  132001: 'This template is not available at Meta any more. Refresh the templates and choose again.',
+  132015: 'Meta has paused this template because of low quality. Use another one.',
+  132016: 'Meta has switched this template off. Use another one.',
+};
+
+export function problemText(message) {
+  if (message.blockedReason) return message.blockedReason;
+  const { code, message: raw } = message.lastError || {};
+  if (META_ERRORS[code]) return META_ERRORS[code];
+  if (message.status === 'ambiguous') return 'WhatsApp did not confirm this message. It may have been delivered, so check before sending it again.';
+  return raw ? `WhatsApp could not deliver this message (${raw}).` : 'WhatsApp could not deliver this message.';
 }
 
 /** Random idempotency key (one per compose action, reused for its retries). */
@@ -72,6 +93,35 @@ export function checkPhoneInput(raw) {
 export function templateFieldCounts(template) {
   const a = template?.analysis || {};
   return { body: Number(a.bodyParamCount) || 0, header: Number(a.headerParamCount) || 0 };
+}
+
+/**
+ * What each blank in a template is, read from its own wording: "*Doctor Name:* Dr. {{2}}" is "Doctor Name".
+ * @returns {string[]} one label per blank, in order
+ */
+export function templateFieldLabels(text) {
+  const labels = [];
+  for (const line of String(text || '').split('\n')) {
+    const blanks = [...line.matchAll(/\{\{\s*(\d+)\s*\}\}/g)].map((m) => Number(m[1]));
+    const label = /^\*([^*:]+):\*/.exec(line.trim())?.[1];
+    for (const n of blanks) labels[n - 1] = blanks.length === 1 && label ? label : `Value ${n}`;
+  }
+  return Array.from(labels, (l, i) => l || `Value ${i + 1}`);
+}
+
+/** "camp_worker_released" → "Camp worker released" */
+export function templateTitle(name) {
+  const s = String(name || '').replace(/_/g, ' ').trim();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** @returns {{ key: 'approved'|'review'|'rejected'|'other', label: string }} */
+export function templateState(t) {
+  if (t.remoteMissing) return { key: 'other', label: 'Deleted at Meta' };
+  if (t.status === 'APPROVED') return { key: 'approved', label: 'Approved' };
+  if (['PENDING', 'IN_APPEAL'].includes(t.status)) return { key: 'review', label: 'In review' };
+  if (t.status === 'REJECTED') return { key: 'rejected', label: 'Rejected' };
+  return { key: 'other', label: templateTitle(String(t.status || 'unknown').toLowerCase()) };
 }
 
 /** Replace {{n}} with values; unfilled placeholders stay visible. */
@@ -113,16 +163,56 @@ export function windowRemaining(expiresAt, now = Date.now()) {
 
 export function conversationTitle(conversation) {
   const c = conversation?.contact || {};
-  return c.displayName || c.profileName || c.phone || c.phoneMasked || 'Unknown contact';
+  return conversation?.knownAs?.name || c.displayName || c.profileName || c.phone || c.phoneMasked || 'Unknown contact';
 }
 
-export function formatTime(iso, now = new Date()) {
+const DAY_MS = 86_400_000;
+const validDate = (iso) => {
   const d = new Date(iso || '');
-  if (Number.isNaN(d.getTime())) return '';
-  const sameDay = d.toDateString() === now.toDateString();
-  return sameDay
-    ? d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
-    : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+
+/** "10:05 AM" */
+export function formatClock(iso) {
+  return validDate(iso)?.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) || '';
+}
+
+/** "Today", "Yesterday" or "Fri, 15-01-2027" */
+export function formatDay(iso, now = new Date()) {
+  const d = validDate(iso);
+  if (!d) return '';
+  if (d.toDateString() === now.toDateString()) return 'Today';
+  if (d.toDateString() === new Date(now.getTime() - DAY_MS).toDateString()) return 'Yesterday';
+  const two = (n) => String(n).padStart(2, '0');
+  return `${d.toLocaleDateString('en-US', { weekday: 'short' })}, ${two(d.getDate())}-${two(d.getMonth() + 1)}-${d.getFullYear()}`;
+}
+
+/** The time today, otherwise the day. */
+export function formatTime(iso, now = new Date()) {
+  const day = formatDay(iso, now);
+  return day === 'Today' ? formatClock(iso) : day.replace(/^\w+, /, '');
+}
+
+/** How long someone has been waiting: "5 min", "3 h", "2 days". */
+export function waitedFor(iso, now = Date.now()) {
+  const minutes = Math.max(1, Math.floor((now - Date.parse(iso)) / 60_000));
+  if (!Number.isFinite(minutes)) return '';
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} h`;
+  const days = Math.floor(hours / 24);
+  return days === 1 ? '1 day' : `${days} days`;
+}
+
+export function initials(name) {
+  const words = String(name || '').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter((w) => /^\p{L}/u.test(w));
+  return words.length ? [words[0], words.length > 1 ? words.at(-1) : ''].map((w) => w.charAt(0).toUpperCase()).join('') : '#';
+}
+
+/** Who sent an outgoing message, as shown above it. */
+export function senderLabel(m) {
+  if (m.createdBy) return m.createdByName || 'Tylo team';
+  return m.sourceModule === 'zen' ? 'Zen' : 'Automatic';
 }
 
 export const RECIPIENT_SOURCE_LABEL = {

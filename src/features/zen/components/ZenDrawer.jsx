@@ -35,6 +35,7 @@ export default function ZenDrawer() {
     clearError,
     lastFailedPrompt,
     sendPrompt,
+    loadBrief,
     retryLastPrompt,
     stopGenerating,
     clearSession,
@@ -350,6 +351,8 @@ export default function ZenDrawer() {
           userFirstName={userFirstName}
           aiMode={aiMode}
           audio={audio}
+          isOpen={isOpen}
+          loadBrief={loadBrief}
           onQuickPrompt={(prompt) => void sendPrompt(prompt)}
         />
 

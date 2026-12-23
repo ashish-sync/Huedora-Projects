@@ -1,0 +1,150 @@
+/* Camps at a glance (Zen's opening view), and the status badge on its camp cards */
+.zen-tone--danger { --zen-tone-bg: var(--status-danger-bg); --zen-tone-text: var(--status-danger-text); --zen-tone-border: var(--status-danger-border); }
+.zen-tone--warning { --zen-tone-bg: var(--status-warning-bg); --zen-tone-text: var(--status-warning-text); --zen-tone-border: var(--status-warning-border); }
+.zen-tone--success { --zen-tone-bg: var(--status-success-bg); --zen-tone-text: var(--status-success-text); --zen-tone-border: var(--status-success-border); }
+.zen-tone--info { --zen-tone-bg: var(--status-info-bg); --zen-tone-text: var(--status-info-text); --zen-tone-border: var(--status-info-border); }
+.zen-tone--plain { --zen-tone-bg: var(--bg-card); --zen-tone-text: var(--text-primary); --zen-tone-border: var(--border-board); }
+
+.zen-brief {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+  margin-top: var(--space-2, 8px);
+  text-align: left;
+}
+
+.zen-brief__heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0;
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.zen-brief__time {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.zen-brief__tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2, 8px);
+}
+
+.zen-brief__tile,
+.zen-brief__camp {
+  border: 1px solid var(--zen-tone-border, var(--border-board));
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.zen-brief__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 64px;
+  padding: var(--space-2, 8px);
+  background: var(--zen-tone-bg, var(--bg-card));
+}
+
+.zen-brief__value {
+  font-size: var(--text-h3-size);
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--zen-tone-text, var(--text-primary));
+}
+
+.zen-brief__label {
+  font-size: var(--text-caption-size);
+  line-height: 1.25;
+  color: var(--text-secondary);
+}
+
+.zen-brief__tile--loading {
+  background: var(--bg-nested);
+  border-color: transparent;
+}
+
+.zen-brief__top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1, 4px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zen-brief__camp {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+}
+
+.zen-brief__camp svg {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.zen-brief__camp-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--text-body-sm-size);
+}
+
+.zen-brief__camp-text span {
+  color: var(--zen-tone-text);
+  overflow-wrap: anywhere;
+}
+
+.zen-brief__tile:hover,
+.zen-brief__camp:hover {
+  border-color: var(--accent-primary);
+}
+
+.zen-brief__tile:focus-visible,
+.zen-brief__camp:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--accent-primary));
+  outline-offset: 2px;
+}
+
+.zen-badge {
+  float: right;
+  margin-left: var(--space-2, 8px);
+  padding: 1px 8px;
+  border: 1px solid var(--zen-tone-border);
+  border-radius: 999px;
+  background: var(--zen-tone-bg);
+  color: var(--zen-tone-text);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+}
+
+/* The figures say it all; the drawer header already carries Zen's icon */
+.zen-welcome--brief .zen-welcome__avatar {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .zen-brief__tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .zen-brief__tile {
+    min-height: 0;
+  }
+}

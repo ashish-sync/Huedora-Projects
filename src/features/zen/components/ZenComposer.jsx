@@ -254,7 +254,7 @@ export default function ZenComposer({
       </div>
       <p id="zen-composer-hint" className="zen-composer__footnote">
         {guest
-          ? 'Zen can make mistakes. It cannot see or change your records.'
+          ? 'Zen can make mistakes. It can never change your records.'
           : 'Zen can make mistakes. It can only view data, never change it.'}
       </p>
     </div>

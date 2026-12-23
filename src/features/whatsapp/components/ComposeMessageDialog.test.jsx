@@ -40,9 +40,9 @@ function preview(overrides = {}) {
 
 async function fillTemplate(user) {
   await user.selectOptions(await screen.findByRole('combobox', { name: 'Template' }), 'camp_reminder|en');
-  await user.type(screen.getByRole('textbox', { name: 'Value {{1}}' }), 'Asha');
-  await user.type(screen.getByRole('textbox', { name: 'Value {{2}}' }), 'Pune');
-  await user.type(screen.getByRole('textbox', { name: 'Value {{3}}' }), 'Monday');
+  await user.type(screen.getByRole('textbox', { name: 'Value 1' }), 'Asha');
+  await user.type(screen.getByRole('textbox', { name: 'Value 2' }), 'Pune');
+  await user.type(screen.getByRole('textbox', { name: 'Value 3' }), 'Monday');
 }
 
 beforeEach(() => {
@@ -121,7 +121,7 @@ describe('ComposeMessageDialog', () => {
     expect(whatsappApi.send).not.toHaveBeenCalled();
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'How did they agree to WhatsApp messages?' }), 'explicit_consent');
-    await user.type(screen.getByRole('textbox', { name: 'Evidence / note' }), 'Signed form at Pune camp');
+    await user.type(screen.getByRole('textbox', { name: 'Note' }), 'Signed form at Pune camp');
     await user.click(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(whatsappApi.send).toHaveBeenCalledTimes(1));
     expect(whatsappApi.send.mock.calls[0][0].attestation).toEqual({ basis: 'explicit_consent', evidence: 'Signed form at Pune camp' });
@@ -132,9 +132,9 @@ describe('ComposeMessageDialog', () => {
     whatsappApi.previewRecipient.mockResolvedValue(preview());
     render(<ComposeMessageDialog open onClose={() => {}} onSent={() => {}} templates={[TEMPLATE]} initialRecipient={{ waContactId: 'wct_1' }} />);
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Template' }), 'camp_reminder|en');
-    await user.type(screen.getByRole('textbox', { name: 'Value {{1}}' }), 'Asha     Rao');
-    await user.type(screen.getByRole('textbox', { name: 'Value {{2}}' }), 'Pune');
-    await user.type(screen.getByRole('textbox', { name: 'Value {{3}}' }), 'Mon');
+    await user.type(screen.getByRole('textbox', { name: 'Value 1' }), 'Asha     Rao');
+    await user.type(screen.getByRole('textbox', { name: 'Value 2' }), 'Pune');
+    await user.type(screen.getByRole('textbox', { name: 'Value 3' }), 'Mon');
     await user.click(screen.getByRole('button', { name: 'Send' }));
     expect(whatsappApi.send).not.toHaveBeenCalled();
   });

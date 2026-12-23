@@ -302,7 +302,8 @@ function PinGate({ accessId, onSuccess }) {
   );
 }
 
-function PasswordResetGate({ onDone, onSignOut }) {
+/** `firstPassword`: signed in with their PIN and has no password yet, so there is none to ask for. */
+function PasswordResetGate({ firstPassword = false, onDone, onSignOut }) {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -310,10 +311,9 @@ function PasswordResetGate({ onDone, onSignOut }) {
   const [error, setError] = useState('');
 
   const canSubmit = !busy
-    && currentPassword.length >= 8
+    && (firstPassword || currentPassword.length >= 8)
     && newPassword.length >= 8
-    && newPassword === confirmPassword
-    && newPassword !== '87654321';
+    && newPassword === confirmPassword;
 
   async function submit(e) {
     e?.preventDefault?.();
@@ -321,15 +321,14 @@ function PasswordResetGate({ onDone, onSignOut }) {
       setError('New password and confirmation do not match');
       return;
     }
-    if (newPassword === '87654321') {
-      setError('Choose a password other than the starting password');
-      return;
-    }
     if (!canSubmit) return;
     setBusy(true);
     setError('');
     try {
-      const data = await clientOneApi.changePassword({ currentPassword, newPassword });
+      const data = await clientOneApi.changePassword({
+        currentPassword: firstPassword ? undefined : currentPassword,
+        newPassword,
+      });
       onDone?.(data);
     } catch (err) {
       setError(err?.message || 'Could not change password');
@@ -341,24 +340,28 @@ function PasswordResetGate({ onDone, onSignOut }) {
   return (
     <div className="client-one client-one--gate">
       <div className="client-one-gate">
-        <form className="client-one-gate__card" onSubmit={submit} aria-label="Reset password">
+        <form className="client-one-gate__card" onSubmit={submit} aria-label={firstPassword ? 'Set your password' : 'Reset password'}>
           <div className="client-one-gate__card-head">
-            <h2 className="client-one-gate__card-title">Reset password</h2>
+            <h2 className="client-one-gate__card-title">{firstPassword ? 'Set your password' : 'Reset password'}</h2>
             <p className="client-one-gate__card-desc">
-              Set a new password before you continue. The starting password cannot be reused.
+              {firstPassword
+                ? 'Choose your own password before you continue. Use at least 8 characters.'
+                : 'Set a new password before you continue. The starting password cannot be reused.'}
             </p>
           </div>
           <div className="client-one-gate__stack">
-            <Input
-              label="Current password"
-              containerClassName="client-one-gate__field"
-              className="client-one-gate__control"
-              type="password"
-              autoComplete="current-password"
-              value={currentPassword}
-              onChange={(e) => { setCurrentPassword(e.target.value); setError(''); }}
-              required
-            />
+            {firstPassword ? null : (
+              <Input
+                label="Current password"
+                containerClassName="client-one-gate__field"
+                className="client-one-gate__control"
+                type="password"
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(e) => { setCurrentPassword(e.target.value); setError(''); }}
+                required
+              />
+            )}
             <Input
               label="New password"
               containerClassName="client-one-gate__field"
@@ -788,6 +791,7 @@ export default function ClientOneApp({
   if (mustChangePassword) {
     return (
       <PasswordResetGate
+        firstPassword={(session?.member || session?.client?.member)?.hasPassword === false}
         onSignOut={signOut}
         onDone={(data) => {
           setSession((prev) => {

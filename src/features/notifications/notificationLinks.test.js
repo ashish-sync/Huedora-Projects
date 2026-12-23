@@ -16,6 +16,12 @@ describe('notificationLinks', () => {
     ).toBe('/asset-one/assets/ast-1');
   });
 
+  it('deep-links a waiting WhatsApp client to the conversation', () => {
+    expect(
+      notificationEntityPath({ entityType: 'whatsapp_conversation', entityId: 'wcv_1' }),
+    ).toBe('/whatsapp-centre?c=wcv_1');
+  });
+
   it('deep-links camp entities to manage edit', () => {
     expect(
       notificationEntityPath({

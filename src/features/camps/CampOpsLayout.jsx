@@ -20,6 +20,7 @@ import '../../styles/components/search-field.css';
 const pageTitles = {
   '/camp-one/manage': { title: NAV.CAMP_MANAGE, subtitle: 'Review, approve, execute, and manage camps' },
   '/camp-one/recovery': { title: NAV.CAMP_RECOVERY, subtitle: 'Search, export, and restore soft-deleted camps' },
+  '/camp-one/doctor-consents': { title: NAV.CAMP_DOCTOR_CONSENTS, subtitle: 'Doctors who agreed to camps, with number, state and date' },
   '/camp-one/communications/paste': { title: NAV.CAMP_CREATE, subtitle: 'Paste camp details, extract fields, and create camps' },
   '/camp-one/communications/email': { title: NAV.CAMP_CREATE, subtitle: 'Review inbox, extract camps, and manage email rules' },
   '/camp-one/communications/upload': { title: NAV.CAMP_CREATE, subtitle: 'Upload CSV, map columns, and import camps' },
@@ -123,7 +124,7 @@ function CampOpsLayoutBody({
 }
 
 export default function CampOpsLayout() {
-  const { hasPermission, canRecoverCamps, canAccessCampModule } = useCampOpsAuth();
+  const { hasPermission, canRecoverCamps, canSeeDoctorConsents, canAccessCampModule } = useCampOpsAuth();
   const location = useLocation();
   const { pathname } = location;
   const [searchParams] = useSearchParams();
@@ -134,12 +135,14 @@ export default function CampOpsLayout() {
   const isRecovery = isRecoveryRoute(pathname);
   const isCreateCamps = isCreateCampsRoute(pathname);
   const canManageRecovery = Boolean(canRecoverCamps?.());
+  const showConsentsTab = Boolean(canSeeDoctorConsents?.());
+  const isDoctorConsents = pathname === '/camp-one/doctor-consents';
   const showCampToolbar = isCampsList;
   const showRecoveryToolbar = isRecovery && canManageRecovery;
-  const showStageSelect = !isCreateCamps && !isRecovery;
+  const showStageSelect = !isCreateCamps && !isRecovery && !isDoctorConsents;
   const showCreateModeSelect = isCreateCamps;
   // Section tabs already name Create / Manage / Deleted — keep h2 for Create/Edit camp forms only.
-  const showSectionTitle = !isCampsList && !isRecovery && !isCreateCamps;
+  const showSectionTitle = !isCampsList && !isRecovery && !isCreateCamps && !isDoctorConsents;
   const manageListTo = returnTo
     ? `/camp-one/manage?returnTo=${encodeURIComponent(returnTo)}`
     : '/camp-one/manage';
@@ -185,9 +188,10 @@ export default function CampOpsLayout() {
         label: NAV.CAMP_RECOVERY,
         show: canManageRecovery,
       },
+      { to: '/camp-one/doctor-consents', end: true, label: NAV.CAMP_DOCTOR_CONSENTS, show: showConsentsTab },
     ];
     return items.filter((item) => item.show);
-  }, [hasPermission, canManageRecovery]);
+  }, [hasPermission, canManageRecovery, showConsentsTab]);
 
   if (!allowed) {
     return (

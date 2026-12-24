@@ -7803,6 +7803,59 @@ body:has(.login-page),
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
+.personal-greetings-tick { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: var(--text-body-sm-size); cursor: pointer; }
+.personal-greetings-tick.personal-greetings-tick input { flex: none; margin: 0; padding: 0; }
+.personal-greetings-paused { display: block; margin-top: 2px; font-size: var(--text-label-size); color: var(--status-warning-text); }
+
+/* Number and email in one table cell: a small icon in line with each. */
+.contact-lines { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
+.contact-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.contact-line svg,
+.contact-line img { flex: none; }
+.contact-line svg { color: var(--muted); }
+.contact-line__text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contact-line--check { font-size: var(--text-label-size); color: var(--status-warning-text); }
+.contact-line--sub { font-size: var(--text-label-size); color: var(--muted); }
+button.contact-line { cursor: pointer; }
+button.contact-line:hover { color: var(--brand); }
+button.contact-line:hover .contact-line__text { text-decoration: underline; text-underline-offset: 2px; }
+button.contact-line:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
+
+.inv-link.cd-provider-link {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-weight: 500;
+}
+
+.cd-provider-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 var(--space-2, 8px) 4px;
+  font-size: var(--text-body-size);
+  color: var(--text, #0f172a);
+}
+
+.cd-worker-fields {
+  display: grid;
+  gap: 14px;
+}
+
 .esign-party-email-row {
   display: flex;
   align-items: center;

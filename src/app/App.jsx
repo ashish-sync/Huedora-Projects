@@ -1,3 +1,4 @@
+import { LightOnly } from '../shared/theme.jsx';
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useParams, useLocation } from 'react-router-dom';
 import { useAuth } from '../shared/auth.jsx';
@@ -31,7 +32,11 @@ const RolePermissionMasterPage = lazy(() => import('../features/users/RolePermis
 const VerificationsPage = lazy(() => import('../features/verifications/VerificationsPage.jsx'));
 const AssetRequestsPage = lazy(() => import('../features/assetRequests/AssetRequestsPage.jsx'));
 const RequestProductUploadPage = lazy(() => import('../features/assetRequests/RequestProductUploadPage.jsx'));
-const CampExecutePage = lazy(() => import('../features/camps/executor/CampExecutePage.jsx'));
+const CampConsentPage = lazy(() => import('../features/camps/consent/CampConsentPage.jsx'));
+const loadCampExecutePage = () => import('../features/camps/executor/CampExecutePage.jsx');
+const CampExecutePage = lazy(loadCampExecutePage);
+// Activity Links open on phones with weak networks: fetch the form together with the app, not after it.
+if (/^\/(e|camp-execute)\//.test(window.location.pathname)) loadCampExecutePage().catch(() => {});
 const CampProgramRequestPage = lazy(() => import('../features/camps/requestForm/CampProgramRequestPage.jsx'));
 /** Help-only Zen for outside pages (request form, Activity Form, Client One portal). */
 const GuestZen = lazy(() => import('../features/zen/GuestZen.jsx'));
@@ -48,6 +53,7 @@ const PerformancePage = lazy(() => import('../features/performance/PerformancePa
 const ZenVoicePage = lazy(() => import('../features/zenVoice/ZenVoicePage.jsx'));
 const CampOpsLayout = lazy(() => import('../features/camps/CampOpsLayout.jsx'));
 const CampManagePage = lazy(() => import('../features/camps/CampManagePage.jsx'));
+const DoctorConsentsPage = lazy(() => import('../features/camps/DoctorConsentsPage.jsx'));
 const CampRecoveryPage = lazy(() => import('../features/camps/CampRecoveryPage.jsx'));
 const SabTheekPage = lazy(() => import('../features/sabTheek/SabTheekPage.jsx'));
 const CampFormPage = lazy(() => import('../features/camps/CampFormPage.jsx'));
@@ -188,10 +194,11 @@ export default function App() {
       <Route path="/s/:token" element={<Suspense fallback={<PageLoader />}><RecipientSignPage /></Suspense>} />
       <Route path="/sign/:token" element={<Suspense fallback={<PageLoader />}><RecipientSignPage /></Suspense>} />
       <Route path="/request-upload/:token" element={<Suspense fallback={<PageLoader />}><RequestProductUploadPage /></Suspense>} />
-      <Route path="/camp-execute/:token" element={<Suspense fallback={<PageLoader />}><GuestZen page="activity-form"><CampExecutePage /></GuestZen></Suspense>} />
-      <Route path="/e/:token" element={<Suspense fallback={<PageLoader />}><GuestZen page="activity-form"><CampExecutePage /></GuestZen></Suspense>} />
-      <Route path="/camp-request/:token" element={<Suspense fallback={<PageLoader />}><GuestZen page="request-form"><CampProgramRequestPage /></GuestZen></Suspense>} />
-      <Route path="/c/:token" element={<Suspense fallback={<PageLoader />}><GuestZen page="request-form"><CampProgramRequestPage /></GuestZen></Suspense>} />
+      <Route path="/camp-execute/:token" element={<LightOnly><Suspense fallback={<PageLoader />}><GuestZen page="activity-form"><CampExecutePage /></GuestZen></Suspense></LightOnly>} />
+      <Route path="/e/:token" element={<LightOnly><Suspense fallback={<PageLoader />}><GuestZen page="activity-form"><CampExecutePage /></GuestZen></Suspense></LightOnly>} />
+      <Route path="/consent/:token" element={<LightOnly><Suspense fallback={<PageLoader />}><CampConsentPage /></Suspense></LightOnly>} />
+      <Route path="/camp-request/:token" element={<LightOnly><Suspense fallback={<PageLoader />}><GuestZen page="request-form"><CampProgramRequestPage /></GuestZen></Suspense></LightOnly>} />
+      <Route path="/c/:token" element={<LightOnly><Suspense fallback={<PageLoader />}><GuestZen page="request-form"><CampProgramRequestPage /></GuestZen></Suspense></LightOnly>} />
       <Route path="/client-one" element={<Suspense fallback={<PageLoader />}><GuestZen page="client-one"><ClientOneApp /></GuestZen></Suspense>} />
       <Route path="/o/:accessId" element={<Suspense fallback={<PageLoader />}><GuestZen page="client-one"><ClientOneApp /></GuestZen></Suspense>} />
       <Route
@@ -288,6 +295,7 @@ export default function App() {
                   <Route path="manage/:id/edit" element={<CampFormPage />} />
                   <Route path="monitoring" element={<Navigate to={MODULE_PATH.SAB_THEEK} replace />} />
                   <Route path="recovery" element={<CampRecoveryPage />} />
+                  <Route path="doctor-consents" element={<DoctorConsentsPage />} />
                   <Route
                     path="operations"
                     element={<Navigate to={`${MODULE_PATH.DASHBOARD}?tab=drilldown&module=camps`} replace />}

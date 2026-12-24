@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Ban, CircleCheck, Mail, Plus, Trash2 } from 'lucide-react';
+import { Ban, CircleCheck, Mail, MessageCircle, Plus, Trash2 } from 'lucide-react';
 import { api, downloadExcel } from '../../shared/api.js';
 import { useAuth } from '../../shared/auth.jsx';
 import { MODULE, FILTER, ACTION } from '../../shared/labels.js';
@@ -101,6 +101,8 @@ export default function AgreementsPage() {
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [emailTarget, setEmailTarget] = useState(null);
   const [emailBusy, setEmailBusy] = useState(false);
+  const [whatsappTarget, setWhatsappTarget] = useState(null);
+  const [whatsappBusy, setWhatsappBusy] = useState(false);
   const [emailMsg, setEmailMsg] = useState('');
   const [statusTarget, setStatusTarget] = useState(null);
   const [statusBusy, setStatusBusy] = useState(false);
@@ -225,6 +227,21 @@ export default function AgreementsPage() {
     }
   };
 
+  const handleConfirmWhatsApp = async () => {
+    setWhatsappBusy(true);
+    setError('');
+    setEmailMsg('');
+    try {
+      const res = await api(`/agreements/${whatsappTarget._id}/whatsapp`, { method: 'POST', body: {} });
+      setEmailMsg(`Sent “${whatsappTarget.title || whatsappTarget.agreementNumber}” on WhatsApp to ${res?.data?.whatsappDelivery?.to || whatsappTarget.partyMobile}.`);
+    } catch (e) {
+      setError(e.message || 'Could not send on WhatsApp');
+    } finally {
+      setWhatsappBusy(false);
+      setWhatsappTarget(null);
+    }
+  };
+
   const handleConfirmStatus = async () => {
     if (!statusTarget || !canWriteDocuments) return;
     const { doc, step } = statusTarget;
@@ -327,6 +344,8 @@ export default function AgreementsPage() {
           showRowActions
             ? (a) => [
                 canWriteDocuments && a.partyEmail && { label: 'Email', icon: Mail, onClick: () => setEmailTarget(a) },
+                canWriteDocuments && a.partyMobile && ['SENT', 'PARTIALLY_SIGNED'].includes(a.status)
+                  && { label: 'WhatsApp', icon: MessageCircle, onClick: () => setWhatsappTarget(a) },
                 canDeleteDocuments && { label: 'Delete', icon: Trash2, danger: true, onClick: () => requestDeleteDocument(a) },
                 canWriteDocuments && statusAction(a, (doc, step) => setStatusTarget({ doc, step })),
               ]
@@ -372,6 +391,16 @@ export default function AgreementsPage() {
         onCancel={() => {
           if (!emailBusy) setEmailTarget(null);
         }}
+      />
+      <ConfirmDialog
+        open={Boolean(whatsappTarget)}
+        title="Send on WhatsApp?"
+        message={whatsappTarget ? `Send the link to “${whatsappTarget.title || whatsappTarget.agreementNumber}” to ${whatsappTarget.partyName} on ${whatsappTarget.partyMobile}.` : ''}
+        confirmLabel="Send"
+        confirmVariant="primary"
+        loading={whatsappBusy}
+        onConfirm={handleConfirmWhatsApp}
+        onCancel={() => setWhatsappTarget(null)}
       />
       <ConfirmDialog
         open={Boolean(statusTarget)}

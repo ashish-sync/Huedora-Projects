@@ -1,4 +1,5 @@
-export const BRAND_LOGO_SRC = '/tylo-one-logo.png';
+/** Shown at 88px or less, so a small copy keeps pages quick on weak networks. */
+export const BRAND_LOGO_SRC = '/brand/tylo-emblem-256.png';
 export const BRAND_LOGO_ALT = 'Tylo Care';
 
 /** High-resolution logo with clear (transparent) background for public legal/support pages. */

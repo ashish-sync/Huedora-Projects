@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import {
   Calendar, Camera, Check, ChevronLeft, ChevronRight, MapPin, Save, Trash2, Upload, User, Send,
@@ -9,6 +9,8 @@ import { prepareGpsSelfieForUpload } from '../utils/prepareGpsSelfieForUpload.js
 import { formatTime, normalizeTimeOfDay } from '../../../shared/dateFormat.js';
 import { resolveCapturedInTime } from '../utils/resolveCapturedInTime.js';
 import { GpsSelfieCapture } from './GpsSelfieCapture.jsx';
+import { compressImageFile } from '../../../shared/imageCompression.js';
+import { SixStepForm, SMALL_PHOTO_BYTES } from './SixStepForm.jsx';
 import './campExecute.css';
 
 const TYLO_LOGO_SRC = '/brand/tylo-logo.jpg';
@@ -49,6 +51,8 @@ function resolveExecuteDocViewUrl(doc, { cacheBust } = {}) {
   const join = resolved.includes('?') ? '&' : '?';
   return `${resolved}${join}v=${encodeURIComponent(String(cacheBust))}`;
 }
+
+const isNetworkError = (err) => err?.code === 'OFFLINE' || err?.code === 'SLOW';
 
 function readGeolocation() {
   return new Promise((resolve, reject) => {
@@ -189,6 +193,14 @@ export default function CampExecutePage() {
   const [selfieCacheBust, setSelfieCacheBust] = useState({});
   const selfieLocalPreviewRef = useRef({});
   const fileRefs = useRef({});
+  /** Goes up with every consent or patient action, so a slower background refresh is dropped. */
+  const fieldActionRef = useRef(0);
+  /** Six-step form: a photo the network could not take yet, kept with its own time and place. */
+  const [heldUpload, setHeldUpload] = useState(null);
+  /** An added patient got no reply; see runFieldAction. */
+  const replyLostRef = useRef(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [canRetryLoad, setCanRetryLoad] = useState(false);
 
   const locked = Boolean(context?.invite?.locked);
   const camp = context?.camp;
@@ -224,6 +236,7 @@ export default function CampExecutePage() {
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setError('');
     campExecuteApi.load(token)
       .then((data) => {
         if (!active) return;
@@ -232,7 +245,9 @@ export default function CampExecutePage() {
         }, { hydrateConsumables: true });
       })
       .catch((err) => {
-        if (active) setError(err.message || 'This execution link is unavailable');
+        if (!active) return;
+        setError(err.message || 'This execution link is unavailable');
+        setCanRetryLoad(isNetworkError(err));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -244,8 +259,9 @@ export default function CampExecutePage() {
       });
       selfieLocalPreviewRef.current = {};
     };
-  }, [token]);
+  }, [token, loadAttempt]);
 
+  const consentOn = context?.fieldConsent?.enabled === true;
   const draftBody = useMemo(() => {
     const body = {
     patientsScreened: patients === '' ? '' : Number(patients),
@@ -259,10 +275,12 @@ export default function CampExecutePage() {
           }))
         : [],
     };
+    // The server stores a blank count as 0, which would look like the Items step was done.
+    if (consentOn && productCount === '') delete body.productCount;
     if (String(inTime).trim()) body.inTime = String(inTime).trim();
     if (String(outTime).trim()) body.outTime = String(outTime).trim();
     return body;
-  }, [inTime, outTime, patients, productCount, consumables, consumablesOn]);
+  }, [inTime, outTime, patients, productCount, consumables, consumablesOn, consentOn]);
 
   const detailsReady = Boolean(patients !== '' && productCount !== '');
 
@@ -303,6 +321,46 @@ export default function CampExecutePage() {
     }
   }
 
+  /** Consent and patient actions: refresh the page data, keep anything typed on other steps. */
+  async function runFieldAction(action, { quiet = false, quietOffline = false, addsPatient = false } = {}) {
+    fieldActionRef.current += 1;
+    setBusy(true);
+    setError('');
+    try {
+      // The last add may have been saved although its reply never arrived: do not add it twice.
+      if (addsPatient && replyLostRef.current) {
+        const latest = await campExecuteApi.refreshConsents(token);
+        const added = latest.fieldConsent.patients.length > context.fieldConsent.patients.length;
+        replyLostRef.current = false;
+        if (added) {
+          setContext(latest);
+          return { ok: true, data: latest };
+        }
+      }
+      const data = await action();
+      setContext(data);
+      return { ok: true, data };
+    } catch (err) {
+      if (addsPatient && isNetworkError(err)) replyLostRef.current = true;
+      const message = err.message || 'Could not save. Try again.';
+      if (!quiet && !(quietOffline && isNetworkError(err))) setError(message);
+      return { ok: false, error: message, noNetwork: isNetworkError(err) };
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Quietly check whether someone has answered their consent link. */
+  const refreshConsents = useCallback(async () => {
+    const started = fieldActionRef.current;
+    try {
+      const data = await campExecuteApi.refreshConsents(token);
+      if (fieldActionRef.current === started) setContext(data);
+    } catch {
+      /* the next check or action will say what is wrong */
+    }
+  }, [token]);
+
   async function goNext() {
     try {
       if (step === 0 && !gpsReady) {
@@ -323,8 +381,9 @@ export default function CampExecutePage() {
     }
   }
 
-  async function onUpload(docType, file) {
+  async function onUpload(docType, file, kept = null) {
     if (!file || locked) return;
+    let prepared = null;
     setBusy(true);
     setError('');
     setNotice('');
@@ -334,8 +393,8 @@ export default function CampExecutePage() {
       let inTimeFromSelfie = '';
       let outTimeFromSelfie = '';
       if (docType === GPS_IN || docType === GPS_OUT) {
-        gps = await readGeolocation();
-        const capturedAt = new Date();
+        gps = kept?.gps || await readGeolocation();
+        const capturedAt = kept?.capturedAt || new Date();
         const clock = toClockHhMm(capturedAt);
         if (docType === GPS_IN) {
           // In Time = max(capture clock, camp start) — early check-in floors to start.
@@ -349,7 +408,7 @@ export default function CampExecutePage() {
           outTimeFromSelfie = clock;
           if (clock) setOutTime(clock);
         }
-        uploadFile = await prepareGpsSelfieForUpload(file, {
+        uploadFile = kept ? file : await prepareGpsSelfieForUpload(file, {
           watermark: {
             campId: camp?.campId || '',
             city: camp?.city || '',
@@ -359,8 +418,14 @@ export default function CampExecutePage() {
             capturedAt,
           },
         });
+        prepared = { docType, file: uploadFile, gps, capturedAt };
         // Show the watermarked capture immediately — don't wait on a remote signed URL.
-        rememberLocalSelfiePreview(docType, uploadFile);
+        if (!kept) rememberLocalSelfiePreview(docType, uploadFile);
+      } else {
+        if (!kept && consentOn && file.type.startsWith('image/')) {
+          uploadFile = await compressImageFile(file, { maxBytes: SMALL_PHOTO_BYTES });
+        }
+        prepared = { docType, file: uploadFile };
       }
       await saveDraft({
         silent: true,
@@ -381,17 +446,45 @@ export default function CampExecutePage() {
       applyContext(data, {
         setContext, setInTime, setOutTime, setPatients, setProductCount, setConsumables, setConsumablesOn,
       });
+      setHeldUpload(null);
       if (inTimeFromSelfie && !toClockHhMm(data?.form?.inTime)) setInTime(inTimeFromSelfie);
       if (outTimeFromSelfie && !toClockHhMm(data?.form?.outTime)) setOutTime(outTimeFromSelfie);
       if (docType !== GPS_IN && docType !== GPS_OUT) {
         setNotice(`${DOC_LABELS[docType]} uploaded`);
       }
     } catch (err) {
+      if (prepared && consentOn && isNetworkError(err)) {
+        setHeldUpload(prepared);
+        setError('');
+        return;
+      }
+      setHeldUpload(null);
       if (docType === GPS_IN || docType === GPS_OUT) revokeLocalSelfiePreview(docType);
       setError(err.message || 'Upload failed');
     } finally {
       setBusy(false);
     }
+  }
+
+  /** Send a kept photo again, unless it did arrive and only the reply was lost. */
+  async function onRetryHeld() {
+    if (!heldUpload || busy) return;
+    setBusy(true);
+    try {
+      const data = await campExecuteApi.refreshConsents(token);
+      const isGps = heldUpload.docType === GPS_IN || heldUpload.docType === GPS_OUT;
+      if (!isGps && docForType(data.documents, heldUpload.docType)) {
+        setContext(data);
+        setHeldUpload(null);
+        setBusy(false);
+        return;
+      }
+    } catch (err) {
+      setBusy(false);
+      setError(err.message);
+      return;
+    }
+    await onUpload(heldUpload.docType, heldUpload.file, heldUpload);
   }
 
   async function onDeleteDoc(doc) {
@@ -400,6 +493,7 @@ export default function CampExecutePage() {
     const fileId = String(doc.fileId || doc.id || doc.storedName || '').trim();
     setBusy(true);
     setError('');
+    if (heldUpload?.docType === doc.docType) setHeldUpload(null);
     try {
       if (isGps) {
         revokeLocalSelfiePreview(doc.docType);
@@ -453,6 +547,12 @@ export default function CampExecutePage() {
       setNotice('Execution submitted for Camp One review');
     } catch (err) {
       setError(err.message || 'Could not submit execution');
+      // It may have gone through although the reply was lost: show the real state.
+      const latest = await campExecuteApi.load(token).catch(() => null);
+      if (latest?.invite?.locked) {
+        setContext(latest);
+        setError('');
+      }
     } finally {
       setBusy(false);
     }
@@ -478,7 +578,44 @@ export default function CampExecutePage() {
           decoding="async"
         />
         <p>{error || 'This execution link is unavailable.'}</p>
+        {canRetryLoad ? (
+          <button type="button" className="camp-execute__btn primary" onClick={() => setLoadAttempt((n) => n + 1)}>Try again</button>
+        ) : null}
       </div>
+    );
+  }
+
+  if (consentOn) {
+    return (
+      <SixStepForm
+        token={token}
+        context={context}
+        busy={busy}
+        error={error}
+        setError={setError}
+        inTime={inTime}
+        outTime={outTime}
+        productCount={productCount}
+        setProductCount={setProductCount}
+        consumables={consumables.filter(hasEnteredConsumable)}
+        setConsumables={(rows) => {
+          setConsumables(rows);
+          setConsumablesOn(rows.length > 0);
+        }}
+        selfies={{
+          in: { ready: gpsReady && heldUpload?.docType !== GPS_IN, url: selfieLocalPreview[GPS_IN] || resolveExecuteDocViewUrl(gpsInDoc, { cacheBust: selfieCacheBust[GPS_IN] }), doc: gpsInDoc },
+          out: { ready: gpsOutReady && heldUpload?.docType !== GPS_OUT, url: selfieLocalPreview[GPS_OUT] || resolveExecuteDocViewUrl(gpsOutDoc, { cacheBust: selfieCacheBust[GPS_OUT] }), doc: gpsOutDoc },
+        }}
+        viewUrl={resolveExecuteDocViewUrl}
+        readLocation={readGeolocation}
+        onUpload={onUpload}
+        held={heldUpload}
+        onRetryHeld={onRetryHeld}
+        onDeleteDoc={onDeleteDoc}
+        onSubmit={onSubmit}
+        run={runFieldAction}
+        refreshConsents={refreshConsents}
+      />
     );
   }
 

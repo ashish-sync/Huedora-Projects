@@ -594,7 +594,7 @@ function requestDetailFields(r) {
     if (r.masterEntity === 'contacts') {
       pushDetail(rows, 'Name', mp.name);
       pushDetail(rows, 'Contact Category', mp.contactCategory);
-      pushDetail(rows, 'Resource Type', mp.resourceType);
+      pushDetail(rows, 'Association', mp.resourceType);
       pushDetail(rows, 'Contact', mp.contact || mp.phone);
       pushDetail(rows, 'Email', mp.email);
       pushDetail(rows, 'Profession / Role', mp.profession);

@@ -420,6 +420,11 @@ export function ZenProvider({
   return <ZenCtx.Provider value={value}>{children}</ZenCtx.Provider>;
 }
 
+/** Zen where it is available, else null (pages that can also be shown without it). */
+export function useOptionalZen() {
+  return useContext(ZenCtx);
+}
+
 export function useZen() {
   const ctx = useContext(ZenCtx);
   if (!ctx) {

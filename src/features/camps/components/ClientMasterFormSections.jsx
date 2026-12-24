@@ -230,7 +230,7 @@ export function ClientMasterFormSectionFields({
             <ProgramFormMasterSelect
               purpose="activity"
               className="client-master-program-form-select"
-              hint="Saved with the programme for later use. HCW screens do not use this form yet."
+              hint="With Digital Consent on, its extra fields are the test values the HCW enters for each patient."
               value={form.activityFormMasterId || ''}
               formName={form.activityFormMasterName || ''}
               disabled={loading}
@@ -249,6 +249,30 @@ export function ClientMasterFormSectionFields({
               />
             </div>
           </div>
+
+          <label className="client-master-digital-consent">
+            <input
+              type="checkbox"
+              checked={form.digitalConsent === true}
+              disabled={loading}
+              onChange={(e) => updateField('digitalConsent', e.target.checked)}
+            />
+            <span>
+              Digital consent and patient entry on the HCW link
+              <small>The doctor (or another person) and every patient agree by WhatsApp code or signed paper form before the camp can be submitted. A doctor’s consent by code covers this client’s camps for 12 months.</small>
+            </span>
+          </label>
+          {form.digitalConsent === true ? (
+            <label className="client-master-test-report">
+              Copy of each patient’s test report
+              <select value={form.testReport || 'optional'} disabled={loading} onChange={(e) => updateField('testReport', e.target.value)}>
+                <option value="off">Not collected</option>
+                <option value="optional">Optional</option>
+                <option value="required">Required</option>
+              </select>
+              <small>Changes here and in the Activity Form apply to camps that have not started. A camp starts when the worker first saves something on its form.</small>
+            </label>
+          ) : null}
         </div>
       );
 

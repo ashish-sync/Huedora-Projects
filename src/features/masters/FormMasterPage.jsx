@@ -17,6 +17,7 @@ import {
   evaluateShowWhen,
   normalizeFormSettings,
 } from './formFieldRuntime.js';
+import HcwActivitySteps from './HcwActivitySteps.jsx';
 import './formMaster.css';
 
 const FALLBACK_CATEGORIES = [
@@ -418,6 +419,7 @@ export default function FormMasterPage({ embedded = false } = {}) {
   const [fieldFormats, setFieldFormats] = useState(FALLBACK_FORMATS);
   const [showOperators, setShowOperators] = useState(FALLBACK_OPERATORS);
   const [templates, setTemplates] = useState([]);
+  const [testTemplates, setTestTemplates] = useState([]);
   const [q, setQ] = useState('');
   const debouncedQ = useDebouncedValue(q, 250);
   const [categoryFilter, setCategoryFilter] = useState('');
@@ -438,6 +440,7 @@ export default function FormMasterPage({ embedded = false } = {}) {
         if (res.data?.fieldFormats?.length) setFieldFormats(res.data.fieldFormats);
         if (res.data?.showOperators?.length) setShowOperators(res.data.showOperators);
         setTemplates(Array.isArray(res.data?.templates) ? res.data.templates : []);
+        setTestTemplates(Array.isArray(res.data?.testTemplates) ? res.data.testTemplates : []);
       })
       .catch(() => {});
   }, []);
@@ -472,6 +475,12 @@ export default function FormMasterPage({ embedded = false } = {}) {
     setEditId(null);
     setCodeManual(Boolean(template.code));
     setMsg(`Loaded “${template.name}” template. Review fields and save.`);
+  };
+
+  /** The code follows the name, so each client can have its own version. */
+  const applyHcwTemplate = (template) => {
+    applyTemplate(template);
+    setCodeManual(false);
   };
 
   const updateFormName = (name) => {
@@ -522,6 +531,9 @@ export default function FormMasterPage({ embedded = false } = {}) {
       const labeledFields = form.fields.filter((field) => field.label.trim());
       if (!labeledFields.length) throw new Error('Add at least one field with a label');
       for (const field of labeledFields) {
+        if ((field.type === 'number' || field.type === 'currency') && field.min !== '' && field.max !== '' && Number(field.min) > Number(field.max)) {
+          throw new Error(`${field.label.trim()}: the lowest allowed value is above the highest`);
+        }
         const compiled = compilePattern(field.pattern);
         if (!compiled.ok) {
           throw new Error(
@@ -585,6 +597,9 @@ export default function FormMasterPage({ embedded = false } = {}) {
     [templates],
   );
 
+  const hcwTemplate = templates.find((row) => row.category === 'HCW_ACTIVITY');
+  const isHcwForm = form.category === 'HCW_ACTIVITY';
+
   const fieldKeyOptions = useMemo(
     () => form.fields
       .map((field) => field.key.trim() || field.label.trim())
@@ -637,6 +652,17 @@ export default function FormMasterPage({ embedded = false } = {}) {
                 >
                   Use Public Camp Request template
                 </Button>
+              ) : null}
+              {hcwTemplate ? (
+                <Button type="button" variant="secondary" size="compact" onClick={() => applyHcwTemplate(hcwTemplate)}>
+                  Use HCW Activity Form template
+                </Button>
+              ) : null}
+              {testTemplates.length && !editId ? (
+                <AdaptiveSelect aria-label="Start from a ready-made test form" value="" onChange={(event) => applyHcwTemplate(testTemplates.find((row) => row.code === event.target.value))}>
+                  <option value="">Ready-made test forms…</option>
+                  {testTemplates.map((row) => <option key={row.code} value={row.code}>{row.name}</option>)}
+                </AdaptiveSelect>
               ) : null}
               {editId ? (
                 <Button type="button" variant="secondary" size="compact" onClick={resetForm}>
@@ -735,10 +761,12 @@ export default function FormMasterPage({ embedded = false } = {}) {
             </div>
           </div>
 
+          {isHcwForm ? <HcwActivitySteps /> : null}
+
           <div className="form-master__layout" style={{ marginTop: 16 }}>
             <div className="form-master__fields">
               <div className="form-master__panel-head" style={{ marginBottom: 0 }}>
-                <h4 className="form-master__panel-title">Fields</h4>
+                <h4 className="form-master__panel-title">{isHcwForm ? 'Test fields for each patient (step 4)' : 'Fields'}</h4>
                 <Button type="button" variant="secondary" size="compact" onClick={addField}>
                   <Plus size={16} aria-hidden="true" />
                   Add field
@@ -862,6 +890,18 @@ export default function FormMasterPage({ embedded = false } = {}) {
                         />
                       </label>
                     ) : null}
+                    {numericType ? (
+                      <div className="form-master-field__range">
+                        <label className="field">
+                          <span>Lowest allowed</span>
+                          <input type="number" step="any" value={field.min} placeholder="No limit" onChange={(e) => updateField(index, { min: e.target.value })} />
+                        </label>
+                        <label className="field">
+                          <span>Highest allowed</span>
+                          <input type="number" step="any" value={field.max} placeholder="No limit" onChange={(e) => updateField(index, { max: e.target.value })} />
+                        </label>
+                      </div>
+                    ) : null}
                     {isFileType ? (
                       <label className="field" style={{ marginTop: 8, marginBottom: 0 }}>
                         <span>Allowed extensions</span>
@@ -920,12 +960,12 @@ export default function FormMasterPage({ embedded = false } = {}) {
                         <div>
                           <p className="form-master-field__section-label">Validation</p>
                           <div className="form-master-field__grid">
-                            {numericType || field.type === 'date' || field.type === 'time' ? (
+                            {numericType ? null : field.type === 'date' || field.type === 'time' ? (
                               <>
                                 <label className="field">
                                   <span>Min</span>
                                   <input
-                                    type={numericType ? 'number' : field.type}
+                                    type={field.type}
                                     value={field.min}
                                     onChange={(e) => updateField(index, { min: e.target.value })}
                                   />
@@ -933,7 +973,7 @@ export default function FormMasterPage({ embedded = false } = {}) {
                                 <label className="field">
                                   <span>Max</span>
                                   <input
-                                    type={numericType ? 'number' : field.type}
+                                    type={field.type}
                                     value={field.max}
                                     onChange={(e) => updateField(index, { max: e.target.value })}
                                   />
@@ -1037,11 +1077,13 @@ export default function FormMasterPage({ embedded = false } = {}) {
               <p className="form-master-preview__hint">
                 Light-mode preview. Add a label and type to see each field here.
               </p>
-              <p className="form-master-preview__hint">
-                On the public camp request form, the standard fields (Doctor Name, Camp Date and others) keep their usual
-                place and take only these rules. Any other field appears under “Additional details”, and the camp keeps
-                its answer. Photo and file fields are not shown there.
-              </p>
+              {isHcwForm ? null : (
+                <p className="form-master-preview__hint">
+                  On the public camp request form, the standard fields (Doctor Name, Camp Date and others) keep their usual
+                  place and take only these rules. Any other field appears under “Additional details”, and the camp keeps
+                  its answer. Photo and file fields are not shown there.
+                </p>
+              )}
               <FormLivePreview form={form} fieldTypes={fieldTypes} />
             </aside>
           </div>

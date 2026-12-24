@@ -218,6 +218,8 @@ export function recordToForm(record, { keepClientName = true, orgOptions = [] } 
     formMasterName: record.formMasterName || record.form?.name || '',
     activityFormMasterId: record.activityFormMasterId ? String(record.activityFormMasterId) : '',
     activityFormMasterName: record.activityFormMasterName || record.activityForm?.name || '',
+    digitalConsent: record.digitalConsent === true,
+    testReport: record.testReport || 'optional',
     spocName: record.spocName || '',
     spocNumber: record.spocNumber || '',
     spocEmail: record.spocEmail || '',

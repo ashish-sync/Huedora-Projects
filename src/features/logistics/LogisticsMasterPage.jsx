@@ -649,7 +649,7 @@ export default function LogisticsMasterPage({
         <div className="card logistics-form logistics-contact-pick-card">
           <h3>Add from Contact Directory</h3>
           <p className="muted logistics-contact-pick-lead">
-            Pick a partner (preferably Resource Type = {activePartyType}). Creates a master record linked to that
+            Pick a partner (preferably Association = {activePartyType}). Creates a master record linked to that
             partner.
           </p>
           <div className="logistics-contact-pick">

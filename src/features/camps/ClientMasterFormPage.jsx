@@ -7,6 +7,7 @@ import { useAuth } from './useCampOpsAuth.js';
 import { ClientMasterCampTermsBox } from './components/ClientMasterCampTermsBox.jsx';
 import { ClientMasterFormSectionFields } from './components/ClientMasterFormSections.jsx';
 import { ClientMasterSectionCard } from './components/ClientMasterSectionCard.jsx';
+import { PatientDataDownload } from './components/PatientDataDownload.jsx';
 import { ProgramCampRequestLink } from './components/ProgramCampRequestLink.jsx';
 import ClientMisStatusLine from './components/ClientMisStatusLine.jsx';
 import { ClientOneAccessPanel } from './components/ClientOneAccessPanel.jsx';
@@ -72,6 +73,8 @@ const emptyForm = {
   formMasterName: '',
   activityFormMasterId: '',
   activityFormMasterName: '',
+  digitalConsent: false,
+  testReport: 'optional',
   spocName: '',
   spocNumber: '',
   spocEmail: '',
@@ -108,7 +111,7 @@ function sectionFieldErrors(sectionId, allErrors) {
 
 export default function ClientMasterFormPage() {
   const { id: routeId } = useParams();
-  const { hasPermission, isSuperAdmin } = useAuth();
+  const { hasPermission, isSuperAdmin, isAdminUser } = useAuth();
   const navigate = useNavigate();
   const canCreateCompany = hasPermission('clients:create');
 
@@ -820,6 +823,9 @@ export default function ClientMasterFormPage() {
                   persisted={isPersisted}
                   programActive={form.isActive !== false}
                 />
+                {isPersisted && form.digitalConsent && isAdminUser() ? (
+                  <PatientDataDownload recordId={recordId} programName={form.programName} />
+                ) : null}
               </div>
             ) : section.id === 'spoc' && isPersisted ? (
               <ClientMisStatusLine recordId={recordId} />

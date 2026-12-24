@@ -82,15 +82,15 @@ export default function ComposeMessageDialog({
       setMode('conversation');
       setSelected(initialRecipient);
     } else {
-      setMode('directory');
-      setSelected(null);
+      setMode(initialRecipient?.phone ? 'phone' : 'directory');
+      setSelected(initialRecipient?.contactId ? initialRecipient : null);
       setQuery('');
-      setPhone('');
+      setPhone(initialRecipient?.phone || '');
       setPreview(null);
     }
     // Keyed on the id, not the object, so a parent re-render never wipes the form.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, initialRecipient?.waContactId]);
+  }, [open, initialRecipient?.waContactId, initialRecipient?.contactId, initialRecipient?.phone]);
 
   // Directory search
   useEffect(() => {
@@ -288,6 +288,7 @@ export default function ComposeMessageDialog({
                 autoComplete="off"
                 aria-invalid={touched && !phoneCheck.ok}
               />
+              {preview?.displayName ? <small className="wa-muted">{preview.displayName}</small> : null}
               {phone && !phoneCheck.ok && <small className="wa-error">{phoneCheck.message}</small>}
             </label>
           )}

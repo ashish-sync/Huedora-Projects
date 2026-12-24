@@ -143,7 +143,7 @@ export const MASTER_ENTITIES = [
       },
       {
         name: 'resourceType',
-        label: 'Resource Type',
+        label: 'Association',
         type: 'select',
         // Options are category-aware (Resource vs Healthcare Worker incl. Service Provider).
         source: 'contact-resource-types',
@@ -329,10 +329,10 @@ export function validateMasterPayload(entityId, payload = {}) {
     if (!email && !phone) return 'Email or phone is required for a contact';
     if (!category) return 'Contact Category is required';
     if (category === 'Resource' && !String(payload.resourceType || '').trim()) {
-      return 'Resource Type is required for Resource contacts';
+      return 'Association is required for Resource contacts';
     }
     if (category === 'Healthcare Worker' && !String(payload.resourceType || '').trim()) {
-      return 'Resource Type is required for Healthcare Worker contacts';
+      return 'Association is required for Healthcare Worker contacts';
     }
     if (category === 'Client' && !String(payload.organization || '').trim()) {
       return 'Organization Name is required for Client';

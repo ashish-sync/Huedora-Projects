@@ -2013,6 +2013,59 @@
   grid-column: span 1;
 }
 
+.camp-ops-root .client-master-digital-consent {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 12px;
+}
+
+.camp-ops-root .client-master-digital-consent input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+}
+
+.camp-ops-root .client-master-digital-consent small {
+  display: block;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.camp-ops-root .client-master-test-report {
+  display: grid;
+  gap: 6px;
+  max-width: 420px;
+  margin-top: 12px;
+}
+
+.camp-ops-root .client-master-patient-download {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.camp-ops-root .client-master-patient-download > .field {
+  margin: 0;
+}
+
+.camp-ops-root .client-master-patient-download > small,
+.camp-ops-root .client-master-patient-download > p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.camp-ops-root .client-master-test-report small,
+.camp-ops-root .client-master-patient-download small {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
 /* Second program row: Request | Camp request | Activity | Device type (span 2) */
 .camp-ops-root .client-master-program-row--forms > .client-master-program-device {
   grid-column: span 2;
@@ -6049,7 +6102,7 @@
   text-decoration: underline;
 }
 
-.camp-ops-root .empty-state {
+.camp-ops-root .empty-state:not(.empty-state--inline) {
   padding: 32px;
   text-align: center;
   color: var(--text-muted);
@@ -9514,3 +9567,12 @@
   font-size: var(--text-body-sm-size);
   color: var(--color-text-primary);
 }
+
+/* Doctor Consents: search and download on one line */
+.camp-ops-root .doctor-consents-bar > input[type='search'] {
+  flex: 1 1 240px;
+  width: auto;
+  max-width: 420px;
+}
+
+.doctor-consents-status { align-items: flex-start; }

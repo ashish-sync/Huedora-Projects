@@ -235,7 +235,7 @@ export function CampAssignmentStage({
           <p className="camp-assignment-subtitle">
             {reassigning
               ? 'Pick a different Contact Directory match, then save the camp.'
-              : 'Filter by resource type, state, and city. Matches use this client’s Healthcare Worker role from Client Master.'}
+              : 'Filter by association, state, and city. Matches use this client’s Healthcare Worker role from Client Master.'}
           </p>
         </div>
         <div className="camp-assignment-header-actions">

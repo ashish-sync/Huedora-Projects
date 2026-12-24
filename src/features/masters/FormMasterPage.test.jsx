@@ -50,7 +50,15 @@ describe('FormMasterPage', () => {
               { id: 'eq', label: 'Equals' },
               { id: 'notEmpty', label: 'Is not empty' },
             ],
+            testTemplates: [{
+              name: 'BMD Test', code: 'BMD_TEST', category: 'HCW_ACTIVITY',
+              fields: [{ key: 'tScore', label: 'T-score', type: 'number', required: true, min: -10, max: 10, options: [] }],
+            }],
             templates: [
+              {
+                name: 'HCW Activity Form', code: 'HCW_ACTIVITY_FORM', category: 'HCW_ACTIVITY',
+                fields: [{ key: 'testResult', label: 'Test result', type: 'text', required: true, options: [] }],
+              },
               {
                 name: 'Public Camp Request',
                 code: 'PUBLIC_CAMP_REQUEST',
@@ -100,6 +108,40 @@ describe('FormMasterPage', () => {
     cleanup();
     vi.clearAllMocks();
   });
+
+  it('starts from a ready-made test form, with its allowed range and a code that follows the name', async () => {
+    const user = userEvent.setup();
+    render(<FormMasterPage embedded />);
+    await screen.findByRole('option', { name: 'BMD Test' });
+    await user.selectOptions(screen.getByLabelText('Start from a ready-made test form'), 'BMD_TEST');
+    expect(screen.getByLabelText('Lowest allowed').value).toBe('-10');
+    const name = screen.getByPlaceholderText('e.g. Public Camp Request');
+    await user.type(name, ' Client A');
+    expect(screen.getByDisplayValue('BMD_TEST_CLIENT_A')).toBeTruthy();
+    await user.clear(screen.getByLabelText('Highest allowed'));
+    await user.type(screen.getByLabelText('Highest allowed'), '-20');
+    await user.click(screen.getByRole('button', { name: /Save format/i }));
+    expect(await screen.findByText(/lowest allowed value is above the highest/)).toBeTruthy();
+    expect(apiMock).not.toHaveBeenCalledWith('/forms', expect.objectContaining({ method: 'POST' }));
+  });
+
+  it('starts from the HCW Activity Form, shows its six fixed steps and saves the test fields', async () => {
+    const user = userEvent.setup();
+    render(<FormMasterPage embedded />);
+    expect(screen.queryByRole('list', { name: 'Steps of the HCW Activity Form' })).toBeNull();
+    await user.click(await screen.findByRole('button', { name: 'Use HCW Activity Form template' }));
+    const steps = screen.getByRole('list', { name: 'Steps of the HCW Activity Form' });
+    expect([...steps.querySelectorAll('strong')].map((el) => el.textContent)).toEqual(['Reach', 'Selfie', 'Consent', 'Patients', 'Items', 'End']);
+    expect(screen.getByText('Test fields for each patient (step 4)')).toBeTruthy();
+    await user.type(screen.getByPlaceholderText('e.g. Public Camp Request'), ' BMD');
+    await user.click(screen.getByRole('button', { name: /Save format/i }));
+    await waitFor(() => expect(apiMock).toHaveBeenCalledWith('/forms', expect.objectContaining({
+      method: 'POST',
+      body: expect.objectContaining({
+        code: 'HCW_ACTIVITY_FORM_BMD', category: 'HCW_ACTIVITY', fields: [expect.objectContaining({ key: 'testResult' })],
+      }),
+    })));
+  }, 20000);
 
   it('loads the Public Camp Request template and saves a form format', async () => {
     const user = userEvent.setup();

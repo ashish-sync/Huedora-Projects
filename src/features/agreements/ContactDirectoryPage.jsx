@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState, useCallback } from 'react';
-import { Mail, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Suspense, lazy, useEffect, useState, useCallback } from 'react';
+import { Pencil, Plus, Trash2, Users, X } from 'lucide-react';
 import FeedbackBanner from '../../components/ui/FeedbackBanner.jsx';
 import { Link } from 'react-router-dom';
 import { api } from '../../shared/api.js';
 import { invalidateContactsCaches } from '../../shared/contactsApi.js';
 import { useDebouncedValue } from '../../shared/useDebouncedValue.js';
-import { cleanPhone } from '../../shared/validation.js';
+import { formatDate } from '../../shared/dateFormat.js';
 import { MODULE } from '../../shared/labels.js';
 import { useAuth } from '../../shared/auth.jsx';
 import MasterExcelToolbar from '../../components/masters/MasterExcelToolbar.jsx';
@@ -17,14 +17,21 @@ import { masterExcelFor } from '../masters/masterExcelConfig.js';
 import PageShell from '../../components/ui/PageShell.jsx';
 import DataTable, { CellStatus, CellText } from '../../components/ui/DataTable.jsx';
 import ComposeContactEmailDialog from '../notifications/ComposeContactEmailDialog.jsx';
+import { WA_PERMS } from '../whatsapp/whatsappUtils.js';
+import ContactLines from './ContactLines.jsx';
 import QieIndicator from './QieIndicator.jsx';
 import QieReportDialog from './QieReportDialog.jsx';
-import { isServiceProviderContact } from './contactPicklists.js';
 import ContactDirectoryDrawer from './ContactDirectoryDrawer.jsx';
+import ProviderWorkerDrawer from './ProviderWorkerDrawer.jsx';
+
+const MessageContactDialog = lazy(() => import('../whatsapp/components/MessageContactDialog.jsx'));
+
+const PROVIDERS_TAB = 'providers';
 
 const CATEGORY_TABS = [
   { id: '', label: 'All Contacts' },
   { id: 'Healthcare Worker', label: 'Healthcare Workers', tone: 'tone-ok' },
+  { id: PROVIDERS_TAB, label: 'Service Providers' },
   { id: 'Resource', label: 'Resources', tone: 'tone-info' },
   { id: 'Client', label: 'Clients', tone: 'tone-medical' },
 ];
@@ -59,34 +66,48 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
   const [qieReportId, setQieReportId] = useState('');
   const [mailTarget, setMailTarget] = useState(null);
   const [mailMsg, setMailMsg] = useState('');
+  /** Who the open WhatsApp message box is for. */
+  const [whatsappTarget, setWhatsappTarget] = useState(null);
 
-  const staffCountByProvider = useMemo(() => {
-    const counts = {};
-    for (const row of rows) {
-      if (row.serviceProviderContactId) {
-        const id = String(row.serviceProviderContactId);
-        counts[id] = (counts[id] || 0) + 1;
-      }
-    }
-    return counts;
-  }, [rows]);
+  /** Set to see only the people who work through one provider. */
+  const [providerFilter, setProviderFilter] = useState(null);
+  /** The provider's worker being edited, or {} with an optional provider for a new one. */
+  const [workerPanel, setWorkerPanel] = useState(null);
+
+  const showPeopleOf = (id, name) => {
+    setProviderFilter({ id: String(id), name });
+    setCategoryFilter('');
+    setQ('');
+    setPage(1);
+  };
 
   const load = useCallback(() => {
     setListLoading(true);
     const params = new URLSearchParams({ page: String(page), limit: String(limit) });
     if (debouncedQ.trim()) params.set('q', debouncedQ.trim());
-    if (categoryFilter) params.set('contactCategory', categoryFilter);
-    return api(`/contacts?${params}`)
+    if (categoryFilter === PROVIDERS_TAB) params.set('providers', '1');
+    else if (categoryFilter) params.set('contactCategory', categoryFilter);
+    if (providerFilter) params.set('providerId', providerFilter.id);
+    return api(`/contacts/directory?${params}`)
       .then((r) => {
         setRows(r.data || []);
         setListMeta(r.meta || { page, limit, total: 0, pages: 0 });
       })
       .catch((e) => setError(e.message))
       .finally(() => setListLoading(false));
-  }, [page, limit, debouncedQ, categoryFilter]);
+  }, [page, limit, debouncedQ, categoryFilter, providerFilter]);
 
   const canWriteContacts = can('agreements:write');
   const canDeleteContacts = canDelete();
+  const canWhatsApp = can(WA_PERMS.SEND);
+
+  const emailContact = (c) => setMailTarget({
+    email: c.email, name: c.name || '', contactId: c._id, source: 'contact-directory',
+  });
+  // People under a provider have no contact record of their own: they are reached by number.
+  const whatsappContact = (c, phone) => setWhatsappTarget(
+    c.rowType === 'worker' ? { phone, name: c.name } : { contactId: c._id, name: c.name, phoneMasked: phone },
+  );
 
   const requestDeleteContact = (contact) => {
     if (!canDeleteContacts || !contact?._id) return;
@@ -110,18 +131,26 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
 
   useEffect(() => {
     setPage(1);
-  }, [debouncedQ, categoryFilter]);
+  }, [debouncedQ, categoryFilter, providerFilter]);
 
   useEffect(() => {
       load();
   }, [load]);
 
   const startCreate = () => {
+    if (providerFilter) {
+      setWorkerPanel({ providerId: providerFilter.id });
+      return;
+    }
     setDrawerContact(null);
     setDrawerOpen(true);
   };
 
   const startEdit = (c) => {
+    if (c.rowType === 'worker') {
+      setWorkerPanel({ worker: c });
+      return;
+    }
     setDrawerContact(c);
     setDrawerOpen(true);
   };
@@ -131,14 +160,18 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
     setDrawerContact(null);
   };
 
-  const editingId = drawerOpen && drawerContact?._id ? drawerContact._id : null;
+  const editingId = workerPanel?.worker?._id || (drawerOpen && drawerContact?._id ? drawerContact._id : null);
 
-  const filtered = Boolean(q || categoryFilter);
+  const filtered = Boolean(q || categoryFilter || providerFilter);
   const clearFilters = () => {
     setQ('');
     setCategoryFilter('');
+    setProviderFilter(null);
     setPage(1);
   };
+
+  const onProvidersTab = categoryFilter === PROVIDERS_TAB;
+  const peopleCount = (c) => `${c.staffCount} ${c.staffCount === 1 ? 'person' : 'people'}`;
 
   const columns = [
     {
@@ -147,7 +180,7 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
       width: '22%',
       render: (c) => (
         <div className="cell-with-action">
-          <CellText strong sub={c.profession}>
+          <CellText strong sub={c.rowType === 'provider' ? !onProvidersTab && peopleCount(c) : c.profession}>
             {c.name}
           </CellText>
           <QieIndicator
@@ -162,69 +195,70 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
     {
       key: 'category',
       label: 'Category',
-      width: '14%',
+      width: '13%',
       render: (c) => {
+        if (c.rowType === 'provider') return <CellStatus tone="info">Service Provider</CellStatus>;
         const category = categoryOf(c);
         return category ? <CellStatus tone={CATEGORY_TONE[category]}>{category}</CellStatus> : '-';
       },
     },
     {
-      key: 'type',
-      label: 'Resource Type',
-      render: (c) => (
-        <CellText>{['Resource', 'Healthcare Worker'].includes(categoryOf(c)) ? c.resourceType : ''}</CellText>
-      ),
-    },
-    {
       key: 'provider',
-      label: 'Service Provider',
+      label: onProvidersTab ? 'People' : 'Association',
+      width: '16%',
       render: (c) => {
-        if (c.serviceProviderName) return <CellText>{c.serviceProviderName}</CellText>;
-        if (!isServiceProviderContact(c)) return '-';
-        const staff = (c.providerEmployees || []).length + (staffCountByProvider[String(c._id)] || 0);
-        return <CellStatus tone="ok">{staff} staff</CellStatus>;
+        const isProvider = c.rowType === 'provider';
+        // A provider is not under anyone: its people are counted on its own tab.
+        if (isProvider && !onProvidersTab) return '-';
+        if (!isProvider && !c.serviceProviderName) {
+          // Same words as the form: Individual, Full-Time… or, below, the provider they work through.
+          return <CellText>{['Resource', 'Healthcare Worker'].includes(categoryOf(c)) ? c.resourceType : ''}</CellText>;
+        }
+        const name = isProvider ? c.name : c.serviceProviderName;
+        const label = `Show everyone associated with ${name}`;
+        return (
+          <button
+            type="button"
+            className="inv-link cd-provider-link"
+            title={label}
+            aria-label={label}
+            onClick={(e) => {
+              e.stopPropagation();
+              showPeopleOf(isProvider ? c._id : c.serviceProviderContactId, name);
+            }}
+          >
+            {isProvider ? peopleCount(c) : name}
+          </button>
+        );
       },
     },
     {
       key: 'contact',
       label: 'Contact Details',
-      width: '20%',
-      render: (c) => {
-        const phone = c.contact || c.mobile ? cleanPhone(c.contact || c.mobile) : '';
-        const email = c.email || '';
-        return (
-          <div className="cell-with-action">
-            <CellText sub={phone ? email : ''}>{phone || email}</CellText>
-            {c.email && canWriteContacts ? (
-              <button
-                type="button"
-                className="row-action"
-                onClick={() =>
-                  setMailTarget({
-                    email: c.email,
-                    name: c.name || '',
-                    contactId: c._id,
-                    source: 'contact-directory',
-                  })
-                }
-                title={`Email ${c.name || c.email}`}
-                aria-label={`Email ${c.name || c.email}`}
-              >
-                <Mail size={16} aria-hidden="true" />
-              </button>
-            ) : null}
-          </div>
-        );
-      },
+      width: '18%',
+      render: (c) => (
+        <ContactLines
+          contact={c}
+          onWhatsApp={canWhatsApp ? whatsappContact : undefined}
+          onEmail={canWriteContacts ? emailContact : undefined}
+        />
+      ),
     },
     {
       key: 'location',
       label: 'Location',
-      width: '13%',
+      width: '12%',
       render: (c) => {
         const city = c.city || c.district;
         return <CellText sub={city ? c.state : ''}>{city || c.state}</CellText>;
       },
+    },
+    {
+      key: 'added',
+      label: 'Added On',
+      width: '10%',
+      nowrap: true,
+      render: (c) => formatDate(c.createdAt) || '-',
     },
   ];
 
@@ -328,6 +362,7 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
                     className={`cd-cat-tab${isActive ? ' is-active' : ''}`}
                     onClick={() => {
                       setCategoryFilter(tab.id);
+                      setProviderFilter(null);
                       setPage(1);
                     }}
                   >
@@ -345,11 +380,20 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
                   load();
                 }
               }}
-              placeholder="Search by name, number, email, or provider…"
-              aria-label="Search contacts by name, number, or email"
+              placeholder="Search contacts…"
+              aria-label="Search contacts by name, number, email or service provider"
             />
           </div>
       </MasterFilterShell>
+      {providerFilter ? (
+        <div className="cd-provider-chip" role="status">
+          <Users size={16} aria-hidden="true" />
+          <span>Associated with <strong>{providerFilter.name}</strong></span>
+          <button type="button" className="row-action" onClick={clearFilters} aria-label="Show all contacts" title="Show all contacts">
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
 
         <DataTable
           label="Contacts"
@@ -358,12 +402,14 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
           loading={listLoading}
           minWidth={1000}
           rowName={(c) => c.name}
+          onRowClick={canWriteContacts ? startEdit : undefined}
           isCurrent={(c) => editingId === c._id}
           actionsMenu
           actions={
             canWriteContacts || canDeleteContacts
               ? (c) => [
                   canWriteContacts && { label: 'Edit', icon: Pencil, onClick: () => startEdit(c) },
+                  c.rowType === 'provider' && { label: 'Show people', icon: Users, onClick: () => showPeopleOf(c._id, c.name) },
                   canDeleteContacts && {
                     label: 'Delete',
                     icon: Trash2,
@@ -405,11 +451,27 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
           open={drawerOpen}
           onClose={closeContactDrawer}
           contact={drawerContact}
-          defaultCategory={categoryFilter}
+          defaultCategory={categoryFilter === PROVIDERS_TAB ? 'Healthcare Worker' : categoryFilter}
+          onAddThroughProvider={() => {
+            closeContactDrawer();
+            setWorkerPanel({});
+          }}
+          onShowWorkers={(provider) => {
+            closeContactDrawer();
+            showPeopleOf(provider._id, provider.name);
+          }}
           canWrite={canWriteContacts}
           onReload={load}
                     />
                   </div>
+      <ProviderWorkerDrawer
+        open={Boolean(workerPanel) && canWriteContacts}
+        worker={workerPanel?.worker || null}
+        providerId={workerPanel?.providerId || ''}
+        onClose={() => setWorkerPanel(null)}
+        onSaved={load}
+        onOpenQieReport={setQieReportId}
+      />
       {deleteTarget ? (
         <ContactDeleteFlow
           contact={deleteTarget}
@@ -436,6 +498,18 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
           load();
         }}
       />
+      {whatsappTarget ? (
+        <Suspense fallback={null}>
+          <MessageContactDialog
+            recipient={whatsappTarget}
+            onClose={() => setWhatsappTarget(null)}
+            onSent={() => {
+              setMailMsg(`WhatsApp message to ${whatsappTarget.name} is on its way.`);
+              setWhatsappTarget(null);
+            }}
+          />
+        </Suspense>
+      ) : null}
       <ComposeContactEmailDialog
         open={Boolean(mailTarget)}
         recipient={mailTarget}

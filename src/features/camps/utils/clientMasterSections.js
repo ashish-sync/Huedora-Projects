@@ -31,6 +31,8 @@ export const CLIENT_MASTER_SECTIONS = [
       'campDuration',
       'formMasterId',
       'activityFormMasterId',
+      'digitalConsent',
+      'testReport',
     ],
   },
   {
@@ -197,6 +199,8 @@ export function buildSectionPayload(sectionId, form, { forCreate = false } = {})
       coordinatorName: '',
       formMasterId: String(form.formMasterId || '').trim() || null,
       activityFormMasterId: String(form.activityFormMasterId || '').trim() || null,
+      digitalConsent: form.digitalConsent === true,
+      testReport: form.testReport || 'optional',
     });
   }
 
@@ -289,6 +293,8 @@ export function buildSectionSummary(sectionId, form) {
           label: 'Activity Form (HCW)',
           value: form.activityFormMasterName || (form.activityFormMasterId ? 'Linked form' : 'Not linked'),
         },
+        { label: 'Digital Consent', value: form.digitalConsent ? 'On' : 'Off' },
+        ...(form.digitalConsent ? [{ label: 'Patient Test Report', value: { off: 'Not collected', required: 'Required' }[form.testReport] || 'Optional' }] : []),
       ];
     case 'spoc':
       return [

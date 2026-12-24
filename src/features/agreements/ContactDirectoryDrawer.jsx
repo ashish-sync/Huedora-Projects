@@ -33,6 +33,7 @@ import {
   professionPicklistKey,
   resourceTypesForCategory,
 } from './contactPicklists.js';
+import PersonalDetailFields, { personalDetailsOf } from '../../components/PersonalDetailFields.jsx';
 
 const DIRECTORY_CATEGORIES = ['Resource', 'Client', 'Healthcare Worker'];
 
@@ -68,6 +69,7 @@ const empty = {
   resumeUrl: '',
   educationalQie: null,
   tyloCertified: false,
+  ...personalDetailsOf(null),
   stateId: '',
   districtId: '',
   cityId: '',
@@ -83,7 +85,6 @@ const DOC_UPLOAD_LABELS = {
   passbook: 'Passbook / Cheque',
   educational_qualification: 'Educational Certificate',
   resume: 'Resume',
-  employee_educational_qualification: 'Educational Certificate',
 };
 
 const FORM_SECTIONS_CLOSED = {
@@ -94,10 +95,9 @@ const FORM_SECTIONS_CLOSED = {
   employees: false,
 };
 
-/** Keep sections 1–4 collapsed so Employee Details stays near the top when editing SPs. */
 function formSectionsForDrawer({ isProvider = false, isCreate = false } = {}) {
   if (isProvider && !isCreate) {
-    return { ...FORM_SECTIONS_CLOSED, employees: true };
+    return { ...FORM_SECTIONS_CLOSED, identity: true, employees: true };
   }
   if (isProvider && isCreate) {
     return { ...FORM_SECTIONS_CLOSED, identity: true, employees: true };
@@ -113,6 +113,10 @@ export default function ContactDirectoryDrawer({
   onReload,
   defaultCategory = '',
   canWrite = true,
+  /** Contact Directory only: switch to adding someone who works through a provider. */
+  onAddThroughProvider,
+  /** Contact Directory only: list the people who work through this provider. */
+  onShowWorkers,
 } = {}) {
   const canWriteContacts = Boolean(canWrite);
   const editContact = contact && contact._id ? contact : null;
@@ -200,6 +204,8 @@ export default function ContactDirectoryDrawer({
       'bankName',
       'accountNumber',
       'campAmount',
+      'dateOfBirth',
+      'whatsappGreetings',
     ];
     return trackedKeys.some(
       (k) => String(form[k] ?? '').trim() !== String(initial[k] ?? '').trim(),
@@ -328,12 +334,12 @@ export default function ContactDirectoryDrawer({
       return;
     }
     if (isResource && !form.resourceType) {
-      setError('Resource Type is required for Resource contacts');
+      setError('Association is required for Resource contacts');
       setOpenSections((prev) => ({ ...prev, identity: true }));
       return;
     }
     if (isHcw && !form.resourceType) {
-      setError('Resource Type is required for Healthcare Worker contacts');
+      setError('Association is required for Healthcare Worker contacts');
       setOpenSections((prev) => ({ ...prev, identity: true }));
       return;
     }
@@ -434,15 +440,10 @@ export default function ContactDirectoryDrawer({
       if (isHcwProvider) {
         body.serviceProviderContactId = '';
         const employees = Array.isArray(form.providerEmployees) ? form.providerEmployees : [];
-        if (editId && employees.length === 0 && !rosterTouched) {
-          // Empty roster on edit without user edits: omit so PATCH cannot wipe persisted staff.
-          delete body.providerEmployees;
-        } else {
-          body.providerEmployees = employees;
-          if (editId && employees.length === 0 && rosterTouched) {
-            body.clearProviderEmployees = true;
-          }
-        }
+        // People already saved are changed one by one from their own rows. Sending the whole
+        // list again here could undo a change someone else just made to one of them.
+        if (editId) delete body.providerEmployees;
+        else body.providerEmployees = employees;
       } else {
         // Omit roster field so PATCH cannot wipe persisted employees with [].
         delete body.providerEmployees;
@@ -531,26 +532,12 @@ export default function ContactDirectoryDrawer({
       documentId: verification.documentId || '',
       updatedAt: verification.updatedAt || '',
     };
-    const employeeId = String(verification.employeeId || '').trim();
-    setForm((current) => {
-      if (employeeId) {
-        const employees = Array.isArray(current.providerEmployees)
-          ? current.providerEmployees.map((row) => (
-            String(row.id || '') === employeeId
-              ? { ...row, educationalQie: summary }
-              : row
-          ))
-          : [];
-        return { ...current, providerEmployees: employees };
-      }
-      return { ...current, educationalQie: summary };
-    });
+    setForm((current) => ({ ...current, educationalQie: summary }));
   }
 
-  async function uploadKycDocument(docType, file, { employeeId = '' } = {}) {
+  async function uploadKycDocument(docType, file) {
     if (!editId || !file) return;
     const label = DOC_UPLOAD_LABELS[docType] || 'Document';
-    const busyKey = employeeId ? `${docType}:${employeeId}` : docType;
     const pre = validateUploadFile(file, {
       maxBytes: CONTACT_KYC_MAX_BYTES,
       acceptExt: CONTACT_KYC_ACCEPT_EXTENSIONS,
@@ -560,13 +547,12 @@ export default function ContactDirectoryDrawer({
       setError(pre);
       return;
     }
-    setKycUploadBusy(busyKey);
+    setKycUploadBusy(docType);
     setError('');
     try {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('docType', docType);
-      if (employeeId) formData.append('employeeId', employeeId);
       const res = await api(`/contacts/${editId}/kyc-document`, { method: 'POST', body: formData });
       const contact = res.data || {};
       // KYC upload saves the contact and bumps updatedAt: keep the edit token in sync
@@ -576,10 +562,7 @@ export default function ContactDirectoryDrawer({
       invalidateContactsCaches();
       if (typeof onReload === "function") onReload();
       // QIE runs async after educational uploads — refresh once analysis has a chance to queue.
-      if (
-        docType === 'educational_qualification'
-        || docType === 'employee_educational_qualification'
-      ) {
+      if (docType === 'educational_qualification') {
         window.setTimeout(() => {
           if (typeof onReload === "function") onReload();
           if (editId) {
@@ -708,6 +691,7 @@ export default function ContactDirectoryDrawer({
       resumeUrl: c.resumeUrl || '',
       educationalQie: c.educationalQie || null,
       tyloCertified: Boolean(c.tyloCertified),
+      ...personalDetailsOf(c),
       stateId: c.stateId || '',
       districtId: c.districtId || '',
       cityId: c.cityId || '',
@@ -813,6 +797,14 @@ export default function ContactDirectoryDrawer({
                     </span>
                   </button>
                   <div className="cd-form-section-body" hidden={!openSections.identity}>
+                  {!editId && isHcw && onAddThroughProvider ? (
+                    <div className="cd-employee-head">
+                      <p className="cd-form-hint cd-employee-intro">Is this person associated with a Service Provider?</p>
+                      <Button variant="secondary" size="compact" type="button" onClick={onAddThroughProvider}>
+                        Yes, choose provider
+                      </Button>
+                    </div>
+                  ) : null}
                   <div className="cd-form-grid">
                     <div className="field">
                       <label>Contact Category *</label>
@@ -832,7 +824,7 @@ export default function ContactDirectoryDrawer({
 
                     {showResourceType ? (
                       <div className="field">
-                        <label>Resource Type *</label>
+                        <label>Association *</label>
                         <OtherAwareSelect
                           id="contact-resource-type"
                           required
@@ -945,6 +937,14 @@ export default function ContactDirectoryDrawer({
                       </div>
                     ) : null}
 
+                    {form.contactCategory && !isHcwProvider ? (
+                      <PersonalDetailFields
+                        value={form}
+                        paused={editId ? editContact?.greetingsPaused : ''}
+                        onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
+                        tickClassName="cd-span-2"
+                      />
+                    ) : null}
                   </div>
                   </div>
                 </section>
@@ -1204,26 +1204,28 @@ export default function ContactDirectoryDrawer({
                       </span>
                     </button>
                     <div className="cd-form-section-body" hidden={!openSections.employees}>
+                    {editId ? (
+                      <div className="cd-employee-head">
+                        <p className="cd-form-hint cd-employee-intro">
+                          {editContact?.staffCount ?? rosterSnapshot.length} people are associated with {form.name || 'this provider'}. Each one has their own row in the directory.
+                        </p>
+                        {onShowWorkers ? (
+                          <Button variant="secondary" size="compact" type="button" disabled={busy || isFormDirty()} onClick={() => onShowWorkers(editContact)}>
+                            Show people
+                          </Button>
+                        ) : null}
+                      </div>
+                    ) : (
                     <ServiceProviderProfile
                       form={form}
                       disabled={busy}
                       professionOptions={professionOptions}
-                      editId={editId}
-                      kycUploadBusy={kycUploadBusy}
-                      uploadAccept={CONTACT_KYC_ACCEPT_ATTR}
-                      uploadHint={CONTACT_KYC_HINT}
                       onEmployeesChange={(providerEmployees) => {
                         setRosterTouched(true);
                         setForm((f) => ({ ...f, providerEmployees }));
                       }}
-                      onUploadEmployeeCertificate={(employeeId, file) => {
-                        uploadKycDocument('employee_educational_qualification', file, { employeeId });
-                      }}
-                      onViewDocument={(url) => {
-                        openUploadView(url).catch((err) => setError(err.message));
-                      }}
-                      onOpenQieReport={setQieReportId}
                     />
+                    )}
                     </div>
                   </section>
                 ) : null}

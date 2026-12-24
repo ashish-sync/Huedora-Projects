@@ -88,8 +88,9 @@ export function listServiceProviderEmployees(contacts = []) {
         contact: mobile,
         mobile,
         profession,
-        state: provider.state || '',
-        city: provider.city || '',
+        // Their own city; the provider's only stands in until it is filled in.
+        state: (employee?.city ? employee.state : provider.state) || '',
+        city: employee?.city || provider.city || '',
         campAmount: contactCampAmount(employee) || contactCampAmount(provider),
         serviceProviderContactId: provider._id,
         serviceProviderName: provider.name || '',

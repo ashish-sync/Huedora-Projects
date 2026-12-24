@@ -160,6 +160,20 @@ describe('buildHcwAssignCascade', () => {
     expect(cascade.people.map((person) => person.name).sort()).toEqual(['Neha Singh', 'Ravi Kumar']);
   });
 
+  it('finds a Service Provider employee by their own city, else by the provider\'s', () => {
+    const rows = [{
+      _id: 'sp-dl', contactCategory: 'Healthcare Worker', resourceType: 'Service Provider', name: 'DL Agency', state: 'Delhi', city: 'New Delhi',
+      providerEmployees: [
+        { id: 'e1', name: 'Lives In Pune', mobile: '9000000011', profession: 'Technician', city: 'Pune', state: 'Maharashtra' },
+        { id: 'e2', name: 'No City Yet', mobile: '9000000012', profession: 'Technician' },
+      ],
+    }];
+    const names = (filters) => buildHcwAssignCascade(rows, { resourceType: 'Service Provider', ...filters }).people.map((p) => p.name);
+    expect(names({ state: 'Maharashtra', city: 'Pune' })).toEqual(['Lives In Pune']);
+    expect(names({ state: 'Delhi' })).toEqual(['No City Yet']);
+    expect(names({})).toHaveLength(2);
+  });
+
   it('lists Service Provider employees nationwide when state is empty', () => {
     const rows = [
       {

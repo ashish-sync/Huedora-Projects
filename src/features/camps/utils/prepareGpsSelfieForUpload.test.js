@@ -85,7 +85,7 @@ describe('loadGpsCardLogo', () => {
     try {
       const { loadGpsCardLogo } = await import('./prepareGpsSelfieForUpload.js');
       await expect(loadGpsCardLogo()).resolves.toBeNull();
-      expect(created[0].src).toBe('/tylo-one-logo.png');
+      expect(created[0].src).toBe('/brand/tylo-emblem-256.png');
       // A failure is not cached: the next selfie tries again.
       await loadGpsCardLogo();
       expect(created).toHaveLength(2);

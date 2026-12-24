@@ -46,6 +46,7 @@ import {
   downloadBlobWithName,
 } from './documentFileName.js';
 import RowActions from '../../components/ui/RowActions.jsx';
+import DeliveryOptions from './DeliveryOptions.jsx';
 
 const EMPTY_ARRAY = Object.freeze([]);
 
@@ -160,8 +161,8 @@ export default function AgreementCreatePage() {
   const [recipientMode, setRecipientMode] = useState('directory');
   const [selectedContactId, setSelectedContactId] = useState('');
   const [newContact, setNewContact] = useState(emptyContact);
-  const [deliverEmail, setDeliverEmail] = useState(true);
-  const [deliverSms, setDeliverSms] = useState(false);
+  // null until the sender picks: then Email, or WhatsApp when there is no email.
+  const [deliveryChoice, setDeliveryChoice] = useState(null);
   const [emailAfterConfirmOpen, setEmailAfterConfirmOpen] = useState(false);
 
   const professionPicklistKeyValue = professionPicklistKey(newContact.contactCategory);
@@ -210,7 +211,8 @@ export default function AgreementCreatePage() {
 
   const loadContacts = (q = '') => {
     const params = q ? `?q=${encodeURIComponent(q)}&limit=100` : '?limit=100';
-    return api(`/contacts${params}`).then((r) => setContacts(r.data));
+    // One row per person, so people associated with a provider can be chosen for their certificate.
+    return api(`/contacts/directory${params}`).then((r) => setContacts(r.data));
   };
 
   useEffect(() => {
@@ -324,6 +326,11 @@ export default function AgreementCreatePage() {
     [recipientPerson]
   );
 
+  const recipientMobile = String(recipientPerson?.contact || recipientPerson?.mobile || '').trim();
+  const delivery = deliveryChoice || { email: true, whatsapp: !recipientEmail };
+  const deliverEmail = Boolean(recipientEmail) && delivery.email;
+  const deliverWhatsApp = Boolean(recipientMobile) && delivery.whatsapp;
+
   const recipientReady = () => {
     if (recipientMode === 'directory') return Boolean(selectedContactId);
     if (!newContact.name || !(newContact.email || newContact.contact)) return false;
@@ -429,7 +436,7 @@ export default function AgreementCreatePage() {
       fd.append('saveContact', 'true');
     }
     fd.append('deliverEmail', String(deliverEmail));
-    fd.append('deliverSms', String(deliverSms));
+    fd.append('deliverWhatsApp', String(deliverWhatsApp));
     fd.append('title', title);
     fd.append('type', type);
     if (startDate) fd.append('startDate', startDate);
@@ -443,19 +450,20 @@ export default function AgreementCreatePage() {
       return;
     }
     if (step === 1) {
-      const email = recipientMode === 'directory' ? selectedContact?.email : newContact.email;
-      const mobile =
-        recipientMode === 'directory'
-          ? selectedContact?.contact || selectedContact?.mobile
-          : newContact.contact;
-      setDeliverEmail(Boolean(email));
-      setDeliverSms(Boolean(mobile) && !email ? true : deliverSms);
       setStep(2);
       return;
     }
     if (step === 2) {
       if (!documentReady()) {
         setError('Choose a template and provide a title.');
+        return;
+      }
+      if (
+        recipientMode === 'directory'
+        && selectedContact?.rowType === 'worker'
+        && (selectedTemplate?.documentType || selectedTemplate?.agreementType) !== 'TYLO_TRAINING_CERTIFICATE'
+      ) {
+        setError(`Only a TYLO Training Certificate can be issued to ${selectedContact.name}. For other documents, choose ${selectedContact.serviceProviderName} as the recipient.`);
         return;
       }
       if (!datesReady()) {
@@ -472,7 +480,7 @@ export default function AgreementCreatePage() {
           let person = recipientPerson;
           if (recipientMode === 'directory' && selectedContactId) {
             try {
-              const { data } = await api(`/contacts/${selectedContactId}`);
+              const { data } = await api(`/contacts/${encodeURIComponent(selectedContactId)}`);
               if (data) person = data;
             } catch {
               /* use the directory row already in memory */
@@ -726,7 +734,6 @@ export default function AgreementCreatePage() {
     }
     setBusy(true);
     try {
-      if (emailAfter) setDeliverEmail(true);
       const fd = new FormData();
       appendRecipientFields(fd);
       if (emailAfter) fd.set('deliverEmail', 'true');
@@ -910,14 +917,14 @@ export default function AgreementCreatePage() {
               <button
                 type="button"
                 className={`btn secondary ${recipientMode === 'directory' ? 'is-selected' : ''}`}
-                onClick={() => setRecipientMode('directory')}
+                onClick={() => { setRecipientMode('directory'); setDeliveryChoice(null); }}
               >
                 Contact directory
               </button>
               <button
                 type="button"
                 className={`btn secondary ${recipientMode === 'new' ? 'is-selected' : ''}`}
-                onClick={() => setRecipientMode('new')}
+                onClick={() => { setRecipientMode('new'); setDeliveryChoice(null); }}
               >
                 Create new signer
               </button>
@@ -943,7 +950,7 @@ export default function AgreementCreatePage() {
                       key={c._id}
                       type="button"
                       className={`contact-item ${selectedContactId === c._id ? 'is-selected' : ''}`}
-                      onClick={() => setSelectedContactId(c._id)}
+                      onClick={() => { setSelectedContactId(c._id); setDeliveryChoice(null); }}
                     >
                       <strong>{c.name}</strong>
                       <span>{[c.email, c.contact || c.mobile].filter(Boolean).join(' · ') || 'No delivery details'}</span>
@@ -951,7 +958,9 @@ export default function AgreementCreatePage() {
                         {[
                           c.contactCategory,
                           c.profession,
-                          c.organization || c.supplyCategory || c.resourceType,
+                          c.serviceProviderName
+                            ? `Associated with ${c.serviceProviderName}`
+                            : c.organization || c.supplyCategory || c.resourceType,
                           c.city,
                           c.state,
                         ]
@@ -1022,7 +1031,7 @@ export default function AgreementCreatePage() {
                 {(newContact.contactCategory === 'Resource' ||
                   newContact.contactCategory === 'Healthcare Worker') && (
                   <div className="field">
-                    <label>Resource Type *</label>
+                    <label>Association *</label>
                     <OtherAwareSelect
                       required
                       picklistKey={
@@ -1132,22 +1141,12 @@ export default function AgreementCreatePage() {
             )}
             <h3>Delivery</h3>
             <p className="muted">Send the document to this person by:</p>
-            <label className="check-row">
-              <input
-                type="checkbox"
-                checked={deliverEmail}
-                onChange={(e) => setDeliverEmail(e.target.checked)}
-              />
-              Email
-            </label>
-            <label className="check-row">
-              <input
-                type="checkbox"
-                checked={deliverSms}
-                onChange={(e) => setDeliverSms(e.target.checked)}
-              />
-              SMS
-            </label>
+            <DeliveryOptions
+              email={recipientEmail}
+              mobile={recipientMobile}
+              value={delivery}
+              onChange={setDeliveryChoice}
+            />
             <div className="wizard-actions">
               <Link className="btn secondary" to="/document-one">Cancel</Link>
               <button className="btn" type="button" onClick={goNext}>
@@ -1270,7 +1269,7 @@ export default function AgreementCreatePage() {
                 </>
               )}
               <div className="muted" style={{ marginTop: 'var(--space-2)' }}>
-                Deliver via {[deliverEmail && 'Email', deliverSms && 'SMS'].filter(Boolean).join(' + ') || 'none'}
+                Deliver via {[deliverEmail && 'Email', deliverWhatsApp && 'WhatsApp'].filter(Boolean).join(' + ') || 'none'}
               </div>
             </div>
 

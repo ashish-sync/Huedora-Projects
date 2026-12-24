@@ -11,7 +11,7 @@ const KINDS = {
   document: { label: 'File', open: 'Open file', Icon: FileText },
 };
 
-/** A received photo, voice note, file or place. Files load only when asked for, because each view is recorded. */
+/** A photo or file Tylo One sent, or a received photo, voice note, file or place. Files load only when asked for, because each view is recorded. */
 export default function MessageAttachment({ message }) {
   const [file, setFile] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -26,8 +26,11 @@ export default function MessageAttachment({ message }) {
       </a>
     );
   }
-  if (!media?.id) return null;
   const { label, open, Icon } = KINDS[message.type] || KINDS.document;
+  if (message.file) {
+    return <div className="wa-attachment"><Icon size={16} aria-hidden="true" /><span className="wa-ellipsis">{message.file.name}</span></div>;
+  }
+  if (!media?.id) return null;
 
   async function load() {
     setLoading(true);

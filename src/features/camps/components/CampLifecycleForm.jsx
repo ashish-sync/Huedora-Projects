@@ -52,6 +52,7 @@ import {
 } from '../constants/doctorSpecialty';
 import { CampAssignmentStage } from './CampAssignmentStage';
 import CampConsumablesUsed from './CampConsumablesUsed.jsx';
+import { CampConsentSummary } from './CampConsentSummary.jsx';
 import { CampExecutionDocuments } from './CampExecutionDocuments.jsx';
 import {
   DEFAULT_CONTACT_PERSON_LEVEL,
@@ -1149,6 +1150,8 @@ export function CampLifecycleForm({
             </p>
           ) : null}
         </div>
+
+        <CampConsentSummary campId={campId} isAdmin={isAdmin} />
 
         <div className="camp-execution-tracking-row">
           <CampExecutionDocuments

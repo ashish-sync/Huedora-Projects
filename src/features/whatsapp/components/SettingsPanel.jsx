@@ -79,10 +79,28 @@ export default function SettingsPanel({ overview, canManage, saving, onSave, onR
               ? settings.enabled ? 'Zen answers clients about their own camps.' : 'Ready, but needs sending to be on.'
               : 'Every message goes to your team. Changed in the server settings.'}
           </Status>
+          <Status
+            on={settings.patientFormsAllowed}
+            title="Patient Forms on WhatsApp"
+            action={canManage && (
+              <Button
+                size="compact"
+                variant="secondary"
+                onClick={() => (settings.patientFormsAllowed ? onSave({ patientFormsAllowed: false }) : setConfirm('patients'))}
+                loading={saving}
+              >
+                {settings.patientFormsAllowed ? 'Stop sending' : 'Allow'}
+              </Button>
+            )}
+          >
+            {settings.patientFormsAllowed
+              ? 'Clients who ask Zen get the Patient Forms of their own camps.'
+              : 'Zen sends clients selfies and Doctor Forms, but not Patient Forms.'}
+          </Status>
           <Status on={features.campMessages && settings.enabled} title="Automatic camp messages">
             {features.campMessages
-              ? 'Healthcare workers get camp details, reminders and changes.'
-              : 'Healthcare workers get no automatic messages. Changed in the server settings.'}
+              ? 'Health Care Workers get camp details, reminders and changes.'
+              : 'Health Care Workers get no automatic messages. Changed in the server settings.'}
           </Status>
         </ul>
         {dispatcher.paused && (
@@ -140,19 +158,21 @@ export default function SettingsPanel({ overview, canManage, saving, onSave, onR
 
       <ConfirmDialog
         open={Boolean(confirm)}
-        title={{ on: 'Switch WhatsApp sending on?', off: 'Switch WhatsApp sending off?', retention: 'Delete older message text?' }[confirm]}
+        title={{ on: 'Switch WhatsApp sending on?', off: 'Switch WhatsApp sending off?', patients: 'Allow Patient Forms on WhatsApp?', retention: 'Delete older message text?' }[confirm]}
         message={{
           on: 'Zen and your team will be able to send messages. Meta may charge for some of them.',
           off: 'Zen stops answering and nobody can reply until sending is switched on again.',
+          patients: 'Patient Forms have names and health details. Clients can ask Zen for the forms of their own camps, and forms already sent cannot be taken back. Allow this only if patients have agreed to it.',
           retention: `Text older than ${retention} days will be deleted within a day and cannot be brought back.`,
         }[confirm]}
-        confirmLabel={{ on: 'Switch on', off: 'Switch off', retention: 'Save and delete' }[confirm]}
+        confirmLabel={{ on: 'Switch on', off: 'Switch off', patients: 'Allow Patient Forms', retention: 'Save and delete' }[confirm]}
         confirmVariant={confirm === 'on' ? 'primary' : 'danger'}
         onCancel={() => setConfirm(null)}
         onConfirm={async () => {
           const what = confirm;
           setConfirm(null);
-          await onSave(what === 'retention' ? { retentionDays: Number(retention), optOutKeywords: keywords } : { enabled: what === 'on' });
+          if (what === 'patients') await onSave({ patientFormsAllowed: true });
+          else await onSave(what === 'retention' ? { retentionDays: Number(retention), optOutKeywords: keywords } : { enabled: what === 'on' });
         }}
       />
     </section>

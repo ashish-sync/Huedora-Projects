@@ -7,6 +7,7 @@ import { formatDateTime } from '../../shared/dateFormat.js';
 import { resolveUserAvatarSrc } from '../../shared/userAvatar.js';
 import PageShell from '../../components/ui/PageShell.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
+import PersonalDetailFields, { personalDetailsOf } from '../../components/PersonalDetailFields.jsx';
 import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
 import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
@@ -54,6 +55,7 @@ const EMPTY_USER = {
   systemRole: 'User',
   reportingManagerId: '',
   shift: '',
+  ...personalDetailsOf(null),
   password: '',
   passwordConfirm: '',
   roleIds: [],
@@ -123,6 +125,7 @@ function buildUserDraftFromRecord(user, modules, roles) {
     systemRole: user.systemRole || 'User',
     reportingManagerId: user.reportingManagerId ? String(user.reportingManagerId) : '',
     shift: user.shift || '',
+    ...personalDetailsOf(user),
     password: '',
     passwordConfirm: '',
     roleIds: access.roleIds,
@@ -192,6 +195,7 @@ export function draftFingerprints(draft, modules = []) {
       d.systemRole || '',
       d.reportingManagerId || '',
       d.shift || '',
+      personalDetailsOf(d),
     ]),
     access: JSON.stringify([sorted(d.roleIds), ticked]),
     security: JSON.stringify([d.password || '', d.passwordConfirm || '', d.isActive !== false]),
@@ -529,6 +533,7 @@ export default function RolePermissionMasterPage() {
             systemRole: userDraft.systemRole,
             reportingManagerId: userDraft.reportingManagerId || null,
             shift: userDraft.shift,
+            ...personalDetailsOf(userDraft),
             password: pwd,
             roleIds: access.roleIds,
             grantedPermissions: access.grantedPermissions,
@@ -551,6 +556,7 @@ export default function RolePermissionMasterPage() {
           systemRole: userDraft.systemRole,
           reportingManagerId: userDraft.reportingManagerId || null,
           shift: userDraft.shift,
+          ...personalDetailsOf(userDraft),
           roleIds: access.roleIds,
           grantedPermissions: access.grantedPermissions,
           isActive: userDraft.isActive,
@@ -1241,6 +1247,12 @@ export default function RolePermissionMasterPage() {
                         {SHIFT_STARTS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                       </AdaptiveSelect>
                     </div>
+                    <PersonalDetailFields
+                      value={userDraft}
+                      paused={creatingUser ? '' : editingUser?.greetingsPaused}
+                      disabled={!canWrite}
+                      onChange={(patch) => setUserDraft((prev) => ({ ...prev, ...patch }))}
+                    />
                   </FormGrid>
                 </section>
                 )}

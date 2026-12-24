@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Mail, Trash2 } from 'lucide-react';
+import { Mail, MessageCircle, Trash2 } from 'lucide-react';
 import { api, apiFetch } from '../../shared/api.js';
 import { MODULE, FIELD } from '../../shared/labels.js';
 import { useAuth } from '../../shared/auth.jsx';
@@ -10,6 +10,7 @@ import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
 import { decomposeProductType } from '../../shared/productTypes.js';
+import DeliveryOptions, { deliveryResult } from './DeliveryOptions.jsx';
 import ComposeContactEmailDialog from '../notifications/ComposeContactEmailDialog.jsx';
 import WatchFollowButton from '../notifications/WatchFollowButton.jsx';
 import {
@@ -151,6 +152,9 @@ export default function AgreementDetailPage() {
   const [mailMsg, setMailMsg] = useState(() => location.state?.emailMsg || '');
   const [emailDocConfirmOpen, setEmailDocConfirmOpen] = useState(false);
   const [emailDocBusy, setEmailDocBusy] = useState(false);
+  const [sendChoice, setSendChoice] = useState(null); // open Send dialog: { email, whatsapp }
+  const [whatsappConfirmOpen, setWhatsappConfirmOpen] = useState(false);
+  const [sendBusy, setSendBusy] = useState(false);
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -395,27 +399,40 @@ export default function AgreementDetailPage() {
   const sendToReceiver = async () => {
     setError('');
     setMailMsg('');
+    setSendBusy(true);
     try {
-      const res = await api(`/agreements/${id}/send`, { method: 'POST', body: {} });
+      const res = await api(`/agreements/${id}/send`, { method: 'POST', body: sendChoice });
       const link = buildRecipientLink(
         res?.data?.recipientShortCode,
         res?.data?.recipientAccessToken,
       );
       if (link) setRecipientShareLink(link);
-      const emailDelivery = res?.data?.emailDelivery;
-      if (emailDelivery?.ok) {
-        setMailMsg(
-          emailDelivery.queue?.sent > 0
-            ? `Document emailed to ${emailDelivery.to}.`
-            : `Document queued for ${emailDelivery.to} via Email Centre.`
-        );
-      } else if (emailDelivery?.skipped) {
-        setMailMsg('Document sent. Email was skipped — check Email Centre SMTP, then use Email document.');
-      }
       await load();
       setLinkCopied(false);
+      const { ok, problem } = deliveryResult(res?.data);
+      setMailMsg(ok);
+      setError(problem);
     } catch (e) {
       setError(e.message || 'Failed to send');
+    } finally {
+      setSendBusy(false);
+      setSendChoice(null);
+    }
+  };
+
+  const whatsappDocument = async () => {
+    setSendBusy(true);
+    setError('');
+    setMailMsg('');
+    try {
+      const res = await api(`/agreements/${id}/whatsapp`, { method: 'POST', body: {} });
+      await load();
+      setMailMsg(deliveryResult(res?.data).ok);
+    } catch (e) {
+      setError(e.message || 'Could not send on WhatsApp');
+    } finally {
+      setSendBusy(false);
+      setWhatsappConfirmOpen(false);
     }
   };
 
@@ -457,6 +474,8 @@ export default function AgreementDetailPage() {
     }
   };
 
+  const receiverEmail = receiver?.email || doc.partyEmail || '';
+  const receiverMobile = receiver?.mobile || doc.partyMobile || '';
   const isFullySigned =
     ['COMPLETED', 'ACTIVE'].includes(doc.status) ||
     (isNonSigning
@@ -497,7 +516,10 @@ export default function AgreementDetailPage() {
                   ? 'Sign as owner first, then send to the receiver'
                   : undefined
               }
-              onClick={sendToReceiver}
+              onClick={() => setSendChoice({
+                email: Boolean(receiverEmail) && doc.deliveryChannels?.email !== false,
+                whatsapp: Boolean(receiverMobile) && (doc.deliveryChannels?.whatsapp === true || !receiverEmail),
+              })}
             >
               {isNonSigning ? 'Send for acknowledgment' : 'Send to receiver'}
             </button>
@@ -511,6 +533,12 @@ export default function AgreementDetailPage() {
             >
               <Mail size={14} aria-hidden="true" />
               {' '}Email document
+            </button>
+          ) : null}
+          {canWrite && sentAwaitingReceiver && receiverMobile ? (
+            <button className="btn secondary" type="button" onClick={() => setWhatsappConfirmOpen(true)}>
+              <MessageCircle size={14} aria-hidden="true" />
+              {' '}Send on WhatsApp
             </button>
           ) : null}
           {canWrite && sentAwaitingReceiver && (
@@ -961,6 +989,31 @@ export default function AgreementDetailPage() {
         onCancel={() => {
           if (!emailDocBusy) setEmailDocConfirmOpen(false);
         }}
+      />
+      <ConfirmDialog
+        open={Boolean(sendChoice)}
+        title={`Send to ${receiver?.name || doc.partyName}?`}
+        message="Send the document by:"
+        confirmLabel="Send"
+        confirmVariant="primary"
+        loading={sendBusy}
+        onConfirm={sendToReceiver}
+        onCancel={() => setSendChoice(null)}
+      >
+        {sendChoice ? (
+          <DeliveryOptions email={receiverEmail} mobile={receiverMobile} value={sendChoice} onChange={setSendChoice} />
+        ) : null}
+        <p className="muted">With neither ticked, you get a link to share yourself.</p>
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={whatsappConfirmOpen}
+        title="Send on WhatsApp?"
+        message={`Send the link to “${doc.title || doc.agreementNumber || 'this document'}” to ${receiver?.name || doc.partyName} on ${receiverMobile}.`}
+        confirmLabel="Send"
+        confirmVariant="primary"
+        loading={sendBusy}
+        onConfirm={whatsappDocument}
+        onCancel={() => setWhatsappConfirmOpen(false)}
       />
       <ComposeContactEmailDialog
         open={Boolean(mailTarget)}

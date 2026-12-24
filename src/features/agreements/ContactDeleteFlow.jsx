@@ -38,6 +38,10 @@ export default function ContactDeleteFlow({ contact, onCancel, onDeleted }) {
   const [ack, setAck] = useState(false);
   const [busy, setBusy] = useState(false);
   const id = contact?._id;
+  // Someone who works through a provider is removed from that provider's list only.
+  const url = contact?.rowType === 'worker'
+    ? `/contacts/${contact.serviceProviderContactId}/workers/${encodeURIComponent(contact.workerId)}`
+    : `/contacts/${id}`;
   const name = contact?.name || 'this contact';
 
   useEffect(() => {
@@ -46,7 +50,7 @@ export default function ContactDeleteFlow({ contact, onCancel, onDeleted }) {
     setError('');
     setAck(false);
     if (!id) return undefined;
-    api(`/contacts/${id}/deletion-check`)
+    api(`${url}/deletion-check`)
       .then((res) => {
         if (!cancelled) setCheck(res.data || { blockers: [], warnings: [] });
       })
@@ -56,7 +60,7 @@ export default function ContactDeleteFlow({ contact, onCancel, onDeleted }) {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, url]);
 
   if (!id) return null;
 
@@ -110,7 +114,7 @@ export default function ContactDeleteFlow({ contact, onCancel, onDeleted }) {
     setBusy(true);
     setError('');
     try {
-      await api(`/contacts/${id}/delete`, {
+      await api(`${url}/delete`, {
         method: 'POST',
         body: { ...deletionReasonBody(deletionReason), confirmWarnings: warnings.length > 0 },
       });
@@ -126,7 +130,9 @@ export default function ContactDeleteFlow({ contact, onCancel, onDeleted }) {
     <DeleteConfirmDialog
       open
       title="Delete contact?"
-      message={`Remove “${name}” from the Contact Directory? Their documents and camp history are kept, and a Super Admin can restore them later from Deleted contacts.`}
+      message={contact.rowType === 'worker'
+        ? `Remove “${name}” from the people associated with ${contact.serviceProviderName}? Their certificate and camp history are kept. To bring them back, add them again with the same name and number.`
+        : `Remove “${name}” from the Contact Directory? Their documents and camp history are kept, and a Super Admin can restore them later from Deleted contacts.`}
       confirmLabel="Delete contact"
       confirmVariant="danger"
       loading={busy}

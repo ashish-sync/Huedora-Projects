@@ -15,11 +15,13 @@
       (function () {
         var root = document.documentElement;
         try {
-          var t = localStorage.getItem('tylo-one-theme');
+          // Public camp pages are always light (see LightOnly in shared/theme.jsx).
+          var lightOnly = /^\/(e|camp-execute|consent|c|camp-request)\//.test(location.pathname);
+          var t = lightOnly ? 'light' : localStorage.getItem('tylo-one-theme');
           if (t === 'dark' || t === 'light') {
             root.setAttribute('data-theme', t);
             try {
-              localStorage.setItem('tylo-one-theme', t);
+              if (!lightOnly) localStorage.setItem('tylo-one-theme', t);
               var meta = document.querySelector('meta[name="theme-color"]');
               if (meta) meta.setAttribute('content', t === 'dark' ? '#111827' : '#0A5AC2');
             } catch (e) {}

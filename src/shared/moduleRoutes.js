@@ -53,6 +53,7 @@ export const CAMP_PATH = {
   /** @deprecated Prefer MODULE_PATH.SAB_THEEK — kept for legacy links */
   MONITORING: MODULE_PATH.SAB_THEEK,
   RECOVERY: `${MODULE_PATH.CAMP_ONE}/recovery`,
+  DOCTOR_CONSENTS: `${MODULE_PATH.CAMP_ONE}/doctor-consents`,
   COMMUNICATIONS: `${MODULE_PATH.CAMP_ONE}/communications`,
   PASTE: `${MODULE_PATH.CAMP_ONE}/communications/paste`,
   EMAIL: `${MODULE_PATH.CAMP_ONE}/communications/email`,

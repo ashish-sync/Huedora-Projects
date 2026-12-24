@@ -149,7 +149,7 @@ export default function WhatsAppCentrePage() {
   return (
     <PageShell
       title="WhatsApp Centre"
-      description="Messages with clients, field persons and healthcare workers"
+      description="Messages with clients, field persons and Health Care Workers"
       actions={canSend ? <Button onClick={() => openCompose(null)}><Plus size={16} aria-hidden="true" /> New message</Button> : null}
     >
       <FeedbackAlerts error={error} success={success} />

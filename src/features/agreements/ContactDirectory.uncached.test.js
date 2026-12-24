@@ -15,7 +15,7 @@ describe('Contact Directory caching policy', () => {
     expect(src).toMatch(/new URLSearchParams\(\{\s*page:\s*String\(page\),\s*limit:\s*String\(limit\)\s*\}\)/);
     expect(src).toMatch(/params\.set\('q',\s*debouncedQ\.trim\(\)\)/);
     expect(src).toMatch(/params\.set\('contactCategory',\s*categoryFilter\)/);
-    expect(src).toMatch(/api\(`\/contacts\?\$\{params\}`\)/);
+    expect(src).toMatch(/api\(`\/contacts\/directory\?\$\{params\}`\)/);
     expect(src).not.toMatch(/fetchContactsList/);
     // Outdated hardcoded HCW list call must stay removed.
     expect(src).not.toMatch(/api\('\/contacts\?contactCategory=Healthcare Worker/);

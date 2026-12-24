@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState } from 'react';
 import { LEGACY_THEME_STORAGE_KEY } from './legacyMigration.js';
 
 const STORAGE_KEY = 'tylo-one-theme';
@@ -36,9 +36,17 @@ const ThemeContext = createContext({
   theme: 'light',
   setTheme: () => {},
   toggleTheme: () => {},
+  setLightOnly: () => {},
 });
 
 function readStoredTheme() {
+  // The saved choice comes first: public pages load light whatever the choice is.
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    /* ignore */
+  }
   if (typeof document !== 'undefined') {
     const attr = document.documentElement.getAttribute('data-theme');
     if (attr === 'dark' || attr === 'light') return attr;
@@ -61,11 +69,11 @@ function readStoredTheme() {
 
 export function ThemeProvider({ children }) {
   const [theme, setThemeState] = useState(readStoredTheme);
+  const [lightOnly, setLightOnly] = useState(false);
 
   const setTheme = useCallback((next) => {
     const value = next === 'dark' ? 'dark' : 'light';
     setThemeState(value);
-    applyThemeToDocument(value);
     try {
       localStorage.setItem(STORAGE_KEY, value);
     } catch {
@@ -77,13 +85,23 @@ export function ThemeProvider({ children }) {
     setTheme(theme === 'dark' ? 'light' : 'dark');
   }, [setTheme, theme]);
 
-  useEffect(() => {
-    applyThemeToDocument(theme);
-  }, [theme]);
+  useLayoutEffect(() => {
+    applyThemeToDocument(lightOnly ? 'light' : theme);
+  }, [theme, lightOnly]);
 
-  const value = useMemo(() => ({ theme, setTheme, toggleTheme }), [theme, setTheme, toggleTheme]);
+  const value = useMemo(() => ({ theme, setTheme, toggleTheme, setLightOnly }), [theme, setTheme, toggleTheme]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
+/** Keeps a public page light while it is open. The person's saved choice is not changed. */
+export function LightOnly({ children }) {
+  const { setLightOnly } = useContext(ThemeContext);
+  useLayoutEffect(() => {
+    setLightOnly(true);
+    return () => setLightOnly(false);
+  }, [setLightOnly]);
+  return children;
 }
 
 export function useTheme() {

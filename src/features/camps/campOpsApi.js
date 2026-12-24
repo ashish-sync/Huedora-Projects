@@ -207,6 +207,15 @@ export const campApi = {
     del(`${BASE}/camps/${id}/execution-documents/${encodeURIComponent(fileId)}`),
   mintExecutionLink: (id) => post(`${BASE}/camps/${id}/execution-link`),
   getExecutionLink: (id) => get(`${BASE}/camps/${id}/execution-link`),
+  consentSummary: (id) => get(`${BASE}/camps/${id}/consent-summary`),
+  stopYearlyConsent: (id) => post(`${BASE}/camps/${id}/yearly-consent/stop`),
+  doctorConsents: () => get(`${BASE}/doctor-consents`),
+  downloadDoctorConsents: () => downloadExcel(`${BASE}/doctor-consents/export`, 'Doctor_Consents.xlsx'),
+  campPatients: (id) => get(`${BASE}/camps/${id}/patients`),
+  downloadCampPatients: (id, campId = '') => downloadExcel(
+    `${BASE}/camps/${id}/patients/export`,
+    `Patients_${String(campId || 'Camp').replace(/[^\w.-]+/g, '_')}.xlsx`,
+  ),
   consumableOptions: () => get(`${BASE}/consumables/options`),
   consumablesForCamp: (clientId, params = {}) => get(`${BASE}/consumables/for-camp`, {
     ...(clientId ? { clientId } : {}),
@@ -282,6 +291,7 @@ export const clientMasterApi = {
   ),
   listOpsBoardFilters: () => get(`${BASE}/client-masters/ops-board-filters`),
   get: (id) => get(`${BASE}/client-masters/${id}`),
+  downloadPatients: (id, params, filename) => downloadExcel(`${BASE}/client-masters/${id}/patients/export${toQuery(params)}`, filename),
   misSchedules: (id) => get(`${BASE}/client-masters/${id}/mis-schedules`),
   create: (payload) => post(`${BASE}/client-masters`, payload),
   update: (id, payload) => put(`${BASE}/client-masters/${id}`, payload),

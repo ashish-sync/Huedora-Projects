@@ -18,6 +18,7 @@ vi.mock('../campOpsApi.js', () => ({
       data: { data: [{ id: 'p1', name: 'Test Strip', unit: 'Strip', uomId: 'u1' }] },
     }),
     consumablesForCamp: vi.fn().mockResolvedValue({ data: { data: [] } }),
+    consentSummary: vi.fn().mockResolvedValue({ data: { data: { enabled: false, campConsent: null, patients: {} } } }),
   },
 }));
 

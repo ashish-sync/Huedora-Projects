@@ -15,6 +15,7 @@ import {
   campPermissionGranted,
   isCampAdmin,
   isCampSuperAdmin,
+  isTeamLeaderDesignation,
   resolveCampSystemRole,
 } from './utils/campAuth.js';
 
@@ -107,6 +108,8 @@ export function useCampOpsAuth() {
     /** System Role Admin | Super Admin — Payment Confirmed / Hold / stage override. */
     isPaymentConfirmedAdmin: () => admin,
     canDeleteRecords: () => canDeleteCamps(user) || Boolean(canDelete?.()),
+    /** Covers every client, so Team Leaders are left out (the server checks too). */
+    canSeeDoctorConsents: () => admin && !isTeamLeaderDesignation(user?.designation),
     canRecoverCamps: () => canRecoverCamps(user) || superAdmin,
     canApproveCamps,
     canRejectCamps,

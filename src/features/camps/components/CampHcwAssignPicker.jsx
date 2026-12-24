@@ -336,7 +336,7 @@ export function CampHcwAssignPicker({
   }
 
   const stateEmptyLabel = !resourceType
-    ? 'Select resource type first'
+    ? 'Select Association first'
     : masterRoleMissing
       ? 'Configure Healthcare Worker in Client Master'
       : facetsLoading
@@ -356,7 +356,7 @@ export function CampHcwAssignPicker({
     : !canPickPerson
       ? (masterRoleMissing
         ? 'Configure Healthcare Worker in Client Master first'
-        : 'Select resource type first')
+        : 'Select Association first')
       : peopleOptions.length
         ? (serviceProviderSelected ? 'Select employee' : 'Select healthcare worker')
         : (serviceProviderSelected
@@ -365,7 +365,7 @@ export function CampHcwAssignPicker({
 
   return (
     <div className="form-grid camp-hcw-assign-picker">
-      <AssignField label="Resource Type">
+      <AssignField label="Association">
         <AdaptiveSelect
           className="tylo-select"
           threshold={8}
@@ -379,7 +379,7 @@ export function CampHcwAssignPicker({
               ? 'Loading Client Master…'
               : masterRoleMissing
                 ? 'Configure Client Master first'
-                : 'Select resource type'}
+                : 'Select association'}
           </option>
           {resourceTypeOptions.map((option) => (
             <option key={option} value={option}>{option}</option>
@@ -501,7 +501,7 @@ export function CampHcwAssignPicker({
         && !contactsLoading
         && state ? (
         <p className="meta-text camp-hcw-assign-note full">
-          {`No Healthcare Worker contacts match resource type “${resourceType}”${rolesLabel ? ` and Client Master role(s) “${rolesLabel}”` : ''}. Add matching contacts in Contact Directory first.`}
+          {`No Healthcare Worker contacts match Association “${resourceType}”${rolesLabel ? ` and Client Master role(s) “${rolesLabel}”` : ''}. Add matching contacts in Contact Directory first.`}
         </p>
       ) : null}
 

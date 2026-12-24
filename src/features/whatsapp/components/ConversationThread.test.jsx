@@ -34,6 +34,14 @@ describe('ConversationThread', () => {
     expect(screen.getByText('Zen')).toBeTruthy();
   });
 
+  it('shows which camp file Zen sent', async () => {
+    whatsappApi.messages.mockResolvedValue({ data: [message({ type: 'document', body: '*Doctor Form (DF)*', file: { name: 'RAODF.pdf' }, sourceModule: 'zen' })] });
+    show();
+    expect(await screen.findByText('RAODF.pdf')).toBeTruthy();
+    expect(screen.getByText('Doctor Form (DF)')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Open file' })).toBeNull();
+  });
+
   it('marks a waiting person as answered, and a new message in the open chat as read', async () => {
     const user = userEvent.setup();
     const { rerender } = show({ waitingSince: new Date().toISOString() });

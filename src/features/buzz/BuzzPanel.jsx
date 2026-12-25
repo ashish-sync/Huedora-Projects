@@ -745,6 +745,7 @@ function CreateModal({ mode, open, onClose, onCreated, onUpdated, editPost = nul
       open={open}
       onClose={onClose}
       labelledBy={titleId}
+      initialFocusRef={bodyRef}
       panelClassName={`modal-card tylo-buzz-modal${isPoll ? ' tylo-buzz-modal--poll' : ''}`}
     >
       <div className="tylo-buzz-modal__head">

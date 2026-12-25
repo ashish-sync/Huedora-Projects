@@ -4,6 +4,7 @@ import {
   emptyProcessForm,
   logisticsUnfulfilledLineIds,
   normalizeProcessTransportMode,
+  processActionForRequest,
   processActionForType,
 } from './requestProcessActions.js';
 
@@ -20,6 +21,15 @@ describe('requestProcessActions', () => {
     expect(processActionForType('REPAIR').label).toBe('Assign');
     expect(processActionForType('OTHER').label).toBe('Complete');
     expect(processActionForType('HIRING')).toBeNull();
+  });
+
+  it('keeps a repair open after Assign, then offers Mark repaired', () => {
+    expect(processActionForRequest({ requestType: 'REPAIR' }).label).toBe('Assign');
+    expect(processActionForRequest({ requestType: 'REPAIR', processAction: 'ASSIGN' })).toMatchObject({
+      label: 'Mark repaired',
+      completes: true,
+    });
+    expect(processActionForRequest({ requestType: 'MAINTENANCE', processAction: 'ASSIGN' }).label).toBe('Assign');
   });
 
   it('shows Master Add on REQUESTED for approvers', () => {

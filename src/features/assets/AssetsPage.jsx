@@ -29,6 +29,9 @@ import {
   custodyRequiresCustodianContact,
   contactMatchesCustody,
 } from '../devices/assetMasterOptions.js';
+import DateInput from '../../components/ui/DateInput.jsx';
+import { formatDate, todayIso } from '../../shared/dateFormat.js';
+import RepairBookingsNotice from './RepairBookingsNotice.jsx';
 import { PAGE_SIZES } from '../../shared/validation.js';
 import { productAssetName, productOptionLabel } from '../../shared/productMasterLabel.js';
 import { collectProductImages } from '../../shared/productImages.js';
@@ -53,9 +56,12 @@ const emptyForm = {
   purchaseMonth: '',
   cost: '',
   agreementStatus: 'Not Initiated',
+  repairExpectedReturn: '',
   custody: '',
   contactId: '',
 };
+
+const UNDER_REPAIRS = 'Under Repairs';
 
 function assetClassificationLabel(productType) {
   return decomposeProductType(productType || 'Medical Device').classification || 'Medical';
@@ -124,7 +130,12 @@ const ASSET_COLUMNS = [
     label: FIELD.ASSET_STATUS,
     width: '16%',
     render: (a) => (
-      <CellStatus tone={assetStatusTone(a.agreementStatus)}>{a.agreementStatus || 'Not Initiated'}</CellStatus>
+      <>
+        <CellStatus tone={assetStatusTone(a.agreementStatus)}>{a.agreementStatus || 'Not Initiated'}</CellStatus>
+        {a.agreementStatus === UNDER_REPAIRS && a.repairExpectedReturn ? (
+          <div className="muted mono-sm">Back by {formatDate(a.repairExpectedReturn)}</div>
+        ) : null}
+      </>
     ),
   },
   { key: 'custody', label: FIELD.ASSET_CUSTODY, width: '14%', render: (a) => <CellText>{a.custody}</CellText> },
@@ -170,6 +181,7 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
   const [importBusy, setImportBusy] = useState(false);
   const [exportBusy, setExportBusy] = useState(false);
   const formRef = useRef(null);
+  const formErrorRef = useRef(null);
 
   const [viewRow, setViewRow] = useState(null);
   const viewPanelRef = useRef(null);
@@ -178,6 +190,8 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
   const [viewLoading, setViewLoading] = useState(false);
   const [viewError, setViewError] = useState('');
   const [editHasAgreementDoc, setEditHasAgreementDoc] = useState(false);
+  /** Set while editing an asset that is under repair. */
+  const [editRepair, setEditRepair] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [previewTitle, setPreviewTitle] = useState('');
   const [docBusy, setDocBusy] = useState(false);
@@ -340,6 +354,11 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
     const initialStatus = row.agreementStatus || 'Not Initiated';
     setEditingId(assetId);
     setEditHasAgreementDoc(false);
+    setEditRepair(
+      initialStatus === UNDER_REPAIRS
+        ? { earlierStatus: row.repairFromAgreementStatus || '', hasRequest: Boolean(row.repairRequestId) }
+        : null
+    );
     setForm({
       productId: master?.productId || '',
       name: row.deviceNameSnapshot || master?.name || '',
@@ -355,6 +374,7 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
             ? String(master.cost)
             : '',
       agreementStatus: initialStatus,
+      repairExpectedReturn: row.repairExpectedReturn || '',
       custody: row.custody || '',
       contactId: row.contactId?._id || row.contactId || '',
     });
@@ -382,9 +402,19 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
       });
   };
 
+  // The status it had before the repair, as long as the agreement behind it is still there
+  const earlierStatus = editRepair?.earlierStatus || '';
+  const statusAfterRepair =
+    !earlierStatus || ['Agreement Signed', 'Active'].includes(earlierStatus)
+      ? editHasAgreementDoc
+        ? 'Agreement Signed'
+        : 'Not Initiated'
+      : earlierStatus;
+
   const closeForm = () => {
     setEditingId('');
     setEditHasAgreementDoc(false);
+    setEditRepair(null);
     setForm(emptyForm);
     setFormOpen(false);
   };
@@ -426,6 +456,11 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
           return;
         }
       }
+      if (form.agreementStatus === UNDER_REPAIRS && !form.repairExpectedReturn) {
+        setError('Enter the expected return date for the repair.');
+        setBusy(false);
+        return;
+      }
       if (form.agreementStatus === 'Agreement Signed') {
         if (!editingId) {
           setError(
@@ -465,10 +500,12 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
         purchaseMonth: form.purchaseMonth,
         cost: Number(form.cost),
         agreementStatus: form.agreementStatus,
-        custody: form.custody,
-        ...(custodyRequiresCustodianContact(form.custody) || form.contactId
-          ? { contactId: form.contactId || null }
+        ...(form.agreementStatus === UNDER_REPAIRS
+          ? { repairExpectedReturn: form.repairExpectedReturn }
           : {}),
+        custody: form.custody,
+        // Always sent: null tells the server the previous custodian no longer holds the asset
+        contactId: form.contactId || null,
       };
       if (editingId) {
         await api(`/assets/${editingId}`, {
@@ -677,11 +714,18 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
     return () => setPageActions(null);
   }, [embedded, setPageActions, exportBusy, importBusy, canWrite]);
 
+  const drawerOpen = canWrite && formOpen;
+
+  // The form may be scrolled down to the save button, so bring the reason into view
+  useEffect(() => {
+    if (drawerOpen && error) formErrorRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [drawerOpen, error]);
+
   const main = (
     <>
-      {(error || msg) && <FeedbackAlerts error={error} message={msg} />}
+      {(error || msg) && !drawerOpen ? <FeedbackAlerts error={error} message={msg} /> : null}
 
-      {canWrite && formOpen
+      {drawerOpen
         ? (
             <FormShell
               variant="wide-drawer"
@@ -708,6 +752,11 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
                 </>
               )}
             >
+                    {error ? (
+                      <div ref={formErrorRef}>
+                        <FeedbackAlerts error={error} />
+                      </div>
+                    ) : null}
                     <FormSection title="Asset details" className="asset-drawer-section">
                       <FormGrid>
                     <div className="field">
@@ -852,7 +901,40 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
                           Set Agreement Signed from Actions after uploading a document.
                         </p>
                       )}
+                      {editRepair && form.agreementStatus === UNDER_REPAIRS ? (
+                        editRepair.hasRequest ? (
+                          <p className="field-hint muted">
+                            This repair has an open request. When the asset is back, use Mark repaired in Request One.
+                          </p>
+                        ) : (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="compact"
+                            onClick={() => setForm((f) => ({ ...f, agreementStatus: statusAfterRepair }))}
+                          >
+                            Repaired: set back to {statusAfterRepair}
+                          </Button>
+                        )
+                      ) : null}
                     </div>
+                    {form.agreementStatus === UNDER_REPAIRS ? (
+                      <div className="field">
+                        <DateInput
+                          id="asset-repair-return"
+                          className="asset-repair-return"
+                          label="Expected return date *"
+                          required
+                          min={todayIso()}
+                          value={form.repairExpectedReturn}
+                          onChange={(value) => setForm((f) => ({ ...f, repairExpectedReturn: value }))}
+                        />
+                        <p className="field-hint muted">
+                          Clients cannot book this asset until it is repaired and its status is changed back.
+                        </p>
+                        <RepairBookingsNotice assetId={editingId} returnDate={form.repairExpectedReturn} />
+                      </div>
+                    ) : null}
                     <div className="field">
                       <label htmlFor="asset-custody">{FIELD.ASSET_CUSTODY} *</label>
                       <AdaptiveSelect

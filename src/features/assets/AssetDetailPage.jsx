@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../../shared/api.js';
-import { formatDateTime } from '../../shared/dateFormat.js';
+import { formatDate, formatDateTime, todayIso } from '../../shared/dateFormat.js';
 import { MODULE, FIELD } from '../../shared/labels.js';
 import Skeleton from '../../components/ui/Skeleton.jsx';
+import RepairBookingsNotice from './RepairBookingsNotice.jsx';
 import AssetDeviceSchedulingCard from '../deviceSchedule/AssetDeviceSchedulingCard.jsx';
 
 function assetStatusTone(status) {
@@ -160,6 +161,13 @@ export default function AssetDetailPage() {
     { label: 'Location', value: locationLabel(asset) },
     { label: 'Added', value: asset.addedMonth || '-' },
   ];
+  const returnDate = displayStatus === 'Under Repairs' ? asset.repairExpectedReturn || '' : '';
+  if (returnDate) {
+    rows.push({
+      label: 'Expected return',
+      value: `${formatDate(returnDate)}${returnDate < todayIso() ? ' (date passed)' : ''}`,
+    });
+  }
   if (asset.remarks) rows.push({ label: 'Remarks', value: asset.remarks });
 
   return (
@@ -182,6 +190,7 @@ export default function AssetDetailPage() {
       </div>
 
       {error && <p className="error">{error}</p>}
+      <RepairBookingsNotice assetId={asset._id} returnDate={returnDate} />
 
       <div className="asset-detail-grid">
         <section className="card asset-detail-card">

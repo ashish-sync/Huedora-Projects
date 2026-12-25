@@ -44,7 +44,8 @@ import { FALLBACK_PRODUCT } from '../logistics/logisticsTxnShared.jsx';
 import { resolveProductType } from '../../shared/productTypes.js';
 import { categoriesForType } from '../../shared/productMasterConfig.js';
 import { isApprovalOverdue } from '../../shared/approvalTiming.js';
-import { formatDateTime } from '../../shared/dateFormat.js';
+import { formatDate, formatDateTime, todayIso } from '../../shared/dateFormat.js';
+import RepairBookingsNotice from '../assets/RepairBookingsNotice.jsx';
 import '../notifications/notifications.css';
 import '../assets/assetInventory.css';
 import {
@@ -68,7 +69,7 @@ import {
   canShowProcessAction,
   emptyProcessForm,
   logisticsUnfulfilledLineIds,
-  processActionForType,
+  processActionForRequest,
 } from './requestProcessActions.js';
 import {
   APPROVAL_AUTHORITY_LABEL,
@@ -483,6 +484,7 @@ function requestDetailFields(r) {
           : r.serviceType || 'Service'
     );
     pushDetail(rows, 'Issue category', r.issueCategory || r.maintenanceKind);
+    pushDetail(rows, 'Expected return', r.expectedDate ? formatDate(r.expectedDate) : '');
     pushDetail(rows, 'Priority', r.priority);
     pushDetail(rows, 'Asset', r.assetName || r.trainingName);
     pushDetail(rows, 'Custody', r.assetCustody);
@@ -1700,6 +1702,10 @@ export default function AssetRequestsPage() {
       );
       return;
     }
+    if (form.requestType === 'SERVICE' && form.serviceType !== 'Maintenance' && !form.expectedDate) {
+      setError('Enter the expected return date for the repair.');
+      return;
+    }
     if (
       form.requestType === 'LOGISTICS' &&
       form.logisticsProducts.some((item) => !isLogisticsProductRowComplete(item))
@@ -2314,7 +2320,7 @@ export default function AssetRequestsPage() {
 
   const openProcess = (request) => {
     if (processBusy) return;
-    const action = processActionForType(request.requestType);
+    const action = processActionForRequest(request);
     if (!action) return;
     setError('');
     setProcessForm(emptyProcessForm(request));
@@ -2330,7 +2336,7 @@ export default function AssetRequestsPage() {
   const submitProcess = async (e) => {
     e?.preventDefault?.();
     if (!processTarget?._id || processBusy) return;
-    const action = processActionForType(processTarget.requestType);
+    const action = processActionForRequest(processTarget);
     if (!action) return;
     setProcessBusy(true);
     setError('');
@@ -2348,6 +2354,11 @@ export default function AssetRequestsPage() {
           body: { processRemark },
         });
         setMsg(`Request ${processTarget.requestNumber || processTarget._id} added.`);
+      } else if (action.completes) {
+        await api(`/asset-requests/${processTarget._id}/complete`, { method: 'POST', body: {} });
+        setMsg(
+          `Request ${processTarget.requestNumber || processTarget._id}: repaired. The asset has its earlier status back.`
+        );
       } else {
         const type = String(processTarget.requestType || '').toUpperCase();
         const body = { processRemark: String(processForm.processRemark || '').trim() };
@@ -2713,7 +2724,7 @@ export default function AssetRequestsPage() {
         onClose={closeProcess}
         title={
           processTarget
-            ? `${processActionForType(processTarget.requestType)?.label || 'Process'} · ${
+            ? `${processActionForRequest(processTarget)?.label || 'Process'} · ${
                 processTarget.requestNumber || processTarget._id
               }`
             : 'Process request'
@@ -2737,7 +2748,7 @@ export default function AssetRequestsPage() {
               <Button type="submit" variant="primary" disabled={processBusy}>
                 {processBusy
                   ? 'Saving…'
-                  : processActionForType(processTarget.requestType)?.label || 'Save'}
+                  : processActionForRequest(processTarget)?.label || 'Save'}
               </Button>
             </>
           ) : null
@@ -2970,7 +2981,13 @@ export default function AssetRequestsPage() {
               </>
             ) : null}
 
-            {['REPAIR', 'MAINTENANCE', 'SERVICE'].includes(processTarget.requestType) ? (
+            {processActionForRequest(processTarget)?.completes ? (
+              <p>
+                Is {processTarget.assetName || 'the asset'}
+                {processTarget.serialNumber ? ` (${processTarget.serialNumber})` : ''} repaired and back? It
+                will get its earlier status back and be open for booking as before.
+              </p>
+            ) : ['REPAIR', 'MAINTENANCE', 'SERVICE'].includes(processTarget.requestType) ? (
               <>
                 <div className="field">
                   <label htmlFor="arq-process-assignee">Assignee name *</label>
@@ -3137,7 +3154,9 @@ export default function AssetRequestsPage() {
                   </AdaptiveSelect>
                 </div>
                 <DateInput
-                  label="Expected return date"
+                  label="Expected return date *"
+                  required
+                  min={todayIso()}
                   value={form.expectedDate}
                   onChange={(value) => setForm({ ...form, expectedDate: value })}
                 />
@@ -4541,6 +4560,14 @@ export default function AssetRequestsPage() {
               </>
             )}
 
+            {form.requestType === 'SERVICE' && form.serviceType !== 'Maintenance' && form.assetId ? (
+              <div className="arq-span">
+                <p className="field-hint muted">
+                  Clients cannot book this asset from the moment you submit, until it is marked repaired.
+                </p>
+                <RepairBookingsNotice assetId={form.assetId} returnDate={form.expectedDate} />
+              </div>
+            ) : null}
             {needsAsset ? (
               <div className="arq-asset-reason-row arq-span">
                 <div className="field">
@@ -4846,7 +4873,7 @@ export default function AssetRequestsPage() {
                           },
                           !isHiring && canShowProcessAction(r, { mayApprove, mayProcess }) && {
                             key: 'process',
-                            label: processActionForType(r.requestType).label,
+                            label: processActionForRequest(r).label,
                             icon: processActionIcon(r.requestType),
                             primary: true,
                             onClick: () => openProcess(r),

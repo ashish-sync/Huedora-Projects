@@ -51,6 +51,14 @@ export function processActionForType(requestType) {
   return PROCESS_ACTIONS[key] || null;
 }
 
+/** The next step for this request. A repair stays open after Assign, until the asset is back. */
+export function processActionForRequest(row) {
+  if (String(row?.requestType || '').toUpperCase() === 'REPAIR' && row.processAction === 'ASSIGN') {
+    return { label: 'Mark repaired', when: 'APPROVED', usesApprove: false, completes: true };
+  }
+  return processActionForType(row?.requestType);
+}
+
 export function canShowProcessAction(row, { mayApprove = false, mayProcess = false } = {}) {
   if (!row || row.requestType === 'HIRING') return false;
   const action = processActionForType(row.requestType);

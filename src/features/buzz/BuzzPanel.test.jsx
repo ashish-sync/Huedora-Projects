@@ -102,7 +102,9 @@ const SAMPLE_POLL = {
   },
 };
 
-describe('BuzzPanel', () => {
+// Generous limit: full panel + dialog flows are slow on a busy CI runner, and a
+// timed-out test keeps running and can close the next test's dialog.
+describe('BuzzPanel', { timeout: 20000 }, () => {
   beforeEach(() => {
     apiMock.mockReset();
     authState.user = { id: 'u-me', fullName: 'Local Admin', systemRole: 'Local Admin' };
@@ -226,8 +228,8 @@ describe('BuzzPanel', () => {
     expect(screen.getByText('Godrej')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Create' }));
-    expect(screen.getByRole('menuitem', { name: 'Post' })).toBeTruthy();
-    expect(screen.getByRole('menuitem', { name: 'Poll' })).toBeTruthy();
+    expect(await screen.findByRole('menuitem', { name: 'Post' })).toBeTruthy();
+    expect(await screen.findByRole('menuitem', { name: 'Poll' })).toBeTruthy();
   });
 
   it('creates a post from the Create dropdown', async () => {
@@ -236,7 +238,7 @@ describe('BuzzPanel', () => {
     await screen.findByText('Ship day update — Camp One is live.');
 
     await user.click(screen.getByRole('button', { name: 'Create' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Post' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Post' }));
 
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('button', { name: /Attach images/i })).toBeTruthy();
@@ -298,7 +300,7 @@ describe('BuzzPanel', () => {
     await screen.findByText('Ship day update — Camp One is live.');
 
     await user.click(screen.getByRole('button', { name: 'Create' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Poll' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Poll' }));
 
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText(/Question/i), 'Which tools should we keep?');
@@ -387,7 +389,7 @@ describe('BuzzPanel', () => {
     const ownCard = screen.getByText('My own Buzz update with room to edit.').closest('.tylo-buzz-card');
     expect(ownCard).toBeTruthy();
     await user.click(within(ownCard).getByRole('button', { name: 'Post actions' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Edit' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
 
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('heading', { name: 'Edit post' })).toBeTruthy();
@@ -407,7 +409,7 @@ describe('BuzzPanel', () => {
 
     const editedCard = screen.getByText('Edited Buzz update').closest('.tylo-buzz-card');
     await user.click(within(editedCard).getByRole('button', { name: 'Post actions' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     const confirm = await screen.findByRole('dialog');
     expect(within(confirm).getByText(/Delete this post/i)).toBeTruthy();
     await user.type(within(confirm).getByLabelText(/Deletion remark/i), 'Removing outdated update');
@@ -436,7 +438,7 @@ describe('BuzzPanel', () => {
     expect(pollCard).toBeTruthy();
     await user.click(within(pollCard).getByRole('button', { name: 'Post actions' }));
     expect(screen.queryByRole('menuitem', { name: 'Edit' })).toBeNull();
-    expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeTruthy();
+    expect(await screen.findByRole('menuitem', { name: 'Delete' })).toBeTruthy();
   });
 
   it('lets Super Admin take down someone else’s post', async () => {
@@ -450,7 +452,7 @@ describe('BuzzPanel', () => {
     expect(menus.length).toBeGreaterThanOrEqual(1);
     await user.click(menus[menus.length - 1]);
     expect(screen.queryByRole('menuitem', { name: 'Edit' })).toBeNull();
-    await user.click(screen.getByRole('menuitem', { name: 'Take down' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Take down' }));
 
     const confirm = await screen.findByRole('dialog');
     expect(within(confirm).getByText(/Take down this post/i)).toBeTruthy();

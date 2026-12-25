@@ -33,7 +33,7 @@
   margin: var(--space-3) 0;
   color: var(--ce-ink);
   font-size: var(--text-h1-size);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.2em;
   text-align: center;
 }
@@ -52,7 +52,7 @@
   background: transparent;
   color: var(--ce-brand);
   font-size: var(--text-body-size);
-  font-weight: 700;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
 }

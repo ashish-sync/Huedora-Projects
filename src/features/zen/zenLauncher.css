@@ -5,9 +5,14 @@
   --zen-fab-size: 52px;
   --zen-fab-inset: 1.25rem;
   --zen-fab-offset: 0px;
+  /* Raised above a docked action bar, see below */
+  --zen-fab-lift: 0px;
   position: fixed;
   right: var(--zen-fab-inset);
-  bottom: calc(var(--zen-fab-inset) + var(--zen-fab-offset));
+  bottom: min(
+    calc(var(--zen-fab-inset) + var(--zen-fab-offset) + var(--zen-fab-lift)),
+    calc(100dvh - var(--zen-fab-size) - var(--zen-fab-inset))
+  );
   /* Lets a touch drag move the button instead of scrolling the page */
   touch-action: none;
   z-index: 1180;
@@ -29,6 +34,18 @@
 .zen-fab--left {
   right: auto;
   left: var(--zen-fab-inset);
+}
+
+/* Save, Sign and Export bars dock at the bottom of the window. Sit above them, never on top. */
+body:has(.esign-doc-fab, .ecx-savebar--sticky.is-dirty, .finance-payout-settle__actions) .zen-fab {
+  --zen-fab-lift: 72px;
+}
+
+/* On phones these two bars leave the corner free instead (patches/mobile.css). */
+@media (min-width: 769px) {
+  body:has(.entity-workspace-footer, .camp-export-sticky-bar) .zen-fab {
+    --zen-fab-lift: 72px;
+  }
 }
 
 .zen-fab.is-dragging {

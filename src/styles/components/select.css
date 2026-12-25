@@ -286,7 +286,7 @@ select:not([multiple]):not([size]) option {
   border-radius: var(--radius-full) !important;
   background: var(--color-bg-hover) !important;
   color: var(--ink) !important;
-  font-size: 0.75rem !important;
+  font-size: max(0.75rem, var(--text-min-size)) !important;
   font-weight: 600 !important;
   line-height: 1.2 !important;
   overflow: hidden;
@@ -306,7 +306,7 @@ select:not([multiple]):not([size]) option {
 
 .adaptive-select__multi-value__remove:hover {
   background: color-mix(in srgb, var(--color-danger) 12%, transparent) !important;
-  color: var(--color-danger) !important;
+  color: var(--status-danger-text) !important;
 }
 
 /* react-select RequiredInput / dummy fields — never show as form chrome */
@@ -552,12 +552,11 @@ select:not([multiple]):not([size]) option {
 
 .client-search-group-label {
   padding: 8px var(--dropdown-option-pad-x) 4px;
-  font-size: 0.72rem;
+  font-size: var(--text-min-size);
   font-weight: 600;
   line-height: 1.3;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.01em;
 }
 
 .client-search-empty {
@@ -621,7 +620,6 @@ select:not([multiple]):not([size]),
 .camps-filter-control,
 .camps-filter-status,
 .toolbar select,
-.vf-toolbar select,
 .date-range-filter-field select,
 .am-custody-select,
 .inv-page-size select,
@@ -632,7 +630,7 @@ select:not([multiple]):not([size]),
   background-repeat: no-repeat !important;
   background-position: right 12px center !important;
   background-size: 10px 6px !important;
-  padding-right: 36px !important;
+  padding-right: var(--select-pad-end, 36px) !important;
 }
 
 select:not([multiple]):not([size]):focus,

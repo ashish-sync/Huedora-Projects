@@ -58,7 +58,7 @@
 
 .zen-brief__value {
   font-size: var(--text-h3-size);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
   color: var(--zen-tone-text, var(--text-primary));

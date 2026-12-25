@@ -62,7 +62,7 @@ const ATTENDANCE_OPTIONS = [
 ];
 
 const SELFIE_OPTIONS = [
-  { value: 'all', label: 'All Selfie Status' },
+  { value: 'all', label: 'All selfies' },
   { value: 'uploaded', label: 'Uploaded' },
   { value: 'awaiting', label: 'Awaiting' },
   { value: 'missing', label: 'Missing' },

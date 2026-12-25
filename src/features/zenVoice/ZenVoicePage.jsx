@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Play, Square } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import PageShell from '../../components/ui/PageShell.jsx';
+import { MODULE } from '../../shared/labels.js';
 import { api } from '../../shared/api.js';
 import { streamSpeech, wavBlob } from './zenVoiceAudio.js';
 import './zenVoice.css';
@@ -134,6 +135,7 @@ export default function ZenVoicePage() {
 
   return (
     <PageShell
+      breadcrumbs={[{ to: '/', label: MODULE.HOME }, { label: 'Zen Voice' }]}
       title="Zen Voice"
       description="Turn Hinglish and Indian English text into natural speech."
       className="zen-voice-page"

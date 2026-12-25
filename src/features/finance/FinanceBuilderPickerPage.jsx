@@ -20,14 +20,14 @@ export default function FinanceBuilderPickerPage() {
             <div className="finance-hub-create-toolbar">
               <FinanceBuilderCreateSelect />
               <p className="finance-hsn-sac-search">
-                Unsure of the code? Search the official GST directory{' '}
+                Not sure of the HSN or SAC code?{' '}
                 <a
                   className="finance-hsn-sac-search-link"
                   href="https://services.gst.gov.in/services/searchhsnsac"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Click Here
+                  Search the GST directory
                 </a>
               </p>
             </div>

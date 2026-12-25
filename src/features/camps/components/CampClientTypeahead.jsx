@@ -114,7 +114,7 @@ export function CampClientTypeahead({
       <div className="camp-client-typeahead camp-client-typeahead--select">
         {hideLabel ? select : (
           <label>
-            Client Name
+            <span className="camp-client-typeahead__label">Client Name</span>
             {select}
           </label>
         )}
@@ -139,7 +139,7 @@ export function CampClientTypeahead({
       onKeyDown={handleKeyDown}
       disabled={disabled}
       required={required && !value}
-      placeholder="All"
+      placeholder="Search client"
       autoComplete="off"
     />
   );
@@ -148,7 +148,7 @@ export function CampClientTypeahead({
     <div className="camp-client-typeahead" ref={wrapRef}>
       {hideLabel ? input : (
         <label>
-          Client Name
+          <span className="camp-client-typeahead__label">Client Name</span>
           {input}
         </label>
       )}

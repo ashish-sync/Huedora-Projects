@@ -490,6 +490,7 @@ export default function FinanceDocumentsList({ embedded = false, showCreateLink 
             setPage(1);
           }}
           aria-label="Filter by organisation"
+          className="finance-org-filter"
         >
           <option value="">{FILTER.ALL_ORGANISATIONS}</option>
           {orgList.map((org) => {

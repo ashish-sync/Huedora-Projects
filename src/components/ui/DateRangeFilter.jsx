@@ -1,7 +1,7 @@
 import DateInput from './DateInput.jsx';
 
 /**
- * Standard date-range filter: calendar From/To + mandatory Submit and Clear.
+ * Standard date-range filter: calendar From/To + Apply and Clear.
  */
 export default function DateRangeFilter({
   from = '',
@@ -15,7 +15,7 @@ export default function DateRangeFilter({
   onExport,
   submitting = false,
   exporting = false,
-  submitLabel = 'Submit',
+  submitLabel = 'Apply',
   clearLabel = 'Clear',
   exportLabel = 'Export',
   disabled = false,

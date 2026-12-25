@@ -70,7 +70,7 @@
   margin: 0;
   color: var(--ce-ink);
   font-size: var(--text-h2-size);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.25;
 }
 
@@ -94,7 +94,7 @@
   gap: var(--space-1);
   color: var(--ce-ok);
   font-size: var(--text-body-size);
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -217,7 +217,7 @@
   margin: 0;
   color: var(--ce-ink);
   font-size: var(--text-h3-size);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -278,7 +278,7 @@
   border: 1.5px solid var(--ce-brand);
   border-radius: 14px;
   font-size: var(--text-h3-size);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
@@ -336,7 +336,7 @@
   background: transparent;
   color: var(--ce-brand);
   font-size: var(--text-body-size);
-  font-weight: 700;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
 }
@@ -366,7 +366,7 @@
   background: var(--ce-brand-soft);
   color: var(--ce-brand);
   font-size: var(--text-body-size);
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -421,7 +421,7 @@
 .six-step input.six-step__code {
   height: 60px;
   font-size: var(--text-h1-size);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.35em;
   text-align: center;
   text-indent: 0.35em;
@@ -463,7 +463,7 @@
   background: var(--ce-brand-soft);
   color: var(--ce-brand);
   font-size: var(--text-h1-size);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .six-step__choice {
@@ -481,7 +481,7 @@
   background: var(--color-white);
   color: var(--ce-ink);
   font-size: var(--text-h3-size);
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -524,7 +524,7 @@
   border: 0;
   border-radius: 0;
   font-size: var(--text-h2-size);
-  font-weight: 700;
+  font-weight: 600;
   text-align: center;
 }
 
@@ -610,7 +610,7 @@
   background: var(--ce-ok-soft);
   color: var(--status-success-text);
   font-size: var(--text-body-size);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .six-step__chip.is-warn {
@@ -682,7 +682,7 @@ a.six-step__link {
   border-radius: var(--radius-full);
   background: var(--border-divider);
   font-size: var(--text-body-size);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .six-step__num.is-done {
@@ -710,7 +710,7 @@ a.six-step__link {
 .six-step__totals dd {
   margin: 0;
   font-size: var(--text-h1-size);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.25;
 }
 

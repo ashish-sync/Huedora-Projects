@@ -31,9 +31,9 @@
   --form-section-radius: var(--radius-lg, 10px);
 
   /* Labels & hints */
-  --form-label-size: 0.78rem;
-  --form-label-weight: 700;
-  --form-hint-size: 0.75rem;
+  --form-label-size: max(0.78rem, var(--text-min-size));
+  --form-label-weight: 600;
+  --form-hint-size: max(0.75rem, var(--text-min-size));
   --form-kicker-size: 0.68rem;
 
   /* Grid */

@@ -143,6 +143,7 @@ export default function PublicOlaAddressAutocomplete({
       <input
         ref={inputRef}
         className="camp-address-input"
+        aria-label="Camp or clinic address"
         required={required}
         disabled={disabled}
         value={value}

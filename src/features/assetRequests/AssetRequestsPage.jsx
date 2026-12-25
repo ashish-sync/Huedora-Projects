@@ -2630,7 +2630,7 @@ export default function AssetRequestsPage() {
   const headerActions = (
     <div className="inv-header-actions">
       <button
-        className="btn btn-compact"
+        className="btn secondary btn-compact"
         type="button"
         disabled={exportBusy}
         onClick={downloadMaster}

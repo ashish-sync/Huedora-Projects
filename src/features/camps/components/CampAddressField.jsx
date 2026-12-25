@@ -33,6 +33,7 @@ export default function CampAddressField({
   return (
     <input
       className="camp-address-input"
+      aria-label="Camp or clinic address"
       value={address}
       onChange={(e) => onChange?.({
         campAddress: e.target.value,

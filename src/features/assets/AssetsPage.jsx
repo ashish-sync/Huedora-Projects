@@ -644,7 +644,7 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
   const headerActions = (
         <div className="inv-header-actions">
           <button
-            className="btn btn-compact"
+            className="btn secondary btn-compact"
             type="button"
             disabled={exportBusy}
             onClick={downloadInventory}

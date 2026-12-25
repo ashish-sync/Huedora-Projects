@@ -66,7 +66,7 @@ html[data-theme='dark'] .opx {
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: max(0.8125rem, var(--text-min-size));
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
@@ -98,7 +98,7 @@ html[data-theme='dark'] .opx {
   align-items: center;
   gap: 8px;
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: max(0.8125rem, var(--text-min-size));
   font-weight: 500;
   color: var(--text-secondary);
 }
@@ -131,7 +131,7 @@ html[data-theme='dark'] .opx {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -160,12 +160,12 @@ html[data-theme='dark'] .opx {
   .opx-field .date-input-field,
   .opx-field .date-input-control,
   .opx-field .date-input-display { width: 142px; }
-  .opx .opx-field .date-input-display { font-size: 0.8125rem; }
+  .opx .opx-field .date-input-display { font-size: max(0.8125rem, var(--text-min-size)); }
   .opx .opx-field select { width: 128px; }
 }
 
 @container opx-toolbar (max-width: 1099px) {
-  .opx-presets button { font-size: 0.75rem; }
+  .opx-presets button { font-size: max(0.75rem, var(--text-min-size)); }
 }
 
 @container opx-toolbar (min-width: 1028px) {
@@ -183,7 +183,7 @@ html[data-theme='dark'] .opx {
 
 .opx-content.is-refreshing { opacity: 0.55; }
 
-.opx-note { font-size: 0.75rem; line-height: 1.5; color: var(--text-muted); }
+.opx-note { font-size: max(0.75rem, var(--text-min-size)); line-height: 1.5; color: var(--text-muted); }
 .opx-note--compare { margin-top: -6px !important; }
 
 .opx-empty {
@@ -203,9 +203,9 @@ html[data-theme='dark'] .opx {
   padding: 2px 0;
   border: 0;
   background: none;
-  color: var(--accent-primary);
+  color: var(--color-brand-text);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: max(0.8125rem, var(--text-min-size));
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
@@ -236,13 +236,13 @@ html[data-theme='dark'] .opx {
 }
 
 .opx-kpi.is-link:hover { background: var(--bg-hover); text-decoration: none; }
-.opx-kpi__label { font-size: 0.8125rem; font-weight: 500; color: var(--text-secondary); }
+.opx-kpi__label { font-size: max(0.8125rem, var(--text-min-size)); font-weight: 500; color: var(--text-secondary); }
 
 .opx-kpi__value {
   font-size: 1.75rem;
   font-weight: 600;
   line-height: 1.15;
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
   color: var(--text-primary);
 }
 
@@ -251,7 +251,7 @@ html[data-theme='dark'] .opx {
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 8px;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   color: var(--text-muted);
 }
 
@@ -314,7 +314,7 @@ html[data-theme='dark'] .opx {
 .opx .opx-picker header p,
 .opx-picker header p {
   margin-top: 2px;
-  font-size: 0.8125rem;
+  font-size: max(0.8125rem, var(--text-min-size));
   color: var(--text-muted);
 }
 
@@ -340,7 +340,7 @@ html[data-theme='dark'] .opx {
   gap: 5px 10px;
   padding: 7px 8px;
   border-radius: var(--radius-sm);
-  font-size: 0.8125rem;
+  font-size: max(0.8125rem, var(--text-min-size));
   color: var(--text-primary);
   text-decoration: none;
 }
@@ -361,7 +361,7 @@ html[data-theme='dark'] .opx {
 
 .opx-row__detail,
 .opx-row__pct {
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   color: var(--text-muted);
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -405,14 +405,14 @@ html[data-theme='dark'] .opx {
   gap: 10px;
   padding: 8px;
   border-radius: var(--radius-sm);
-  font-size: 0.8125rem;
+  font-size: max(0.8125rem, var(--text-min-size));
   color: var(--text-primary);
   text-decoration: none;
 }
 
 .opx-attention a:hover { background: var(--bg-hover); text-decoration: none; }
 .opx-attention strong { font-weight: 600; font-variant-numeric: tabular-nums; }
-.opx-attention small { display: block; font-size: 0.75rem; color: var(--text-muted); }
+.opx-attention small { display: block; font-size: max(0.75rem, var(--text-min-size)); color: var(--text-muted); }
 .opx-attention svg:last-child { color: var(--text-muted); }
 .opx-attention .is-critical svg:first-child { color: var(--status-danger-dot); }
 .opx-attention .is-warning svg:first-child { color: var(--status-warning-dot); }
@@ -519,7 +519,7 @@ html[data-theme='dark'] .opx {
   border-radius: var(--radius-sm);
   background: var(--bg-card);
   box-shadow: var(--shadow-md);
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   white-space: nowrap;
   color: var(--text-secondary);
   pointer-events: none;
@@ -533,7 +533,7 @@ html[data-theme='dark'] .opx {
 /* ── Tables ── */
 .opx-table-wrap { max-height: 290px; overflow: auto; }
 .opx-table-wrap--records { max-height: 60vh; }
-.opx-table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
+.opx-table { width: 100%; border-collapse: collapse; font-size: max(0.8125rem, var(--text-min-size)); }
 
 .opx-table th {
   position: sticky;
@@ -541,7 +541,7 @@ html[data-theme='dark'] .opx {
   padding: 9px 12px;
   background: var(--bg-nested);
   border-bottom: 1px solid var(--border-major);
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   font-weight: 600;
   letter-spacing: normal;
   text-align: left;
@@ -594,7 +594,7 @@ html[data-theme='dark'] .opx {
   height: 36px;
   border-radius: var(--radius-md);
   background: var(--brand-selected-bg);
-  color: var(--accent-primary);
+  color: var(--color-brand-text);
 }
 
 /* ── Loading ── */

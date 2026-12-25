@@ -577,7 +577,9 @@ export default function CampExecutePage() {
           height={62}
           decoding="async"
         />
+        <h1>{canRetryLoad ? 'Could not open this form' : 'Link unavailable'}</h1>
         <p>{error || 'This execution link is unavailable.'}</p>
+        {canRetryLoad ? null : <p>Ask your Tylo Care coordinator for a new link.</p>}
         {canRetryLoad ? (
           <button type="button" className="camp-execute__btn primary" onClick={() => setLoadAttempt((n) => n + 1)}>Try again</button>
         ) : null}

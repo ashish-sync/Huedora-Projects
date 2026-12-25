@@ -113,7 +113,7 @@ describe('AuditPage Activity Log', () => {
     expect(await screen.findByText('No activity matches these filters.')).toBeTruthy();
   });
 
-  it('exports filtered activity rows from the Submit / Clear / Export row', async () => {
+  it('exports filtered activity rows from the Apply / Clear / Export row', async () => {
     const user = userEvent.setup();
     const createObjectURL = vi.fn(() => 'blob:activity-log');
     const revokeObjectURL = vi.fn();
@@ -133,7 +133,7 @@ describe('AuditPage Activity Log', () => {
     );
 
     expect(await screen.findByRole('button', { name: 'Export' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Submit' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Apply' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Clear' })).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Export' }));
@@ -212,7 +212,7 @@ describe('AuditPage auditor tools', () => {
     await screen.findByText('Changed a product');
     await user.click(screen.getByRole('button', { name: 'More filters' }));
     await user.type(screen.getByLabelText('Employee'), 'asha');
-    await user.click(screen.getByRole('button', { name: 'Submit' }));
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
     await waitFor(() => expect(api).toHaveBeenCalledWith(expect.stringContaining('employee=asha')));
     await user.click(screen.getByRole('button', { name: /Fewer filters/ }));
     expect(screen.queryByLabelText('Employee')).toBeNull();
@@ -224,7 +224,7 @@ describe('AuditPage auditor tools', () => {
     render(<MemoryRouter><AuditPage /></MemoryRouter>);
     await screen.findByText('Changed a product');
     await user.type(screen.getByLabelText('Search activity'), 'Glucometer');
-    await user.click(screen.getByRole('button', { name: 'Submit' }));
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
     await waitFor(() => expect(api).toHaveBeenCalledWith(expect.stringContaining('q=Glucometer')));
 
     await user.click(screen.getByRole('button', { name: 'Check integrity' }));

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowLeft, PanelRight } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../shared/auth.jsx';
@@ -12,8 +12,18 @@ import { displayCommercialStage, isDraftingStage, isIssuedStage, normalizeCommer
 import { formatDateTime, formatTime } from '../../../shared/dateFormat.js';
 import './export-invoice.css';
 import './builder.css';
+import './phoneForm.css';
 import '../../notifications/notifications.css';
 import CloseButton from '../../../components/ui/CloseButton.jsx';
+
+const PHONE_QUERY = '(max-width: 768px)';
+const phoneMedia = () => (typeof window.matchMedia === 'function' ? window.matchMedia(PHONE_QUERY) : null);
+const watchPhone = (onChange) => {
+  const media = phoneMedia();
+  media?.addEventListener?.('change', onChange);
+  return () => media?.removeEventListener?.('change', onChange);
+};
+const isPhoneNow = () => Boolean(phoneMedia()?.matches);
 
 function SaveIndicator({ state, savedAt, status, docId }) {
   // Stage is shown once via the status pill — never duplicate it here.
@@ -122,6 +132,11 @@ export default function InvoiceBuilderShell({
   const { wrapRef, scale, zoomIn, zoomOut, resetZoom, fitToWidth, pagePx } = usePreviewScale({
     orientation: pageOrientation,
   });
+  // A whole A4 page is too small to type on at phone width, so phones start on a one-column form.
+  // It is the same document restyled; PDF and print copy the page out of here, so they stay A4.
+  const isPhone = useSyncExternalStore(watchPhone, isPhoneNow, () => false);
+  const [phoneView, setPhoneView] = useState('form');
+  const showForm = isPhone && phoneView === 'form';
   const { user, can, isAdmin } = useAuth();
   const admin = Boolean(isAdmin?.());
   const [correctOpen, setCorrectOpen] = useState(false);
@@ -146,7 +161,7 @@ export default function InvoiceBuilderShell({
   useEffect(() => {
     const id = requestAnimationFrame(() => fitToWidth());
     return () => cancelAnimationFrame(id);
-  }, [panelOpen, fitToWidth, pageOrientation]);
+  }, [panelOpen, fitToWidth, pageOrientation, showForm]);
 
   const handleSaveAndExport = useCallback(async () => {
     setExporting(true);
@@ -284,6 +299,17 @@ export default function InvoiceBuilderShell({
                 <span className="ib-total-value">₹ {grandTotal}</span>
               </span>
             ) : null}
+            {isPhone ? (
+              <div className="ib-view-switch" role="group" aria-label="Document view">
+                <button type="button" aria-pressed={showForm} onClick={() => setPhoneView('form')}>
+                  {readOnly ? 'Details' : 'Edit'}
+                </button>
+                <button type="button" aria-pressed={!showForm} onClick={() => setPhoneView('page')}>
+                  Page
+                </button>
+              </div>
+            ) : null}
+            {showForm ? null : (
             <div className="ib-zoom" role="group" aria-label="Zoom">
               <button type="button" className="ib-zoom-btn" onClick={zoomOut} aria-label="Zoom out">
                 −
@@ -295,6 +321,7 @@ export default function InvoiceBuilderShell({
                 +
               </button>
             </div>
+            )}
           </div>
         </div>
 
@@ -421,15 +448,15 @@ export default function InvoiceBuilderShell({
       ) : null}
 
       <div className="ib-workspace">
-        <main className="ib-canvas" ref={wrapRef}>
+        <main className={`ib-canvas${showForm ? ' ib-canvas--form' : ''}`} ref={wrapRef}>
           <div className="ib-canvas-viewport">
             <div
               className="ib-page-stage"
-              style={{ width: pagePx.w * scale, height: pagePx.h * scale }}
+              style={showForm ? undefined : { width: pagePx.w * scale, height: pagePx.h * scale }}
             >
               <div
                 className="ib-page-scaler"
-                style={{
+                style={showForm ? undefined : {
                   transform: `scale(${scale})`,
                   width: pagePx.w,
                   height: pagePx.h,

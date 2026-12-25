@@ -10,7 +10,12 @@ import {
   resolveTaxColumnLabels,
   resolveTaxMode,
 } from '../invoiceGenerator/invoiceCalculations.js';
-import { InlineField, InlineTableInput, InlineTextarea } from '../documentGenerator/inlineEdit.jsx';
+import {
+  InlineField,
+  InlineTableInput,
+  InlineTextarea,
+  InlineLabelContext,
+} from '../documentGenerator/inlineEdit.jsx';
 import '../documentGenerator/inline-edit.css';
 import { defaultLineItem, MAX_INVOICE_LINE_ITEMS, isStaleMsmeDeclaration, isStaleProformaDeclaration } from '../invoiceGenerator/invoiceStorage.js';
 import '../invoiceGenerator/tylo-invoice-template.css';
@@ -68,9 +73,9 @@ function Field({
       <div className="ti-field-value">
         {editable ? (
           area ? (
-            <InlineTextarea value={value || ''} onChange={onChange} placeholder={placeholder} rows={2} />
+            <InlineTextarea aria-label={label} value={value || ''} onChange={onChange} placeholder={placeholder} rows={2} />
           ) : (
-            <InlineField type={type} value={value || ''} onChange={onChange} placeholder={placeholder} mono={mono} />
+            <InlineField aria-label={label} type={type} value={value || ''} onChange={onChange} placeholder={placeholder} mono={mono} />
           )
         ) : type === 'date' ? (
           formatDisplayDate(value) || placeholder
@@ -87,7 +92,9 @@ function MetaCell({ label, hint, children }) {
     <div className="ti-meta-cell">
       <span className="ti-meta-label">{label}</span>
       {hint ? <span className="ti-meta-hint">{hint}</span> : null}
-      <div className="ti-meta-value">{children}</div>
+      <div className="ti-meta-value">
+        <InlineLabelContext.Provider value={label}>{children}</InlineLabelContext.Provider>
+      </div>
     </div>
   );
 }
@@ -98,7 +105,7 @@ function SummaryRow({ label, value, editable = false, onChange, placeholder = '0
       <span className="ti-totals-row__label">{label}</span>
       <span className="ti-totals-row__value">
         {editable ? (
-          <InlineTableInput value={value} onChange={onChange} align="right" placeholder={placeholder} />
+          <InlineTableInput aria-label={label} value={value} onChange={onChange} align="right" placeholder={placeholder} />
         ) : (
           value
         )}
@@ -537,6 +544,7 @@ export default function LandscapeInvoiceLikePreview({
                   {editable ? (
                     <select
                       className="ei-inline"
+                      aria-label="Reverse charge"
                       value={invoice?.reverseCharge === 'Y' ? 'Y' : 'N'}
                       onChange={(e) => onUpdate?.('invoice.reverseCharge', e.target.value)}
                     >
@@ -584,6 +592,7 @@ export default function LandscapeInvoiceLikePreview({
                   {editable ? (
                     <select
                       className="ei-inline"
+                      aria-label={reasonLabel || 'Reason'}
                       value={invoice?.[reasonField] || REASONS[0]}
                       onChange={(e) => onUpdate?.(`invoice.${reasonField}`, e.target.value)}
                     >
@@ -724,10 +733,11 @@ export default function LandscapeInvoiceLikePreview({
                 const rateDisplay = getLineGstRateDisplay(line, taxMode);
                 return (
                   <tr key={line.id || index}>
-                    <td className="ti-num">{index + 1}</td>
-                    <td className="ti-desc">
+                    <td data-label="Line" className="ti-num">{index + 1}</td>
+                    <td data-label="Description" className="ti-desc">
                       {editable ? (
                         <InlineTextarea
+                          aria-label="Description"
                           rows={Math.min(2, Math.max(1, String(line.description || '').split('\n').length))}
                           maxLines={2}
                           shiftEnterNewline
@@ -739,9 +749,10 @@ export default function LandscapeInvoiceLikePreview({
                         line.description || '—'
                       )}
                     </td>
-                    <td className="ti-sac">
+                    <td data-label="HSN / SAC" className="ti-sac">
                       {editable ? (
                         <InlineTableInput
+                          aria-label="HSN or SAC"
                           value={line.hsnSac || ''}
                           onChange={(v) => onUpdateLine?.(index, { hsnSac: v })}
                           align="center"
@@ -750,9 +761,10 @@ export default function LandscapeInvoiceLikePreview({
                         line.hsnSac || '—'
                       )}
                     </td>
-                    <td className="ti-qty">
+                    <td data-label="Qty" className="ti-qty">
                       {editable ? (
                         <InlineTableInput
+                          aria-label="Quantity"
                           value={line.qty}
                           onChange={(v) => onUpdateLine?.(index, { qty: Number(v) })}
                           align="center"
@@ -761,9 +773,10 @@ export default function LandscapeInvoiceLikePreview({
                         line.qty
                       )}
                     </td>
-                    <td className="ti-r">
+                    <td data-label="Rate (₹)" className="ti-r">
                       {editable ? (
                         <InlineTableInput
+                          aria-label="Rate"
                           value={line.rate}
                           onChange={(v) => onUpdateLine?.(index, { rate: v === '' ? '' : Number(v) })}
                           align="right"
@@ -774,10 +787,11 @@ export default function LandscapeInvoiceLikePreview({
                         money(line.rate)
                       )}
                     </td>
-                    <td className="ti-r">{money(computed.taxableAmount)}</td>
-                    <td className="ti-num ti-tax-rate">
+                    <td data-label="Taxable value (₹)" className="ti-r">{money(computed.taxableAmount)}</td>
+                    <td data-label="GST rate %" className="ti-num ti-tax-rate">
                       {editable ? (
                         <InlineTableInput
+                          aria-label="GST rate"
                           value={rateDisplay}
                           onChange={(v) => onUpdateLine?.(index, patchLineGstRate(v, taxMode))}
                           align="center"
@@ -925,6 +939,7 @@ export default function LandscapeInvoiceLikePreview({
                     {editable && showTermsEditor ? (
                       <>
                         <InlineField
+                          aria-label={`Payment term ${index + 1}`}
                           value={term}
                           onChange={(v) => handleUpdateTerm(index, v)}
                           placeholder="Payment terms…"

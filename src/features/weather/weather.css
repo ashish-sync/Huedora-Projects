@@ -52,7 +52,7 @@
 
 .ww-alert {
   color: var(--status-danger-text);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* Forecast dialog: the title and buttons stay put, the middle scrolls. */
@@ -211,7 +211,7 @@
 
 .ww-now__temp {
   font-size: var(--text-h1-size);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.15;
   white-space: nowrap;
 }
@@ -349,7 +349,7 @@
 
 .ww-hour__temp {
   font-size: var(--text-h2-size);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .ww-hour__text {

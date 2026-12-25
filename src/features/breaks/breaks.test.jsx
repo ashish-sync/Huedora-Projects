@@ -92,7 +92,7 @@ describe('admin board', () => {
     const from = screen.getByLabelText('From date');
     fireEvent.change(from, { target: { value: '01-12-2020' } });
     fireEvent.blur(from);
-    fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
     expect(await screen.findByText('2 h 30 min')).toBeTruthy();
     expect(screen.getByText('02-12-2026')).toBeTruthy();
     expect(screen.getByText(/Office holidays: 03-12-2026/)).toBeTruthy();

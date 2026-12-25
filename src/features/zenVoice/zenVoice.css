@@ -77,7 +77,7 @@
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-full);
   background: var(--color-bg-elevated);
-  color: var(--brand-primary);
+  color: var(--color-brand-text);
   cursor: pointer;
 }
 
@@ -137,7 +137,7 @@
 }
 
 .zv-count.is-over {
-  color: var(--color-danger);
+  color: var(--status-danger-text);
   font-weight: 600;
 }
 
@@ -169,7 +169,7 @@
   border: 0;
   background: none;
   padding: 0;
-  color: var(--brand-primary);
+  color: var(--color-brand-text);
   font: inherit;
   font-size: var(--text-body-sm-size);
   cursor: pointer;
@@ -195,7 +195,7 @@
 }
 
 .zv-status.is-error {
-  color: var(--color-danger);
+  color: var(--status-danger-text);
 }
 
 /* ---------- result ---------- */

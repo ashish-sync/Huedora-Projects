@@ -1138,7 +1138,7 @@ export default function VerificationsPage() {
 
           <div className="vf-toolbar-actions master-filter-actions">
             <Button type="submit" loading={loading}>
-              {loading ? 'Loading…' : 'Submit'}
+              {loading ? 'Loading…' : 'Apply'}
             </Button>
             <Button
               variant="secondary"

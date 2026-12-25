@@ -125,6 +125,7 @@ export function CampsFilters({
               <DateInput
                 id="camps-date-from"
                 hideLabel
+                aria-label="Camps from date"
                 className="camps-filter-date-field"
                 value={dateFrom}
                 onChange={onDateFromChange}
@@ -133,6 +134,7 @@ export function CampsFilters({
               <DateInput
                 id="camps-date-to"
                 hideLabel
+                aria-label="Camps to date"
                 className="camps-filter-date-field"
                 value={dateTo}
                 onChange={onDateToChange}

@@ -48,11 +48,11 @@
   padding: 0 14px !important;
   border: 0 !important;
   border-radius: var(--radius-button) !important;
-  background: var(--brand) !important;
+  background: var(--button-primary-bg) !important;
   color: var(--color-brand-on-primary) !important;
   font-weight: 600 !important;
-  font-size: 0.8125rem !important;
-  letter-spacing: -0.01em;
+  font-size: max(0.8125rem, var(--text-min-size)) !important;
+  letter-spacing: 0;
   white-space: nowrap;
   line-height: 1.2;
   box-shadow: none !important;
@@ -60,7 +60,7 @@
 }
 
 .camp-ops-root .btn:hover:not(:disabled) {
-  background: var(--brand-hover) !important;
+  background: var(--button-primary-bg-hover) !important;
 }
 
 .camp-ops-root .btn-sm,
@@ -69,19 +69,19 @@
 .camp-ops-root .btn.btn-compact {
   height: var(--control-h-sm) !important;
   padding: 0 10px !important;
-  font-size: 0.75rem !important;
+  font-size: max(0.75rem, var(--text-min-size)) !important;
   border-radius: var(--radius-button) !important;
 }
 
 .camp-ops-root .btn-primary,
 .camp-ops-root .btn.btn-primary {
-  background: var(--brand) !important;
+  background: var(--button-primary-bg) !important;
   color: var(--color-brand-on-primary) !important;
 }
 
 .camp-ops-root .btn-primary:hover:not(:disabled),
 .camp-ops-root .btn.btn-primary:hover:not(:disabled) {
-  background: var(--brand-hover) !important;
+  background: var(--button-primary-bg-hover) !important;
 }
 
 .camp-ops-root .btn-secondary,
@@ -118,7 +118,6 @@
 }
 
 .camp-ops-root .panel,
-.camp-ops-root .table-card,
 .camp-ops-root .form-card,
 .camp-ops-root .import-card,
 .camp-ops-root .widget-card {
@@ -139,17 +138,16 @@
 .camp-ops-root .import-card h3 {
   margin: 0 0 var(--stack-sm) !important;
   font-size: 1rem !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   color: var(--ink) !important;
 }
 
 .camp-ops-root .field label,
 .camp-ops-root .custom-select-label {
   color: var(--muted) !important;
-  font-size: 0.75rem !important;
+  font-size: max(0.75rem, var(--text-min-size)) !important;
   font-weight: 600 !important;
   letter-spacing: 0.02em;
-  text-transform: uppercase;
 }
 
 .camp-ops-root input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']):not(.adaptive-select__input):not(.master-search-input):not(.communications-search-input):not(.date-input-native):not(.date-input-display):not([aria-hidden='true']),
@@ -240,19 +238,16 @@
   border-radius: var(--radius-button) !important;
 }
 
-.camp-ops-root .table-card th,
 .camp-ops-root table th {
-  font-size: 0.72rem !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--text-min-size) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em;
   color: var(--muted) !important;
   background: var(--surface-muted) !important;
   border-bottom: 1px solid var(--line) !important;
   padding: var(--table-cell-y) var(--table-cell-x) !important;
 }
 
-.camp-ops-root .table-card td,
 .camp-ops-root table td {
   padding: var(--table-cell-y) var(--table-cell-x) !important;
   border-bottom: 1px solid var(--line) !important;
@@ -303,7 +298,7 @@
 
 .camp-ops-root .bulk-bar span {
   font-weight: 600 !important;
-  font-size: 0.8125rem !important;
+  font-size: max(0.8125rem, var(--text-min-size)) !important;
   color: var(--ink) !important;
   margin-right: 4px !important;
 }
@@ -311,7 +306,7 @@
 .camp-ops-root .camp-working-stage-select {
   height: var(--control-height-sm, 32px) !important;
   min-height: var(--control-height-sm, 32px) !important;
-  font-size: 0.8125rem !important;
+  font-size: max(0.8125rem, var(--text-min-size)) !important;
   border-radius: var(--radius-sm) !important;
 }
 
@@ -319,13 +314,12 @@
 .camp-ops-root .communications-candidate-btn:hover {
   border-color: var(--brand) !important;
   background: color-mix(in srgb, var(--brand) 8%, var(--bg-elevated)) !important;
-  color: var(--brand) !important;
+  color: var(--color-brand-text) !important;
 }
 
 /* ── Sub-page tabs — aligned with module-sub-nav--segmented ─ */
 .camp-ops-root .page-tabs {
   gap: var(--space-1);
-  padding: var(--space-1);
 }
 
 .camp-ops-root .communications-hub {
@@ -382,25 +376,17 @@
 /* ── Toolbars (match Finance / Logistics inv-toolbar) ── */
 
 /* ── Tables ── */
-.camp-ops-root .table-card,
 .camp-ops-root .card.table-wrap,
 .camp-ops-root .card.card--flush.table-wrap {
   overflow: hidden;
 }
 
-.camp-ops-root .table-card .table-scroll,
-.camp-ops-root .card.table-wrap .table-scroll {
-  overflow: auto;
-}
-
-.camp-ops-root .table-card .empty-state,
 .camp-ops-root .card.table-wrap .empty-state {
   border: 0 !important;
   border-radius: 0 !important;
   margin: 0;
 }
 
-.camp-ops-root .table-card table,
 .camp-ops-root .card.table-wrap table {
   width: 100%;
   border-collapse: collapse;
@@ -505,7 +491,7 @@
   border-radius: var(--radius-sm);
   background: var(--bg-elevated);
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min-size));
   font-weight: 600;
   cursor: pointer;
 }
@@ -513,10 +499,9 @@
 .camp-ops-root .communications-filter-label {
   display: block;
   margin-bottom: 6px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--text-min-size);
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--muted) !important;
 }
 
@@ -548,7 +533,7 @@
 
 .camp-ops-root .meta-text {
   color: var(--muted) !important;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min-size));
 }
 
 /* ── Communications / Manual Paste (dark-mode safe surfaces) ── */

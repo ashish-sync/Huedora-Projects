@@ -18,7 +18,7 @@ describe('SabTheekPage', () => {
         <SabTheekPage />
       </MemoryRouter>,
     );
-    expect(await screen.findByText('Sab Theek?')).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sab Theek?' })).toBeTruthy();
     expect(screen.getByText('Monitoring register')).toBeTruthy();
   });
 });

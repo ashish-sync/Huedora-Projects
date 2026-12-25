@@ -1502,18 +1502,15 @@ export default function DashboardPage() {
         )}
 
         <div className="tylo-home-ops-grid">
-          {/* Top-left: Welcome greeting + camp quality metrics */}
-          <section className="tylo-home-panel tylo-home-greeting-panel" aria-label="Welcome">
+          {/* Top-left: today's date + camp quality metrics. The title names the day, not a greeting. */}
+          <section className="tylo-home-panel tylo-home-greeting-panel" aria-label="Today">
             {(() => {
-              const welcomeFirst = welcomeHeadingName(user);
-              const welcomeDate = formatWeekdayDate(new Date());
+              const todayLabel = formatWeekdayDate(new Date());
               return (
                 <div className="tylo-home-greeting has-weather">
                   <div className="tylo-home-greeting-text">
-                    <h2 className="tylo-home-greeting-title">
-                      {welcomeFirst ? `Welcome ${welcomeFirst}` : 'Welcome'}
-                    </h2>
-                    <p className="tylo-home-greeting-date">{welcomeDate}</p>
+                    <h2 className="tylo-home-greeting-title">{todayLabel}</h2>
+                    <p className="tylo-home-greeting-date">Camp quality</p>
                   </div>
                   <LocalWeather />
                 </div>

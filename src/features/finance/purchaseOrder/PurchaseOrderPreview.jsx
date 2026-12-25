@@ -8,7 +8,13 @@ import {
   resolveLineGstRates,
   resolveTaxMode,
 } from '../invoiceGenerator/invoiceCalculations.js';
-import { InlineAddChip, InlineField, InlineTableInput, InlineTextarea } from '../documentGenerator/inlineEdit.jsx';
+import {
+  InlineAddChip,
+  InlineField,
+  InlineTableInput,
+  InlineTextarea,
+  InlineLabelContext,
+} from '../documentGenerator/inlineEdit.jsx';
 import '../documentGenerator/inline-edit.css';
 import { defaultPoLineItem, MAX_PO_LINE_ITEMS } from './purchaseOrderStorage.js';
 import { formatCompanyLetterhead } from '../shared/companyLetterhead.js';
@@ -23,7 +29,9 @@ function MetaCell({ label, children }) {
   return (
     <td>
       <span className="po-meta-label">{label}</span>
-      <span className="po-meta-value">{children}</span>
+      <span className="po-meta-value">
+        <InlineLabelContext.Provider value={label}>{children}</InlineLabelContext.Provider>
+      </span>
     </td>
   );
 }
@@ -32,14 +40,16 @@ function FieldRow({ label, children }) {
   return (
     <div className="po-field-row">
       <span className="po-field-label">{label}</span>
-      <div className="po-field-value">{children}</div>
+      <div className="po-field-value">
+        <InlineLabelContext.Provider value={label}>{children}</InlineLabelContext.Provider>
+      </div>
     </div>
   );
 }
 
-function Val({ editable, value, onChange, type = 'text', placeholder = '—' }) {
+function Val({ editable, value, onChange, type = 'text', placeholder = '—', 'aria-label': ariaLabel }) {
   if (editable) {
-    return <InlineField type={type} value={value ?? ''} onChange={onChange} placeholder={placeholder} />;
+    return <InlineField aria-label={ariaLabel} type={type} value={value ?? ''} onChange={onChange} placeholder={placeholder} />;
   }
   if (type === 'date') return formatDisplayDate(value) || placeholder;
   return value || placeholder;
@@ -192,7 +202,7 @@ export default function PurchaseOrderPreview({
           </thead>
           <tbody>
             <tr>
-              <td className="po-party-body">
+              <td className="po-party-body" data-heading="BUYER DETAILS">
                 <FieldRow label="Company Name">{buyer?.companyName || legal || '—'}</FieldRow>
                 <FieldRow label="Registered Office">{buyer?.address || '—'}</FieldRow>
                 <FieldRow label="GSTIN">{buyer?.gstin || '—'}</FieldRow>
@@ -206,7 +216,7 @@ export default function PurchaseOrderPreview({
                 <FieldRow label="Mobile">{buyer?.mobile || '—'}</FieldRow>
                 <FieldRow label="Email">{buyer?.email || '—'}</FieldRow>
               </td>
-              <td className="po-party-body">
+              <td className="po-party-body" data-heading="VENDOR DETAILS">
                 <FieldRow label="Vendor Name">
                   <Val editable={editable} value={vendor?.name} onChange={(v) => onUpdate?.('vendor.name', v)} />
                 </FieldRow>
@@ -254,7 +264,7 @@ export default function PurchaseOrderPreview({
           </thead>
           <tbody>
             <tr>
-              <td className="po-party-body">
+              <td className="po-party-body" data-heading="DELIVERY DETAILS">
                 <FieldRow label="Delivery Address">
                   {editable ? (
                     <InlineTextarea
@@ -296,7 +306,7 @@ export default function PurchaseOrderPreview({
                   />
                 </FieldRow>
               </td>
-              <td className="po-party-body">
+              <td className="po-party-body" data-heading="BILLING DETAILS">
                 <FieldRow label="Billing Address">{billing?.address || '—'}</FieldRow>
                 <FieldRow label="GSTIN">{billing?.gstin || '—'}</FieldRow>
                 <FieldRow label="State">{billing?.state || '—'}</FieldRow>
@@ -400,10 +410,11 @@ export default function PurchaseOrderPreview({
               const hasContent = Boolean(line.description || Number(line.qty) || Number(line.rate));
                 return (
                 <tr key={line.id || index}>
-                  <td className="po-center">{index + 1}</td>
-                  <td className="po-desc">
+                  <td data-label="Line" className="po-center">{index + 1}</td>
+                  <td data-label="Description" className="po-desc">
                       {editable ? (
                       <InlineTextarea
+                        aria-label="Description"
                         rows={Math.min(2, Math.max(1, String(line.description || '').split('\n').length))}
                         maxLines={2}
                         shiftEnterNewline
@@ -415,9 +426,10 @@ export default function PurchaseOrderPreview({
                       line.description
                       )}
                     </td>
-                  <td className="po-center">
+                  <td data-label="Qty" className="po-center">
                       {editable ? (
                         <InlineTableInput
+                        aria-label="Quantity"
                         value={line.qty ?? ''}
                         onChange={(v) => onUpdateLine?.(index, { qty: Number(v) })}
                         align="center"
@@ -426,9 +438,10 @@ export default function PurchaseOrderPreview({
                         line.qty
                       )}
                     </td>
-                  <td className="po-center">
+                  <td data-label="Unit" className="po-center">
                       {editable ? (
                         <InlineTableInput
+                        aria-label="Unit"
                         value={line.unit || line.uom || ''}
                         onChange={(v) => onUpdateLine?.(index, { unit: v, uom: v })}
                           align="center"
@@ -437,9 +450,10 @@ export default function PurchaseOrderPreview({
                       line.unit || line.uom
                       )}
                     </td>
-                  <td className="po-num">
+                  <td data-label="Unit rate (₹)" className="po-num">
                       {editable ? (
                       <InlineTableInput
+                        aria-label="Rate"
                         value={line.rate ?? ''}
                         onChange={(v) => onUpdateLine?.(index, { rate: v === '' ? '' : Number(v) })}
                         align="right"
@@ -452,10 +466,11 @@ export default function PurchaseOrderPreview({
                       ''
                       )}
                     </td>
-                  <td className="po-num">{hasContent ? money(taxable) : ''}</td>
-                  <td className="po-center">
+                  <td data-label="Taxable value (₹)" className="po-num">{hasContent ? money(taxable) : ''}</td>
+                  <td data-label="GST rate %" className="po-center">
                       {editable ? (
                         <InlineTableInput
+                          aria-label="GST rate"
                           value={getLineGstRateDisplay(line, taxMode)}
                         onChange={(v) => onUpdateLine?.(index, patchLineGstRate(v, taxMode))}
                         align="center"
@@ -469,8 +484,8 @@ export default function PurchaseOrderPreview({
                       ''
                       )}
                     </td>
-                  <td className="po-num">{hasContent ? money(gstAmt) : ''}</td>
-                  <td className="po-num">{hasContent ? money(total) : ''}</td>
+                  <td data-label="GST amount (₹)" className="po-num">{hasContent ? money(gstAmt) : ''}</td>
+                  <td data-label="Total amount (₹)" className="po-num">{hasContent ? money(total) : ''}</td>
                   </tr>
                 );
               })}
@@ -493,6 +508,7 @@ export default function PurchaseOrderPreview({
                     <div className="po-term-value">
                       {editable ? (
                         <InlineField
+                          aria-label={row.label}
                           className="po-term-input"
                           value={specialTerms?.[row.key] || ''}
                           onChange={(v) => onUpdate?.(`specialTerms.${row.key}`, v)}
@@ -525,6 +541,7 @@ export default function PurchaseOrderPreview({
                   <td className="po-num">
                     {editable ? (
                       <InlineTableInput
+                        aria-label="Round off"
                         value={
                           form.roundOff !== undefined &&
                           form.roundOff !== null &&
@@ -551,7 +568,7 @@ export default function PurchaseOrderPreview({
 
           <div className="po-amount-words">
             <strong>Amount In Words:</strong> Rupees{' '}
-            {words || '________________________________________________'} Only.
+            {words || '________________________________________________ Only.'}
           </div>
 
           <table className="po-grid po-authorisation">
@@ -571,8 +588,9 @@ export default function PurchaseOrderPreview({
                 <tr key={field.key}>
                   <td className="po-auth-row-label">{field.label}</td>
                   {authRoles.map((role) => (
-                    <td key={`${role.key}-${field.key}`}>
+                    <td key={`${role.key}-${field.key}`} data-label={`${role.label}: ${field.label}`}>
                       <Val
+                        aria-label={`${role.label || role.key}: ${field.label}`}
                         editable={editable}
                         type={field.type || 'text'}
                         value={authorisation?.[role.key]?.[field.key]}
@@ -598,6 +616,7 @@ export default function PurchaseOrderPreview({
                   <span className="po-meta-label">Accepted By</span>
                   <span className="po-meta-value">
                     <Val
+                      aria-label="Vendor accepted by"
                       editable={editable}
                       value={vendorAcceptance?.acceptedBy}
                       onChange={(v) => onUpdate?.('vendorAcceptance.acceptedBy', v)}
@@ -609,6 +628,7 @@ export default function PurchaseOrderPreview({
                   <span className="po-meta-label">Designation</span>
                   <span className="po-meta-value">
                     <Val
+                      aria-label="Vendor designation"
                       editable={editable}
                       value={vendorAcceptance?.designation}
                       onChange={(v) => onUpdate?.('vendorAcceptance.designation', v)}
@@ -620,6 +640,7 @@ export default function PurchaseOrderPreview({
                   <span className="po-meta-label">Signature &amp; Company Seal</span>
                   <span className="po-meta-value">
                     <Val
+                      aria-label="Vendor signature and company seal"
                       editable={editable}
                       value={vendorAcceptance?.signature}
                       onChange={(v) => onUpdate?.('vendorAcceptance.signature', v)}
@@ -631,6 +652,7 @@ export default function PurchaseOrderPreview({
                   <span className="po-meta-label">Date</span>
                   <span className="po-meta-value">
                     <Val
+                      aria-label="Vendor acceptance date"
                       editable={editable}
                       type="date"
                       value={vendorAcceptance?.date}

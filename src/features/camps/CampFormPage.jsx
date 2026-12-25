@@ -1782,7 +1782,7 @@ export default function CampFormPage() {
       <AutofillDecoyFields />
       <div className="camp-form-chrome">
         <div className="camp-form-chrome-start">
-          <FormPageHeader title={isEdit ? '' : 'Create Camp'} backTo="/camp-one/manage" />
+          <FormPageHeader title="" backTo="/camp-one/manage" />
           {campMeta?.campId ? (
             <>
               <span className="camp-form-chrome-divider" aria-hidden="true" />

@@ -193,8 +193,8 @@ describe('DashboardPage homepage', () => {
     expect(await screen.findByRole('heading', { name: 'Business Overview' }, { timeout: 10000 })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Tylo One Dashboard/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'My View' })).toBeTruthy();
-    expect(await screen.findByRole('region', { name: 'Welcome' }, { timeout: 10000 })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: /^Welcome Local$/i })).toBeTruthy();
+    expect(await screen.findByRole('region', { name: 'Today' }, { timeout: 10000 })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day, \d{2}-\d{2}-\d{4}$/ })).toBeTruthy();
     expect(screen.getByRole('group', { name: 'Date range' })).toBeTruthy();
     expect(screen.getByLabelText('From date')).toBeTruthy();
     expect(screen.getByLabelText('To date')).toBeTruthy();

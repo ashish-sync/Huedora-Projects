@@ -1,6 +1,10 @@
 /* Export + print — A4 landscape 297×210 mm, 7 mm margins */
 
 .ti-export-host {
+  /* Same row heights whichever device makes the PDF. */
+  --control-h: 38px;
+  --control-height: 38px;
+  --control-min-height: 38px;
   position: fixed;
   left: -10000px;
   top: 0;
@@ -52,11 +56,6 @@
   max-width: 38mm !important;
 }
 
-.tylo-invoice--export .ti-payment-qr-img {
-  width: 14mm !important;
-  height: 14mm !important;
-}
-
 .tylo-invoice--export .ti-doc-meta-label {
   white-space: nowrap !important;
 }
@@ -64,12 +63,6 @@
 .tylo-invoice--export .ti-tagline {
   font-size: 10px !important;
   color: var(--ti-muted) !important;
-}
-
-.tylo-invoice--export .ti-company-name {
-  font-size: 17px !important;
-  font-weight: 700 !important;
-  color: var(--ti-ink) !important;
 }
 
 .tylo-invoice--export .ti-company-line1 {
@@ -107,16 +100,6 @@
   color: #cbd5e1 !important;
 }
 
-.tylo-invoice--export .ti-company-address {
-  font-size: 11px !important;
-  color: var(--ti-muted) !important;
-}
-
-.tylo-invoice--export .ti-company-meta {
-  font-size: 10px !important;
-  color: var(--ti-muted) !important;
-}
-
 .tylo-invoice--export .ti-doc-badge {
   font-size: 11.5px !important;
   background: var(--ti-accent) !important;
@@ -124,16 +107,6 @@
   white-space: pre-line !important;
   text-align: center !important;
   line-height: 1.2 !important;
-}
-
-.tylo-invoice--export .ti-doc-meta-row {
-  font-size: 9.5px !important;
-}
-
-.tylo-invoice--export .ti-doc-meta-value {
-  font-size: 10px !important;
-  font-weight: 700 !important;
-  color: var(--ti-ink) !important;
 }
 
 .tylo-invoice--export .ti-card {
@@ -173,8 +146,7 @@
   color: var(--ti-muted) !important;
 }
 
-.tylo-invoice--export .ti-field-value,
-.tylo-invoice--export .ti-prefill {
+.tylo-invoice--export .ti-field-value {
   font-size: 11.5px !important;
   font-weight: 500 !important;
   color: var(--ti-ink) !important;
@@ -229,41 +201,10 @@
   font-weight: 700 !important;
 }
 
-.tylo-invoice--export .ti-footer {
-  border-top: 1px solid var(--ti-line) !important;
-}
-
 .tylo-invoice--export .ti-words-label {
   font-size: 9.5px !important;
   font-weight: 700 !important;
   color: var(--ti-muted) !important;
-}
-
-.tylo-invoice--export .ti-words-text {
-  font-size: 11.5px !important;
-  font-weight: 500 !important;
-  color: var(--ti-ink) !important;
-}
-
-.tylo-invoice--export .ti-summary-foot .ti-summary-label,
-.tylo-invoice--export .ti-summary-foot .ti-summary-value {
-  background: var(--color-white) !important;
-  border: 1px solid var(--ti-line-soft) !important;
-  padding: 1.4mm 2mm !important;
-  color: var(--ti-ink) !important;
-}
-
-.tylo-invoice--export .ti-summary-foot .ti-summary-label {
-  border-right: none !important;
-  color: var(--ti-accent) !important;
-  font-size: 10px !important;
-  font-weight: 700 !important;
-}
-
-.tylo-invoice--export .ti-summary-foot .ti-summary-value {
-  border-left: none !important;
-  font-size: 12px !important;
-  font-weight: 700 !important;
 }
 
 .tylo-invoice--export .ti-words-total {
@@ -355,11 +296,6 @@
   background: var(--ti-accent) !important;
 }
 
-.tylo-invoice--export .ti-totals {
-  border: 1px solid var(--ti-line) !important;
-  background: #f8fafc !important;
-}
-
 .tylo-invoice--export .ti-terms-title {
   font-size: 9.5px !important;
   font-weight: 700 !important;
@@ -402,10 +338,6 @@
   min-height: 0 !important;
   flex: 1 1 auto !important;
   box-sizing: border-box !important;
-}
-
-.tylo-invoice--export .ti-signature-line {
-  display: none !important;
 }
 
 .tylo-invoice--export .ti-signature-img {

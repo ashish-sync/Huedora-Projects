@@ -7,9 +7,7 @@
 /* ── Shell look for every list filter bar ──────────────────── */
 
 .master-filter-shell,
-.vf-toolbar,
-.page-metrics-toolbar,
-.camp-ops-root .communications-filter-panel {
+.page-metrics-toolbar {
   display: flex !important;
   flex-wrap: nowrap !important;
   align-items: center !important;
@@ -18,7 +16,6 @@
 }
 
 .master-filter-shell,
-.vf-toolbar,
 .page-metrics-toolbar,
 .camp-ops-root .communications-filter-panel {
   /* Section spacing comes from page-shell / content gap — not local margins. */
@@ -74,8 +71,6 @@
 
 .master-filter-main > select,
 .master-filter-main > .adaptive-select-host,
-.vf-toolbar > select,
-.vf-toolbar > .adaptive-select-host,
 .page-metrics-toolbar > select,
 .page-metrics-toolbar > .adaptive-select-host,
 .toolbar > select,
@@ -103,7 +98,6 @@
 }
 
 .master-filter-main > .adaptive-select-host .adaptive-select__control,
-.vf-toolbar > .adaptive-select-host .adaptive-select__control,
 .page-metrics-toolbar > .adaptive-select-host .adaptive-select__control,
 .toolbar > .adaptive-select-host .adaptive-select__control {
   min-height: var(--filter-control-h) !important;
@@ -112,7 +106,6 @@
 }
 
 .master-filter-main > select,
-.vf-toolbar > select,
 .page-metrics-toolbar > select,
 .toolbar > select,
 .camp-ops-root .camps-filter-control,
@@ -126,7 +119,6 @@
 
 .master-filter-main > .master-search-field,
 .master-filter-main > .esign-search,
-.vf-toolbar > .esign-search,
 .page-metrics-toolbar > .esign-search,
 .camp-ops-root .camps-filter-search,
 .camp-ops-root .communications-search-field {
@@ -141,13 +133,12 @@
 }
 
 /* Plain search inputs (legacy) get control chrome when not using MasterSearchField */
-.vf-toolbar > .esign-search,
 .camp-ops-root input.camps-filter-search {
   border: 1px solid var(--line) !important;
   border-radius: var(--dropdown-radius, var(--radius-sm)) !important;
   background: var(--bg-elevated) !important;
   padding: 0 0.75rem !important;
-  font-size: 0.8125rem !important;
+  font-size: max(0.8125rem, var(--text-min-size)) !important;
   color: var(--ink) !important;
 }
 
@@ -155,7 +146,6 @@
 .camp-ops-root .camps-filter-search.master-search-field,
 .camp-ops-root .master-filter-main > .master-search-field,
 .master-filter-main > .master-search-field,
-.vf-toolbar > .master-search-field,
 .page-metrics-toolbar > .master-search-field {
   padding: 0 !important;
   border: 1px solid var(--line) !important;
@@ -170,7 +160,6 @@
 .master-filter-main .master-search-field .master-search-input,
 .master-filter-main .master-search-field input[type='search'],
 .master-filter-main .master-search-field input,
-.vf-toolbar .master-search-field .master-search-input,
 .page-metrics-toolbar .master-search-field .master-search-input {
   border: 0 !important;
   border-radius: 0 !important;
@@ -190,7 +179,6 @@
 /* ── Toolbar buttons ───────────────────────────────────────── */
 
 .master-filter-actions > .btn,
-.vf-toolbar > .btn,
 .page-metrics-toolbar > .btn,
 .camp-ops-root .camps-filter-toolbar > .btn,
 .camp-ops-root .camps-filter-toolbar .btn.btn-compact,
@@ -206,13 +194,6 @@
   align-items: center !important;
   justify-content: center !important;
   box-sizing: border-box !important;
-}
-
-.vf-toolbar > .filter-chip {
-  flex: 0 0 auto !important;
-  height: var(--filter-control-h) !important;
-  display: inline-flex !important;
-  align-items: center !important;
 }
 
 .camp-ops-root .camps-filter-toolbar {
@@ -249,7 +230,7 @@
   border: 1px solid var(--line) !important;
   border-radius: var(--dropdown-radius, var(--radius-sm)) !important;
   background: var(--bg-elevated) !important;
-  font-size: 0.8125rem !important;
+  font-size: max(0.8125rem, var(--text-min-size)) !important;
   color: var(--ink) !important;
   line-height: 1 !important;
 }
@@ -260,7 +241,7 @@
   display: inline-flex !important;
   align-items: center !important;
   color: var(--muted) !important;
-  font-size: 0.8125rem !important;
+  font-size: max(0.8125rem, var(--text-min-size)) !important;
   line-height: 1 !important;
   user-select: none;
 }
@@ -276,7 +257,6 @@
 
 @media (max-width: 1023px) {
   .master-filter-shell,
-  .vf-toolbar,
   .page-metrics-toolbar,
   .camp-ops-root .camps-filter-toolbar,
   .master-filter-main {
@@ -284,8 +264,7 @@
     row-gap: var(--space-2) !important;
   }
 
-  .master-filter-main > .master-search-field,
-  .vf-toolbar > .esign-search {
+  .master-filter-main > .master-search-field {
     flex: 1 1 100% !important;
     min-width: 100% !important;
     max-width: none !important;

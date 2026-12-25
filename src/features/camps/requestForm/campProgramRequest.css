@@ -51,13 +51,18 @@
   margin: 0;
   color: var(--ce-ink);
   font-size: 1.05rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0;
   line-height: 1.2;
   text-transform: none;
   min-width: 0;
   text-align: center;
   justify-self: center;
+}
+
+.camp-program-request__help {
+  margin: 0.25rem 0 0;
+  font-weight: 400;
 }
 
 .camp-program-request__status {
@@ -225,7 +230,7 @@
   }
 
   .camp-program-request__program {
-    font-size: 0.8rem;
+    font-size: max(0.8rem, var(--text-min-size));
     margin-bottom: 0.75rem;
   }
 
@@ -238,7 +243,7 @@
   }
 
   .camp-program-request__form .camp-request-pair-row > label {
-    font-size: 0.68rem;
+    font-size: var(--text-min-size);
     line-height: 1.25;
   }
 
@@ -276,7 +281,7 @@
 
 .camp-program-request .public-ola-address__hint {
   margin: 0.4rem 0 0;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min-size));
   line-height: 1.35;
   color: var(--ce-muted);
 }
@@ -331,7 +336,7 @@
   color: var(--ce-ink);
 }
 .camp-program-request__form .camp-extra-field__req {
-  color: var(--color-danger, var(--ce-ink));
+  color: var(--status-danger-text);
 }
 .camp-program-request__form .camp-extra-field__help {
   display: block;

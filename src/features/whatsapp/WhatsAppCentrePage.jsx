@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import PageShell from '../../components/ui/PageShell.jsx';
+import { MODULE } from '../../shared/labels.js';
 import Button from '../../components/ui/Button.jsx';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import { useAuth } from '../../shared/auth.jsx';
@@ -148,6 +149,7 @@ export default function WhatsAppCentrePage() {
 
   return (
     <PageShell
+      breadcrumbs={[{ to: '/', label: MODULE.HOME }, { label: 'WhatsApp Centre' }]}
       title="WhatsApp Centre"
       description="Messages with clients, field persons and Health Care Workers"
       actions={canSend ? <Button onClick={() => openCompose(null)}><Plus size={16} aria-hidden="true" /> New message</Button> : null}

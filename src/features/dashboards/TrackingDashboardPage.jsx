@@ -330,14 +330,14 @@ export default function TrackingDashboardPage() {
               ) : null}
             </div>
           ) : null}
-          <div className="ops-view-toggle" role="tablist" aria-label="Dashboard view">
+          <div className="page-tabs" role="tablist" aria-label="Dashboard view">
             {VIEWS.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 role="tab"
                 aria-selected={view === item.id}
-                className={`ops-view-chip${view === item.id ? ' is-active' : ''}`}
+                className={`page-tab${view === item.id ? ' is-active' : ''}`}
                 onClick={() => setDashboardView(item.id)}
               >
                 {item.label}

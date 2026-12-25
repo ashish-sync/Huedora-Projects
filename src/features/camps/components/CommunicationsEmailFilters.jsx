@@ -135,9 +135,9 @@ export function CommunicationsEmailFilters({
         {status && (
           <div className="communications-mailbox-meta">
             <span className="communications-mailbox-label">Mailbox</span>
-            <strong>{status.mailboxUser || 'Not configured'}</strong>
+            <strong>{status.mailboxUser || 'Not connected'}</strong>
             {!status.imapConfigured && (
-              <span className="communications-mailbox-hint">Configure EMAIL_IMAP_* in server .env</span>
+              <span className="communications-mailbox-hint">Ask your administrator to connect the camp inbox</span>
             )}
           </div>
         )}

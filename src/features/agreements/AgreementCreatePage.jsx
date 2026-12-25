@@ -935,6 +935,7 @@ export default function AgreementCreatePage() {
                 <div className="row" style={{ marginBottom: '0.75rem' }}>
                   <input
                     className="esign-search"
+                    aria-label="Search the contact directory"
                     placeholder="Search name, email, contact, profession, city…"
                     value={contactQ}
                     onChange={(e) => setContactQ(e.target.value)}

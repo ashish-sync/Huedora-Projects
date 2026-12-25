@@ -55,7 +55,7 @@
 
   /* Controls — High-utility enterprise standard */
   --control-height: 38px;
-  --control-height-sm: 32px;
+  --control-height-sm: 34px;
   --control-h: var(--control-height);
   --control-h-sm: var(--control-height-sm);
   --touch-target-min: 44px;
@@ -66,7 +66,7 @@
   --dropdown-radius: var(--control-radius);
 
   --control-w: 11.25rem;
-  --control-w-min: 160px;
+  --control-w-min: 164px;
   --control-w-date: 9.5rem;
   --control-w-btn: 5.25rem;
 

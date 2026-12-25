@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { api } from '../../shared/api.js';
 import { useGeoLookup } from '../../shared/GeoLookupContext.jsx';
 import { resolveZoneForState } from '../../constants/geoZones.js';
@@ -30,6 +30,7 @@ export default function PinLocationLookup({
 }) {
   const v = { ...empty, ...value };
   const geoLookup = useGeoLookup();
+  const fieldId = useId();
   const [lookupState, setLookupState] = useState('idle');
   const [lookupError, setLookupError] = useState('');
   const lastLookupPin = useRef('');
@@ -170,11 +171,12 @@ export default function PinLocationLookup({
   return (
     <div className="pin-location-lookup location-cascade">
       <div className="field">
-        <label>
+        <label htmlFor={`${fieldId}-pin`}>
           {labels.pinCode || 'PIN Code'}
           {required ? ' *' : ''}
         </label>
         <input
+          id={`${fieldId}-pin`}
           required={required}
           disabled={disabled}
           inputMode="numeric"
@@ -201,16 +203,16 @@ export default function PinLocationLookup({
       </div>
 
       <div className="field">
-        <label>{labels.state || 'State'}</label>
-        <input readOnly className="input-readonly" value={v.state || ''} placeholder="Auto-filled from PIN" />
+        <label htmlFor={`${fieldId}-state`}>{labels.state || 'State'}</label>
+        <input id={`${fieldId}-state`} readOnly className="input-readonly" value={v.state || ''} placeholder="Auto-filled from PIN" />
       </div>
       <div className="field">
-        <label>{labels.zone || 'Zone'}</label>
-        <input readOnly className="input-readonly" value={v.zone || ''} placeholder="Auto-filled from PIN" />
+        <label htmlFor={`${fieldId}-zone`}>{labels.zone || 'Zone'}</label>
+        <input id={`${fieldId}-zone`} readOnly className="input-readonly" value={v.zone || ''} placeholder="Auto-filled from PIN" />
       </div>
       <div className="field">
-        <label>{labels.district || 'District'}</label>
-        <input readOnly className="input-readonly" value={v.district || ''} placeholder="Auto-filled from PIN" />
+        <label htmlFor={`${fieldId}-district`}>{labels.district || 'District'}</label>
+        <input id={`${fieldId}-district`} readOnly className="input-readonly" value={v.district || ''} placeholder="Auto-filled from PIN" />
       </div>
     </div>
   );

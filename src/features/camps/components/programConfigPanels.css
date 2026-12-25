@@ -26,16 +26,16 @@ html[data-theme='dark'] .program-config-panel {
 
 .program-config-panel__title {
   margin: 0;
-  font-size: 0.82rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-size: max(0.82rem, var(--text-min-size));
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--ink);
 }
 
 .program-config-panel__hint {
   margin: 4px 0 0;
   max-width: 62ch;
-  font-size: 0.74rem;
+  font-size: var(--text-min-size);
   line-height: 1.4;
   color: var(--muted);
 }
@@ -75,10 +75,9 @@ html[data-theme='dark'] .program-config-panel {
 }
 
 .program-config-field > span {
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--text-min-size);
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--muted);
   min-height: 1rem;
   line-height: 1;
@@ -99,7 +98,7 @@ html[data-theme='dark'] .program-config-panel {
 
 .program-config-field__meta {
   margin: 4px 0 0;
-  font-size: 0.72rem;
+  font-size: var(--text-min-size);
   line-height: 1.35;
   color: var(--muted);
 }
@@ -114,13 +113,13 @@ html[data-theme='dark'] .program-config-panel {
 
 .program-config-meta p {
   margin: 0;
-  font-size: 0.74rem;
+  font-size: var(--text-min-size);
   line-height: 1.4;
   color: var(--muted);
 }
 
 .program-config-meta code {
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min-size));
 }
 
 .program-config-pin-reveal {
@@ -133,17 +132,16 @@ html[data-theme='dark'] .program-config-panel {
 
 .program-config-pin-reveal__label {
   margin: 0;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-size: var(--text-min-size);
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--muted);
 }
 
 .program-config-pin-reveal__value {
   margin: 6px 0 0;
   font-size: 1.35rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.2em;
   color: var(--ink);
   line-height: 1.2;
@@ -158,7 +156,7 @@ html[data-theme='dark'] .program-config-panel {
 
 .program-config-pin-reveal__note {
   margin: 8px 0 0;
-  font-size: 0.72rem;
+  font-size: var(--text-min-size);
   line-height: 1.35;
   color: var(--muted);
 }
@@ -181,10 +179,9 @@ html[data-theme='dark'] .program-config-panel {
 
 .program-config-permissions__title {
   margin: 0 0 8px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--text-min-size);
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--muted);
 }
 
@@ -220,7 +217,7 @@ html[data-theme='dark'] .program-config-panel {
   border: 1px solid var(--line);
   border-radius: var(--radius-sm, 6px);
   background: var(--bg-tier-2, var(--color-white));
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min-size));
   font-weight: 600;
   color: var(--ink);
   cursor: pointer;
@@ -297,16 +294,6 @@ html[data-theme='dark'] .program-config-panel {
   min-width: 0;
 }
 
-.cm-device-req__label {
-  display: block;
-  margin: 0;
-  line-height: 1.25;
-  min-height: 1.25rem;
-  font-size: inherit;
-  font-weight: inherit;
-  color: inherit;
-}
-
 .cm-device-req--field .form-error,
 .cm-device-req--field .meta-text {
   margin: 0;
@@ -348,10 +335,9 @@ html[data-theme='dark'] .program-config-panel {
 
 .client-hq-panel__section-title {
   margin: 0;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--text-min-size);
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--muted);
 }
 
@@ -361,7 +347,7 @@ html[data-theme='dark'] .program-config-panel {
   border: 1px dashed var(--line);
   border-radius: var(--radius-sm, 8px);
   background: var(--bg-tier-2, var(--color-white));
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min-size));
   color: var(--muted);
 }
 
@@ -405,24 +391,22 @@ html[data-theme='dark'] .client-hq-panel__empty {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min-size));
   font-weight: 600;
   color: var(--color-text-secondary, var(--ink-soft));
 }
 
 .client-hq-panel__mode-field > span {
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--text-min-size);
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--muted);
   min-height: 1rem;
 }
 
 .client-hq-panel__code .field-input,
 .client-hq-panel__code input {
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.01em;
   font-weight: 600;
 }
 
@@ -455,10 +439,9 @@ html[data-theme='dark'] .client-hq-panel__empty {
 
 .client-hq-panel__geo-row .location-cascade .field label,
 .client-hq-panel__geo-row .location-cascade .field > span {
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--text-min-size);
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--muted);
   min-height: 1rem;
 }

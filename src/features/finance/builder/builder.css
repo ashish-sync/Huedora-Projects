@@ -132,27 +132,27 @@
   letter-spacing: 0.03em;
   text-transform: uppercase;
   background: color-mix(in srgb, var(--brand) 12%, transparent);
-  color: var(--brand);
+  color: var(--color-brand-text);
 }
 
 .ib-status-pill--submitted {
   background: color-mix(in srgb, var(--color-warning) 14%, transparent);
-  color: var(--color-warning);
+  color: var(--status-warning-text);
 }
 
 .ib-status-pill--approved {
   background: color-mix(in srgb, var(--color-success) 14%, transparent);
-  color: var(--color-success);
+  color: var(--status-success-text);
 }
 
 .ib-status-pill--issued {
   background: color-mix(in srgb, var(--color-success) 14%, transparent);
-  color: var(--color-success);
+  color: var(--status-success-text);
 }
 
 .ib-status-pill--cancelled {
   background: color-mix(in srgb, var(--color-danger) 12%, transparent);
-  color: var(--color-danger);
+  color: var(--status-danger-text);
 }
 
 .ib-error-banner,
@@ -164,7 +164,7 @@
 
 .ib-error-banner {
   background: color-mix(in srgb, var(--color-danger) 10%, transparent);
-  color: var(--color-danger);
+  color: var(--status-danger-text);
 }
 
 .ib-loading-banner {
@@ -199,7 +199,7 @@
 .ib-client-master-pick-error {
   margin: 0;
   font-size: var(--text-label-size);
-  color: var(--color-danger);
+  color: var(--status-danger-text);
 }
 
 .ib-client-master-typeahead {
@@ -398,7 +398,7 @@
 
 .ib-po-tracker-alert,
 .ib-po-tracker-error {
-  color: var(--color-danger);
+  color: var(--status-danger-text);
   font-weight: 600;
 }
 
@@ -497,14 +497,14 @@
 
 .ib-po-tracker-metrics.tone-warn .ib-po-tracker-kpi-remain,
 .ib-po-tracker-metrics.tone-warn .ib-po-tracker-kpi-util {
-  color: var(--color-warning);
+  color: var(--status-warning-text);
 }
 
 .ib-po-tracker-metrics.tone-danger .ib-po-tracker-kpi-remain,
 .ib-po-tracker-metrics.tone-danger .ib-po-tracker-kpi-util,
 .ib-po-tracker.is-over .ib-po-tracker-kpi-remain,
 .ib-po-tracker.is-over .ib-po-tracker-kpi-util {
-  color: var(--color-danger);
+  color: var(--status-danger-text);
 }
 
 .ib-po-tracker-footer {
@@ -597,12 +597,12 @@
 }
 
 .ib-save--saving {
-  color: var(--warn);
+  color: var(--status-warning-text);
   background: var(--warn-soft);
 }
 
 .ib-save--saved {
-  color: var(--ok);
+  color: var(--status-success-text);
   background: var(--ok-soft);
 }
 
@@ -684,12 +684,12 @@
 }
 
 .ib-text-btn--danger {
-  color: var(--color-danger, #b91c1c);
+  color: var(--status-danger-text);
 }
 
 .ib-text-btn--danger:hover {
   background: var(--color-danger-subtle, #fee2e2);
-  color: var(--color-danger, #b91c1c);
+  color: var(--status-danger-text);
 }
 
 .ib-primary-btn {
@@ -698,8 +698,8 @@
   justify-content: center;
   height: var(--ib-control-h);
   border: none;
-  background: var(--ib-accent);
-  color: var(--brand-ink);
+  background: var(--button-primary-bg);
+  color: var(--text-on-brand);
   font-size: 13px;
   font-weight: 600;
   padding: 0 14px;
@@ -711,7 +711,7 @@
 }
 
 .ib-primary-btn:hover:not(:disabled) {
-  background: var(--ib-accent-hover);
+  background: var(--button-primary-bg-hover);
 }
 
 .ib-primary-btn:disabled {
@@ -1016,7 +1016,7 @@
 .ib-line-remove {
   border: none;
   background: none;
-  color: var(--danger);
+  color: var(--status-danger-text);
   font-size: 11px;
   cursor: pointer;
 }

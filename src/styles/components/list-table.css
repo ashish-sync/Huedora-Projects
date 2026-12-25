@@ -110,7 +110,7 @@
 
 .list-table__group-head .cell-text { flex: 1 1 auto; }
 .list-table__group-head .btn { flex: none; }
-.cell-text__sub .is-warn { color: var(--warn); font-weight: var(--text-label-weight); }
+.cell-text__sub .is-warn { color: var(--status-warning-text); font-weight: var(--text-label-weight); }
 
 .list-table.list-table .list-table__detail > td {
   padding: 0 0 var(--space-2) 44px;
@@ -148,7 +148,7 @@
   padding: var(--space-1) var(--space-2);
   border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
   font-size: var(--text-caption-size);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.35;
 }
 
@@ -172,7 +172,7 @@
   font-weight: var(--text-label-weight);
 }
 
-.cell-text a { color: var(--color-brand-primary); text-decoration: none; }
+.cell-text a { color: var(--color-brand-text); text-decoration: none; }
 .cell-text a:hover { text-decoration: underline; }
 
 .cell-text__sub {
@@ -261,14 +261,14 @@
 .row-actions-menu .is-alert { color: var(--status-warning-text); font-weight: 600; }
 
 .row-action.is-danger,
-.row-actions-menu .is-danger { color: var(--danger); }
+.row-actions-menu .is-danger { color: var(--status-danger-text); }
 
 .row-action.is-danger { border-color: color-mix(in srgb, var(--danger) 35%, var(--color-border-default)); }
 
 .row-action.is-danger:hover:not(:disabled),
 .row-actions-menu .is-danger:hover:not(:disabled) {
   background: color-mix(in srgb, var(--danger) 10%, var(--color-bg-elevated));
-  color: var(--danger);
+  color: var(--status-danger-text);
 }
 
 .row-action:disabled,

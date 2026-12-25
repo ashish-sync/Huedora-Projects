@@ -1,5 +1,11 @@
-import { useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { formatInr, inrTypingValue, parseInrAmount } from '../invoiceGenerator/invoiceCalculations.js';
+
+/**
+ * The printed label beside a field. Rows wrap their children in it, so the box inside is announced
+ * by that label without every caller repeating it.
+ */
+export const InlineLabelContext = createContext('');
 
 /** Inline field primitives — Zoho/Tally-style click-to-edit on the document */
 
@@ -19,16 +25,20 @@ export function InlineField({
   className = '',
   type = 'text',
   mono = false,
+  'aria-label': ariaLabel,
 }) {
+  const rowLabel = useContext(InlineLabelContext);
+  const name = ariaLabel || rowLabel || undefined;
   const inlineClass = `ei-inline${mono ? ' ei-inline--mono' : ''} ${className}`.trim();
   // Dates/times always render in the Tylo One standard (DD-MM-YYYY, hh:mm AM/PM).
   if (type === 'date' || type === 'time') {
     const Comp = type === 'date' ? StdDateInput : StdTimeInput;
-    return <Comp className={inlineClass} value={value ?? ''} onChange={(e) => onChange?.(e.target.value)} />;
+    return <Comp aria-label={name} className={inlineClass} value={value ?? ''} onChange={(e) => onChange?.(e.target.value)} />;
   }
   return (
     <input
       type={type}
+      aria-label={name}
       className={`ei-inline${mono ? ' ei-inline--mono' : ''} ${className}`.trim()}
       value={value ?? ''}
       onChange={(e) => onChange?.(e.target.value)}
@@ -50,9 +60,13 @@ export function InlineTextarea({
   rows = 2,
   maxLines,
   shiftEnterNewline = false,
+  'aria-label': ariaLabel,
 }) {
+  const rowLabel = useContext(InlineLabelContext);
+  const name = ariaLabel || rowLabel || undefined;
   return (
     <textarea
+      aria-label={name}
       className={`ei-inline ei-inline--area ${className}`.trim()}
       value={value ?? ''}
       onChange={(e) => onChange?.(clampTextLines(e.target.value, maxLines))}
@@ -94,7 +108,10 @@ export function InlineTableInput({
   className = '',
   align = 'left',
   format,
+  'aria-label': ariaLabel,
 }) {
+  const rowLabel = useContext(InlineLabelContext);
+  const name = ariaLabel || rowLabel || undefined;
   const [focused, setFocused] = useState(false);
   const isInr = format === 'inr';
   const display = isInr
@@ -105,6 +122,7 @@ export function InlineTableInput({
 
   return (
     <input
+      aria-label={name}
       className={`ei-inline ei-inline--cell ei-inline--${align} ${className}`.trim()}
       value={display}
       inputMode={isInr ? 'decimal' : undefined}

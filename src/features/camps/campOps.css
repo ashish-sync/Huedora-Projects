@@ -79,10 +79,9 @@
 
 .camp-ops-root .communications-filter-label {
   display: block;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min-size));
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   color: var(--text-muted);
 }
 
@@ -154,7 +153,7 @@
 .camp-ops-root .communications-candidate-btn:hover, .camp-ops-root .communications-candidate-btn.is-active {
   border-color: var(--primary);
   background: var(--brand-soft);
-  color: var(--primary);
+  color: var(--color-brand-text);
 }
 
 .camp-ops-root .communications-mailbox-meta {
@@ -167,10 +166,9 @@
 }
 
 .camp-ops-root .communications-mailbox-label {
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min-size));
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
 }
 
 .camp-ops-root .communications-mailbox-hint {
@@ -220,8 +218,8 @@
 }
 
 .camp-ops-root .communications-camp-link {
-  font-size: 0.82rem;
-  color: var(--primary);
+  font-size: max(0.82rem, var(--text-min-size));
+  color: var(--color-brand-text);
   text-decoration: none;
 }
 
@@ -297,7 +295,7 @@
 }
 
 .camp-ops-root .email-body-pick-buffer-label {
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min-size));
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -336,9 +334,9 @@
   border: 1.5px solid var(--primary);
   border-radius: var(--radius-sm);
   background: var(--bg-elevated);
-  color: var(--primary);
+  color: var(--color-brand-text);
   font-size: 1.15rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
   cursor: pointer;
   display: flex;
@@ -435,28 +433,27 @@
   border-radius: var(--radius-xs);
   background: var(--surface-muted);
   color: var(--text-muted);
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-size: var(--text-min-size);
+  font-weight: 600;
   line-height: 1;
   flex-shrink: 0;
 }
 
 .camp-ops-root .email-body-segment.is-expanded .email-body-segment-number {
   background: var(--info-soft);
-  color: var(--primary);
+  color: var(--color-brand-text);
 }
 
 .camp-ops-root .email-body-segment-type {
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: var(--text-min-size);
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--text-muted);
   line-height: 1.2;
 }
 
 .camp-ops-root .email-body-segment-subject {
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min-size));
   font-weight: 600;
   color: var(--text);
   line-height: 1.25;
@@ -466,7 +463,7 @@
 }
 
 .camp-ops-root .email-body-segment.is-collapsed .email-body-segment-subject {
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min-size));
   font-weight: 500;
 }
 
@@ -539,7 +536,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   line-height: 1;
   font-weight: 500;
   color: var(--text-muted);
@@ -568,7 +565,7 @@
   margin: 0;
   border-radius: var(--radius-sm);
   font-family: inherit;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   font-weight: 600;
   line-height: 1;
   color: var(--text-muted);
@@ -583,7 +580,7 @@
 }
 
 .camp-ops-root .email-extraction-autosave-btn.is-on {
-  color: var(--primary);
+  color: var(--color-brand-text);
 }
 
 .camp-ops-root .email-extraction-save-btn {
@@ -593,7 +590,7 @@
   height: 1.5rem !important;
   min-height: 1.5rem !important;
   padding: 0 8px !important;
-  font-size: 0.72rem !important;
+  font-size: var(--text-min-size) !important;
   line-height: 1 !important;
   box-sizing: border-box !important;
 }
@@ -622,7 +619,7 @@
   margin: 0;
   height: 100%;
   font-family: inherit;
-  font-size: 0.72rem;
+  font-size: var(--text-min-size);
   font-weight: 600;
   line-height: 1;
   color: var(--text-muted);
@@ -678,10 +675,9 @@
 }
 
 .camp-ops-root .email-extraction-dl-row dt {
-  font-size: 0.76rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: max(0.76rem, var(--text-min-size));
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--text-muted);
 }
 
@@ -738,9 +734,9 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-xs);
   background: var(--bg-elevated);
-  color: var(--primary);
+  color: var(--color-brand-text);
   cursor: pointer;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min-size));
   line-height: 1;
 }
 
@@ -838,10 +834,9 @@
 .camp-ops-root .email-detail-eyebrow {
   display: block;
   margin-bottom: 6px;
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: max(0.76rem, var(--text-min-size));
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--text-muted);
 }
 
@@ -881,10 +876,9 @@
 }
 
 .camp-ops-root .email-detail-meta-label {
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: max(0.76rem, var(--text-min-size));
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--text-muted);
 }
 
@@ -985,7 +979,7 @@
 
 .camp-ops-root .status-pill-success {
   background: var(--ok-soft);
-  color: var(--ok);
+  color: var(--status-success-text);
 }
 
 .camp-ops-root .status-pill-muted {
@@ -996,7 +990,7 @@
 
 .camp-ops-root .status-pill-warning {
   background: var(--warn-soft);
-  color: var(--warn);
+  color: var(--status-warning-text);
 }
 
 .camp-ops-root .communications-rules-card {
@@ -1041,7 +1035,7 @@
 .camp-ops-root .paste-workflow-title {
   margin: 0;
   font-size: 1.1rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.3;
   color: var(--text);
 }
@@ -1107,8 +1101,8 @@
   border-radius: var(--radius-full);
   border: 1.5px solid var(--border);
   background: var(--bg-elevated);
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: max(0.78rem, var(--text-min-size));
+  font-weight: 600;
   color: var(--text-muted);
   flex-shrink: 0;
 }
@@ -1121,14 +1115,14 @@
 }
 
 .camp-ops-root .paste-workflow-step-copy strong {
-  font-size: 0.82rem;
-  font-weight: 700;
+  font-size: max(0.82rem, var(--text-min-size));
+  font-weight: 600;
   color: var(--text);
   line-height: 1.2;
 }
 
 .camp-ops-root .paste-workflow-step-short {
-  font-size: 0.72rem;
+  font-size: var(--text-min-size);
   color: var(--text-muted);
   line-height: 1.2;
 }
@@ -1149,13 +1143,13 @@
 }
 
 .camp-ops-root .paste-workflow-step--active .paste-workflow-step-copy strong {
-  color: var(--primary);
+  color: var(--color-brand-text);
 }
 
 .camp-ops-root .paste-workflow-step--complete .paste-workflow-step-marker {
   border-color: color-mix(in srgb, var(--ok) 55%, var(--border));
   background: var(--ok-soft);
-  color: var(--ok);
+  color: var(--status-success-text);
 }
 
 .camp-ops-root .paste-workflow-step--complete .paste-workflow-step-connector {
@@ -1191,12 +1185,12 @@
 
 .camp-ops-root .paste-context-fields-heading strong {
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text);
 }
 
 .camp-ops-root .paste-context-fields-heading span {
-  font-size: 0.76rem;
+  font-size: max(0.76rem, var(--text-min-size));
   color: var(--text-muted);
   text-align: right;
 }
@@ -1218,12 +1212,12 @@
   margin: 0;
 }
 
+.camp-ops-root .paste-context-field .camp-client-typeahead__label,
 .camp-ops-root .paste-context-field-label {
   display: block;
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-size: var(--text-min-size);
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--text-muted);
   line-height: 1.2;
 }
@@ -1260,14 +1254,14 @@
 }
 
 .camp-ops-root .paste-context-field .field-error {
-  font-size: 0.74rem;
-  color: var(--danger);
+  font-size: var(--text-min-size);
+  color: var(--status-danger-text);
 }
 
 .camp-ops-root .paste-context-banner {
   padding: 8px 12px;
   border-radius: var(--radius-sm);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min-size));
   line-height: 1.45;
   border: 1px solid transparent;
 }
@@ -1357,22 +1351,22 @@
   height: 24px;
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--primary) 12%, var(--bg-sunken));
-  color: var(--primary);
-  font-size: 0.78rem;
-  font-weight: 700;
+  color: var(--color-brand-text);
+  font-size: max(0.78rem, var(--text-min-size));
+  font-weight: 600;
   flex-shrink: 0;
 }
 
 .camp-ops-root .paste-column-header h3 {
   margin: 0;
   font-size: 0.92rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.25;
 }
 
 .camp-ops-root .paste-column-sub {
   margin: 2px 0 0;
-  font-size: 0.76rem;
+  font-size: max(0.76rem, var(--text-min-size));
   line-height: 1.35;
   color: var(--text-muted);
 }
@@ -1382,7 +1376,7 @@
   padding: 3px 8px;
   border-radius: var(--radius-full);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   border: 1px solid var(--border);
   background: var(--bg-sunken);
   color: var(--text-muted);
@@ -1391,25 +1385,25 @@
 .camp-ops-root .paste-status-chip--ready {
   border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
   background: color-mix(in srgb, var(--primary) 10%, var(--bg-elevated));
-  color: var(--primary);
+  color: var(--color-brand-text);
 }
 
 .camp-ops-root .paste-status-chip--success {
   border-color: color-mix(in srgb, var(--ok) 35%, var(--border));
   background: var(--ok-soft);
-  color: var(--ok);
+  color: var(--status-success-text);
 }
 
 .camp-ops-root .paste-status-chip--warning {
   border-color: color-mix(in srgb, var(--warn) 35%, var(--border));
   background: var(--warn-soft);
-  color: var(--warn);
+  color: var(--status-warning-text);
 }
 
 .camp-ops-root .paste-status-chip--error {
   border-color: color-mix(in srgb, var(--danger) 35%, var(--border));
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--status-danger-text);
 }
 
 .camp-ops-root .paste-status-chip--locked {
@@ -1419,7 +1413,7 @@
 .camp-ops-root .paste-workflow-column .paste-context-banner {
   flex-shrink: 0;
   padding: 6px 10px;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min-size));
 }
 
 .camp-ops-root .paste-workflow-column .email-body-pick-buffer {
@@ -1439,7 +1433,7 @@
 
 .camp-ops-root .paste-workflow-column--review .email-extraction-toolbar .meta-text,
 .camp-ops-root .communications-paste-shell .email-detail-panel-extraction .email-extraction-toolbar .meta-text {
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   line-height: 1;
 }
 
@@ -1473,7 +1467,7 @@
   margin: 0;
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min-size));
   line-height: 1.4;
   color: var(--text-muted);
 }
@@ -1721,17 +1715,6 @@
 
 }
 
-.camp-ops-root .role-badge {
-  background: var(--surface-muted);
-  color: var(--primary);
-  padding: 4px 10px;
-  border-radius: var(--radius-full);
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: capitalize;
-  white-space: nowrap;
-}
-
 .camp-ops-root .camp-ops-page-content {
   display: flex;
   flex-direction: column;
@@ -1739,7 +1722,7 @@
   min-height: 0;
 }
 
-.camp-ops-root .widget-card, .camp-ops-root .panel, .camp-ops-root .table-card, .camp-ops-root .form-card, .camp-ops-root .import-card {
+.camp-ops-root .widget-card, .camp-ops-root .panel, .camp-ops-root .form-card, .camp-ops-root .import-card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -1790,7 +1773,7 @@
 .camp-ops-root .client-master-section-title {
   margin: 0;
   font-size: 0.95rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
 }
 
@@ -1851,8 +1834,8 @@
   width: 1.4rem;
   height: 1.4rem;
   border-radius: 999px;
-  font-size: 0.7rem;
-  font-weight: 700;
+  font-size: var(--text-min-size);
+  font-weight: 600;
   margin-top: 1px;
   color: var(--muted);
   background: var(--surface-muted);
@@ -1860,20 +1843,20 @@
 }
 
 .camp-ops-root .client-master-section.is-editing .client-master-section-step {
-  color: var(--brand);
+  color: var(--color-brand-text);
   background: color-mix(in srgb, var(--brand) 14%, transparent);
   border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
 }
 
 .camp-ops-root .client-master-section:not(.is-locked):not(.is-editing) .client-master-section-step {
-  color: var(--color-text-on-primary);
-  background: var(--brand);
-  border-color: var(--brand);
+  color: var(--text-on-brand);
+  background: var(--button-primary-bg);
+  border-color: var(--button-primary-bg);
 }
 
 .camp-ops-root .client-master-section-desc {
   margin: 1px 0 0;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   line-height: 1.35;
 }
 
@@ -1922,10 +1905,9 @@
 
 .camp-ops-root .client-master-section-summary dt {
   margin: 0;
-  font-size: 0.68rem;
+  font-size: var(--text-min-size);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.01em;
   color: var(--muted);
   line-height: 1.25;
 }
@@ -1955,7 +1937,7 @@
 
 .camp-ops-root .client-master-section-extra:empty { display: none; }
 
-.camp-ops-root .client-mis-link { color: var(--color-brand-primary); font-weight: 600; }
+.camp-ops-root .client-mis-link { color: var(--color-brand-text); font-weight: 600; }
 
 .camp-ops-root .client-master-section-extra .program-config-panels {
   margin-top: 0;
@@ -2079,7 +2061,7 @@
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min-size));
   font-weight: 600;
   color: var(--color-text-secondary, var(--ink-soft));
 }
@@ -2094,8 +2076,7 @@
 
 .camp-ops-root .client-master-program-row--forms > label > .program-form-master-select__title,
 .camp-ops-root .client-master-program-row--3 > label > .program-form-master-select__title,
-.camp-ops-root .client-master-program-camp-request__label,
-.camp-ops-root .client-master-program-device .cm-device-req__label {
+.camp-ops-root .client-master-program-camp-request__label {
   display: block;
   margin: 0;
   line-height: 1.25;
@@ -2160,7 +2141,7 @@
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min-size));
   font-weight: 600;
   color: var(--color-text-secondary, var(--ink-soft));
 }
@@ -2174,8 +2155,8 @@
 }
 
 .camp-ops-root .hcw-multi-select__required {
-  color: var(--danger, #dc2626);
-  font-weight: 700;
+  color: var(--status-danger-text);
+  font-weight: 600;
 }
 
 .camp-ops-root .hcw-multi-select__trigger {
@@ -2245,7 +2226,7 @@
   padding: 0 6px 0 8px;
   border-radius: 999px;
   background: var(--brand-selected-bg, var(--color-brand-primary-subtle, #dbeafe));
-  color: var(--color-brand-primary, var(--brand-primary));
+  color: var(--color-brand-primary, var(--color-brand-text));
   font-size: 0.72rem;
   font-weight: 600;
   line-height: 1.2;
@@ -2371,7 +2352,7 @@
 .hcw-multi-select__clear {
   border: 0;
   background: transparent;
-  color: var(--color-brand-primary, #2563eb);
+  color: var(--color-brand-primary, var(--color-brand-text));
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -2532,7 +2513,7 @@
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min-size));
   font-weight: 600;
   color: var(--color-text-secondary, var(--ink-soft));
 }
@@ -2594,7 +2575,7 @@
   min-height: var(--control-h, 32px) !important;
   max-height: var(--control-h, 32px) !important;
   padding: 0 12px !important;
-  font-size: 0.8125rem !important;
+  font-size: max(0.8125rem, var(--text-min-size)) !important;
   white-space: nowrap !important;
   box-sizing: border-box !important;
 }
@@ -2674,7 +2655,7 @@
   background: var(--surface-muted);
   border: 1px solid var(--line);
   color: var(--ink);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min-size));
 }
 
 .camp-ops-root .client-master-camp-terms-grid {
@@ -2714,7 +2695,7 @@
 .camp-ops-root .client-master-camp-terms-panel-title {
   margin: 0;
   font-size: 0.88rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .camp-ops-root .client-master-camp-terms-active-pill {
@@ -2726,9 +2707,8 @@
   background: color-mix(in srgb, var(--primary, #0b5fff) 10%, transparent);
   color: var(--primary, #0b5fff);
   font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
 
 .camp-ops-root .client-master-camp-terms-panel-hint {
@@ -2799,7 +2779,7 @@
 .camp-ops-root .client-master-camp-terms-files.is-compact .file-picker__browse {
   min-height: var(--control-h-sm);
   padding: 0 12px;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min-size));
   font-weight: 600;
   white-space: nowrap;
   border-radius: var(--radius-sm);
@@ -2917,7 +2897,7 @@
 }
 
 .camp-ops-root .client-master-po-combined-total strong {
-  color: var(--color-brand-primary);
+  color: var(--color-brand-text);
 }
 
 .camp-ops-root .client-master-po-list {
@@ -2952,8 +2932,7 @@
   color: var(--color-text-tertiary);
   font-size: var(--text-caption-size);
   font-weight: var(--text-label-weight);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
 }
 
 .camp-ops-root .client-master-po-row-wrap {
@@ -2978,9 +2957,9 @@
   height: 1.5rem;
   border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--color-brand-primary) 10%, var(--color-bg-sunken));
-  color: var(--color-brand-primary);
+  color: var(--color-brand-text);
   font-size: var(--text-caption-size);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .camp-ops-root .client-master-po-cell {
@@ -3050,7 +3029,7 @@
   border-radius: var(--radius-sm);
   border: 1px solid color-mix(in srgb, var(--color-brand-primary) 28%, var(--color-border-default));
   background: color-mix(in srgb, var(--color-brand-primary) 8%, var(--color-bg-elevated));
-  color: var(--color-brand-primary);
+  color: var(--color-brand-text);
 }
 
 .camp-ops-root .client-master-po-upload-chips {
@@ -3079,7 +3058,7 @@
   padding: 0;
   text-align: left;
   font-size: var(--text-caption-size);
-  color: var(--color-brand-primary);
+  color: var(--color-brand-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3132,7 +3111,7 @@
   background: var(--color-bg-sunken);
   cursor: pointer;
   font-size: var(--text-caption-size);
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
   user-select: none;
 }
@@ -3146,7 +3125,7 @@
 
 .camp-ops-root .client-master-po-gst-toggle.is-checked {
   background: color-mix(in srgb, var(--color-brand-primary) 12%, var(--color-bg-elevated));
-  color: var(--color-brand-primary);
+  color: var(--color-brand-text);
 }
 
 .camp-ops-root .client-master-po-tax-amt {
@@ -3271,8 +3250,7 @@
     font-size: var(--text-caption-size);
     font-weight: 650;
     color: var(--color-text-tertiary);
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
+    letter-spacing: 0.01em;
   }
 
   .camp-ops-root .client-master-po-remove,
@@ -3341,10 +3319,9 @@
 }
 
 .camp-ops-root .date-range-section-label {
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min-size));
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.01em;
   color: var(--text-muted);
 }
 
@@ -3386,14 +3363,14 @@
 .camp-ops-root .date-quick-btn.is-active {
   border-color: var(--primary);
   background: var(--brand-soft);
-  color: var(--primary);
+  color: var(--color-brand-text);
 }
 
 .camp-ops-root .date-range-filters .field label {
   display: block;
   margin-bottom: 6px;
   color: var(--text-muted);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min-size));
 }
 
 .camp-ops-root .charts-eye-toggle {
@@ -3419,7 +3396,7 @@
 
 .camp-ops-root .charts-eye-toggle:hover, .camp-ops-root .charts-eye-toggle.is-active {
   border-color: color-mix(in srgb, var(--brand) 45%, var(--line));
-  color: var(--primary);
+  color: var(--color-brand-text);
   box-shadow: 0 8px 18px rgba(15, 118, 110, 0.12);
 }
 
@@ -3482,7 +3459,7 @@
 }
 
 .camp-ops-root .filter-chip button:hover {
-  color: var(--danger);
+  color: var(--status-danger-text);
 }
 
 .camp-ops-root .dashboard-hierarchy-note {
@@ -3565,7 +3542,7 @@
 
 .camp-ops-root .hierarchy-card-header strong {
   font-size: 2rem;
-  color: var(--primary);
+  color: var(--color-brand-text);
 }
 
 .camp-ops-root .hierarchy-list {
@@ -3602,7 +3579,7 @@
 }
 
 .camp-ops-root .hierarchy-list li strong {
-  color: var(--primary);
+  color: var(--color-brand-text);
   flex-shrink: 0;
 }
 
@@ -3627,19 +3604,6 @@
   padding: 16px 20px 20px;
   color: var(--text-muted);
   font-size: 0.9rem;
-}
-
-.camp-ops-root .table-card {
-  overflow: hidden;
-  min-width: 0;
-}
-
-.camp-ops-root .table-scroll {
-  overflow-x: auto;
-  overflow-y: visible;
-  min-height: 320px;
-  padding-bottom: 1rem;
-  -webkit-overflow-scrolling: touch;
 }
 
 .camp-ops-root table {
@@ -3682,17 +3646,17 @@
 }
 
 .camp-ops-root .status-draft { background: var(--surface-muted); color: var(--ink-soft); }
-.camp-ops-root .status-review_pending { background: var(--warn-soft); color: var(--warn); }
-.camp-ops-root .status-review_overdue { background: var(--danger-soft); color: var(--danger); }
+.camp-ops-root .status-review_pending { background: var(--warn-soft); color: var(--status-warning-text); }
+.camp-ops-root .status-review_overdue { background: var(--danger-soft); color: var(--status-danger-text); }
 .camp-ops-root .status-information_requested { background: var(--info-soft); color: var(--info); }
-.camp-ops-root .status-request_approved { background: var(--ok-soft); color: var(--ok); }
-.camp-ops-root .status-request_rejected { background: var(--danger-soft); color: var(--danger); }
-.camp-ops-root .status-pending_review { background: var(--warn-soft); color: var(--warn); }
-.camp-ops-root .status-approved { background: var(--ok-soft); color: var(--ok); }
-.camp-ops-root .status-rejected { background: var(--danger-soft); color: var(--danger); }
-.camp-ops-root .status-cancelled { background: var(--danger-soft); color: var(--danger); }
-.camp-ops-root .status-executed { background: var(--ok-soft); color: var(--ok); }
-.camp-ops-root .status-assigned { background: var(--ok-soft); color: var(--ok); }
+.camp-ops-root .status-request_approved { background: var(--ok-soft); color: var(--status-success-text); }
+.camp-ops-root .status-request_rejected { background: var(--danger-soft); color: var(--status-danger-text); }
+.camp-ops-root .status-pending_review { background: var(--warn-soft); color: var(--status-warning-text); }
+.camp-ops-root .status-approved { background: var(--ok-soft); color: var(--status-success-text); }
+.camp-ops-root .status-rejected { background: var(--danger-soft); color: var(--status-danger-text); }
+.camp-ops-root .status-cancelled { background: var(--danger-soft); color: var(--status-danger-text); }
+.camp-ops-root .status-executed { background: var(--ok-soft); color: var(--status-success-text); }
+.camp-ops-root .status-assigned { background: var(--ok-soft); color: var(--status-success-text); }
 .camp-ops-root .status-hiring-requested { background: var(--info-soft); color: var(--info); }
 .camp-ops-root .status-unassigned { background: var(--surface-muted); color: var(--muted); }
 .camp-ops-root .camp-punctuality-field .camp-field-label-row {
@@ -3710,7 +3674,7 @@
 .camp-ops-root .camp-punctuality-info-btn {
   width: 1.1rem;
   height: 1.1rem;
-  font-size: 0.68rem;
+  font-size: var(--text-min-size);
 }
 
 .camp-ops-root .camp-punctuality-popover {
@@ -3718,17 +3682,17 @@
   right: auto;
   min-width: auto;
   padding: 8px 10px;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min-size));
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.camp-ops-root .status-pending-execution { background: var(--warn-soft); color: var(--warn); }
+.camp-ops-root .status-pending-execution { background: var(--warn-soft); color: var(--status-warning-text); }
 .camp-ops-root .execution-camp-scheduled { background: var(--surface-muted); color: var(--ink-soft); }
 .camp-ops-root .execution-camp-ongoing { background: var(--info-soft); color: var(--info); }
-.camp-ops-root .execution-marked-executed { background: var(--warn-soft); color: var(--warn); }
-.camp-ops-root .execution-camp-completed { background: var(--ok-soft); color: var(--ok); }
-.camp-ops-root .camp-execution-action-note { color: var(--warn); font-weight: 600; }
+.camp-ops-root .execution-marked-executed { background: var(--warn-soft); color: var(--status-warning-text); }
+.camp-ops-root .execution-camp-completed { background: var(--ok-soft); color: var(--status-success-text); }
+.camp-ops-root .camp-execution-action-note { color: var(--status-warning-text); font-weight: 600; }
 
 .camp-ops-root .form-grid.camp-execution-fields-grid {
   --camp-exec-label-h: 1.25rem;
@@ -3751,7 +3715,7 @@
   row-gap: var(--camp-form-field-gap, 5px);
   min-width: 0;
   margin: 0;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--text-muted);
@@ -3800,7 +3764,7 @@
 }
 
 .camp-ops-root .camp-finance-hcw-blockers-title {
-  color: var(--warn);
+  color: var(--status-warning-text);
   font-weight: 600;
   margin: 0 0 0.5rem;
 }
@@ -3840,12 +3804,12 @@
 
 .camp-ops-root .camp-consumables-used-header .meta-text {
   margin: 2px 0 0;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   line-height: 1.35;
 }
 
 .camp-ops-root .camp-consumables-used-error {
-  color: var(--danger);
+  color: var(--status-danger-text);
 }
 
 .camp-ops-root .camp-consumables-qty-input {
@@ -3857,7 +3821,7 @@
   padding: 0 6px !important;
   margin: 0;
   text-align: center;
-  font-size: 0.8125rem;
+  font-size: max(0.8125rem, var(--text-min-size));
   border-radius: 999px !important;
 }
 
@@ -3884,11 +3848,10 @@
 }
 
 .camp-ops-root .camp-consumables-grid-head {
-  font-size: 0.68rem;
+  font-size: var(--text-min-size);
   font-weight: 650;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.01em;
   min-height: 0;
   padding-top: 0;
   padding-bottom: 2px;
@@ -3920,7 +3883,7 @@
   height: 32px !important;
   padding: 0 1.75rem 0 0.75rem !important;
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: max(0.8125rem, var(--text-min-size));
   border-radius: 999px !important;
   line-height: 1.2;
 }
@@ -3947,7 +3910,7 @@
 
 .camp-ops-root .camp-consumables-item-label {
   display: block;
-  font-size: 0.8125rem;
+  font-size: max(0.8125rem, var(--text-min-size));
   font-weight: 600;
   color: var(--ink-soft);
   line-height: 32px;
@@ -4014,7 +3977,7 @@
 }
 
 .camp-ops-root .client-master-consumable-pill-remove:hover:not(:disabled) {
-  color: var(--danger);
+  color: var(--status-danger-text);
 }
 
 .camp-ops-root .client-master-consumable-pill-remove:disabled {
@@ -4024,11 +3987,11 @@
 
 .camp-ops-root .client-master-consumables-empty {
   margin: 0;
-  font-size: 0.72rem;
+  font-size: var(--text-min-size);
 }
 
 .camp-ops-root .client-master-field-label {
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min-size));
   font-weight: 650;
   color: var(--ink-soft);
 }
@@ -4048,15 +4011,15 @@
   margin: 0;
   line-height: 1;
   font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--danger, #dc2626);
+  font-weight: 600;
+  color: var(--status-danger-text);
   cursor: pointer;
   border-radius: var(--radius-sm);
 }
 
 .camp-ops-root .camp-consumables-used-remove-btn:hover,
 .camp-ops-root .camp-consumables-used-remove-btn:focus-visible {
-  color: color-mix(in srgb, var(--danger, #dc2626) 82%, var(--color-black));
+  color: color-mix(in srgb, var(--danger, var(--status-danger-text)) 82%, var(--color-black));
   background: color-mix(in srgb, var(--danger, #dc2626) 10%, transparent);
   outline: none;
 }
@@ -4069,9 +4032,9 @@
 }
 
 .camp-ops-root .status-pending-finance { background: var(--info-soft); color: var(--info); }
-.camp-ops-root .status-under_review { background: var(--warn-soft); color: var(--warn); }
-.camp-ops-root .status-not_paid { background: var(--danger-soft); color: var(--danger); }
-.camp-ops-root .status-paid { background: var(--ok-soft); color: var(--ok); }
+.camp-ops-root .status-under_review { background: var(--warn-soft); color: var(--status-warning-text); }
+.camp-ops-root .status-not_paid { background: var(--danger-soft); color: var(--status-danger-text); }
+.camp-ops-root .status-paid { background: var(--ok-soft); color: var(--status-success-text); }
 
 .camp-ops-root .btn {
   display: inline-flex;
@@ -4097,23 +4060,23 @@
 }
 
 .camp-ops-root .btn-primary {
-  background: var(--brand);
+  background: var(--button-primary-bg);
   color: var(--brand-ink);
 }
 
 .camp-ops-root .btn-primary:hover:not(:disabled) {
-  background: var(--brand-hover);
+  background: var(--button-primary-bg-hover);
 }
 
 .camp-ops-root .btn-danger {
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--status-danger-text);
   border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--line));
 }
 
 .camp-ops-root .btn-danger:hover:not(:disabled) {
   background: color-mix(in srgb, var(--danger) 25%, var(--bg-elevated));
-  color: var(--danger);
+  color: var(--status-danger-text);
 }
 
 .camp-ops-root .btn-secondary {
@@ -4261,7 +4224,7 @@
   gap: var(--camp-form-field-gap, 5px);
   min-width: 0;
   margin: 0;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   font-weight: 600;
   letter-spacing: 0.01em;
   text-transform: none;
@@ -4285,7 +4248,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm) !important;
   background: var(--bg-elevated);
-  font-size: 0.8125rem !important;
+  font-size: max(0.8125rem, var(--text-min-size)) !important;
   line-height: 1.2 !important;
   appearance: auto;
 }
@@ -4297,7 +4260,7 @@
 .camp-ops-root .camp-request-location-row .pin-location-lookup .field .muted,
 .camp-ops-root .camp-request-location-row .pin-location-lookup .field .error-text {
   margin: 2px 0 0;
-  font-size: 0.72rem;
+  font-size: var(--text-min-size);
   line-height: 1.3;
 }
 
@@ -4332,7 +4295,7 @@
   gap: var(--camp-form-field-gap, 5px);
   min-width: 0;
   margin: 0;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--text-muted);
@@ -4363,7 +4326,7 @@
   gap: var(--camp-form-field-gap, 5px);
   min-width: 0;
   margin: 0;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--text-muted);
@@ -4395,7 +4358,7 @@
 .camp-ops-root .camp-contact-add-btn:hover:not(:disabled),
 .camp-ops-root .camp-contact-remove-btn:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--brand) 40%, var(--border));
-  color: var(--brand);
+  color: var(--color-brand-text);
 }
 
 .camp-ops-root .camp-contact-add-btn:disabled,
@@ -4421,13 +4384,14 @@
   align-items: start;
 }
 
+.camp-ops-root .camp-request-source-client-row .camp-client-typeahead > label,
 .camp-ops-root .camp-request-source-client-row > label {
   display: flex;
   flex-direction: column;
   gap: var(--camp-form-field-gap, 5px);
   min-width: 0;
   margin: 0;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--text-muted);
@@ -4446,7 +4410,7 @@
   gap: var(--camp-form-field-gap, 5px);
   min-width: 0;
   margin: 0;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--text-muted);
@@ -4475,7 +4439,7 @@
   gap: var(--camp-form-field-gap, 5px);
   min-width: 0;
   margin: 0;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--text-muted);
@@ -4512,7 +4476,7 @@
   gap: var(--camp-form-field-gap, 5px);
   min-width: 0;
   margin: 0;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--text-muted);
@@ -4529,7 +4493,7 @@
   gap: var(--camp-form-field-gap, 5px);
   min-width: 0;
   margin: 0;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--text-muted);
@@ -4644,7 +4608,7 @@
 .camp-ops-root .camp-request-grid .pin-location-lookup .field .muted,
 .camp-ops-root .camp-request-grid .pin-location-lookup .field .error-text {
   margin: 2px 0 0;
-  font-size: 0.72rem;
+  font-size: var(--text-min-size);
   line-height: 1.3;
 }
 
@@ -4656,17 +4620,17 @@
 
 .camp-ops-root .camp-request-date-warning {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min-size));
 }
 
 .camp-ops-root .camp-request-date-warning--error {
-  color: var(--danger);
+  color: var(--status-danger-text);
 }
 
 .camp-ops-root .camp-request-date-hint {
   margin: 0;
-  font-size: 0.78rem;
-  color: var(--success, #15803d);
+  font-size: max(0.78rem, var(--text-min-size));
+  color: var(--status-success-text);
 }
 
 .camp-ops-root .camp-request-form .form-grid > label,
@@ -4678,7 +4642,7 @@
   gap: var(--camp-form-field-gap, 5px);
   min-width: 0;
   margin: 0;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   font-weight: 600;
   letter-spacing: 0.01em;
   text-transform: none;
@@ -4704,7 +4668,7 @@
 .camp-ops-root .camp-address-autocomplete-hint {
   display: block;
   margin-top: 0.35rem;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min-size));
 }
 
 /* Google Places dropdown above camp form layers */
@@ -4768,7 +4732,7 @@
 .camp-ops-root .camp-address-suggestion-sub {
   display: block;
   margin-top: 2px;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min-size));
   color: #64748b;
 }
 
@@ -4780,7 +4744,7 @@
 }
 
 .camp-ops-root .camp-address-field-label {
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--text-muted);
@@ -4801,7 +4765,7 @@
 
 .camp-ops-root .camp-address-map-caption {
   margin: 0.35rem 0 0;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min-size));
 }
 
 .camp-ops-root .paste-input-mode-tabs {
@@ -4871,15 +4835,15 @@
 
 .camp-ops-root .client-search-empty {
   padding: 10px 12px;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min-size));
   color: var(--text-muted);
 }
 
 .camp-ops-root .field-error {
   display: block;
   margin-top: 4px;
-  color: var(--danger);
-  font-size: 0.82rem;
+  color: var(--status-danger-text);
+  font-size: max(0.82rem, var(--text-min-size));
 }
 
 .camp-ops-root .input-invalid {
@@ -4944,14 +4908,14 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min-size));
   color: var(--muted);
   white-space: nowrap;
 }
 
 .camp-ops-root .camp-form-chrome-meta strong {
   color: var(--ink);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 0.92rem;
   letter-spacing: 0.01em;
 }
@@ -5118,7 +5082,7 @@
   gap: 4px;
   min-width: 0;
   margin: 0;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--text-muted);
@@ -5135,7 +5099,7 @@
 .camp-ops-root .camp-hcw-assign-picker .camp-hcw-assign-hint {
   display: block;
   margin: 0;
-  font-size: 0.7rem;
+  font-size: var(--text-min-size);
   font-weight: 500;
   letter-spacing: 0.01em;
   color: var(--muted);
@@ -5222,7 +5186,7 @@
 }
 
 .camp-ops-root .hcw-same-day-camps-status.is-error {
-  color: var(--danger, #b42318);
+  color: var(--status-danger-text);
 }
 
 .camp-ops-root .camp-form-alerts .feedback-banner.hcw-gap-alert-banner,
@@ -5257,9 +5221,9 @@
   margin-top: 1px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--danger, #b42318) 14%, transparent);
-  color: var(--danger, #b42318);
+  color: var(--status-danger-text);
   font-size: 0.72rem;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1;
 }
 
@@ -5270,14 +5234,14 @@
 
 .camp-ops-root .hcw-gap-alert-summary {
   margin: 3px 0 0;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min-size));
   line-height: 1.35;
   color: var(--text-muted, var(--muted));
 }
 
 .camp-ops-root .hcw-gap-alert-approval {
   margin: 8px 0 0;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min-size));
   font-weight: 600;
   line-height: 1.4;
   color: var(--ink, #0f172a);
@@ -5325,7 +5289,7 @@
   color: var(--primary-dark);
   border: 1.5px solid var(--primary);
   box-shadow: 0 2px 10px rgba(15, 118, 110, 0.18);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .camp-ops-root .form-back-btn:hover:not(:disabled) {
@@ -5347,8 +5311,8 @@
   border: 1px solid var(--border);
   background: var(--surface-muted);
   color: var(--accent);
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-size: max(0.75rem, var(--text-min-size));
+  font-weight: 600;
   font-style: italic;
   font-family: Georgia, 'Times New Roman', serif;
   line-height: 1;
@@ -5476,11 +5440,10 @@
 
 .camp-ops-root .camp-info-section-title {
   margin: 0 0 0.65rem;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--danger);
+  font-size: max(0.78rem, var(--text-min-size));
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--status-danger-text);
 }
 
 .camp-ops-root .camp-info-section-alert {
@@ -5504,7 +5467,7 @@
   border-radius: var(--radius-md);
   background: #fef2f2;
   border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--line));
-  color: var(--danger);
+  color: var(--status-danger-text);
   font-size: 0.88rem;
   line-height: 1.45;
 }
@@ -5515,8 +5478,8 @@
   border-radius: var(--radius-full);
   background: var(--danger-soft);
   color: #b91c1c;
-  font-size: 0.72rem;
-  font-weight: 800;
+  font-size: var(--text-min-size);
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -5551,7 +5514,7 @@
 }
 
 .camp-ops-root .camp-info-detail-row-alert .camp-info-value {
-  color: var(--danger);
+  color: var(--status-danger-text);
   font-weight: 600;
 }
 
@@ -5561,7 +5524,7 @@
 }
 
 .camp-ops-root .camp-info-label {
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min-size));
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -5695,7 +5658,7 @@
   padding: 8px 10px;
   border-radius: var(--radius-sm);
   background: var(--surface-muted);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min-size));
   color: var(--text-muted);
   line-height: 1.4;
   white-space: nowrap;
@@ -5787,7 +5750,7 @@
   flex-direction: column;
   gap: 6px;
   margin: 0;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min-size));
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -5830,7 +5793,7 @@
 .camp-ops-root .modal-cancel-remark-hint {
   display: block;
   margin-top: 6px;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min-size));
   color: var(--text-muted);
 }
 
@@ -5877,13 +5840,13 @@
   display: block;
   margin-top: 6px;
   color: #b91c1c;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min-size));
 }
 
 .camp-ops-root .toolbar .btn.is-active {
   border-color: var(--brand);
   background: #ecfdf5;
-  color: var(--color-brand-primary);
+  color: var(--color-brand-text);
 }
 
 .camp-ops-root .custom-select {
@@ -5904,8 +5867,8 @@
 }
 
 .camp-ops-root .custom-select-check {
-  font-size: 0.82rem;
-  font-weight: 800;
+  font-size: max(0.82rem, var(--text-min-size));
+  font-weight: 600;
 }
 
 .camp-ops-root .status-filter-row {
@@ -5925,7 +5888,7 @@
 
 .camp-ops-root .status-pill.status-active {
   background: var(--color-success-subtle);
-  color: var(--color-success);
+  color: var(--status-success-text);
 }
 
 .camp-ops-root .status-pill.status-inactive {
@@ -5935,17 +5898,17 @@
 
 .camp-ops-root .status-pill.status-pending {
   background: var(--color-warning-subtle);
-  color: var(--color-warning);
+  color: var(--status-warning-text);
 }
 
 .camp-ops-root .status-pill.status-rejected {
   background: var(--color-danger-subtle);
-  color: var(--color-danger);
+  color: var(--status-danger-text);
 }
 
 .camp-ops-root .error-banner {
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--status-danger-text);
   border-radius: var(--radius-md);
   padding: 12px 14px;
   line-height: 1.5;
@@ -6010,7 +5973,7 @@
 .camp-ops-root .camp-created-banner-copy {
   margin: 4px 0 0;
   font-size: 0.88rem;
-  color: var(--ok);
+  color: var(--status-success-text);
   line-height: 1.45;
 }
 
@@ -6020,7 +5983,7 @@
   border: 1px solid #86efac;
   border-radius: var(--radius-md);
   background: var(--bg-elevated);
-  color: var(--ok);
+  color: var(--status-success-text);
   font-size: 1.2rem;
   line-height: 1;
   cursor: pointer;
@@ -6053,9 +6016,9 @@
 }
 
 .camp-ops-root .camp-created-list-link {
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min-size));
   font-weight: 650;
-  color: var(--brand);
+  color: var(--color-brand-text);
   text-decoration: none;
 }
 
@@ -6067,8 +6030,8 @@
   border: 1px solid #86efac;
   border-radius: var(--radius-full);
   background: var(--bg-elevated);
-  color: var(--ok);
-  font-size: 0.78rem;
+  color: var(--status-success-text);
+  font-size: max(0.78rem, var(--text-min-size));
   font-weight: 600;
   line-height: 1;
   padding: 7px 10px;
@@ -6088,12 +6051,12 @@
   background: var(--bg-elevated);
   border: 1px solid #86efac;
   font-size: 0.9rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
 }
 
 .camp-ops-root .camp-created-id-link {
-  color: var(--color-brand-primary);
+  color: var(--color-brand-text);
   text-decoration: none;
 }
 
@@ -6132,7 +6095,7 @@
   display: block;
   margin-top: 4px;
   color: var(--text-muted);
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min-size));
 }
 
 .camp-ops-root .import-steps {
@@ -6153,7 +6116,7 @@
 
 .camp-ops-root .step-pill.active {
   background: color-mix(in srgb, var(--brand) 16%, var(--surface-muted));
-  color: var(--brand);
+  color: var(--color-brand-text);
   border: 1px solid color-mix(in srgb, var(--brand) 30%, var(--line));
 }
 
@@ -6202,7 +6165,7 @@
 
 .camp-ops-root .mapping-row.required label::after {
   content: ' *';
-  color: var(--danger);
+  color: var(--status-danger-text);
 }
 
 .camp-ops-root .template-bar {
@@ -6242,18 +6205,9 @@
   white-space: nowrap;
 }
 
-.camp-ops-root .date-cell .alert-pill {
-  margin-top: 4px;
-}
-
-.camp-ops-root .date-cell .meta-text {
-  display: block;
-  margin-top: 4px;
-}
-
 .camp-ops-root .alert-reaction_required {
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--status-danger-text);
 }
 
 .camp-ops-root .alert-weekend_attention {
@@ -6263,7 +6217,7 @@
 
 .camp-ops-root .alert-off_hours {
   background: #fef3c7;
-  color: var(--warn);
+  color: var(--status-warning-text);
 }
 
 .camp-ops-root .dashboard-alerts-panel {
@@ -6304,7 +6258,7 @@
 
 .camp-ops-root .alert-legend-reaction {
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--status-danger-text);
 }
 
 .camp-ops-root .alert-legend-weekend {
@@ -6314,7 +6268,7 @@
 
 .camp-ops-root .alert-legend-off-hours {
   background: #fef3c7;
-  color: var(--warn);
+  color: var(--status-warning-text);
 }
 
 .camp-ops-root .grid-alert-cards {
@@ -6331,7 +6285,7 @@
   display: block;
   margin-top: 4px;
   color: var(--text-muted);
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min-size));
 }
 
 .camp-ops-root .alert-widget-card strong {
@@ -6475,12 +6429,12 @@
 .camp-ops-root .camp-lifecycle-stepper-shell--inline .camp-lifecycle-step-marker {
   width: 1.45rem;
   height: 1.45rem;
-  font-size: 0.68rem;
+  font-size: var(--text-min-size);
   border-width: 1.5px;
 }
 
 .camp-ops-root .camp-lifecycle-stepper-shell--inline .camp-lifecycle-step-title {
-  font-size: 0.74rem;
+  font-size: var(--text-min-size);
 }
 
 .camp-ops-root .camp-lifecycle-stepper-shell--inline .camp-lifecycle-step-connector {
@@ -6564,8 +6518,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
-  font-size: 0.78rem;
+  font-weight: 600;
+  font-size: max(0.78rem, var(--text-min-size));
   line-height: 1;
   border: 2px solid var(--line-strong);
   background: var(--bg-elevated);
@@ -6576,7 +6530,7 @@
 
 .camp-ops-root .camp-lifecycle-step-title {
   display: block;
-  font-size: 0.76rem;
+  font-size: max(0.76rem, var(--text-min-size));
   font-weight: 600;
   line-height: 1.25;
   color: var(--muted);
@@ -6601,8 +6555,8 @@
 }
 
 .camp-ops-root .camp-lifecycle-step--active .camp-lifecycle-step-title {
-  color: var(--brand);
-  font-weight: 700;
+  color: var(--color-brand-text);
+  font-weight: 600;
 }
 
 .camp-ops-root .camp-lifecycle-step--complete .camp-lifecycle-step-marker,
@@ -6637,7 +6591,7 @@
 }
 
 .camp-ops-root .camp-lifecycle-step-btn:not(:disabled):hover .camp-lifecycle-step-title {
-  color: var(--brand);
+  color: var(--color-brand-text);
 }
 
 .camp-ops-root .camp-lifecycle-status-chip {
@@ -6652,7 +6606,7 @@
   font-weight: 600;
   text-transform: capitalize;
   background: var(--brand-soft);
-  color: var(--color-brand-primary);
+  color: var(--color-brand-text);
   white-space: nowrap;
 }
 
@@ -6666,12 +6620,12 @@
 
 .camp-ops-root .camp-lifecycle-status-chip--executed {
   background: var(--ok-soft);
-  color: var(--ok);
+  color: var(--status-success-text);
 }
 
 .camp-ops-root .camp-lifecycle-status-chip--approved {
   background: var(--brand-soft);
-  color: var(--color-brand-primary);
+  color: var(--color-brand-text);
 }
 
 .camp-ops-root .camp-lifecycle-status-chip--pending {
@@ -6681,12 +6635,12 @@
 
 .camp-ops-root .camp-lifecycle-status-chip--danger {
   background: color-mix(in srgb, var(--danger) 14%, transparent);
-  color: var(--danger);
+  color: var(--status-danger-text);
 }
 
 .camp-ops-root .camp-lifecycle-status-chip--default {
   background: var(--brand-soft);
-  color: var(--color-brand-primary);
+  color: var(--color-brand-text);
 }
 
 @media (max-width: 720px) {
@@ -6702,13 +6656,13 @@
   }
 
   .camp-ops-root .camp-lifecycle-step-title {
-    font-size: 0.7rem;
+    font-size: var(--text-min-size);
   }
 
   .camp-ops-root .camp-lifecycle-step-marker {
     width: 1.75rem;
     height: 1.75rem;
-    font-size: 0.72rem;
+    font-size: var(--text-min-size);
   }
 
   .camp-ops-root .camp-lifecycle-step-connector {
@@ -6804,7 +6758,7 @@
 .camp-ops-root .camp-execution-doc-format-hint {
   margin: 0;
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: var(--text-min-size);
   line-height: 1.3;
 }
 
@@ -6885,7 +6839,7 @@
 }
 
 .camp-ops-root .camp-execution-doc-row-label {
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min-size));
   font-weight: 650;
   color: var(--ink);
   white-space: nowrap;
@@ -6893,10 +6847,9 @@
 
 .camp-ops-root .camp-execution-doc-status {
   flex-shrink: 0;
-  font-size: 0.62rem;
-  font-weight: 700;
+  font-size: var(--text-min-size);
+  font-weight: 600;
   letter-spacing: 0.02em;
-  text-transform: uppercase;
   padding: 0.12rem 0.4rem;
   border-radius: 999px;
   background: color-mix(in srgb, var(--muted, #6b7280) 12%, transparent);
@@ -6905,7 +6858,7 @@
 
 .camp-ops-root .camp-execution-doc-status.is-uploaded {
   background: color-mix(in srgb, var(--ok, #15803d) 14%, transparent);
-  color: var(--ok, #15803d);
+  color: var(--status-success-text);
 }
 
 .camp-ops-root .camp-execution-doc-status.is-required {
@@ -6925,7 +6878,7 @@
   border-radius: var(--radius-sm);
   padding: 0.2rem 0.5rem;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min-size));
   background: var(--bg, var(--color-white));
 }
 
@@ -6952,7 +6905,7 @@
   border-radius: var(--radius-sm);
   background: var(--brand);
   color: var(--color-text-on-primary, var(--color-white));
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   font-weight: 650;
   line-height: 1;
   cursor: pointer;
@@ -6979,13 +6932,13 @@
   border-radius: var(--radius-sm);
   border: 1px solid var(--line);
   background: transparent;
-  font-size: 0.72rem;
+  font-size: var(--text-min-size);
   font-weight: 650;
   cursor: pointer;
 }
 
 .camp-ops-root .camp-execution-doc-action-btn.is-primary {
-  color: var(--brand);
+  color: var(--color-brand-text);
   border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
   background: color-mix(in srgb, var(--brand) 8%, transparent);
 }
@@ -7004,7 +6957,7 @@
 }
 
 .camp-ops-root .camp-execution-doc-action-btn.is-danger {
-  color: var(--danger, #c0392b);
+  color: var(--status-danger-text);
   border-color: color-mix(in srgb, var(--danger, #c0392b) 40%, var(--line));
 }
 
@@ -7019,11 +6972,11 @@
 
 .camp-ops-root .camp-execution-doc-save-hint {
   margin: 8px 0 0;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
 }
 
 .camp-ops-root .camp-execution-doc-hint-warn {
-  color: var(--warn);
+  color: var(--status-warning-text);
   font-weight: 600;
 }
 
@@ -7042,7 +6995,7 @@
 }
 
 .camp-ops-root .camp-field-label {
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min-size));
   font-weight: 650;
   color: var(--ink-soft);
 }
@@ -7063,11 +7016,10 @@
 
 .camp-ops-root .camp-finance-section__title {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min-size));
   font-weight: 650;
   letter-spacing: 0.02em;
   color: var(--text-muted, #64748b);
-  text-transform: uppercase;
 }
 
 .camp-ops-root .camp-finance-section__row {
@@ -7197,7 +7149,7 @@
 }
 
 .camp-ops-root .camp-export-date-inline-label {
-  font-size: 0.8125rem;
+  font-size: max(0.8125rem, var(--text-min-size));
   font-weight: 600;
   color: var(--muted);
   line-height: 1;
@@ -7209,7 +7161,7 @@
   align-items: center;
   height: var(--control-h-sm);
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: max(0.8125rem, var(--text-min-size));
   line-height: 1;
   white-space: nowrap;
 }
@@ -7239,7 +7191,7 @@
   padding: 0 1.85rem 0 0.6rem;
   border: 1px solid var(--line);
   border-radius: var(--control-radius);
-  font-size: 0.8125rem;
+  font-size: max(0.8125rem, var(--text-min-size));
   font-weight: 500;
   line-height: 1.2;
   box-sizing: border-box;
@@ -7365,13 +7317,13 @@
 }
 
 .camp-ops-root .camp-export-preset-label {
-  font-size: 0.82rem;
-  font-weight: 700;
+  font-size: max(0.82rem, var(--text-min-size));
+  font-weight: 600;
   color: var(--text);
 }
 
 .camp-ops-root .camp-export-preset-hint {
-  font-size: 0.72rem;
+  font-size: var(--text-min-size);
   color: var(--text-muted);
 }
 
@@ -7391,10 +7343,9 @@
 }
 
 .camp-ops-root .camp-export-saved-field > span {
-  font-size: 0.7rem;
+  font-size: var(--text-min-size);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.01em;
   color: var(--text-muted);
 }
 
@@ -7449,7 +7400,7 @@
   border: 0;
   background: var(--bg-sunken);
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -7460,7 +7411,7 @@
   background: var(--brand);
   color: var(--color-text-on-primary);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .camp-ops-root .camp-export-filters-body {
@@ -7477,7 +7428,7 @@
 }
 
 .camp-ops-root .camp-export-filter-item > span {
-  font-size: 0.7rem;
+  font-size: var(--text-min-size);
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -7537,7 +7488,7 @@
 
 .camp-ops-root .camp-export-counter {
   font-size: 0.9rem;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -7577,7 +7528,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-full);
   background: var(--bg-sunken);
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min-size));
   font-weight: 600;
   color: var(--text-muted);
   cursor: pointer;
@@ -7594,7 +7545,7 @@
   border-radius: var(--radius-full);
   background: var(--bg-elevated);
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .camp-ops-root .camp-export-column-list {
@@ -7633,7 +7584,7 @@
 
 .camp-ops-root .camp-export-module-title {
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .camp-ops-root .camp-export-module-count {
@@ -7654,7 +7605,7 @@
   display: flex;
   align-items: flex-start;
   gap: 0.4rem;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min-size));
   line-height: 1.3;
   cursor: pointer;
 }
@@ -7694,12 +7645,12 @@
 
 .camp-ops-root .camp-export-sticky-count {
   font-size: 0.88rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .camp-ops-root .camp-export-sticky-hint {
   font-size: 0.82rem;
-  color: var(--warn);
+  color: var(--status-warning-text);
 }
 
 .camp-ops-root .camp-export-sticky-bar .btn:disabled {
@@ -7739,7 +7690,7 @@
 .camp-ops-root .camp-export-order-sub {
   display: block;
   margin-top: 0.1rem;
-  font-size: 0.76rem;
+  font-size: max(0.76rem, var(--text-min-size));
   color: var(--text-muted);
   line-height: 1.3;
 }
@@ -7805,7 +7756,7 @@
   cursor: grab;
   touch-action: none;
   color: var(--text-muted);
-  letter-spacing: -0.15em;
+  letter-spacing: 0;
   user-select: none;
 }
 
@@ -7840,7 +7791,7 @@
 }
 
 .camp-ops-root .camp-export-order-section {
-  font-size: 0.72rem;
+  font-size: var(--text-min-size);
   color: var(--text-muted);
 }
 
@@ -7928,10 +7879,9 @@
 }
 
 .camp-ops-root .camp-working-stage-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--text-min-size);
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--muted);
 }
 
@@ -7999,30 +7949,19 @@
   min-width: 0;
 }
 
-.camp-ops-root .camp-ops-strip__title-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  margin-top: 0;
-}
-
-.camp-ops-root .camp-ops-strip__title-row .topbar-title {
+.camp-ops-root .camp-ops-strip__title-block .topbar-title {
   margin: 0;
   line-height: 1.2;
-  display: flex;
-  align-items: center;
-  min-height: var(--control-h-sm);
 }
 
-.camp-ops-root .camp-ops-strip__title-row .module-sub-nav--segmented {
-  align-self: center;
+.camp-ops-root .camp-ops-strip__main > .module-sub-nav--segmented {
+  margin-top: var(--space-2);
 }
 
 .camp-ops-root .camp-ops-strip__desc {
   margin: var(--space-1) 0 0;
   font-size: var(--text-body-sm-size);
-  max-width: 52ch;
+  max-width: 80ch;
 }
 
 /* Inline nav: see styles/components/module-sub-nav.css (module-sub-nav--segmented) */
@@ -8148,7 +8087,7 @@
   border: 1px solid var(--line);
   border-radius: var(--control-radius);
   background: var(--bg-elevated);
-  font-size: 0.8125rem;
+  font-size: max(0.8125rem, var(--text-min-size));
   font-weight: 500;
   line-height: 1.2;
   color: var(--ink);
@@ -8208,7 +8147,7 @@
   box-shadow: none !important;
   appearance: none !important;
   -webkit-appearance: none !important;
-  font-size: 0.8125rem !important;
+  font-size: max(0.8125rem, var(--text-min-size)) !important;
   line-height: 1.2 !important;
 }
 
@@ -8232,7 +8171,7 @@
   min-height: var(--camps-filter-h) !important;
   max-height: var(--camps-filter-h) !important;
   padding: 0 0.75rem !important;
-  font-size: 0.8125rem !important;
+  font-size: max(0.8125rem, var(--text-min-size)) !important;
   line-height: 1 !important;
   border-radius: var(--control-radius) !important;
   display: inline-flex !important;
@@ -8257,7 +8196,7 @@
 .camp-ops-root .camps-filter-preset.is-active {
   border-color: color-mix(in srgb, var(--brand) 35%, var(--line)) !important;
   background: color-mix(in srgb, var(--brand) 8%, var(--bg-elevated)) !important;
-  color: var(--brand) !important;
+  color: var(--color-brand-text) !important;
 }
 
 .camp-ops-root .camps-filter-date-range {
@@ -8276,7 +8215,7 @@
   height: var(--camps-filter-h);
   padding: 0;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: max(0.8125rem, var(--text-min-size));
   font-weight: 500;
   line-height: 1;
   user-select: none;
@@ -8308,7 +8247,7 @@
   padding: 0 1.85rem 0 var(--control-pad-inline-start);
   border: 1px solid var(--line);
   border-radius: var(--control-radius);
-  font-size: 0.8125rem;
+  font-size: max(0.8125rem, var(--text-min-size));
   font-weight: 500;
   line-height: 1.2;
   box-sizing: border-box;
@@ -8448,13 +8387,7 @@
 }
 
 @media (max-width: 768px) {
-  .camp-ops-root .camp-ops-strip__title-row {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.625rem;
-  }
-
-  .camp-ops-root .camp-ops-strip__title-row .module-sub-nav--segmented {
+  .camp-ops-root .camp-ops-strip__main > .module-sub-nav--segmented {
     width: 100%;
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -8462,7 +8395,7 @@
     box-sizing: border-box;
   }
 
-  .camp-ops-root .camp-ops-strip__title-row .module-sub-nav--segmented .module-sub-nav__link {
+  .camp-ops-root .camp-ops-strip__main > .module-sub-nav--segmented .module-sub-nav__link {
     width: 100%;
     justify-content: center;
     min-width: 0;
@@ -8573,12 +8506,6 @@
   .camp-ops-root .camps-manage-card {
     overflow: hidden;
   }
-
-  .camp-ops-root .camps-manage-card .table-scroll {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior-x: contain;
-  }
 }
 
 @media (max-width: 560px) {
@@ -8604,7 +8531,7 @@
   }
 
   .camp-ops-root .camps-filter-search.master-search-field input::placeholder {
-    font-size: 0.75rem;
+    font-size: max(0.75rem, var(--text-min-size));
   }
 }
 
@@ -8622,11 +8549,6 @@
 
 /* Keep DD-MM-YYYY on one line in every lifecycle stage (Request, Assignment, Ã¢ÂÂ¦). */
 
-.camp-ops-root .camps-cell-empty {
-  color: var(--muted-soft);
-  font-weight: 400;
-}
-
 .camp-ops-root .camp-lifecycle-form {
   display: flex;
   flex-direction: column;
@@ -8635,11 +8557,6 @@
 
 .camp-ops-root .camp-lifecycle-panel {
   padding-top: 0;
-}
-
-.camp-ops-root .camps-manage-card .table-scroll {
-  min-height: 0;
-  padding-bottom: 0.5rem;
 }
 
 .camp-ops-root .camp-assignment-stage {
@@ -8667,8 +8584,8 @@
 .camp-ops-root .camp-assignment-title {
   margin: 0;
   font-size: 1.05rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--ink, var(--text));
   line-height: 1.3;
 }
@@ -8708,7 +8625,7 @@
   border: 1px solid var(--border, var(--line));
   border-radius: var(--radius-md, 8px);
   background: color-mix(in srgb, var(--bg-elevated, var(--color-white)) 88%, var(--color-brand-primary, #0d9488) 6%);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min-size));
   font-weight: 500;
   line-height: 1.45;
   color: var(--ink-soft, var(--text));
@@ -8721,7 +8638,7 @@
 }
 
 .camp-ops-root .camp-assignment-tips strong {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink, var(--text));
 }
 
@@ -8737,10 +8654,9 @@
 
 .camp-ops-root .camp-assignment-panel-label {
   margin: 0;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--text-min-size);
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--text-muted, var(--muted));
 }
 
@@ -8835,10 +8751,9 @@
 
 .camp-ops-root .camp-lifecycle-assignment-note strong {
   display: block;
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: max(0.78rem, var(--text-min-size));
+  font-weight: 600;
   letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--text-muted);
   margin-bottom: 0.25rem;
 }
@@ -8868,7 +8783,7 @@
 
 .camp-ops-root .camp-assignment-copy-btn.is-copied {
   border-color: color-mix(in srgb, var(--ok, #15803d) 45%, var(--line));
-  color: var(--ok, #15803d);
+  color: var(--status-success-text);
 }
 
 /* ÂÂ Operations Board (Team Leader) ÂÂ */
@@ -8929,10 +8844,9 @@
 .camp-ops-root .ops-board-hero__filter > span,
 .camp-ops-root .ops-board-hero__label {
   display: block;
-  font-size: 0.6875rem;
+  font-size: var(--text-min-size);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   color: var(--muted, var(--text-muted, #64748b));
   line-height: 1.2;
   white-space: nowrap;
@@ -8985,7 +8899,7 @@
 }
 
 .camp-ops-root .ops-board-hero__total:hover .ops-board-hero__value {
-  color: var(--brand);
+  color: var(--color-brand-text);
 }
 
 .camp-ops-root .ops-board-hero__value {
@@ -8995,8 +8909,8 @@
   min-height: var(--control-h, 40px);
   font-size: 1.85rem;
   line-height: 1;
-  font-weight: 700;
-  letter-spacing: -0.035em;
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--ink, var(--text, #0f172a));
   font-variant-numeric: tabular-nums;
   transition: color 120ms ease;
@@ -9061,11 +8975,11 @@
 }
 
 .camp-ops-root .ops-board-card__stage:hover span {
-  color: var(--brand);
+  color: var(--color-brand-text);
 }
 
 .camp-ops-root .ops-board-card__stage span {
-  font-size: 0.8125rem;
+  font-size: max(0.8125rem, var(--text-min-size));
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--ink-soft, var(--ink, #0f172a));
@@ -9074,8 +8988,8 @@
 
 .camp-ops-root .ops-board-card__stage strong {
   font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: -0.025em;
+  font-weight: 600;
+  letter-spacing: 0;
   line-height: 1;
   color: var(--ink, var(--text, #0f172a));
   font-variant-numeric: tabular-nums;
@@ -9141,7 +9055,7 @@
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: max(0.8125rem, var(--text-min-size));
   font-weight: 500;
   color: var(--ink-soft, var(--ink, #0f172a));
   line-height: 1.25;
@@ -9170,7 +9084,7 @@
 .camp-ops-root .ops-board-status__download:hover:not(:disabled) {
   background: var(--bg-sunken, var(--surface-muted, #f8fafc));
   border-color: var(--line);
-  color: var(--brand);
+  color: var(--color-brand-text);
 }
 
 .camp-ops-root .ops-board-status__download:disabled {
@@ -9184,8 +9098,8 @@
 
 .camp-ops-root .ops-board-export-status {
   margin: 0 0 0.5rem;
-  font-size: 0.8125rem;
-  color: var(--danger, #b91c1c);
+  font-size: max(0.8125rem, var(--text-min-size));
+  color: var(--status-danger-text);
 }
 
 .camp-ops-root .ops-board-status__count {
@@ -9207,13 +9121,13 @@
 .camp-ops-root .ops-board-status--cancelled_by_tylo .ops-board-status__count,
 .camp-ops-root .ops-board-status--cancelled_by_client .ops-board-status__count,
 .camp-ops-root .ops-board-status--request_rejected .ops-board-status__count {
-  color: var(--danger, var(--color-danger, #b91c1c));
+  color: var(--status-danger-text);
 }
 
 .camp-ops-root .ops-board-status--payment_confirmed .ops-board-status__count,
 .camp-ops-root .ops-board-status--payment_done .ops-board-status__count,
 .camp-ops-root .ops-board-status--executed .ops-board-status__count {
-  color: var(--ok, var(--success, #15803d));
+  color: var(--status-success-text);
 }
 
 .camp-ops-root .ops-board-card__footer {
@@ -9228,7 +9142,7 @@
 }
 
 .camp-ops-root .ops-board-card__footer .meta-text {
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   font-weight: 550;
   color: var(--muted, var(--text-muted, #64748b));
   text-decoration: none;
@@ -9236,7 +9150,7 @@
 }
 
 .camp-ops-root .ops-board-card__footer .meta-text:hover {
-  color: var(--brand);
+  color: var(--color-brand-text);
 }
 
 @media (max-width: 1100px) {
@@ -9314,7 +9228,7 @@
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min-size));
   font-weight: 600;
   color: var(--color-text-secondary, var(--ink-soft));
 }
@@ -9392,7 +9306,7 @@
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min-size));
   font-weight: 600;
   color: var(--color-text-secondary, var(--ink-soft));
 }
@@ -9429,7 +9343,7 @@
 }
 
 .camp-ops-root .client-master-commercial-consumables .client-master-field-label {
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min-size));
   font-weight: 600;
   color: var(--color-text-secondary, var(--ink-soft));
   line-height: 1.25;

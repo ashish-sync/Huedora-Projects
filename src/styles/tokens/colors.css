@@ -7,6 +7,12 @@
 :root,
 [data-theme='light'],
 html[data-theme='light'] {
+  /* Printed documents and their previews: white paper in both themes. */
+  --document-paper: #FFFFFF;
+  --document-ink: #1A2332;
+  --document-ink-muted: #526077;
+  --document-link: #1D4ED8;
+
   color-scheme: light;
 
   /* ── 0. Light Mode Master Design Tokens (Zero Pure White) ── */

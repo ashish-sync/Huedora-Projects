@@ -212,13 +212,11 @@
 .btn.secondary,
 .btn.danger,
 .date-range-filter-actions .btn,
-.vf-toolbar .btn,
 .esign-search,
 input.esign-search,
 select.filter-select,
 .toolbar select,
 .toolbar select.filter-select,
-.vf-toolbar select,
 .date-range-filter-field .date-input-display,
 .date-range-filter-field select {
   height: var(--control-h);
@@ -330,15 +328,15 @@ button.module-kpi.is-clickable:hover {
 .module-kpi strong {
   font-family: var(--font-display);
   font-size: 1.2rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: 0;
   line-height: 1.1;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
 .module-kpi span {
-  font-size: 0.68rem !important;
+  font-size: var(--text-min-size) !important;
   font-weight: 600 !important;
   letter-spacing: 0.01em;
   color: var(--muted);
@@ -357,11 +355,11 @@ button.module-kpi.is-clickable:hover {
 
 .ilog-dash-kpi strong {
   font-size: 1.2rem !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
 }
 
 .ilog-dash-kpi span {
-  font-size: 0.68rem !important;
+  font-size: var(--text-min-size) !important;
   font-weight: 600 !important;
 }
 
@@ -523,7 +521,7 @@ button.module-kpi.is-clickable:hover {
   border-radius: var(--radius-full);
   background: var(--bg-sunken);
   border: 1px solid var(--line);
-  font-size: 0.72rem;
+  font-size: var(--text-min-size);
   font-weight: 600;
   color: var(--muted);
   white-space: nowrap;
@@ -532,8 +530,7 @@ button.module-kpi.is-clickable:hover {
 }
 
 /* Search grows; everything else fixed */
-.esign-search,
-.vf-toolbar .esign-search {
+.esign-search {
   flex: 1 1 0% !important;
   min-width: 0 !important;
   width: auto !important;
@@ -542,10 +539,7 @@ button.module-kpi.is-clickable:hover {
 
 select.filter-select,
 .toolbar select.filter-select,
-.vf-toolbar select,
 .toolbar select,
-.vf-toolbar > .adaptive-select,
-.vf-toolbar > .adaptive-select-host,
 .toolbar > .adaptive-select,
 .toolbar > .adaptive-select-host {
   flex: 0 0 var(--control-w) !important;
@@ -561,27 +555,13 @@ select.filter-select,
   max-width: var(--control-w-date) !important;
 }
 
-.date-range-filter-actions .btn,
-.vf-toolbar .btn {
+.date-range-filter-actions .btn {
   flex: 0 0 auto !important;
   min-width: var(--control-w-btn) !important;
   white-space: nowrap;
 }
 
 /* ── Catalog toolbars ──────────────────────────────────────── */
-
-.vf-toolbar {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: var(--filter-toolbar-gap);
-  padding: var(--toolbar-pad-y) var(--toolbar-pad-x);
-  border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--surface) 65%, var(--bg-elevated));
-  margin: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
 
 .toolbar,
 .toolbar--page {
@@ -621,10 +601,9 @@ td {
 
 th {
   color: var(--muted);
-  font-weight: 700;
-  font-size: 0.66rem;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
+  font-weight: 600;
+  font-size: var(--text-min-size);
+  letter-spacing: 0.01em;
   background: color-mix(in srgb, var(--surface) 80%, var(--bg-elevated));
 }
 
@@ -646,7 +625,7 @@ tbody tr:hover {
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-xs);
   font-size: var(--text-caption-size);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1.35;
   white-space: nowrap;

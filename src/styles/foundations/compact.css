@@ -24,9 +24,10 @@
     --space-9: 43px;
     --space-10: 58px;
 
-    --control-height: 34px;
-    --control-height-sm: 29px;
-    --control-w-min: 144px;
+    /* Controls stay easy to click: 36px, small ones 32px (they were 34px / 29px). */
+    --control-height: 36px;
+    --control-height-sm: 32px;
+    --control-w-min: 156px;
     --table-row-height: 46px;
 
     --icon-size: 15px;

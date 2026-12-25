@@ -1,5 +1,5 @@
 import { editUploadFiles } from '../../components/uploadEditor/uploadEditorBridge.js';
-import { useRef, useState } from 'react';
+import { cloneElement, isValidElement, useId, useRef, useState } from 'react';
 import { ArrowRight, Check, Plus, Upload } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PhoneField } from '../../components/ui/PhoneField.jsx';
@@ -130,13 +130,17 @@ export default function CommercialOrgMasterCard({ master, compact = false, varia
 
 /** Standard Form Field with micro-labels and hints */
 function EntityField({ label, hint, help, children, className = '' }) {
+  const autoId = useId();
+  // Tie the label to a plain input so clicking it focuses the field and screen readers read its name.
+  const isPlainControl = isValidElement(children) && ['input', 'textarea', 'select'].includes(children.type);
+  const controlId = isPlainControl ? children.props.id || autoId : undefined;
   return (
     <div className={`entity-field ${className}`.trim()}>
-      <label className="entity-field-label">
+      <label className="entity-field-label" htmlFor={controlId}>
         <span>{label}</span>
         {hint && <span className="entity-field-hint">{hint}</span>}
       </label>
-      {children}
+      {isPlainControl ? cloneElement(children, { id: controlId }) : children}
       {help && <p className="entity-field-help">{help}</p>}
     </div>
   );
@@ -287,6 +291,7 @@ function BrandColorControl({ label, hint, value, disabled, onChange }) {
         />
         <input
           className="entity-input entity-input--mono"
+          aria-label={label}
           value={value || ''}
           disabled={disabled}
           spellCheck={false}

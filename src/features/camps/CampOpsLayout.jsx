@@ -82,20 +82,14 @@ function CampOpsLayoutBody({
             </div>
             <div className="camp-ops-strip__headline">
               <div className="camp-ops-strip__title-block">
-                <div className="camp-ops-strip__title-row">
-                  {showSectionTitle ? (
-                    <h1 className="topbar-title">{meta.title}</h1>
-                  ) : (
-                    <h1 className="sr-only">{`${MODULE.CAMP_MANAGEMENT}: ${meta.title}`}</h1>
+                <h1 className="topbar-title">
+                  {showSectionTitle ? meta.title : (
+                    <>
+                      {MODULE.CAMP_MANAGEMENT}
+                      <span className="sr-only">{`: ${meta.title}`}</span>
+                    </>
                   )}
-                  {navItems.length > 0 && (
-                    <ModuleSubNav
-                      variant="segmented"
-                      ariaLabel={`${MODULE.CAMP_MANAGEMENT} sections`}
-                      items={navItems}
-                    />
-                  )}
-                </div>
+                </h1>
                 {showSubtitle && (
                   <p className="muted topbar-desc camp-ops-strip__desc">{meta.subtitle}</p>
                 )}
@@ -111,6 +105,13 @@ function CampOpsLayoutBody({
                 </div>
               ) : null}
             </div>
+            {navItems.length > 0 && (
+              <ModuleSubNav
+                variant="segmented"
+                ariaLabel={`${MODULE.CAMP_MANAGEMENT} sections`}
+                items={navItems}
+              />
+            )}
           </div>
         </header>
         <div className="camp-ops-page-content">
@@ -141,7 +142,7 @@ export default function CampOpsLayout() {
   const showRecoveryToolbar = isRecovery && canManageRecovery;
   const showStageSelect = !isCreateCamps && !isRecovery && !isDoctorConsents;
   const showCreateModeSelect = isCreateCamps;
-  // Section tabs already name Create / Manage / Deleted — keep h2 for Create/Edit camp forms only.
+  // List screens carry the module name (the active tab names the section); Create/Edit forms name the task.
   const showSectionTitle = !isCampsList && !isRecovery && !isCreateCamps && !isDoctorConsents;
   const manageListTo = returnTo
     ? `/camp-one/manage?returnTo=${encodeURIComponent(returnTo)}`

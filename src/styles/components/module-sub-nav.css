@@ -76,10 +76,11 @@
   align-items: center;
   gap: var(--space-1);
   margin: 0;
-  padding: var(--space-1);
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius);
-  background: var(--color-bg-hover);
+  /* No box around the group: tabs read the same as the bar variant on every page. */
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .module-sub-nav--segmented .module-sub-nav__link,
@@ -119,7 +120,7 @@ button.page-tab:hover:not(:disabled) {
 .module-sub-nav--segmented .module-sub-nav__link.is-active,
 .page-tab.is-active,
 button.page-tab.is-active {
-  color: var(--color-brand-primary);
+  color: var(--color-brand-text);
   border-color: color-mix(in srgb, var(--color-brand-primary) 28%, var(--color-border-default));
   /* Same active fill as the bar variant so module tabs read alike on every page. */
   background: color-mix(in srgb, var(--color-brand-primary) 8%, var(--color-bg-elevated));
@@ -131,6 +132,15 @@ button.page-tab:disabled {
 }
 
 /* Communications hub: switcher sits above content, right-aligned */
+.page-tab-count {
+  margin-left: var(--space-1);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand) 12%, transparent);
+  font-size: var(--text-caption-size);
+  color: var(--color-brand-text);
+}
+
 .communications-hub > .page-tabs,
 .communications-hub > .module-sub-nav--segmented {
   margin-bottom: 0;

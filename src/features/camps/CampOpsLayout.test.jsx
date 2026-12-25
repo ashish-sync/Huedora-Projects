@@ -69,7 +69,7 @@ describe('CampOpsLayout return context', () => {
     expect(screen.queryByRole('link', { name: 'Sab Theek?' })).toBeNull();
     const recovery = screen.getByRole('link', { name: 'Deleted Camps' });
     expect(recovery.getAttribute('href')).toBe('/camp-one/recovery');
-    expect(screen.getByRole('link', { name: 'Create Camps' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Import Camps' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Manage Camps' })).toBeTruthy();
     // Tabs name the section — no duplicate page H2 beside the switcher.
     expect(screen.queryByRole('heading', { level: 2, name: 'Manage Camps' })).toBeNull();

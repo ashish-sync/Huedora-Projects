@@ -68,11 +68,10 @@
 .activity-log-filters .date-range-filter-field > span {
   display: block;
   min-height: 1rem;
-  font-size: 0.6875rem;
-  font-weight: 700;
+  font-size: var(--text-min-size);
+  font-weight: 600;
   line-height: 1;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.01em;
   color: var(--color-text-tertiary, var(--muted));
   white-space: nowrap;
   overflow: hidden;
@@ -172,7 +171,7 @@
 
 .activity-log-filters .activity-log-more.is-open {
   border-color: var(--color-brand-primary);
-  color: var(--color-brand-primary);
+  color: var(--color-brand-text);
 }
 
 .activity-log-more__count {
@@ -186,7 +185,7 @@
   background: var(--color-brand-primary);
   color: var(--color-white);
   font-size: var(--text-caption-size);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
 }
 
@@ -276,54 +275,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-.activity-log-resultsbar .activity-log-view + .activity-log-count {
-  margin-left: 4px;
-}
-
 .activity-log-export {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-
-/* ── View Switcher ──────────────────────────────────────────────────────── */
-
-.activity-log-view {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px;
-  background: var(--color-bg-sunken);
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-md, 8px);
-}
-
-.ops-view-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
-  border: 0;
-  border-radius: var(--radius-sm, 6px);
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background-color var(--duration, 150ms) ease,
-    color var(--duration, 150ms) ease,
-    box-shadow var(--duration, 150ms) ease;
-}
-
-.ops-view-chip:hover {
-  color: var(--color-text-primary);
-}
-
-.ops-view-chip.is-active {
-  background: var(--color-bg-elevated);
-  color: var(--color-brand-primary);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
 /* ── Master List Stream ─────────────────────────────────────────────────── */
@@ -395,7 +350,7 @@
   padding: 2px 8px;
   border-radius: var(--radius-full, 999px);
   font-size: 0.6875rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
   background: var(--color-bg-sunken);
   color: var(--color-text-secondary);
@@ -408,7 +363,7 @@
   padding: 2px 8px;
   border-radius: var(--radius-sm, 6px);
   font-size: 0.6875rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
   border: 1px solid var(--color-border-default);
   background: var(--color-bg-sunken);
@@ -422,7 +377,7 @@
 }
 
 .activity-severity-pill--important {
-  color: var(--color-warning, #b45309);
+  color: var(--status-warning-text);
   border-color: color-mix(in srgb, var(--color-warning, #b45309) 35%, var(--color-border-default));
   background: color-mix(in srgb, var(--color-warning, #b45309) 10%, transparent);
 }
@@ -454,7 +409,7 @@
 .activity-log-row__meta {
   margin: 6px 0 0;
   color: var(--color-text-tertiary);
-  font-size: 0.8125rem;
+  font-size: max(0.8125rem, var(--text-min-size));
   line-height: 1.4;
   display: flex;
   flex-wrap: wrap;
@@ -468,7 +423,7 @@
 
 .activity-log-row__time {
   font-variant-numeric: tabular-nums;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   color: var(--color-text-tertiary);
 }
 
@@ -482,8 +437,8 @@
   min-height: 22px;
   padding: 1px 8px;
   border-radius: var(--radius-full, 999px);
-  font-size: 0.7rem;
-  font-weight: 700;
+  font-size: var(--text-min-size);
+  font-weight: 600;
   letter-spacing: 0.02em;
   background: var(--color-bg-sunken);
   color: var(--color-text-secondary);
@@ -492,25 +447,25 @@
 
 .activity-log-status--ok {
   background: var(--color-success-subtle);
-  color: var(--color-success);
+  color: var(--status-success-text);
   border-color: color-mix(in srgb, var(--color-success) 30%, transparent);
 }
 
 .activity-log-status--bad {
   background: var(--color-danger-subtle);
-  color: var(--color-danger);
+  color: var(--status-danger-text);
   border-color: color-mix(in srgb, var(--color-danger) 30%, transparent);
 }
 
 .activity-log-status--warn {
   background: var(--color-warning-subtle);
-  color: var(--color-warning);
+  color: var(--status-warning-text);
   border-color: color-mix(in srgb, var(--color-warning) 30%, transparent);
 }
 
 .activity-log-status--info {
   background: var(--color-brand-primary-subtle);
-  color: var(--color-brand-primary);
+  color: var(--color-brand-text);
   border-color: color-mix(in srgb, var(--color-brand-primary) 30%, transparent);
 }
 
@@ -542,7 +497,7 @@
 .activity-log-detail h3 {
   margin: 0 0 8px;
   font-size: 1.125rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.35;
   color: var(--color-text-primary);
 }
@@ -576,16 +531,15 @@
 }
 
 .activity-log-facts dt {
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--text-min-size);
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--color-text-tertiary);
 }
 
 .activity-log-facts dd {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: max(0.8125rem, var(--text-min-size));
   font-weight: 600;
   color: var(--color-text-primary);
   word-break: break-word;
@@ -598,10 +552,9 @@
 }
 
 .activity-diff-label {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: max(0.75rem, var(--text-min-size));
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--color-text-tertiary);
   margin-bottom: 8px;
 }
@@ -626,8 +579,8 @@
 }
 
 .nc-change-label {
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-size: max(0.75rem, var(--text-min-size));
+  font-weight: 600;
   color: var(--color-text-secondary);
 }
 
@@ -636,7 +589,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  font-size: 0.8125rem;
+  font-size: max(0.8125rem, var(--text-min-size));
 }
 
 .nc-from {
@@ -644,11 +597,11 @@
   padding: 2px 8px;
   border-radius: var(--radius-sm, 4px);
   background: var(--color-danger-subtle);
-  color: var(--color-danger);
+  color: var(--status-danger-text);
   border: 1px solid color-mix(in srgb, var(--color-danger) 20%, transparent);
   text-decoration: line-through;
   font-family: var(--mono, monospace);
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
 }
 
 .nc-to {
@@ -656,11 +609,11 @@
   padding: 2px 8px;
   border-radius: var(--radius-sm, 4px);
   background: var(--color-success-subtle);
-  color: var(--color-success);
+  color: var(--status-success-text);
   border: 1px solid color-mix(in srgb, var(--color-success) 25%, transparent);
   font-weight: 600;
   font-family: var(--mono, monospace);
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
 }
 
 /* ── Technical Inspector Details ────────────────────────────────────────── */
@@ -673,8 +626,8 @@
 
 .activity-log-tech summary {
   cursor: pointer;
-  font-size: 0.8125rem;
-  font-weight: 700;
+  font-size: max(0.8125rem, var(--text-min-size));
+  font-weight: 600;
   color: var(--color-text-secondary);
   padding: 4px 0;
   user-select: none;
@@ -686,7 +639,7 @@
 
 .mono-sm {
   font-family: var(--mono, monospace);
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   padding: 2px 6px;
   border-radius: 4px;
   background: var(--color-bg-sunken);
@@ -715,14 +668,13 @@
   padding: 10px 14px;
   border-bottom: 1px solid var(--color-border-subtle);
   vertical-align: middle;
-  font-size: 0.8125rem;
+  font-size: max(0.8125rem, var(--text-min-size));
 }
 
 .ops-data-table th {
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: var(--text-min-size);
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--color-text-tertiary);
   background: var(--color-bg-sunken);
   white-space: nowrap;
@@ -737,7 +689,7 @@
 }
 
 .ops-data-table td code {
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
 }
 
 /* ── Filter Toolbar Inputs ──────────────────────────────────────────────── */
@@ -765,7 +717,7 @@
   border-radius: var(--control-radius, 8px);
   background: var(--color-bg-elevated);
   color: var(--color-text-primary);
-  font-size: 0.8125rem;
+  font-size: max(0.8125rem, var(--text-min-size));
   font-weight: 400;
   letter-spacing: normal;
   text-transform: none;
@@ -836,10 +788,9 @@
 .activity-log-list-head {
   margin: 0;
   padding: 12px 18px 6px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: max(0.75rem, var(--text-min-size));
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--color-text-tertiary);
 }
 
@@ -946,7 +897,7 @@
 .activity-log-row__subject {
   color: var(--color-text-secondary);
   font-weight: 500;
-  font-size: 0.8125rem;
+  font-size: max(0.8125rem, var(--text-min-size));
   overflow-wrap: anywhere;
 }
 

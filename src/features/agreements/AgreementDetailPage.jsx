@@ -543,7 +543,7 @@ export default function AgreementDetailPage() {
           ) : null}
           {canWrite && sentAwaitingReceiver && (
             <button className="btn" type="button" onClick={copyRecipientLink}>
-              {linkCopied ? 'Link copied!' : 'Copy Link'}
+              {linkCopied ? 'Link copied' : 'Copy Link'}
             </button>
           )}
           {canWrite && doc.status === 'COMPLETED' && (
@@ -865,7 +865,7 @@ export default function AgreementDetailPage() {
               )}
               <div style={{ marginTop: 'var(--space-2)' }}>
                 <button className="btn" type="button" onClick={copyRecipientLink}>
-                  {linkCopied ? 'Link copied!' : 'Copy Link'}
+                  {linkCopied ? 'Link copied' : 'Copy Link'}
                 </button>
               </div>
             </div>

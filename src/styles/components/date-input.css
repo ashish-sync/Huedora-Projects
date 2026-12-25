@@ -78,7 +78,7 @@ span.date-input-display {
 
 .date-input-control:hover:not(.is-disabled) .date-input-picker-btn {
   background: color-mix(in srgb, var(--color-brand-primary) 10%, transparent);
-  color: var(--color-brand-primary);
+  color: var(--color-brand-text);
 }
 
 .date-input-control.is-disabled .date-input-picker-btn {
@@ -148,7 +148,7 @@ span.date-input-display {
   min-width: 160px;
 }
 
-[data-theme='dark'] .date-input-display {
+[data-theme='dark'] .date-input-display:not(:where(.ib-canvas *)) {
   background: var(--bg-input, #0B1220);
   border-color: var(--border-default, #1E293B);
 }

@@ -186,8 +186,8 @@ body:has(.lamp-login),
 .ll-headline {
   margin: 0;
   font-size: clamp(1.75rem, 3vw, 2.35rem);
-  font-weight: 700;
-  letter-spacing: -0.028em;
+  font-weight: 600;
+  letter-spacing: 0;
   line-height: 1.15;
   color: var(--ll-blue-deep);
 }
@@ -214,10 +214,9 @@ body:has(.lamp-login),
 
 .ll-capabilities__label {
   margin: 0;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--text-min-size);
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: color-mix(in srgb, var(--ll-muted) 88%, var(--ll-ink));
 }
 
@@ -280,7 +279,7 @@ body:has(.lamp-login),
 .ll-feature__title {
   font-size: 0.84rem;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
   color: var(--ll-ink);
   line-height: 1.3;
 }
@@ -347,8 +346,8 @@ body:has(.lamp-login),
 .lamp-login .ll-card h2 {
   margin: 0 0 6px;
   font-size: 1.65rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-weight: 600;
+  letter-spacing: 0;
   line-height: 1.15;
   color: var(--ll-ink);
 }
@@ -371,7 +370,7 @@ body:has(.lamp-login),
   background: var(--ll-blue-soft);
   color: var(--ll-blue-deep);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.01em;
   white-space: nowrap;
 }
@@ -394,8 +393,8 @@ body:has(.lamp-login),
 }
 
 .lamp-login .ll-field > label {
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: max(0.8rem, var(--text-min-size));
+  font-weight: 600;
   color: var(--ll-label);
   letter-spacing: 0.01em;
 }
@@ -573,7 +572,7 @@ html[data-theme='dark'] .lamp-login .ll-remember input[type='checkbox'] {
   color: var(--ll-blue);
   font: inherit;
   font-size: 0.86rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   text-decoration: none;
   transition: color 140ms var(--ll-ease);
@@ -601,7 +600,7 @@ html[data-theme='dark'] .lamp-login .ll-remember input[type='checkbox'] {
   color: var(--color-white);
   font: inherit;
   font-size: 0.98rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.01em;
   cursor: pointer;
   box-shadow: 0 10px 24px rgba(26, 111, 232, 0.28);
@@ -627,16 +626,6 @@ html[data-theme='dark'] .lamp-login .ll-remember input[type='checkbox'] {
   cursor: not-allowed;
   transform: none;
   box-shadow: none;
-}
-
-.ll-submit-arrow {
-  font-size: 1.05em;
-  line-height: 1;
-  transition: transform 140ms var(--ll-ease);
-}
-
-.lamp-login .ll-submit:hover:not(:disabled) .ll-submit-arrow {
-  transform: translateX(3px);
 }
 
 .ll-error,
@@ -675,7 +664,7 @@ html[data-theme='dark'] .lamp-login .ll-remember input[type='checkbox'] {
   margin: 0;
   padding: 0 clamp(20px, 4vw, 48px) clamp(14px, 2.2vh, 22px);
   color: #6b819c;
-  font-size: 0.76rem;
+  font-size: max(0.76rem, var(--text-min-size));
   font-weight: 500;
   letter-spacing: 0.01em;
   line-height: 1.45;
@@ -725,7 +714,7 @@ html[data-theme='dark'] .lamp-login .ll-remember input[type='checkbox'] {
 }
 
 .ll-legal-brand {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ll-ink);
 }
 
@@ -739,7 +728,7 @@ html[data-theme='dark'] .lamp-login .ll-remember input[type='checkbox'] {
 
 .lamp-login .engineered-by--login .engineered-by__link {
   color: inherit;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -819,7 +808,7 @@ html[data-theme='dark'] .lamp-login .ll-remember input[type='checkbox'] {
   }
 
   .ll-legal {
-    font-size: 0.72rem;
+    font-size: var(--text-min-size);
     padding: 0 14px 14px;
   }
 
@@ -853,7 +842,7 @@ html[data-theme='dark'] .lamp-login .ll-remember input[type='checkbox'] {
   }
 
   .ll-capabilities__label {
-    font-size: 0.68rem;
+    font-size: var(--text-min-size);
   }
 }
 
@@ -861,8 +850,7 @@ html[data-theme='dark'] .lamp-login .ll-remember input[type='checkbox'] {
   .ll-stage,
   .ll-card-shell,
   .ll-legal,
-  .lamp-login .ll-submit,
-  .ll-submit-arrow {
+  .lamp-login .ll-submit {
     animation: none !important;
     transition: none !important;
     transform: none !important;

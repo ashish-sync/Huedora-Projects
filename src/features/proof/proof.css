@@ -133,9 +133,9 @@
 }
 
 .proof-portal__product-name {
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: -0.015em;
+  font-size: max(0.8rem, var(--text-min-size));
+  font-weight: 600;
+  letter-spacing: 0;
   line-height: 1;
   color: var(--proof-ink);
 }
@@ -161,8 +161,8 @@
   background: color-mix(in srgb, #dcfce7 70%, var(--color-white));
   color: #15803d;
   font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  letter-spacing: 0;
   line-height: 1;
   white-space: nowrap;
   box-sizing: border-box;
@@ -178,8 +178,8 @@
   border: 1px solid var(--proof-line);
   background: color-mix(in srgb, var(--color-white) 90%, transparent);
   color: var(--proof-muted);
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: max(0.78rem, var(--text-min-size));
+  font-weight: 600;
   line-height: 1;
   text-decoration: none;
   box-sizing: border-box;
@@ -280,7 +280,7 @@
 .proof-card__fields .field label {
   margin-bottom: 6px;
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--proof-ink);
 }
 
@@ -329,8 +329,8 @@
   border-radius: var(--radius-md);
   border: 1px solid color-mix(in srgb, var(--danger, #b91c1c) 35%, transparent);
   background: color-mix(in srgb, var(--danger, #b91c1c) 8%, transparent);
-  color: var(--danger, #b91c1c);
-  font-size: 0.82rem;
+  color: var(--status-danger-text);
+  font-size: max(0.82rem, var(--text-min-size));
   line-height: 1.35;
 }
 
@@ -339,7 +339,7 @@
   min-height: 42px;
   justify-content: center;
   border-radius: 10px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .proof-card__tip {
@@ -351,7 +351,7 @@
   border-top: 1px solid color-mix(in srgb, #94a3b8 14%, transparent);
   background: #eef4fb;
   color: var(--proof-muted);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min-size));
   line-height: 1.35;
   flex-shrink: 0;
 }
@@ -379,7 +379,7 @@
   padding-top: 10px;
   border-top: 1px solid color-mix(in srgb, var(--proof-line) 80%, transparent);
   color: var(--proof-muted);
-  font-size: 0.76rem;
+  font-size: max(0.76rem, var(--text-min-size));
   font-weight: 500;
   letter-spacing: 0.01em;
   line-height: 1.4;
@@ -405,7 +405,7 @@
 }
 
 .proof-portal__legal-brand {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--proof-ink);
 }
 
@@ -427,7 +427,7 @@
 
 .proof-portal__engineered .engineered-by__link {
   color: inherit;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -466,29 +466,29 @@
 }
 
 .proof-result--verified .proof-result__icon {
-  color: var(--success, #15803d);
+  color: var(--status-success-text);
   background: color-mix(in srgb, var(--success, #15803d) 12%, transparent);
 }
 
 .proof-result--unable .proof-result__icon {
-  color: var(--warning, #b45309);
+  color: var(--status-warning-text);
   background: color-mix(in srgb, var(--warning, #b45309) 12%, transparent);
 }
 
 .proof-result__status {
   margin: 0 0 2px;
   font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  letter-spacing: 0;
   line-height: 1.25;
 }
 
 .proof-result--verified .proof-result__status {
-  color: var(--success, #15803d);
+  color: var(--status-success-text);
 }
 
 .proof-result--unable .proof-result__status {
-  color: var(--warning, #b45309);
+  color: var(--status-warning-text);
 }
 
 .proof-result__sub,
@@ -516,17 +516,16 @@
 
 .proof-result__facts dt {
   margin: 0;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: var(--text-min-size);
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: #556477;
 }
 
 .proof-result__facts dd {
   margin: 0;
   color: var(--proof-ink);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 0.88rem;
   word-break: break-word;
 }

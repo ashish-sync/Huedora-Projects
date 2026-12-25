@@ -82,7 +82,7 @@
   color: var(--legal-muted);
   font-size: 0.84rem;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
   text-decoration: none;
   transition:
     background-color 140ms ease,
@@ -104,7 +104,7 @@
 .legal-page__nav-link.is-active {
   background: color-mix(in srgb, var(--accent-primary, #2563EB) 10%, var(--color-white));
   border-color: color-mix(in srgb, var(--accent-primary, #2563EB) 35%, var(--legal-line));
-  color: var(--accent-primary, #2563EB);
+  color: var(--color-brand-text);
 }
 
 .legal-page__nav-link--primary {
@@ -132,8 +132,8 @@
 .legal-page__title {
   margin: 0 0 8px;
   font-size: clamp(1.4rem, 2.5vw, 1.75rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-weight: 600;
+  letter-spacing: 0;
   line-height: 1.15;
   color: var(--legal-ink);
 }
@@ -150,8 +150,8 @@
   margin: 24px 0 10px;
   padding-top: 4px;
   font-size: 1.02rem;
-  font-weight: 700;
-  letter-spacing: -0.015em;
+  font-weight: 600;
+  letter-spacing: 0;
   line-height: 1.3;
   color: var(--legal-ink);
 }
@@ -180,7 +180,7 @@
 }
 
 .legal-page__card a {
-  color: var(--accent-primary, #2563EB);
+  color: var(--accent-primary, var(--color-brand-text));
   font-weight: 600;
   text-decoration: none;
 }
@@ -194,7 +194,7 @@
   margin-top: 22px;
   padding-top: 14px;
   border-top: 1px solid var(--legal-line);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min-size));
   line-height: 1.5;
   color: var(--legal-subtle);
 }
@@ -224,8 +224,8 @@
 
 .legal-page__grid .field > label {
   margin: 0;
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: max(0.78rem, var(--text-min-size));
+  font-weight: 600;
   line-height: 1.2;
   color: var(--legal-muted);
 }
@@ -270,7 +270,7 @@
 
 .legal-page__ticket strong {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
 }
 
@@ -297,7 +297,7 @@
 
 .legal-page__hint {
   margin: 0 0 10px;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min-size));
   line-height: 1.45;
   color: var(--legal-subtle);
 }
@@ -405,7 +405,7 @@ html[data-theme='dark'] .legal-page__logo {
   }
 
   .legal-page__nav-link {
-    font-size: 0.8rem;
+    font-size: max(0.8rem, var(--text-min-size));
     padding: 0 8px;
   }
 }

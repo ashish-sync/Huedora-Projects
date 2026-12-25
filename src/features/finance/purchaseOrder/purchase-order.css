@@ -347,7 +347,7 @@
   width: 12%;
 }
 
-.po-items th {
+.po-items th:not(:where(.ib-canvas--form *)) {
   font-size: 6.6px !important;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -360,7 +360,7 @@
   border-bottom: 1px solid var(--po-line);
 }
 
-.po-items thead tr:first-child th {
+.po-items thead tr:first-child th:not(:where(.ib-canvas--form *)) {
   font-size: 8.5px !important;
   color: var(--po-accent);
   background: var(--po-accent-light);
@@ -424,10 +424,10 @@
   overflow: hidden;
 }
 
-.po-block-head,
-.po-order-summary th,
-.po-authorisation > thead > tr:first-child th,
-.po-vendor-accept > thead > tr:first-child th {
+.po-block-head:not(:where(.ib-canvas--form *)),
+.po-order-summary th:not(:where(.ib-canvas--form *)),
+.po-authorisation > thead > tr:first-child th:not(:where(.ib-canvas--form *)),
+.po-vendor-accept > thead > tr:first-child th:not(:where(.ib-canvas--form *)) {
   font-size: 8px !important;
   font-weight: 700;
   letter-spacing: 0.04em;

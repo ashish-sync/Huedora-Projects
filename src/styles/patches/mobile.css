@@ -210,12 +210,12 @@
   html body .date-input-display:not(#_) {
     min-width: 0;
     padding-inline: 10px 30px;
-    letter-spacing: -0.03em;
+    letter-spacing: 0;
   }
 
   html body .date-input-display::placeholder {
     font-size: var(--text-body-sm-size);
-    letter-spacing: -0.02em;
+    letter-spacing: 0;
   }
 }
 
@@ -683,6 +683,11 @@
     color: var(--text-primary);
   }
 
+  /* Leave room for the search icon inside the box. */
+  #root .wa-search input[type='search'] {
+    padding-left: 34px;
+  }
+
   #root .wa-field textarea {
     padding-block: 10px;
   }
@@ -714,7 +719,7 @@
 
 /* ── Small controls that miss the shared size tokens ───────────────────── */
 @media screen and (max-width: 767px) {
-  #root :is(.ops-view-chip, .file-picker__browse, .file-picker__name, .legal-page__nav-link, .ecx-segmented button, .wa-check) {
+  #root :is(.file-picker__browse, .file-picker__name, .legal-page__nav-link, .ecx-segmented button, .wa-check) {
     min-height: var(--control-height-sm);
   }
 
@@ -725,6 +730,25 @@
 
   html body select {
     text-overflow: ellipsis;
+  }
+
+  /* Give the chosen option the room the wide arrow gap was taking. */
+  #root select:not([multiple], [size]) {
+    --select-pad-end: 24px;
+    padding-right: 24px;
+    padding-left: 10px;
+    background-position: right 8px center;
+  }
+
+  /* Company names are long: this filter takes the whole row. */
+  #root .finance-org-filter {
+    grid-column: 1 / -1;
+  }
+
+  #root select.tylo-home-pipeline-select {
+    --select-pad-end: 18px;
+    padding-left: 6px;
+    background-position: right 6px center;
   }
 
   #root .arq-filter-shell .arq-filter-date .date-input-display {
@@ -772,11 +796,11 @@
   }
 }
 
-/* Save bars that stay on screen: rest on the bottom edge (the page keeps 72px
-   free there) and leave the corner to the chat button. */
+/* Save bars that stay on screen: rest on the bottom edge (past the page's
+   own bottom padding) and leave the corner to the chat button. */
 @media screen and (max-width: 768px) {
   #root :is(.rp-actions--sticky, .entity-workspace-footer, .camp-export-sticky-bar) {
-    bottom: calc(-72px - env(safe-area-inset-bottom, 0px));
+    bottom: calc(-1 * var(--space-5));
     padding-right: 76px;
   }
 }

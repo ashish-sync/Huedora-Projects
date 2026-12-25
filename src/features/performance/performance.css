@@ -29,7 +29,7 @@
 }
 
 .hcw-trend li:last-child strong {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .hcw-trend span,
@@ -173,6 +173,6 @@
 }
 
 .hcw-camp-link {
-  color: var(--color-brand-primary);
+  color: var(--color-brand-text);
   font-weight: 600;
 }

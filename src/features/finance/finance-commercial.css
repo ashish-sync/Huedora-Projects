@@ -104,7 +104,7 @@
 
 .finance-sub-nav-dates-clear:hover {
   background: color-mix(in srgb, var(--color-brand-primary) 10%, transparent);
-  color: var(--color-brand-primary);
+  color: var(--color-brand-text);
 }
 
 .finance-sub-nav-export {
@@ -112,8 +112,8 @@
 }
 
 .finance-sub-nav-export-status {
-  color: var(--color-danger, #b42318);
-  font-size: 0.75rem;
+  color: var(--status-danger-text);
+  font-size: max(0.75rem, var(--text-min-size));
   line-height: 1.2;
   max-width: 16rem;
 }
@@ -163,17 +163,16 @@
 
 .org-master-card-eyebrow {
   margin: 0 0 2px;
-  font-size: 0.65rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: var(--text-min-size);
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--color-text-tertiary);
 }
 
 .org-master-card-title {
   margin: 0;
   font-size: 0.9375rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-text-primary);
 }
 
@@ -185,9 +184,9 @@
 
 .org-master-card-edit,
 .org-master-card-link {
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   font-weight: 600;
-  color: var(--color-brand-primary);
+  color: var(--color-brand-text);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -218,7 +217,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px 14px;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
 }
 
 .org-master-read-row {
@@ -228,10 +227,9 @@
 }
 
 .org-master-read-label {
-  font-size: 0.65rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: var(--text-min-size);
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--color-text-tertiary);
 }
 
@@ -261,7 +259,7 @@
   border-radius: var(--radius-md, 8px);
   background: var(--color-bg-sunken);
   border: 1px solid var(--color-border-default);
-  font-size: 0.78125rem;
+  font-size: max(0.78125rem, var(--text-min-size));
   min-width: 0;
 }
 
@@ -278,7 +276,7 @@
 }
 
 .org-master-banner-name {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -292,7 +290,7 @@
 }
 
 .org-master-banner-hint {
-  font-size: 0.71875rem;
+  font-size: var(--text-min-size);
   color: var(--color-text-tertiary);
   white-space: nowrap;
   overflow: hidden;
@@ -303,9 +301,9 @@
 
 .org-master-banner-link {
   margin-left: auto;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--color-brand-primary);
+  font-size: max(0.75rem, var(--text-min-size));
+  font-weight: 600;
+  color: var(--color-brand-text);
   text-decoration: none;
   white-space: nowrap;
   flex-shrink: 0;
@@ -378,9 +376,8 @@
 }
 
 .finance-payout-metric-label {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: var(--text-min-size);
+  letter-spacing: 0.01em;
   color: var(--muted);
   font-weight: 600;
 }
@@ -404,9 +401,9 @@
   appearance: none;
   border: 0;
   background: transparent;
-  color: var(--brand);
+  color: var(--color-brand-text);
   font: inherit;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   padding: 0.15rem 0.35rem;
@@ -421,7 +418,7 @@
 }
 
 .finance-payout-amount-btn.is-paid {
-  color: var(--ok);
+  color: var(--status-success-text);
   text-decoration: none;
 }
 
@@ -456,16 +453,15 @@
 
 .finance-payout-empty-title {
   margin: 0 0 var(--space-2);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 1rem;
 }
 
 .finance-camp-payouts-section-label {
   margin: 0 0 var(--space-1);
   font-size: var(--text-caption-size);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--muted);
 }
 
@@ -578,7 +574,7 @@
 
 .finance-payout-settle__sub {
   margin: 0.15rem 0 0;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min-size));
   color: var(--muted);
 }
 
@@ -604,7 +600,7 @@
   display: flex;
   justify-content: space-between;
   gap: 0.75rem;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min-size));
 }
 
 .finance-payee-total li strong {
@@ -614,7 +610,7 @@
 
 .finance-payee-total p {
   margin: 0.4rem 0 0;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   color: var(--muted);
 }
 
@@ -672,7 +668,7 @@
   margin: 0;
   font-size: 1.05rem;
   line-height: 1.3;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* Always 2 cells per row */
@@ -702,9 +698,8 @@
   display: block;
   margin: 0;
   font-size: var(--payout-label-size);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--muted);
   line-height: 1.2;
 }
@@ -718,7 +713,7 @@
 
 .finance-payout-cell__value {
   font-size: var(--payout-value-size);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
   line-height: 1.25;
   white-space: nowrap;
@@ -815,7 +810,7 @@
 .finance-payout-settle__currency {
   flex: 0 0 auto;
   font-size: var(--payout-value-size);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--muted);
 }
 
@@ -830,7 +825,7 @@
   max-height: none !important;
   padding: 0 !important;
   font-size: var(--payout-value-size) !important;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
   border-radius: 0 !important;
 }
@@ -840,9 +835,9 @@
   background: transparent;
   padding: 0;
   font: inherit;
-  font-size: 0.66rem;
-  font-weight: 700;
-  color: var(--brand);
+  font-size: var(--text-min-size);
+  font-weight: 600;
+  color: var(--color-brand-text);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -860,7 +855,7 @@
   padding: 0.12rem 0.45rem;
   border-radius: 999px;
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
@@ -903,7 +898,7 @@
 }
 
 .finance-payout-cell--action .finance-payout-cell__value {
-  color: var(--brand);
+  color: var(--color-brand-text);
 }
 
 .finance-payout-cell--remark {
@@ -928,7 +923,7 @@
 
 .finance-payout-settle__hint {
   margin: 0;
-  font-size: 0.72rem;
+  font-size: var(--text-min-size);
   line-height: 1.35;
   color: var(--muted);
 }
@@ -954,7 +949,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--color-brand-primary);
+  color: var(--color-brand-text);
   font: inherit;
   font-weight: var(--text-label-weight);
   text-align: left;
@@ -992,7 +987,7 @@
 
 .finance-pdf-preview-meta {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min-size));
 }
 
 .finance-pdf-preview-frame {
@@ -1121,7 +1116,7 @@ html[data-theme='dark'] .finance-html-preview-frame {
 
 .finance-payment-modal-note {
   margin: var(--space-2) 0 0;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   line-height: 1.35;
   color: var(--color-text-secondary, var(--muted));
 }
@@ -1233,9 +1228,8 @@ html[data-theme='dark'] .finance-html-preview-frame {
 .finance-create-doc-label {
   margin: 0;
   font-size: var(--text-caption-size, 0.72rem);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--muted);
 }
 
@@ -1277,7 +1271,7 @@ html[data-theme='dark'] .finance-html-preview-frame {
 
 .finance-create-doc-hint {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min-size));
 }
 
 @media (max-width: 520px) {
@@ -1323,9 +1317,8 @@ html[data-theme='dark'] .finance-html-preview-frame {
 .finance-hub-section-label {
   margin: 0 0 var(--space-3);
   font-size: var(--text-caption-size);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--muted);
   line-height: 1.3;
 }
@@ -1612,7 +1605,7 @@ html[data-theme='dark'] .finance-html-preview-frame {
 .finance-vendor-bill-form .ib-client-master-pick-error {
   margin: 0;
   padding: 8px 12px;
-  font-size: 0.78125rem;
+  font-size: max(0.78125rem, var(--text-min-size));
 }
 
 .finance-vendor-bill-actions {

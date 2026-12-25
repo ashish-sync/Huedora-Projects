@@ -101,7 +101,7 @@
 .cmap__count,
 .cmap__label {
   fill: var(--color-text-primary);
-  font-weight: 700;
+  font-weight: 600;
   text-anchor: middle;
   pointer-events: none;
 }

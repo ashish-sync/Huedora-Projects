@@ -344,6 +344,7 @@ export default function CampProgramRequestPage() {
           ) : !context ? (
             <div className="camp-execute__error" role="alert">
               {error || 'This camp request form is not available'}
+              <p className="camp-program-request__help">Ask your Tylo Care contact for a new link.</p>
             </div>
           ) : (
             <form className="camp-ops-root camp-program-request__form" onSubmit={handleSubmit} autoComplete="off">

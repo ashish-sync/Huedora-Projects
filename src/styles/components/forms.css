@@ -129,7 +129,7 @@
 .field.required-field label::after,
 label.required-field::after {
   content: ' *';
-  color: var(--color-danger);
+  color: var(--status-danger-text);
 }
 
 /* AdaptiveSelect host inside .field — height/chrome from select.css */
@@ -293,16 +293,15 @@ label.required-field::after {
 .pm-section-title,
 .logistics-form-section {
   margin: 0;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: max(0.75rem, var(--text-min-size));
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--color-text-tertiary);
 }
 
 /* ── Finance Document Generator (formUi.jsx) ────────────────── */
 .doc-master-hint {
-  font-size: 0.8125rem;
+  font-size: max(0.8125rem, var(--text-min-size));
   color: var(--color-text-secondary);
   margin: 0 0 16px;
   padding: 10px 14px;
@@ -313,7 +312,7 @@ label.required-field::after {
 }
 
 .doc-master-hint a {
-  color: var(--color-brand-primary);
+  color: var(--color-brand-text);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -360,9 +359,9 @@ label.required-field::after {
   min-width: 24px;
   border-radius: var(--radius-full, 999px);
   background: var(--color-brand-primary-subtle);
-  color: var(--color-brand-primary);
-  font-size: 0.75rem;
-  font-weight: 700;
+  color: var(--color-brand-text);
+  font-size: max(0.75rem, var(--text-min-size));
+  font-weight: 600;
 }
 
 .doc-section-head-text {
@@ -375,12 +374,12 @@ label.required-field::after {
 
 .doc-section-title {
   font-size: 0.9375rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-text-primary);
 }
 
 .doc-section-desc {
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min-size));
   color: var(--color-text-secondary);
 }
 
@@ -426,22 +425,21 @@ label.required-field::after {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   font-weight: 600;
   line-height: 1.25;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   color: var(--color-text-secondary);
   margin-bottom: 2px;
 }
 
 .doc-field-req {
-  color: var(--color-danger, #ef4444);
-  font-weight: 700;
+  color: var(--status-danger-text);
+  font-weight: 600;
 }
 
 .doc-field-hint {
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   color: var(--color-text-tertiary);
   margin: 4px 0 0;
   line-height: 1.35;
@@ -512,7 +510,7 @@ textarea.doc-field-input {
   justify-content: space-between;
   margin-bottom: 12px;
   font-size: 0.875rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-text-primary);
 }
 
@@ -520,12 +518,14 @@ textarea.doc-field-input {
   background: transparent;
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-sm, 6px);
-  color: var(--color-danger, #ef4444);
-  font-size: 0.75rem;
+  color: var(--status-danger-text);
+  font-size: max(0.75rem, var(--text-min-size));
   font-weight: 600;
   padding: 4px 10px;
   cursor: pointer;
-  transition: all var(--duration-fast) ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease);
 }
 
 .doc-line-remove:hover {
@@ -540,14 +540,14 @@ textarea.doc-field-input {
   margin-top: 10px;
   padding-top: 8px;
   border-top: 1px dashed var(--color-border-default);
-  font-size: 0.8125rem;
+  font-size: max(0.8125rem, var(--text-min-size));
   color: var(--color-text-secondary);
 }
 
 .doc-line-card-foot strong {
   color: var(--color-text-primary);
   margin-left: 6px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .doc-totals-strip {
@@ -559,10 +559,9 @@ textarea.doc-field-input {
 }
 
 .doc-totals-strip-head {
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: max(0.75rem, var(--text-min-size));
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--color-text-tertiary);
   margin-bottom: 10px;
 }
@@ -584,7 +583,7 @@ textarea.doc-field-input {
   padding-top: 12px;
   margin-top: 6px;
   font-size: 1.05rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-text-primary);
 }
 
@@ -672,13 +671,13 @@ textarea.doc-field-input {
 /* ── Form validation & hint typography ──────────────────────── */
 
 .field-required {
-  color: var(--color-danger);
-  font-weight: 700;
+  color: var(--status-danger-text);
+  font-weight: 600;
 }
 
 .field-error-text {
   font-size: var(--text-caption-size);
-  color: var(--color-danger);
+  color: var(--status-danger-text);
   margin-top: var(--space-1);
 }
 

@@ -59,7 +59,7 @@
 }
 
 .upload-editor__file em {
-  font-size: 11px;
+  font-size: var(--text-min-size);
   font-style: normal;
   font-weight: 600;
 }

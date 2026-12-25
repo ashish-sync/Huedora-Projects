@@ -14,6 +14,15 @@
   transition: background 0.12s, border-color 0.12s;
 }
 
+/* Fields sit on the page itself: no box, and the page's own ink, in both themes. */
+.ib-canvas .ei-inline {
+  color-scheme: light;
+  background: transparent;
+  color: inherit;
+}
+
+.ib-canvas .ei-inline:hover,
+.ib-canvas .ei-inline:focus,
 .ei-inline:hover,
 .ei-inline:focus {
   background: color-mix(in srgb, var(--brand) 6%, transparent);
@@ -62,7 +71,8 @@
   padding: 3px 8px;
   font-size: 7px;
   font-weight: 600;
-  color: var(--brand);
+  /* The invoice page is white in both themes. */
+  color: var(--document-link);
   background: color-mix(in srgb, var(--brand) 6%, transparent);
   border: 1px dashed color-mix(in srgb, var(--brand) 25%, transparent);
   border-radius: var(--radius-xs);
@@ -87,7 +97,7 @@
   padding: 6px 14px;
   font-size: 10px;
   font-weight: 600;
-  color: var(--brand);
+  color: var(--color-brand-text);
   background: var(--bg-elevated);
   border: 1px dashed color-mix(in srgb, var(--brand) 55%, var(--line));
   border-radius: var(--radius-sm);

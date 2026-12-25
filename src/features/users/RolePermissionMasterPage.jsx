@@ -233,6 +233,7 @@ export default function RolePermissionMasterPage() {
   const [modules, setModules] = useState([]);
 
   const [users, setUsers] = useState([]);
+  const [usersLoaded, setUsersLoaded] = useState(false);
   const [userQ, setUserQ] = useState('');
   const [userDraft, setUserDraft] = useState(EMPTY_USER);
   /** Last saved/loaded draft — the editor compares against it to show unsaved changes. */
@@ -328,6 +329,9 @@ export default function RolePermissionMasterPage() {
       .catch((e) => {
         if (seq !== usersLoadSeq.current) return;
         if (canViewUsers) setError(e.message);
+      })
+      .finally(() => {
+        if (seq === usersLoadSeq.current) setUsersLoaded(true);
       });
   };
 
@@ -875,21 +879,21 @@ export default function RolePermissionMasterPage() {
         </>
       }
     >
-      <div className="rp-tabs" role="tablist" aria-label="Access Control sections">
+      <div className="page-tabs" role="tablist" aria-label="Access Control sections">
         <button
           type="button"
           role="tab"
-          className={`rp-tab ${tab === 'users' ? 'is-active' : ''}`}
+          className={`page-tab ${tab === 'users' ? 'is-active' : ''}`}
           aria-selected={tab === 'users'}
           onClick={() => setTab('users')}
         >
-          People <span className="rp-tab-count">{users.length}</span>
+          People <span className="page-tab-count">{users.length}</span>
         </button>
         {canViewUsers && (
           <button
             type="button"
             role="tab"
-            className={`rp-tab ${tab === 'hierarchy' ? 'is-active' : ''}`}
+            className={`page-tab ${tab === 'hierarchy' ? 'is-active' : ''}`}
             aria-selected={tab === 'hierarchy'}
             onClick={() => setTab('hierarchy')}
           >
@@ -966,7 +970,9 @@ export default function RolePermissionMasterPage() {
                 );
               })}
               {canViewUsers && !filteredUsers.length && (
-                <p className="muted rp-empty">{users.length ? 'No matches found.' : 'No people registered yet.'}</p>
+                <p className="muted rp-empty" role="status">
+                  {!usersLoaded ? 'Loading people…' : users.length ? 'No one matches this search.' : 'No people registered yet.'}
+                </p>
               )}
             </div>
           </aside>
@@ -1136,8 +1142,9 @@ export default function RolePermissionMasterPage() {
                   ) : null}
                   <FormGrid className="rp-form-grid">
                     <div className="field">
-                      <label>Full name *</label>
+                      <label htmlFor="user-full-name">Full name *</label>
                       <input
+                        id="user-full-name"
                         className="field-input"
                         required
                         value={userDraft.fullName}
@@ -1182,8 +1189,9 @@ export default function RolePermissionMasterPage() {
                       </AdaptiveSelect>
                     </div>
                     <div className="field">
-                      <label>Phone</label>
+                      <label htmlFor="user-phone">Phone</label>
                       <input
+                        id="user-phone"
                         className="field-input"
                         value={userDraft.phone}
                         disabled={!canWrite}

@@ -1,5 +1,11 @@
 import { formatDisplayDate } from '../invoiceGenerator/invoiceCalculations.js';
-import { InlineAddChip, InlineField, InlineTableInput, InlineTextarea } from '../documentGenerator/inlineEdit.jsx';
+import {
+  InlineAddChip,
+  InlineField,
+  InlineTableInput,
+  InlineTextarea,
+  InlineLabelContext,
+} from '../documentGenerator/inlineEdit.jsx';
 import '../documentGenerator/inline-edit.css';
 import {
   defaultDeliveryChallanLine,
@@ -13,7 +19,9 @@ function FieldRow({ label, children }) {
   return (
     <div className="dc-field-row">
       <span className="dc-field-label">{label}</span>
-      <div className="dc-field-value">{children}</div>
+      <div className="dc-field-value">
+        <InlineLabelContext.Provider value={label}>{children}</InlineLabelContext.Provider>
+      </div>
     </div>
   );
 }
@@ -36,7 +44,9 @@ function SigRow({ label, children }) {
   return (
     <div className="dc-sig-row">
       <span className="dc-sig-label">{label}</span>
-      <div className="dc-sig-value">{children}</div>
+      <div className="dc-sig-value">
+        <InlineLabelContext.Provider value={label}>{children}</InlineLabelContext.Provider>
+      </div>
     </div>
   );
 }
@@ -193,7 +203,7 @@ export default function DeliveryChallanPreview({
           </thead>
           <tbody>
             <tr>
-              <td>
+              <td data-heading="COURIER DETAILS">
                 <FieldRow label="Courier Name">
                   <Val
                     editable={editable}
@@ -237,9 +247,10 @@ export default function DeliveryChallanPreview({
                   />
                 </FieldRow>
               </td>
-              <td className="dc-purpose-cell">
+              <td className="dc-purpose-cell" data-heading="PURPOSE OF MOVEMENT">
                 {editable ? (
                   <InlineTextarea
+                    aria-label="Purpose of movement"
                     value={form.purposeOfMovement || ''}
                     onChange={(v) => onUpdate?.('purposeOfMovement', v)}
                     rows={3}
@@ -286,10 +297,11 @@ export default function DeliveryChallanPreview({
           <tbody>
             {lines.map((line, index) => (
               <tr key={index}>
-                <td className="dc-center">{index + 1}</td>
-                <td>
+                <td data-label="Line" className="dc-center">{index + 1}</td>
+                <td data-label="Asset ID">
                   {editable ? (
                     <InlineTableInput
+                      aria-label="Asset ID"
                       value={line.assetId || ''}
                       onChange={(v) => onUpdateLine?.(index, { assetId: v })}
                     />
@@ -297,9 +309,10 @@ export default function DeliveryChallanPreview({
                     line.assetId
                   )}
                 </td>
-                <td className="dc-desc">
+                <td data-label="Description" className="dc-desc">
                   {editable ? (
                     <InlineTextarea
+                      aria-label="Description"
                       rows={2}
                       maxLines={2}
                       shiftEnterNewline
@@ -311,16 +324,17 @@ export default function DeliveryChallanPreview({
                     line.description
                   )}
                 </td>
-                <td>
+                <td data-label="Make">
                   {editable ? (
-                    <InlineTableInput value={line.make || ''} onChange={(v) => onUpdateLine?.(index, { make: v })} />
+                    <InlineTableInput aria-label="Make" value={line.make || ''} onChange={(v) => onUpdateLine?.(index, { make: v })} />
                   ) : (
                     line.make
                   )}
                 </td>
-                <td>
+                <td data-label="Model">
                   {editable ? (
                     <InlineTableInput
+                      aria-label="Model"
                       value={line.model || ''}
                       onChange={(v) => onUpdateLine?.(index, { model: v })}
                     />
@@ -328,9 +342,10 @@ export default function DeliveryChallanPreview({
                     line.model
                   )}
                 </td>
-                <td>
+                <td data-label="Serial number">
                   {editable ? (
                     <InlineTableInput
+                      aria-label="Serial number"
                       value={line.manufacturerSerialNo || ''}
                       onChange={(v) => onUpdateLine?.(index, { manufacturerSerialNo: v })}
                     />
@@ -338,9 +353,10 @@ export default function DeliveryChallanPreview({
                     line.manufacturerSerialNo
                   )}
                 </td>
-                <td className="dc-center">
+                <td data-label="Qty" className="dc-center">
                   {editable ? (
                     <InlineTableInput
+                      aria-label="Quantity"
                       value={line.qty ?? ''}
                       onChange={(v) => onUpdateLine?.(index, { qty: v })}
                       align="center"
@@ -349,9 +365,10 @@ export default function DeliveryChallanPreview({
                     line.qty
                   )}
                 </td>
-                <td>
+                <td data-label="Accessories">
                   {editable ? (
                     <InlineTableInput
+                      aria-label="Accessories"
                       value={line.accessories || ''}
                       onChange={(v) => onUpdateLine?.(index, { accessories: v })}
                     />
@@ -359,9 +376,10 @@ export default function DeliveryChallanPreview({
                     line.accessories
                   )}
                 </td>
-                <td>
+                <td data-label="Condition">
                   {editable ? (
                     <InlineTableInput
+                      aria-label="Condition"
                       value={line.condition || ''}
                       onChange={(v) => onUpdateLine?.(index, { condition: v })}
                     />
@@ -369,9 +387,10 @@ export default function DeliveryChallanPreview({
                     line.condition
                   )}
                 </td>
-                <td>
+                <td data-label="Remarks">
                   {editable ? (
                     <InlineTableInput
+                      aria-label="Remarks"
                       value={line.remarks || ''}
                       onChange={(v) => onUpdateLine?.(index, { remarks: v })}
                     />
@@ -419,7 +438,9 @@ export default function DeliveryChallanPreview({
                   <div className="dc-sig-row">
                     <span className="dc-sig-label">{label}</span>
                     <div className="dc-sig-value">
-                      <Val editable={editable} value={value} onChange={(v) => onUpdate?.(path, v)} />
+                      <InlineLabelContext.Provider value={label}>
+                        <Val editable={editable} value={value} onChange={(v) => onUpdate?.(path, v)} />
+                      </InlineLabelContext.Provider>
                     </div>
                   </div>
                   <div className="dc-sig-row">

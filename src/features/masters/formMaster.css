@@ -32,7 +32,7 @@
 .form-master__panel-title {
   margin: 0;
   font-size: 0.95rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-main);
 }
 
@@ -119,10 +119,9 @@
 }
 
 .form-master-field__index {
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: max(0.78rem, var(--text-min-size));
+  font-weight: 600;
   letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--text-muted, var(--color-text-secondary));
 }
 
@@ -156,7 +155,7 @@
 
 .form-master-field__hint {
   margin: 6px 0 0;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   color: var(--text-muted, var(--color-text-secondary));
 }
 
@@ -169,8 +168,8 @@
 .form-master-field__more > summary {
   cursor: pointer;
   list-style: none;
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: max(0.78rem, var(--text-min-size));
+  font-weight: 600;
   color: var(--text-muted, var(--color-text-secondary));
   user-select: none;
   padding: 4px 0;
@@ -197,10 +196,9 @@
 
 .form-master-field__section-label {
   margin: 0 0 6px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--text-min-size);
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--text-muted, var(--color-text-secondary));
 }
 
@@ -240,13 +238,13 @@
 .form-master-preview__title {
   margin: 0 0 4px;
   font-size: 0.95rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .form-master-preview__hint {
   margin: 0 0 14px;
   color: var(--text-muted, var(--color-text-secondary));
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min-size));
 }
 
 .form-master-preview__section + .form-master-preview__section {
@@ -257,8 +255,8 @@
 
 .form-master-preview__section-title {
   margin: 0 0 10px;
-  font-size: 0.82rem;
-  font-weight: 700;
+  font-size: max(0.82rem, var(--text-min-size));
+  font-weight: 600;
   color: var(--text-main);
 }
 
@@ -277,13 +275,13 @@
 }
 
 .form-master-preview__req {
-  color: var(--color-danger, #dc2626);
+  color: var(--status-danger-text);
   margin-left: 2px;
 }
 
 .form-master-preview__help {
   margin: 4px 0 0;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
   color: var(--text-muted, var(--color-text-secondary));
 }
 

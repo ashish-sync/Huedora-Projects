@@ -55,7 +55,7 @@ describe('OpsReviewHeader', () => {
     expect(screen.getByLabelText('From date')).toBeTruthy();
     expect(screen.getByLabelText('To date')).toBeTruthy();
     expect(screen.getByLabelText('Module')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Submit' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Clear' })).toBeTruthy();
     expect(screen.getByText('Today')).toBeTruthy();
     expect(screen.getByText('This month')).toBeTruthy();

@@ -43,6 +43,7 @@ const GuestZen = lazy(() => import('../features/zen/GuestZen.jsx'));
 const ClientOneApp = lazy(() => import('../features/clientOne/ClientOneApp.jsx'));
 const ClientOneHubPage = lazy(() => import('../features/clientOne/ClientOneHubPage.jsx'));
 const ClientOnePreviewPage = lazy(() => import('../features/clientOne/ClientOnePreviewPage.jsx'));
+const NotFoundPage = lazy(() => import('../features/notFound/NotFoundPage.jsx'));
 const ImportsPage = lazy(() => import('../features/imports/ImportsPage.jsx'));
 const AuditPage = lazy(() => import('../features/audit/AuditPage.jsx'));
 const NotificationsPage = lazy(() => import('../features/notifications/NotificationsPage.jsx'));
@@ -583,6 +584,7 @@ export default function App() {
                   path="/logistics/master"
                   element={<Navigate to={`${MODULE_PATH.MASTER_ONE}?scope=movement`} replace />}
                 />
+                <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Layout>
           </PrivateRoute>

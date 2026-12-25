@@ -54,7 +54,6 @@ input.is-readonly:not(.field input),
 .am-empty,
 .inv-empty,
 .vf-empty,
-.table-empty,
 td.muted:only-child {
   color: var(--color-text-tertiary);
 }
@@ -146,9 +145,9 @@ th.num {
 
 .page-tabs .page-tab.is-active,
 button.page-tab.is-active {
-  color: var(--color-brand-primary);
+  color: var(--color-brand-text);
   border-color: color-mix(in srgb, var(--color-brand-primary) 28%, var(--color-border-default));
-  background: var(--color-bg-elevated);
+  background: color-mix(in srgb, var(--color-brand-primary) 8%, var(--color-bg-elevated));
 }
 
 /* ── Modal / drawer surface hierarchy ──────────────────────── */
@@ -211,7 +210,6 @@ html[data-theme='light'] .logistics-prepare-section {
 }
 
 /* Sticky header actions — equal icon hit targets */
-.header-actions .header-theme-toggle,
 .header-actions .header-bell,
 .header-actions .header-avatar {
   flex-shrink: 0;
@@ -372,8 +370,8 @@ html[data-theme='dark'] .import-action__menu {
 
 .page-shell.arq-page .arq-table thead th {
   padding: 12px 14px !important;
-  font-size: 0.72rem !important;
-  font-weight: 700 !important;
+  font-size: var(--text-min-size) !important;
+  font-weight: 600 !important;
   letter-spacing: 0.04em !important;
   line-height: 1.25 !important;
   vertical-align: middle !important;
@@ -411,7 +409,6 @@ html[data-theme='dark'] .import-action__menu {
    Table row action icons reuse that class — strip the footer chrome,
    keep icon gap so buttons are not jammed together. */
 .page-shell.arq-page .arq-actions-cell .arq-actions,
-.page-shell.arq-page .arq-actions-cell .arq-actions-primary,
 .page-shell.arq-page td.arq-actions-cell .arq-actions {
   margin: 0 !important;
   margin-top: 0 !important;

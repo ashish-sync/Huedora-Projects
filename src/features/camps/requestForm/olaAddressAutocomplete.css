@@ -6,7 +6,7 @@
 
 .public-ola-address__hint {
   margin: 0.4rem 0 0;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min-size));
   line-height: 1.35;
   color: var(--muted, #5b6472);
 }
@@ -58,7 +58,7 @@
 }
 
 .public-ola-address .camp-address-suggestion-sub {
-  font-size: 0.82rem;
+  font-size: max(0.82rem, var(--text-min-size));
   color: var(--muted, #5b6472);
 }
 

@@ -1,0 +1,360 @@
+/*
+ * Document builder on phones: the A4 page laid out as a one-column form.
+ * Only the builder's own canvas gets .ib-canvas--form, so PDF and print never see these rules.
+ * #root outranks the page templates, which size everything in millimetres.
+ */
+
+/* ── Edit / Page switch ─────────────────────────────────────────────────── */
+.ib-view-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  height: var(--ib-control-h);
+  border: 1px solid var(--ib-border);
+  border-radius: var(--radius-button);
+  background: var(--bg-sunken);
+}
+
+.ib-view-switch button {
+  min-width: 72px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--ib-muted);
+  font: inherit;
+  font-size: var(--text-body-sm-size);
+  font-weight: 600;
+}
+
+.ib-view-switch button[aria-pressed='true'] {
+  background: var(--button-primary-bg);
+  color: var(--text-on-brand);
+}
+
+/* ── Canvas ─────────────────────────────────────────────────────────────── */
+#root .ib-canvas--form {
+  padding: var(--space-3) var(--space-3) 88px;
+  background-image: none;
+}
+
+#root .ib-canvas--form .ib-canvas-viewport {
+  display: block;
+  padding: 0;
+}
+
+#root .ib-canvas--form .ib-page-scaler {
+  box-shadow: none;
+  border-radius: var(--radius-lg);
+  overflow: visible;
+  background: var(--document-paper);
+}
+
+#root .ib-canvas--form .ib-page-scaler > * {
+  height: auto;
+}
+
+/* ── Undo the A4 page: every box flows top to bottom ────────────────────── */
+#root .ib-canvas--form article {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  padding: var(--space-4);
+  border: 0;
+  border-radius: inherit;
+  box-shadow: none;
+  overflow: visible;
+  font-size: var(--text-body-size);
+  line-height: 1.45;
+}
+
+#root .ib-canvas--form article :is(div, section, table, tbody, tr, td, p, label) {
+  display: block;
+  float: none;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  white-space: normal;
+  font-size: var(--text-body-size);
+  line-height: 1.45;
+  text-align: left;
+}
+
+/* Two halves of one section keep the same gap as everything else. */
+#root .ib-canvas--form article :is(.ti-cards, .ti-split-stack, .ti-words-total, .ti-bank-sign, .po-bottom, .po-terms-summary, .dc-aligned-top) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* The toolbar already names the document, and the letterhead is not edited here. */
+#root .ib-canvas--form article :is(
+    .ti-header,
+    .po-header,
+    .dc-header-brand,
+    .dc-title,
+    .dc-qr,
+    .dc-sig-row:has(.dc-sig-line),
+    .po-auth-cols,
+    .po-auth-row-label,
+    .ti-meta-section-label,
+    .ti-meta-cell:has(> .ti-meta-label:empty),
+    .ti-lines > thead,
+    table:has(> tbody > tr > td[data-heading]) > thead,
+    .ti-totals-row__gst,
+    .ti-totals-grand__gst,
+    colgroup
+  ),
+#root .ib-canvas--form article :is(.po-items, .dc-items) > thead > tr:nth-child(2) {
+  display: none;
+}
+
+/* ── Section headings ───────────────────────────────────────────────────── */
+#root .ib-canvas--form article :is(thead, thead tr) {
+  display: block;
+}
+
+#root .ib-canvas--form article thead th {
+  display: block;
+  width: auto;
+}
+
+/* Side-by-side sections share one header row on paper; here each cell carries its own heading. */
+#root .ib-canvas--form article td[data-heading]::before {
+  content: attr(data-heading);
+  display: block;
+}
+
+#root .ib-canvas--form article td[data-heading] + td[data-heading] {
+  margin-top: var(--space-5);
+}
+
+#root .ib-canvas--form article :is(th, .ti-card-title, .po-block-head, .dc-party-head),
+#root .ib-canvas--form article td[data-heading]::before {
+  margin: 0 0 var(--space-3);
+  padding: 0 0 var(--space-2);
+  border: 0;
+  border-bottom: 1px solid var(--color-border-default);
+  background: transparent;
+  color: var(--document-ink);
+  font-size: var(--text-body-size);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-align: left;
+  white-space: normal;
+}
+
+/* ── Labels and values ──────────────────────────────────────────────────── */
+#root .ib-canvas--form article :is(.ti-meta-cell, .ti-field, .po-field-row, .po-term-row, .dc-field-row, .dc-sig-row, .dc-header-meta-cell),
+#root .ib-canvas--form article td {
+  margin-bottom: var(--space-3);
+}
+
+#root .ib-canvas--form article :is(
+    .ti-meta-label,
+    .ti-field-label,
+    .po-meta-label,
+    .po-field-label,
+    .po-term-label,
+    .dc-meta-label,
+    .dc-field-label,
+    .dc-sig-label
+  ),
+#root .ib-canvas--form article td[data-label]::before {
+  display: block;
+  width: auto;
+  margin: 0 0 var(--space-1);
+  padding: 0;
+  color: var(--document-ink-muted);
+  font-size: var(--text-min-size);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+#root .ib-canvas--form article td[data-label]::before {
+  content: attr(data-label);
+}
+
+#root .ib-canvas--form article :is(.po-meta-value, .dc-meta-value, .ti-doc-meta-value--mono, .ti-meta-hint, .po-term-text) {
+  display: block;
+  font-size: var(--text-body-size);
+}
+
+#root .ib-canvas--form article .ti-meta-hint {
+  color: var(--document-ink-muted);
+  font-size: var(--text-min-size);
+}
+
+/* ── Fields big enough to tap ───────────────────────────────────────────── */
+#root .ib-canvas--form article .ei-inline {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  min-height: var(--control-height);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-button);
+  background: var(--document-paper);
+  color: var(--document-ink);
+  font-size: var(--text-field-phone-size, 16px);
+  line-height: 1.4;
+  text-align: left;
+}
+
+#root .ib-canvas--form article .ei-inline:focus {
+  border-color: var(--button-primary-bg);
+  outline: 2px solid var(--button-primary-bg);
+  outline-offset: 1px;
+}
+
+#root .ib-canvas--form article textarea.ei-inline {
+  min-height: 72px;
+}
+
+/* ── Line items: one card each, short numbers in pairs ──────────────────── */
+#root .ib-canvas--form article :is(.ti-lines, .po-items, .dc-items) > tbody > tr {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+}
+
+#root .ib-canvas--form article :is(.ti-lines, .po-items, .dc-items) > tbody > tr > td {
+  margin: 0;
+}
+
+#root .ib-canvas--form article td[data-label='Description'] {
+  grid-column: 1 / -1;
+}
+
+#root .ib-canvas--form article td[data-label='Line'] {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: var(--space-1);
+  color: var(--document-ink);
+  font-weight: 600;
+}
+
+#root .ib-canvas--form article td[data-label='Line']::before {
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+/* ── Totals: label left, amount right ───────────────────────────────────── */
+#root .ib-canvas--form article :is(.ti-totals-row, .ti-totals-grand),
+#root .ib-canvas--form article .po-order-summary > tbody > tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 9rem);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+#root .ib-canvas--form article .po-order-summary > tbody > tr > td {
+  margin: 0;
+}
+
+#root .ib-canvas--form article :is(.ti-totals-row__label, .ti-totals-grand__label, .po-summary-label) {
+  width: auto;
+  margin: 0;
+  padding: 0;
+  color: var(--document-ink);
+  font-size: var(--text-body-size);
+  font-weight: inherit;
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+}
+
+#root .ib-canvas--form article :is(.ti-totals-row__value, .ti-totals-grand__value) {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  font-weight: inherit;
+}
+
+#root .ib-canvas--form article :is(.ti-totals-row__value, .ti-totals-grand__value, .po-order-summary .po-num),
+#root .ib-canvas--form article :is(.ti-totals-row, .po-order-summary) .ei-inline {
+  width: 100%;
+  color: var(--document-ink);
+  font-size: var(--text-body-size);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+#root .ib-canvas--form article :is(.ti-totals-grand, .po-summary-grand) {
+  font-weight: 600;
+}
+
+/* ── Buttons, terms and signature ───────────────────────────────────────── */
+#root .ib-canvas--form article :is(.ti-add-line, .ei-add-chip, .ti-click-sign__cta, .ti-click-sign__action, .ti-remove-term) {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  width: auto;
+  height: auto;
+  min-height: var(--control-height);
+  margin: 0;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-button);
+  background: var(--document-paper);
+  color: var(--document-link);
+  font-size: var(--text-body-size);
+  font-weight: 600;
+  transform: none;
+}
+
+#root .ib-canvas--form article .ei-add-chip-icon {
+  font-size: inherit;
+}
+
+#root .ib-canvas--form article .ti-terms-line {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  margin-bottom: var(--space-3);
+}
+
+#root .ib-canvas--form article .ti-click-sign__hint {
+  text-align: left;
+  display: block;
+  margin-top: var(--space-2);
+  color: var(--document-ink-muted);
+  font-size: var(--text-min-size);
+}
+
+#root .ib-canvas--form article .ti-declaration {
+  margin-top: var(--space-4);
+}
+
+#root .ib-canvas--form article :is(.ti-declaration, .ti-bank-note, .dc-declaration) {
+  color: var(--document-ink-muted);
+  font-size: var(--text-body-sm-size);
+}

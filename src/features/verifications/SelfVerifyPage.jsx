@@ -182,10 +182,13 @@ export default function SelfVerifyPage() {
           <strong>{SENDER_ORG}</strong>
           <span>Asset verification</span>
         </header>
-        <div className="sv-card sv-error">
-          <h1>Link unavailable</h1>
-          <p>{error}</p>
-        </div>
+        <main className="sv-main">
+          <div className="sv-card sv-error">
+            <h1>Link unavailable</h1>
+            <p>{error}</p>
+            <p className="muted">Ask the person who sent it for a new link, or contact <a href="/support">Support</a>.</p>
+          </div>
+        </main>
       </div>
     );
   }

@@ -28,6 +28,8 @@ import { IMPORT_ACCEPT_ATTR, IMPORT_ACCEPT_HINT } from '../../shared/importFileP
 const PASTE_AUTO_SAVE_KEY = 'connectorsManualPasteAutoSave';
 const PASTE_DRAFT_KEY = 'connectorsManualPasteDraft';
 const PREVIEW_AUTO_SAVE_DELAY_MS = 800;
+/** Nothing chosen yet: the heading already says what to pick, so no red messages on arrival. */
+const NO_ERRORS = {};
 
 const CONFIRM_COPY = {
   reextract: {
@@ -734,7 +736,7 @@ export default function CommunicationsPastePage() {
           programsLoading={programsLoading}
           clientsLoading={clientsLoading}
           disabled={actionLoading || (hasExtracted && !IS_DEMO_SERVER)}
-          errors={contextErrors}
+          errors={clientId ? contextErrors : NO_ERRORS}
           onClientChange={handleClientChange}
           onDivisionChange={handleDivisionChange}
           onCampNameChange={handleCampNameChange}

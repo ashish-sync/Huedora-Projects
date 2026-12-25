@@ -7,7 +7,6 @@
 /* ── Page chrome typography ─────────────────────────────────── */
 
 .topbar-title,
-.page-header h1,
 .esign-top h1 {
   font-family: var(--font-family-display, var(--font-display));
   font-size: var(--text-page-title-size) !important;
@@ -119,7 +118,6 @@
 .inv-table,
 .vf-table,
 .data-table,
-.track-table,
 .camp-ops-root table {
   font-size: var(--text-table-cell-size) !important;
   font-weight: var(--text-table-cell-weight);
@@ -131,12 +129,10 @@ table th,
 .inv-table th,
 .vf-table th,
 .data-table th,
-.track-table th,
 .camp-ops-root table th {
   font-size: var(--text-table-header-size) !important;
   font-weight: var(--text-table-header-weight) !important;
   letter-spacing: var(--text-table-header-tracking) !important;
-  text-transform: uppercase;
   color: var(--ink-soft, var(--muted));
   background: var(--bg-sunken, color-mix(in srgb, var(--surface) 82%, var(--bg-elevated)));
   white-space: nowrap;
@@ -261,58 +257,6 @@ html[data-theme='dark'] table th {
 /* master-list filter shell responsive rules → master-list.css */
 
 /* ── Access control tabs (align with module sub-nav) ───────── */
-
-.rp-tabs {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
-  margin: 0 0 var(--stack-sm);
-  padding: var(--space-1);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface-muted);
-}
-
-.rp-tab {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: var(--control-h-sm);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-button);
-  font-size: var(--text-body-sm-size);
-  font-weight: 600;
-  color: var(--muted);
-  background: transparent;
-  border: 1px solid transparent;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.rp-tab:hover {
-  color: var(--ink);
-  background: color-mix(in srgb, var(--brand-soft) 70%, var(--bg-elevated));
-}
-
-.rp-tab.is-active {
-  color: var(--brand);
-  border-color: color-mix(in srgb, var(--brand) 28%, var(--line));
-  background: var(--bg-elevated);
-}
-
-.rp-tab-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.25rem;
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-full);
-  font-size: var(--text-caption-size);
-  font-weight: 700;
-  background: color-mix(in srgb, var(--brand) 12%, var(--bg-elevated));
-  color: var(--brand);
-}
 
 /* ── Paste workflow spacing ────────────────────────────────── */
 
@@ -509,7 +453,7 @@ html[data-theme='dark'] .camp-ops-root .dashboard-filter-panel {
   top: 0;
   z-index: 1;
   background: var(--bg-muted, var(--color-bg-muted, var(--bg-elevated)));
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .import-preview-table tbody tr:hover td {

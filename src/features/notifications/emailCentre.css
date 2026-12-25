@@ -39,7 +39,7 @@
 }
 
 .ec-tab.is-active {
-  color: var(--brand, var(--color-brand-primary));
+  color: var(--brand, var(--color-brand-text));
   background: color-mix(in srgb, var(--brand, var(--color-brand-primary)) 12%, transparent);
 }
 
@@ -48,14 +48,14 @@
 }
 
 .ec-tab__hint {
-  font-size: 0.7rem;
+  font-size: var(--text-min-size);
   font-weight: 500;
   color: var(--muted);
   line-height: 1.2;
 }
 
 .ec-tab.is-active .ec-tab__hint {
-  color: color-mix(in srgb, var(--brand, var(--color-brand-primary)) 70%, var(--muted));
+  color: color-mix(in srgb, var(--brand, var(--color-brand-text)) 70%, var(--muted));
 }
 
 .ec-panel {
@@ -79,7 +79,7 @@
 .ec-section-intro__title {
   margin: 0;
   font-size: 1.15rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
 }
 
@@ -117,7 +117,7 @@
 .ec-card__header h2 {
   margin: 0;
   font-size: 1.05rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
 }
 
@@ -154,17 +154,16 @@
 
 .ec-hero__eyebrow {
   margin: 0 0 4px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: max(0.75rem, var(--text-min-size));
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--muted);
 }
 
 .ec-hero__title {
   margin: 0 0 6px;
   font-size: 1.35rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
   line-height: 1.25;
 }
@@ -275,14 +274,14 @@
 .ec-stat strong {
   display: block;
   font-size: 1.35rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
   line-height: 1.2;
 }
 
 .ec-stat span {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min-size));
   font-weight: 500;
 }
 
@@ -355,7 +354,7 @@
 
 .ec-check--compact {
   gap: 6px !important;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min-size));
 }
 
 .ec-advanced {
@@ -367,7 +366,7 @@
   cursor: pointer;
   list-style: none;
   padding: 14px 16px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
   user-select: none;
 }
@@ -418,8 +417,7 @@
   background: var(--bg-muted, var(--bg-tier-1));
   color: var(--muted);
   font-weight: 600;
-  font-size: 0.75rem;
-  text-transform: uppercase;
+  font-size: max(0.75rem, var(--text-min-size));
   letter-spacing: 0.02em;
 }
 
@@ -429,7 +427,7 @@
 
 .mono-sm {
   font-family: var(--mono, ui-monospace, monospace);
-  font-size: 0.75rem;
+  font-size: max(0.75rem, var(--text-min-size));
 }
 
 /* Notifications cards */
@@ -453,7 +451,7 @@
 .ec-trigger-card__titles h3 {
   margin: 0 0 4px;
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
 }
 
@@ -465,7 +463,7 @@
 
 .ec-trigger-card__meta {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min-size));
 }
 
 .ec-trigger-card__toggles {
@@ -534,7 +532,7 @@
 }
 
 .ec-filter-pill.is-active {
-  color: var(--brand, var(--color-brand-primary));
+  color: var(--brand, var(--color-brand-text));
   border-color: color-mix(in srgb, var(--brand, var(--color-brand-primary)) 40%, var(--line));
   background: color-mix(in srgb, var(--brand, var(--color-brand-primary)) 10%, transparent);
 }
@@ -584,12 +582,12 @@
 }
 
 .ec-template-nav__name {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .ec-code-area {
   font-family: var(--mono, ui-monospace, monospace);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--text-min-size));
   line-height: 1.45;
   resize: vertical;
   min-height: 120px;
@@ -612,7 +610,7 @@
   white-space: pre-wrap;
   word-break: break-word;
   font-family: var(--mono, ui-monospace, monospace);
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min-size));
   line-height: 1.45;
   color: var(--ink-soft, var(--ink));
 }

@@ -19,9 +19,8 @@
   padding: 0.05rem 0.4rem;
   border-radius: 999px;
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
-  text-transform: uppercase;
 }
 
 .camp-travel-km-field__badge--auto {
@@ -41,7 +40,7 @@
 }
 
 .camp-travel-km-field__reason span {
-  font-size: 0.78rem;
+  font-size: max(0.78rem, var(--text-min-size));
   color: var(--muted, #5b6472);
 }
 

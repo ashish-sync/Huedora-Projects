@@ -97,7 +97,6 @@ export default function CampDownloadPage() {
               aria-label="Export from date"
             />
           </label>
-          <span className="camp-export-date-sep">to</span>
           <label className="camp-export-date-inline">
             <span className="camp-export-date-inline-label">To</span>
             <DateInput

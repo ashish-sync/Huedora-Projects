@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import DataTable, { CellStatus, CellText } from '../../components/ui/DataTable.jsx';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import PageShell from '../../components/ui/PageShell.jsx';
+import { MODULE } from '../../shared/labels.js';
 import { api } from '../../shared/api.js';
 import { todayIso } from '../../shared/dateFormat.js';
 import HcwScoreDetail from './HcwScoreDetail.jsx';
@@ -120,6 +121,7 @@ export default function PerformancePage() {
 
   return (
     <PageShell
+      breadcrumbs={[{ to: '/', label: MODULE.HOME }, { label: 'Performance' }]}
       title="Performance"
       description="Healthcare worker scores from their camps. On trial: use them for coaching, not for pay."
       stackMetrics

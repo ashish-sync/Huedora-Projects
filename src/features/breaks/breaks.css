@@ -21,7 +21,7 @@
   height: 60px;
   border-radius: 50%;
   background: var(--status-info-bg);
-  color: var(--accent-primary);
+  color: var(--color-brand-text);
 }
 
 .shift-greeting .shift-greeting__quote {
@@ -137,7 +137,7 @@
 }
 
 .break-used span.is-over {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--status-danger-text);
 }
 

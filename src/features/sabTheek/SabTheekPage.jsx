@@ -20,6 +20,8 @@ export default function SabTheekPage() {
           { to: MODULE_PATH.HOME, label: MODULE.HOME },
           { label: MODULE.SAB_THEEK },
         ]}
+        title={MODULE.SAB_THEEK}
+        description="Today's camps: who has arrived, on time, with a selfie at the right place."
       >
         <CampMonitoringPage />
       </PageShell>

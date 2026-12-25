@@ -339,16 +339,7 @@ export default function LoginGlassCard({
       ) : null}
 
       <button className="ll-submit" type="submit" disabled={busy}>
-        {busy ? (
-          'Signing in…'
-        ) : (
-          <>
-            Sign In
-            <span className="ll-submit-arrow" aria-hidden="true">
-              →
-            </span>
-          </>
-        )}
+        {busy ? 'Signing in…' : 'Sign In'}
       </button>
     </form>
   );

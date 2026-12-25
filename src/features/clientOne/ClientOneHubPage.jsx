@@ -1,9 +1,12 @@
 import { Eye, Settings } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import RowActions from '../../components/ui/RowActions.jsx';
-import Button from '../../components/ui/Button.jsx';
+import { useNavigate } from 'react-router-dom';
+import DataTable, { CellActive, CellText } from '../../components/ui/DataTable.jsx';
+import PageShell, { FeedbackAlerts } from '../../components/ui/PageShell.jsx';
+import MasterFilterShell from '../../components/masters/MasterFilterShell.jsx';
+import MasterSearchField from '../../components/masters/MasterSearchField.jsx';
 import { clientMasterApi } from '../camps/campOpsApi.js';
+import { MODULE } from '../../shared/labels.js';
 import { MODULE_PATH } from '../../shared/moduleRoutes.js';
 import { setClientOneSession, clearClientOneSession } from './clientOneSession.js';
 import './clientOne.css';
@@ -97,91 +100,64 @@ export default function ClientOneHubPage() {
     }
   }
 
+  const columns = [
+    { key: 'client', label: 'Client', width: '30%', render: (row) => <CellText strong>{row.clientName}</CellText> },
+    { key: 'division', label: 'Division / Therapy', width: '30%', render: (row) => <CellText>{row.programName || row.drugTherapyName}</CellText> },
+    { key: 'method', label: 'Method', render: (row) => <CellText>{row.campName}</CellText> },
+    { key: 'status', label: 'Status', render: (row) => <CellActive active={row.isActive !== false} /> },
+  ];
+
   return (
-    <div className="page-shell client-one-hub">
-      <header className="page-header">
-        <div>
-          <h1>Client One</h1>
-          <p className="meta-text">
-            Internal staff hub — select a programme to preview the client portal.
-            External clients continue to use the shared URL and PIN.
-          </p>
-        </div>
-      </header>
+    <PageShell
+      className="client-one-hub"
+      breadcrumbs={[{ to: '/', label: MODULE.HOME }, { label: MODULE.CLIENT_ONE }]}
+      title={MODULE.CLIENT_ONE}
+      description="See the portal as a client sees it, or set up a programme's access."
+    >
+      <MasterFilterShell>
+        <MasterSearchField
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search client, division, method…"
+          aria-label="Find programme"
+        />
+      </MasterFilterShell>
 
-      <section className="client-one-card">
-        <div className="client-one-toolbar">
-          <label style={{ flex: 1, minWidth: 220 }}>
-            <span>Find programme</span>
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Client, division, method…"
-              aria-label="Find programme"
-            />
-          </label>
-        </div>
+      <FeedbackAlerts error={error} />
 
-        {error ? <p className="error-text">{error}</p> : null}
+      <DataTable
+        label="Client One programmes"
+        columns={columns}
+        rows={filtered}
+        rowKey={(row) => row._id}
+        rowName={programmeLabel}
+        loading={busy}
+        empty={q.trim()
+          ? { title: 'No programmes match this search', description: 'Try a client name, division or method.' }
+          : { title: 'No programmes yet', description: 'Add a client in Master One to give them a portal.' }}
+        actions={(row) => [
+          {
+            label: 'Preview portal',
+            icon: Eye,
+            disabled: Boolean(openingId) || row.isActive === false,
+            hint: row.isActive === false ? 'This programme is inactive' : undefined,
+            onClick: () => openPreview(row),
+          },
+          {
+            label: 'Configure',
+            icon: Settings,
+            to: `${MODULE_PATH.MASTER_ONE}/client-masters/${row._id}/edit`,
+          },
+        ]}
+      />
 
-        <div className="table-wrap">
-          <table className="client-one-table">
-            <thead>
-              <tr>
-                <th>Client</th>
-                <th>Division / Therapy</th>
-                <th>Method</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((row) => (
-                <tr key={row._id}>
-                  <td>{row.clientName || '—'}</td>
-                  <td>{row.programName || row.drugTherapyName || '—'}</td>
-                  <td>{row.campName || '—'}</td>
-                  <td>{row.isActive === false ? 'Inactive' : 'Active'}</td>
-                  <td>
-                    <RowActions
-                      subject={programmeLabel(row)}
-                      items={[
-                        {
-                          label: 'Preview portal',
-                          icon: Eye,
-                          disabled: Boolean(openingId) || row.isActive === false,
-                          hint: row.isActive === false ? 'This programme is inactive' : undefined,
-                          onClick: () => openPreview(row),
-                        },
-                        {
-                          label: 'Configure',
-                          icon: Settings,
-                          to: `${MODULE_PATH.MASTER_ONE}/client-masters/${row._id}/edit`,
-                        },
-                      ]}
-                    />
-                  </td>
-                </tr>
-              ))}
-              {!filtered.length && !busy ? (
-                <tr>
-                  <td colSpan={5}>No programmes match this search.</td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
-        </div>
-        {busy ? <p className="meta-text">Loading programmes…</p> : null}
-      </section>
-
-      <section className="client-one-card" style={{ marginTop: 14 }}>
-        <h2 className="client-one-section-title">External client access</h2>
-        <p className="meta-text">
-          Clients open <code>/client-one</code> (or their deep link) and enter the programme PIN.
-          Mint and manage PINs from Client Master → Program Configuration → Client One access.
+      <section className="card client-one-access-note">
+        <h2>How clients sign in</h2>
+        <p className="muted">
+          Clients open <code>{`${window.location.origin}/client-one`}</code> or their own link, then enter the programme PIN.
+          To create or change a PIN, choose Configure on the programme and open Client One access.
         </p>
       </section>
-    </div>
+    </PageShell>
   );
 }

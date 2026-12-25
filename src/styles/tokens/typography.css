@@ -14,36 +14,40 @@
 
   /* ── Base scale ─────────────────────────────────────────── */
   --text-h1-size: 1.5rem;
-  --text-h1-weight: 700;
+  --text-h1-weight: 600;
   --text-h1-leading: 1.2;
-  --text-h1-tracking: -0.02em;
+  --text-h1-tracking: 0;
 
   --text-h2-size: 1.125rem;
-  --text-h2-weight: 700;
+  --text-h2-weight: 600;
   --text-h2-leading: 1.3;
-  --text-h2-tracking: -0.015em;
+  --text-h2-tracking: 0;
 
   --text-h3-size: 1rem;
-  --text-h3-weight: 700;
+  --text-h3-weight: 600;
   --text-h3-leading: 1.35;
 
-  --text-body-size: 0.875rem;
+  /* Smallest size for anything people read. Badges, pills and chart labels may go below. */
+  --text-min-size: 12px;
+
+  /* 14px on desktop; the px floors keep laptop mode (html at 90%) at 13px / 12px. */
+  --text-body-size: max(0.875rem, 13px);
   --text-body-weight: 400;
   --text-body-leading: 1.5;
 
-  --text-body-sm-size: max(0.8125rem, 12px); /* floors keep laptop mode (90%) readable */
+  --text-body-sm-size: max(0.875rem, 13px);
   --text-body-sm-weight: 400;
   --text-body-sm-leading: 1.45;
 
-  --text-label-size: max(0.75rem, 11.5px);
+  --text-label-size: max(0.75rem, var(--text-min-size));
   --text-label-weight: 600;
   --text-label-leading: 1.35;
-  --text-label-tracking: 0.02em;
+  --text-label-tracking: 0.01em;
 
-  --text-caption-size: max(0.6875rem, 11px);
+  --text-caption-size: max(0.75rem, var(--text-min-size));
   --text-caption-weight: 600;
   --text-caption-leading: 1.35;
-  --text-caption-tracking: 0.04em;
+  --text-caption-tracking: 0.01em;
 
   /* ── Semantic UI roles (use these in module CSS) ─────────── */
   --text-page-title-size: var(--text-h1-size);
@@ -61,11 +65,11 @@
   --text-subtitle-leading: var(--text-body-sm-leading);
 
   --text-nav-section-size: var(--text-caption-size);
-  --text-nav-section-weight: 700;
-  --text-nav-section-tracking: 0.06em;
+  --text-nav-section-weight: 600;
+  --text-nav-section-tracking: 0.01em;
 
   --text-nav-group-size: var(--text-label-size);
-  --text-nav-group-weight: 700;
+  --text-nav-group-weight: 600;
 
   --text-nav-item-size: var(--text-body-sm-size);
   --text-nav-item-weight: 600;
@@ -74,7 +78,7 @@
   --text-crumb-weight: 500;
 
   --text-table-header-size: var(--text-caption-size);
-  --text-table-header-weight: 700;
+  --text-table-header-weight: 600;
   --text-table-header-tracking: var(--text-caption-tracking);
 
   --text-table-cell-size: var(--text-body-sm-size);

@@ -55,10 +55,11 @@ export default function Layout({ children }) {
   const headerSearchFormRef = useRef(null);
   useHomeSearchAlign(headerSearchFormRef, isHome);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    // Collapsed unless the person opened it last time: when open it covers the page.
     try {
-      return localStorage.getItem('tylo:sidebar-collapsed') === 'true';
+      return localStorage.getItem('tylo:sidebar-collapsed') !== 'false';
     } catch {
-      return false;
+      return true;
     }
   });
   const [mobileNavOpen, setMobileNavOpen] = useState(false);

@@ -100,8 +100,6 @@
 
 .master-search-input::-webkit-search-decoration,
 .master-search-input::-webkit-search-cancel-button,
-.pm-search-input::-webkit-search-decoration,
-.pm-search-input::-webkit-search-cancel-button,
 .communications-search-input::-webkit-search-decoration,
 .communications-search-input::-webkit-search-cancel-button {
   -webkit-appearance: none;

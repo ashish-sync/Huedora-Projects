@@ -698,12 +698,12 @@ export default function AuditPage({
   const resultsBar = (
     <div className="activity-log-resultsbar">
       {canSeeTechnical ? (
-        <div className="activity-log-view" role="tablist" aria-label="Activity views">
+        <div className="page-tabs" role="tablist" aria-label="Activity views">
           <button
             type="button"
             role="tab"
             aria-selected={view === 'activity'}
-            className={`ops-view-chip${view === 'activity' ? ' is-active' : ''}`}
+            className={`page-tab${view === 'activity' ? ' is-active' : ''}`}
             onClick={() => setView('activity')}
           >
             Activity
@@ -712,7 +712,7 @@ export default function AuditPage({
             type="button"
             role="tab"
             aria-selected={view === 'technical'}
-            className={`ops-view-chip${view === 'technical' ? ' is-active' : ''}`}
+            className={`page-tab${view === 'technical' ? ' is-active' : ''}`}
             onClick={() => setView('technical')}
           >
             Technical log

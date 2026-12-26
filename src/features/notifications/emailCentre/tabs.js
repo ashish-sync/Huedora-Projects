@@ -249,6 +249,7 @@ const RECIPIENT_LABEL = {
   manual: 'Chosen by the sender',
   client_spoc: "The client's contacts (SPOC)",
   coordinators: 'Camp coordinators and managers',
+  camp_admins: 'Admins who can see all camps',
   support_team: 'The support inbox',
   requester: 'The person who asked for help',
 };

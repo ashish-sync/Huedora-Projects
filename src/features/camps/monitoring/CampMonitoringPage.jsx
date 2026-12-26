@@ -29,9 +29,9 @@ function resolveSelfieViewUrl(url = '') {
   return apiUrl(raw.startsWith('/') ? raw : `/${raw}`);
 }
 
-/** Default view: today (IST), every HCW, every status. */
-function makeEmptyFilters() {
-  const today = todayIso();
+/** Default view: today (IST), or the day in the link (the daily email), every HCW, every status. */
+function makeEmptyFilters(linkDate = '') {
+  const today = /^\d{4}-\d{2}-\d{2}$/.test(linkDate) ? linkDate : todayIso();
   return {
     hcw: '',
     location: 'all',
@@ -219,8 +219,9 @@ function monitoringColumns({ multiDay, onViewSelfie, renderForecast }) {
 }
 
 export default function CampMonitoringPage() {
-  const [draftFilters, setDraftFilters] = useState(makeEmptyFilters);
-  const [appliedFilters, setAppliedFilters] = useState(makeEmptyFilters);
+  const [params, setParams] = useSearchParams();
+  const [draftFilters, setDraftFilters] = useState(() => makeEmptyFilters(params.get('date') || ''));
+  const [appliedFilters, setAppliedFilters] = useState(draftFilters);
   const [range, setRange] = useState({ from: '', to: '', truncated: false });
   const [rangeError, setRangeError] = useState('');
   const [rows, setRows] = useState([]);
@@ -232,7 +233,6 @@ export default function CampMonitoringPage() {
   const previewPanelRef = useRef(null);
   // Focus inside also makes the lightbox's own Escape handler work
   useFocusTrap(previewPanelRef, Boolean(previewUrl), { preferField: false });
-  const [params, setParams] = useSearchParams();
   const [view, setView] = useState(params.get('view') === 'map' ? 'map' : 'table');
   const [MapView, setMapView] = useState(null);
   const [exporting, setExporting] = useState(false);

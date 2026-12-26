@@ -3,7 +3,7 @@ import Button from '../../../components/ui/Button.jsx';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog.jsx';
 import Input from '../../../components/ui/Input.jsx';
 import { EmptyState } from '../../../components/ui/PageShell.jsx';
-import { renderWithSamples, templateChanged, templateDraft, templatePlaceholders } from './tabs.js';
+import { previewEmailHtml, renderWithSamples, templateChanged, templateDraft, templatePlaceholders } from './tabs.js';
 
 export default function TemplatesPanel({
   templates = [],
@@ -77,7 +77,7 @@ export default function TemplatesPanel({
   }
 
   const previewSubject = renderWithSamples(draft.subject);
-  const previewHtml = renderWithSamples(draft.html);
+  const previewHtml = previewEmailHtml(renderWithSamples(draft.html));
 
   return (
     <div className="ecx-templates">

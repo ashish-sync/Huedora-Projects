@@ -10,6 +10,7 @@ import { api } from '../../../shared/api.js';
 import { formatDateTime } from '../../../shared/dateFormat.js';
 import { useDebouncedValue } from '../../../shared/useDebouncedValue.js';
 import {
+  previewEmailHtml,
   DELIVERY_STATUSES,
   clearableGroups,
   deleteWarning,
@@ -65,7 +66,7 @@ export function DeliveryDetailDialog({ row, onClose }) {
             ) : null}
           </div>
           {view === 'email' && row.html ? (
-            <iframe className="ecx-email-frame" title="Email as sent" sandbox="" srcDoc={row.html} />
+            <iframe className="ecx-email-frame" title="Email as sent" sandbox="" srcDoc={previewEmailHtml(row.html)} />
           ) : (
             <pre className="ecx-pre">{row.text}</pre>
           )}

@@ -325,3 +325,8 @@ export function templateChanged(draft, template) {
   const a = templateDraft(template);
   return ['subject', 'html', 'text'].some((k) => a[k] !== draft[k]);
 }
+
+/** Pictures travel inside the sent email; a preview shows the website's copy of them. */
+export function previewEmailHtml(html) {
+  return String(html || '').replace(/"cid:tylo-([a-z0-9-]+)"/g, '"/brand/email/$1.png"');
+}

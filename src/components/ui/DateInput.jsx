@@ -53,7 +53,8 @@ export function DateInput({
     }
 
     const parsed = toApiDateValue(trimmed);
-    if (!parsed) {
+    // Text that is not a date comes back unchanged; it must never be saved.
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(parsed)) {
       setDisplayValue(apiValue ? formatDate(apiValue) : '');
       return;
     }

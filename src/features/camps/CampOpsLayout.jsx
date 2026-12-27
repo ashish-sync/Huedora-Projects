@@ -55,6 +55,7 @@ function CampOpsLayoutBody({
   meta,
   showCampToolbar,
   showRecoveryToolbar,
+  showExportToolbar,
   showStageSelect,
   showCreateModeSelect,
   navItems,
@@ -67,7 +68,7 @@ function CampOpsLayoutBody({
   useSuppressBrowserAutofill(campRootRef);
   const isRequestStage = workingStage === 'request';
   const showRequestToolbar = showCampToolbar && isRequestStage;
-  const showHeaderActions = showStageSelect || showRequestToolbar || showCreateModeSelect || showRecoveryToolbar;
+  const showHeaderActions = showStageSelect || showRequestToolbar || showCreateModeSelect || showRecoveryToolbar || showExportToolbar;
 
   return (
     <div ref={campRootRef} className="camp-ops-root module-shell logistics-shell" data-suppress-autofill="true">
@@ -76,7 +77,7 @@ function CampOpsLayoutBody({
         bare
         className="camp-ops-page-shell"
       >
-        <header className="camp-ops-strip">
+        <header className={`camp-ops-strip${showExportToolbar ? ' is-export-only' : ''}`}>
           <div className="camp-ops-strip__main">
             <div className="camp-ops-strip__nav">
               <Breadcrumbs items={breadcrumbs} />
@@ -100,6 +101,7 @@ function CampOpsLayoutBody({
                   <div className="camp-ops-header-actions">
                     {showRequestToolbar ? <CampManageHeaderActions /> : null}
                     {showRecoveryToolbar ? <CampRecoveryHeaderActions /> : null}
+                    {showExportToolbar ? <CampRecoveryHeaderActions exportOnly /> : null}
                     {showCreateModeSelect ? <CampCreateModeSelect compact /> : null}
                     {showStageSelect ? <CampWorkingStageSelect compact /> : null}
                   </div>
@@ -143,6 +145,7 @@ export default function CampOpsLayout() {
   const isFeedback = pathname === '/camp-one/feedback';
   const showCampToolbar = isCampsList;
   const showRecoveryToolbar = isRecovery && canManageRecovery;
+  const showExportToolbar = (isFeedback && showFeedbackTab) || (isDoctorConsents && showConsentsTab);
   const showStageSelect = !isCreateCamps && !isRecovery && !isDoctorConsents && !isFeedback;
   const showCreateModeSelect = isCreateCamps;
   // List screens carry the module name (the active tab names the section); Create/Edit forms name the task.
@@ -221,6 +224,7 @@ export default function CampOpsLayout() {
           meta={meta}
           showCampToolbar={showCampToolbar}
           showRecoveryToolbar={showRecoveryToolbar}
+          showExportToolbar={showExportToolbar}
           showStageSelect={showStageSelect}
           showCreateModeSelect={showCreateModeSelect}
           navItems={navItems}

@@ -9491,22 +9491,40 @@
   color: var(--color-text-primary);
 }
 
-/* Doctor Consents: search and download on one line */
-.camp-ops-root .doctor-consents-bar > input[type='search'] {
-  flex: 1 1 240px;
-  width: auto;
-  max-width: 420px;
-}
-
 .doctor-consents-status { align-items: flex-start; }
 
 /* Client feedback: averages page, and the card on a completed camp */
-.camp-ops-root .client-feedback__bar { align-items: flex-end; }
-.camp-ops-root .client-feedback__bar > * { margin-block: 0; }
-.camp-ops-root .client-feedback__views { display: flex; flex-wrap: wrap; gap: 6px; margin-right: auto; }
-.camp-ops-root .client-feedback__client { display: grid; gap: 10px; min-width: 160px; }
-.camp-ops-root .client-feedback__summary { margin: 0 0 var(--space-3); color: var(--color-text-secondary); }
+.camp-ops-root .client-feedback__summary { margin: 0; padding: 0.5rem 0.75rem; font-size: var(--text-body-sm-size); color: var(--color-text-secondary); }
 .camp-ops-root .client-feedback__summary strong { color: var(--color-text-primary); }
+.camp-ops-root .client-feedback__score { min-width: 44px; min-height: 32px; padding: 2px var(--space-2); border: 1px solid var(--line); border-radius: var(--control-radius); background: var(--bg-elevated); color: inherit; font: inherit; cursor: pointer; }
+.camp-ops-root .client-feedback__score:hover { border-color: var(--brand); }
+.camp-ops-root .client-feedback__score small { display: block; font-size: var(--text-caption-size); font-weight: 400; color: var(--color-text-secondary); white-space: nowrap; }
+.rating-evaluation__facts { display: grid; gap: var(--space-2); margin: 0 0 var(--space-4); }
+.rating-evaluation__facts dt { font-size: var(--text-caption-size); color: var(--color-text-secondary); }
+.rating-evaluation__facts dd { margin: 0; color: var(--color-text-primary); }
+.rating-evaluation__options { display: grid; gap: var(--space-2); margin: 0 0 var(--space-4); padding: 0; border: 0; }
+.rating-evaluation__options legend { margin-bottom: var(--space-2); padding: 0; }
+.rating-evaluation__options label { display: flex; align-items: flex-start; gap: var(--space-2); cursor: pointer; }
+.rating-evaluation__options input { flex: none; width: 16px; min-height: 0; height: 16px; margin: 3px 0 0; }
+.rating-evaluation__error { margin: var(--space-2) 0; color: var(--status-danger-text); }
+/* Phones: each camp is a card (responsive.css). Ratings line up on the right, the comment takes the full width. */
+@media (max-width: 640px) {
+  .camp-ops-root .client-feedback__list table[data-mobile-cards] > tbody > tr > td.is-center { grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-height: 40px; box-shadow: inset 0 1px var(--line); }
+  .camp-ops-root .client-feedback__list table[data-mobile-cards] > tbody > tr:not(.list-table__detail) { gap: 0; padding-block: var(--space-4); }
+  .camp-ops-root .client-feedback__list td.is-center::before { padding-top: 0; }
+  .camp-ops-root .client-feedback__list td:nth-child(3) { margin-block: var(--space-1) var(--space-3); }
+  .camp-ops-root .client-feedback__list table[data-mobile-cards] > tbody > tr > td[data-label='Comment'] { display: block; box-shadow: inset 0 1px var(--line); }
+  .camp-ops-root .client-feedback__list td[data-label='Comment']::before { display: block; margin-bottom: var(--space-1); padding-top: var(--space-3); }
+  .camp-ops-root .client-feedback__comment .cell-text__main { white-space: pre-line; }
+  .camp-ops-root .client-feedback__more { min-height: 40px; }
+  .camp-ops-root .client-feedback__score { display: inline-flex; flex-direction: row-reverse; align-items: center; justify-content: flex-start; gap: var(--space-2); min-height: 40px; margin-block: var(--space-1); padding-right: 17px; }
+  .camp-ops-root .client-feedback__plain { width: 44px; text-align: center; }
+}
+/* A long unbroken word must not widen the column and squeeze the headings. */
+.camp-ops-root .client-feedback__comment { overflow-wrap: anywhere; }
+.camp-ops-root .client-feedback__more { margin-top: var(--space-1); padding: 0; border: 0; background: none; color: var(--color-brand-text); font: inherit; font-weight: 600; cursor: pointer; }
+.camp-ops-root .client-feedback__more:hover { text-decoration: underline; }
+.camp-ops-root .client-feedback__full { max-width: 90ch; margin: 0; padding: var(--space-3) var(--space-3) var(--space-2); white-space: pre-line; overflow-wrap: anywhere; }
 .camp-ops-root .camp-low-rating__link { color: inherit; font-weight: 600; text-decoration: underline; white-space: nowrap; }
 .camp-ops-root .camp-low-rating,
 .camp-ops-root .client-feedback__low,

@@ -134,7 +134,8 @@ export function CampRecoveryPanel({ enabled = false, standalone = true, onRestor
       });
       const body = res?.data;
       const rows = body?.data || body?.rows || body || [];
-      const list = Array.isArray(rows) ? rows : [];
+      const all = Array.isArray(rows) ? rows : [];
+      const list = selected.length ? all.filter((camp) => selected.includes(campRowId(camp))) : all;
       const header = [
         'Camp ID',
         'Client',
@@ -165,7 +166,7 @@ export function CampRecoveryPanel({ enabled = false, standalone = true, onRestor
     } finally {
       setExporting(false);
     }
-  }, [search, dateFrom, dateTo]);
+  }, [search, dateFrom, dateTo, selected]);
 
   useEffect(() => {
     if (!enabled) {

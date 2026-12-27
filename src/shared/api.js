@@ -399,22 +399,24 @@ export async function api(path, options = {}, retried = false, networkAttempt = 
   return json;
 }
 
-/** Download an authenticated Excel (or other blob) export from the API. */
-export async function downloadExcel(path, filename, retried = false) {
+/** Download an authenticated Excel (or other blob) export from the API. With `body`, it is sent as a POST. */
+export async function downloadExcel(path, filename, { body, retried = false } = {}) {
   if (accessToken == null) loadStoredToken();
   const headers = {};
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  if (body) headers['Content-Type'] = 'application/json';
 
   const res = await fetch(apiUrl(path), {
     headers,
     credentials: 'include',
+    ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}),
   });
 
   if (!res.ok) {
     if (res.status === 401 && !retried) {
       try {
         await refreshAccessToken();
-        return downloadExcel(path, filename, true);
+        return downloadExcel(path, filename, { body, retried: true });
       } catch {
         /* fall through */
       }

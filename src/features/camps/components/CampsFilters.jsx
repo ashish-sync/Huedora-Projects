@@ -60,6 +60,12 @@ export function CampsFilters({
   activeChips,
   onClearAll,
   showStatusFilter = true,
+  searchPlaceholder = 'Search client, division, doctor…',
+  searchLabel = 'Search camps',
+  /** For lists that only hold past dates. */
+  hideTomorrow = false,
+  /** A list's own dropdown before the dates: { label, value, options: [{ value, label }], onChange }. */
+  choice,
   workingStage = 'request',
 }) {
   const activePreset = matchQuickPreset(dateFrom, dateTo);
@@ -79,11 +85,11 @@ export function CampsFilters({
           <MasterSearchField
             id="camps-search"
             className="camps-filter-search"
-            placeholder="Search client, division, doctor…"
+            placeholder={searchPlaceholder}
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && onSearchSubmit()}
-            aria-label="Search camps"
+            aria-label={searchLabel}
           />
           <button type="button" className="btn secondary btn-compact" onClick={onSearchSubmit}>
             Search
@@ -108,9 +114,15 @@ export function CampsFilters({
             </select>
           )}
 
+          {choice ? (
+            <select className="camps-filter-control camps-filter-status tylo-select" aria-label={choice.label} value={choice.value} onChange={(e) => choice.onChange(e.target.value)}>
+              {choice.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          ) : null}
+
           <div className="camps-filter-group camps-filter-group--dates" role="group" aria-label="Date filters">
             <div className="camps-filter-quick-dates" role="group" aria-label="Quick date filters">
-              {quickPresets.map(({ key, label }) => (
+              {quickPresets.filter(({ key }) => !(hideTomorrow && key === 'tomorrow')).map(({ key, label }) => (
                 <button
                   key={key}
                   type="button"

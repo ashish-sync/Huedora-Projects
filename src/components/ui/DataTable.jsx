@@ -60,7 +60,7 @@ function ToggleButton({ open, label, onClick }) {
  * empty message, row actions and page controls are the same everywhere.
  *
  * @param {string} label what the list holds, for screen readers
- * @param {{ key: string, label: string, width?: string, align?: 'right', nowrap?: boolean,
+ * @param {{ key: string, label: string, width?: string, align?: 'right'|'center', nowrap?: boolean,
  *   render: (row) => any }[]} columns `width` is a share of the table, e.g. '28%'
  * @param {(row, index) => string} rowKey
  * @param {(row) => object[]} [actions] see RowActions; leave out when nobody can act on rows
@@ -76,7 +76,8 @@ function ToggleButton({ open, label, onClick }) {
  * @param {{ key: string, label: string, meta?: any, action?: any, rows: object[], open: boolean,
  *   onToggle: () => void }[]} [groups] shows the rows under headings that open and close, instead of `rows`
  * @param {{ open: Set<string>, onToggle: (key) => void, label: (row, isOpen) => string, render: (row) => any }} [expand]
- *   lets a row open to show more under it; a click anywhere on the row does it
+ *   lets a row open to show more under it; a click anywhere on the row does it. Without `label`, the row has
+ *   no arrow and no click of its own: a button in one of the cells opens it
  * @param {boolean} [embedded] for a table inside a card, a dialog or another table: no border of its own
  * @param {boolean} [autoWidth] columns take the width their text needs, for lists whose columns change
  * @param {boolean} [stickyHeader] on wide screens the headings stay in view while the page scrolls; nothing
@@ -112,8 +113,8 @@ export default function DataTable({
   const shown = groups ? groups.flatMap((group) => group.rows) : rows;
   const rowItems = new Map(actions ? shown.map((row) => [row, actions(row).filter(Boolean)]) : []);
   const asMenu = actionsMenu || [...rowItems.values()].some((items) => items.length > MAX_ICON_ACTIONS);
-  const span = columns.length + [actions, selection, expand].filter(Boolean).length;
-  const onRow = onRowClick || (expand ? (row) => expand.onToggle(rowKey(row)) : undefined);
+  const span = columns.length + [actions, selection, expand?.label].filter(Boolean).length;
+  const onRow = onRowClick || (expand?.label ? (row) => expand.onToggle(rowKey(row)) : undefined);
   const rowClass = (row, key) =>
     [
       onRow && 'is-clickable',
@@ -122,7 +123,7 @@ export default function DataTable({
     ]
       .filter(Boolean)
       .join(' ') || undefined;
-  const alignClass = (column) => (column.align === 'right' ? 'is-right' : column.nowrap ? 'is-nowrap' : undefined);
+  const alignClass = (column) => (column.align ? `is-${column.align}` : column.nowrap ? 'is-nowrap' : undefined);
 
   const renderRow = (row, i) => {
     const key = rowKey(row, i);
@@ -131,7 +132,7 @@ export default function DataTable({
     return (
       <Fragment key={key}>
         <tr className={rowClass(row, key)} onClick={onRow ? () => onRow(row) : undefined}>
-          {expand ? (
+          {expand?.label ? (
             <td className="list-table__check" onClick={(e) => e.stopPropagation()}>
               <ToggleButton open={isOpen} label={expand.label(row, isOpen)} onClick={() => expand.onToggle(key)} />
             </td>
@@ -227,7 +228,7 @@ export default function DataTable({
         <table style={minWidth ? { minWidth } : undefined}>
           <thead>
             <tr>
-              {expand ? <th scope="col" className="list-table__check" aria-label="Expand" /> : null}
+              {expand?.label ? <th scope="col" className="list-table__check" aria-label="Expand" /> : null}
               {selection && !selection.onToggleAll ? (
                 <th scope="col" className="list-table__check" aria-label="Select" />
               ) : null}

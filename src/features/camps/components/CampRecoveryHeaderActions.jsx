@@ -1,6 +1,7 @@
 import { useCampRecoveryActions } from '../CampRecoveryActionsContext.jsx';
 
-export function CampRecoveryHeaderActions() {
+/** Top-right buttons of a Camp One list. `exportOnly` is for lists with nothing to restore. */
+export function CampRecoveryHeaderActions({ exportOnly = false }) {
   const {
     selectedCount,
     exporting,
@@ -15,28 +16,30 @@ export function CampRecoveryHeaderActions() {
   return (
     <div className="inv-header-actions camp-header-toolbar">
       <div className="camp-export-actions">
-        <button
-          type="button"
-          className={`btn btn-compact${hasSelection ? '' : ' secondary'}`}
-          disabled={!hasSelection || busy || typeof onRestore !== 'function'}
-          aria-disabled={!hasSelection || busy || typeof onRestore !== 'function'}
-          title={hasSelection ? `Restore ${selectedCount} selected camp${selectedCount === 1 ? '' : 's'}` : 'Select camps to restore'}
-          onClick={() => {
-            if (hasSelection && typeof onRestore === 'function') onRestore();
-          }}
-        >
-          {hasSelection ? `Restore (${selectedCount})` : 'Restore'}
-        </button>
+        {exportOnly ? null : (
+          <button
+            type="button"
+            className={`btn btn-compact${hasSelection ? '' : ' secondary'}`}
+            disabled={!hasSelection || busy || typeof onRestore !== 'function'}
+            aria-disabled={!hasSelection || busy || typeof onRestore !== 'function'}
+            title={hasSelection ? `Restore ${selectedCount} selected camp${selectedCount === 1 ? '' : 's'}` : 'Select camps to restore'}
+            onClick={() => {
+              if (hasSelection && typeof onRestore === 'function') onRestore();
+            }}
+          >
+            {hasSelection ? `Restore (${selectedCount})` : 'Restore'}
+          </button>
+        )}
         <button
           type="button"
           className="btn secondary btn-compact"
           disabled={busy || typeof onExport !== 'function'}
-          title="Export deleted camps in the current search/date view"
+          title={hasSelection ? 'Export the ticked rows' : 'Export everything in the current search and dates'}
           onClick={() => {
             if (typeof onExport === 'function') onExport();
           }}
         >
-          {exporting ? 'Exporting…' : 'Export'}
+          {exporting ? 'Exporting…' : hasSelection ? `Export (${selectedCount})` : 'Export'}
         </button>
       </div>
     </div>

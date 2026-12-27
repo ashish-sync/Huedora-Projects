@@ -10,9 +10,12 @@ vi.mock('../useCampOpsAuth.js', () => ({ useCampOpsAuth: () => ({ canSeeClientFe
 import { RATINGS } from './feedbackRatings.js';
 import { LowRatingNotice } from './LowRatingNotice.jsx';
 import { campFeedbackApi } from '../executor/campExecuteApi.js';
+import { CampRecoveryActionsProvider } from '../CampRecoveryActionsContext.jsx';
+import { CampRecoveryHeaderActions } from '../components/CampRecoveryHeaderActions.jsx';
 import { campApi } from '../campOpsApi.js';
 
 const camp = { doctorName: 'Rao', date: 'Friday, 15 January 2027', bookingId: 'CMP-1' };
+const showResults = () => render(<MemoryRouter><CampRecoveryActionsProvider><CampRecoveryHeaderActions exportOnly /><ClientFeedbackPage /></CampRecoveryActionsProvider></MemoryRouter>);
 const open = () => render(<MemoryRouter initialEntries={['/f/abc']}><Routes><Route path="/f/:token" element={<CampFeedbackPage />} /></Routes></MemoryRouter>);
 const rate = (label, name) => fireEvent.click(within(screen.getByRole('group', { name: label })).getByRole('radio', { name }));
 afterEach(() => {
@@ -89,35 +92,102 @@ describe('for staff', () => {
     expect(call).toHaveBeenCalledWith('c1', 'problem');
   });
 
-  it('shows every answer, then averages', async () => {
-    const group = (name) => [{ key: name, name, responses: 2, averages: { ...ratings, overall: 3.5 } }];
+  it('shows every answer, searches and exports', async () => {
     vi.spyOn(campApi, 'feedbackResults').mockResolvedValue({ data: { data: {
-      clients: ['Intas', 'Sun'], asked: 5, answered: 2, averages: { ...ratings, overall: 3.5 }, byHcw: group('Asha Patil'), byClient: group('Intas'), byProgramme: group('Intas · Aleron'),
+      asked: 5, answered: 2, averages: { ...ratings, overall: 3.5 },
       responses: [{ id: 'c1', campId: 'CMP-1', campDate: '2027-01-15', clientName: 'Intas', ratings, comment: 'Came late' }],
     } } });
-    render(<MemoryRouter><ClientFeedbackPage /></MemoryRouter>);
+    showResults();
     expect((await screen.findByRole('link', { name: 'CMP-1' })).getAttribute('href')).toBe('/camp-one/manage/c1/edit');
-    fireEvent.click(screen.getByRole('button', { name: 'HCW-wise' }));
-    expect(screen.getByText('Asha Patil')).toBeTruthy();
-    expect(screen.getAllByText('3.5').length).toBe(2);
-    fireEvent.click(screen.getByRole('button', { name: 'Programme-wise' }));
-    expect(screen.getByText('Intas · Aleron')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Select CMP-1'));
+    expect(screen.getByRole('button', { name: 'Export (1)' })).toBeTruthy();
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
+      '', 'Camp ID', 'Camp Reference', 'Punctuality', 'Behavior & Grooming', 'Knowledge & Skill', 'Equipment & Supplies', 'Overall Experience', 'Comment',
+    ]);
 
-    // The download has the same dates and client as the screen.
-    fireEvent.change(screen.getByLabelText('Client'), { target: { value: 'Intas' } });
-    await waitFor(() => expect(campApi.feedbackResults).toHaveBeenLastCalledWith({ dateFrom: '', dateTo: '', client: 'Intas' }));
+    // The download has the same search and dates as the screen.
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: ' Asha ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    const filters = { search: 'Asha', dateFrom: '', dateTo: '' };
+    await waitFor(() => expect(campApi.feedbackResults).toHaveBeenLastCalledWith(filters));
     const download = vi.spyOn(campApi, 'downloadFeedback').mockRejectedValue(new Error('Try later'));
-    const button = screen.getByRole('button', { name: 'Download Excel' });
+    const button = screen.getByRole('button', { name: 'Export' });
     await waitFor(() => expect(button.disabled).toBe(false));
     fireEvent.click(button);
-    expect(download).toHaveBeenCalledWith({ dateFrom: '', dateTo: '', client: 'Intas' });
+    expect(download).toHaveBeenCalledWith(filters, undefined);
     expect(await screen.findByText('Try later')).toBeTruthy();
+  });
+
+  it('evaluates a rating below 4 without changing the stars', async () => {
+    const answer = { id: 'c1', campId: 'CMP-1', campDate: '2027-01-15', hcwName: 'Asha', ratings: { ...ratings, punctuality: 3 }, comment: '', arrival: { startTime: '10:30', inTime: '10:20', minutes: -10 } };
+    vi.spyOn(campApi, 'feedbackResults').mockResolvedValue({ data: { data: { asked: 1, answered: 1, averages: { ...ratings, overall: 4 }, responses: [answer] } } });
+    const save = vi.spyOn(campApi, 'evaluateFeedback').mockResolvedValue({ data: { data: { id: 'c1', evaluations: { punctuality: { result: 'notValid', note: 'Reached early' } } } } });
+    showResults();
+    const cell = await screen.findByRole('button', { name: /^Punctuality 3, not evaluated/ });
+    expect(screen.queryByRole('button', { name: /^Overall Experience/ })).toBeNull();
+    fireEvent.click(cell);
+    expect(screen.getByText(/10 minutes early/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: /Not valid/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/say why/);
+    expect(save).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Reason (required)'), { target: { value: 'Reached early' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('button', { name: /^Punctuality 3, Not valid/ })).toBeTruthy();
+    expect(save).toHaveBeenCalledWith('c1', { rating: 'punctuality', result: 'notValid', note: 'Reached early' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('lists and exports camps by whether their ratings below 4 are evaluated', async () => {
+    const good = { punctuality: 5, behaviour: 5, knowledge: 4, equipment: 5, overall: 5 };
+    const done = { result: 'valid', note: '' };
+    const camp = (id, over, evaluations = {}) => ({ id, campId: `CMP-${id}`, campDate: '2027-01-15', ratings: { ...good, ...over }, comment: '', evaluations });
+    vi.spyOn(campApi, 'feedbackResults').mockResolvedValue({ data: { data: { asked: 5, answered: 4, averages: good, responses: [
+      camp('1', {}), camp('2', { punctuality: 3 }), camp('3', { overall: 2 }, { overall: done }), camp('4', { overall: 2, equipment: 1 }, { overall: done }),
+    ] } } });
+    vi.spyOn(campApi, 'evaluateFeedback').mockResolvedValue({ data: { data: { id: '2', evaluations: { punctuality: done } } } });
+    const download = vi.spyOn(campApi, 'downloadFeedback').mockResolvedValue();
+    showResults();
+    const listed = () => screen.queryAllByRole('link', { name: /^CMP-/ }).map((link) => link.textContent);
+    const choose = (value) => fireEvent.change(screen.getByRole('combobox', { name: 'Evaluation' }), { target: { value } });
+    await screen.findByRole('link', { name: 'CMP-1' });
+    choose('evaluated');
+    expect(listed()).toEqual(['CMP-3']);
+    choose('notEvaluated');
+    expect(listed()).toEqual(['CMP-2', 'CMP-4']);
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    expect(download).toHaveBeenCalledWith({ search: '', dateFrom: '', dateTo: '' }, ['2', '4']);
+    fireEvent.click(screen.getByRole('button', { name: /^Punctuality 3/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Valid/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(listed()).toEqual(['CMP-4']));
+    choose('evaluated');
+    expect(listed()).toEqual(['CMP-2', 'CMP-3']);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    await waitFor(() => expect(listed()).toHaveLength(4));
+  });
+
+  it('opens a long comment in full under its row', async () => {
+    const long = 'The worker was late. '.repeat(20).trim();
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function height() { return this.textContent === long ? 200 : 0; });
+    vi.spyOn(campApi, 'feedbackResults').mockResolvedValue({ data: { data: { asked: 2, answered: 2, averages: { ...ratings, overall: 4 }, responses: [
+      { id: 'c1', campId: 'CMP-1', campDate: '2027-01-15', ratings, comment: long }, { id: 'c2', campId: 'CMP-2', campDate: '2027-01-15', ratings, comment: 'Good' },
+    ] } } });
+    showResults();
+    const more = await screen.findByRole('button', { name: 'Read more, comment for CMP-1' });
+    expect(screen.queryByRole('button', { name: /comment for CMP-2/ })).toBeNull();
+    expect(screen.getAllByText(long)).toHaveLength(1);
+    fireEvent.click(more);
+    expect(screen.getAllByText(long)).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Show less, comment for CMP-1' }));
+    expect(screen.getAllByText(long)).toHaveLength(1);
   });
 
   it('loads nothing for people who are not Admins', () => {
     access.admin = false;
     const load = vi.spyOn(campApi, 'feedbackResults');
-    render(<MemoryRouter><ClientFeedbackPage /></MemoryRouter>);
+    showResults();
     expect(screen.getByText(/do not have access/)).toBeTruthy();
     expect(load).not.toHaveBeenCalled();
     access.admin = true;

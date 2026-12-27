@@ -44,6 +44,7 @@
 }
 
 .list-table .is-right { text-align: right; font-variant-numeric: tabular-nums; }
+.list-table .is-center { text-align: center; font-variant-numeric: tabular-nums; }
 
 .list-table td.is-nowrap { white-space: nowrap; }
 

@@ -250,6 +250,11 @@
     --camp-tab-columns: 2;
   }
 
+  /* Five tabs: one row on a tablet; on a phone they wrap, and each row is filled. */
+  .app-shell .camp-ops-root .module-sub-nav--segmented:has(> :nth-child(5):last-child) {
+    --camp-tab-columns: 5;
+  }
+
   .app-shell .camp-ops-root .module-sub-nav--segmented .module-sub-nav__link {
     padding-inline: var(--space-1);
     font-size: max(0.78rem, var(--text-min-size));
@@ -279,9 +284,37 @@
     flex: 0 0 auto;
     width: auto !important;
   }
+
+  /* Export alone sits beside the page name. */
+  .app-shell .camp-ops-root .camp-ops-strip.is-export-only .camp-ops-strip__headline {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+
+  .app-shell .camp-ops-root .camp-ops-strip.is-export-only .camp-ops-strip__title-block { flex: 1 1 auto; }
+  .app-shell .camp-ops-root .camp-ops-strip.is-export-only .camp-ops-strip__actions { flex: none; width: auto; }
+  #root .camp-ops-strip.is-export-only .camp-ops-header-actions .camp-export-actions { grid-template-columns: auto; }
+
+  /* Two or three quick dates share the row. */
+  .app-shell .camp-ops-root .camps-filter-quick-dates {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 640px) {
+  .app-shell .camp-ops-root .module-sub-nav--segmented:has(> :nth-child(5):last-child) {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .app-shell .camp-ops-root .module-sub-nav--segmented:has(> :nth-child(5):last-child) > .module-sub-nav__link {
+    flex: 1 1 auto;
+    width: auto;
+    padding-inline: 2px;
+  }
+
   /* Search input + Search button on one row. */
   .app-shell .camp-ops-root .camps-filter-group--search {
     flex-wrap: nowrap !important;

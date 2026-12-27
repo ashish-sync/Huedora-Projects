@@ -173,9 +173,12 @@ export const campApi = {
   reject: (id, payload = {}) => post(`${BASE}/camps/${id}/reject`, payload),
   hcwStillComing: (id) => post(`${BASE}/camps/${id}/hcw-backout/still-coming`, {}),
   feedbackCheck: (id, result) => post(`${BASE}/camps/${id}/feedback-check`, { result }),
+  /** `result`: 'valid', 'notValid', or '' to remove it. */
+  evaluateFeedback: (id, body) => post(`${BASE}/camps/${id}/feedback/evaluation`, body),
   feedback: (id) => get(`${BASE}/camps/${id}/feedback`),
   feedbackResults: (params) => get(`${BASE}/feedback`, params),
-  downloadFeedback: (params) => downloadExcel(`${BASE}/feedback/export${toQuery(params)}`, 'Client_Feedback.xlsx'),
+  /** `ids` limits the file to those answers. */
+  downloadFeedback: (params, ids) => downloadExcel(`${BASE}/feedback/export${toQuery(params)}`, 'Client_Feedback.xlsx', ids ? { body: { ids } } : {}),
   requestInformation: (id, payload = {}) => post(`${BASE}/camps/${id}/request-information`, payload),
   cancel: (id, payload = {}) => post(`${BASE}/camps/${id}/cancel`, payload),
   close: (id, payload = {}) => post(`${BASE}/camps/${id}/close`, payload),
@@ -215,7 +218,8 @@ export const campApi = {
   consentSummary: (id) => get(`${BASE}/camps/${id}/consent-summary`),
   stopYearlyConsent: (id) => post(`${BASE}/camps/${id}/yearly-consent/stop`),
   doctorConsents: () => get(`${BASE}/doctor-consents`),
-  downloadDoctorConsents: () => downloadExcel(`${BASE}/doctor-consents/export`, 'Doctor_Consents.xlsx'),
+  /** `ids` limits the file to those consents. */
+  downloadDoctorConsents: (ids) => downloadExcel(`${BASE}/doctor-consents/export`, 'Doctor_Consents.xlsx', ids ? { body: { ids } } : {}),
   campPatients: (id) => get(`${BASE}/camps/${id}/patients`),
   downloadCampPatients: (id, campId = '') => downloadExcel(
     `${BASE}/camps/${id}/patients/export`,

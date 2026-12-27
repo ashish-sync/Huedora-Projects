@@ -136,6 +136,8 @@ export default function LocalWeather() {
   const hi = round(today?.maxTempC);
   const lo = round(today?.minTempC);
   const details = [
+    place?.name || 'Your area',
+    hi != null && lo != null ? `high ${hi} °C, low ${lo} °C` : '',
     `Feels like ${round(current.feelsLikeC)} °C`,
     current.humidity != null ? `humidity ${current.humidity}%` : '',
     today?.chanceOfRain ? `${today.chanceOfRain}% chance of rain today` : '',

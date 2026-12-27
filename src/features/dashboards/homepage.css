@@ -4228,6 +4228,23 @@
   .tylo-home-ops-grid .tylo-home-welcome-bucket { min-height: 42px; padding-block: 1px; gap: 1px; }
 }
 
+/* From 1280px the card has a fixed height (below that it grows), so it can be measured. */
+@media screen and (min-width: 1280px) and (max-width: 1439px) and (pointer: fine) {
+  /* A short Camp quality card tightens up, so both rows of tiles show without scrolling. */
+  .tylo-home-ops-grid > .tylo-home-greeting-panel { container: camp-quality / size; }
+  @container camp-quality (max-height: 270px) {
+    .tylo-home-ops-grid .tylo-home-greeting.has-weather { padding-bottom: var(--space-1); }
+    .tylo-home-ops-grid .tylo-home-welcome-metrics { gap: 6px; }
+    .tylo-home-ops-grid .tylo-home-welcome-controls { gap: 6px; }
+    .tylo-home-ops-grid .tylo-home-welcome-metric-body { margin-top: 0; }
+    .tylo-home-ops-grid .tylo-home-welcome-buckets { grid-auto-rows: minmax(38px, 68px); }
+    .tylo-home-ops-grid .tylo-home-welcome-bucket { min-height: 38px; }
+    .tylo-home-ops-grid .local-weather { min-height: 24px; padding: 0; border: 0; }
+    .tylo-home-ops-grid .local-weather__icon { width: 24px; height: 24px; }
+    .tylo-home-ops-grid .local-weather__meta { display: none; } /* also in the weather's tooltip */
+  }
+}
+
 [data-theme='dark'] .tylo-home,
 html[data-theme='dark'] .tylo-home,
 .dark .tylo-home,

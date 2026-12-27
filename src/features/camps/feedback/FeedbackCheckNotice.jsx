@@ -22,7 +22,7 @@ export function FeedbackCheckNotice({ camp, campId, onSettled }) {
     <div className="camp-start-time-notice">
       <span>
         {camp.feedbackCheckReason}. Did the client have a problem at this camp? “Had a problem” sends them an apology with the
-        feedback request. Without an answer, the request goes out one day after the camp was marked complete.
+        feedback request. Without an answer, the request goes out at 12 noon on the day after the camp.
       </span>
       <button type="button" className="btn secondary btn-sm" disabled={busy} onClick={() => answer('ok')}>No problem</button>
       <button type="button" className="btn secondary btn-sm" disabled={busy} onClick={() => answer('problem')}>Had a problem</button>

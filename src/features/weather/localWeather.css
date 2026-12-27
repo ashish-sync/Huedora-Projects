@@ -1,25 +1,30 @@
 /* Home page header: weather where you are. Tokens only; follows the home page's light and dark colours. */
 
 .tylo-home-ops-grid .tylo-home-greeting.has-weather {
-  flex-direction: row;
-  flex-wrap: wrap;
+  /* Date on its own line; weather shares the subtitle's line, so it never adds a row. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
+  gap: 2px var(--space-3);
+  padding-bottom: var(--space-2);
 }
 
 .tylo-home-greeting-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+  display: contents;
+}
+
+.tylo-home-ops-grid .has-weather .tylo-home-greeting-title {
+  grid-column: 1 / -1;
+}
+
+.tylo-home-ops-grid .has-weather .tylo-home-greeting-date {
+  margin: 0;
 }
 
 .local-weather {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  margin-bottom: var(--space-2);
   color: var(--home-text, var(--color-text-primary));
   white-space: nowrap;
 }

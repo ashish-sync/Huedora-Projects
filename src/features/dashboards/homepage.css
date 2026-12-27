@@ -2290,7 +2290,7 @@
 .tylo-home-welcome-metric-body {
   flex: 1 1 auto;
   min-height: 0;
-  overflow: hidden;
+  overflow: hidden auto; /* very short windows scroll instead of hiding tiles */
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -2353,7 +2353,6 @@
   font-size: var(--text-min-size);
   font-weight: 600;
   line-height: 1.25;
-  min-height: calc(1.25em * 2);
   color: var(--home-secondary);
   white-space: normal;
   overflow: hidden;
@@ -4211,7 +4210,13 @@
   }
 
   /* Five status tiles: three, then two, so 12px labels such as "Consistent" fit. */
-  .tylo-home-ops-grid .tylo-home-welcome-buckets { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .tylo-home-ops-grid .tylo-home-welcome-buckets {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    /* Both rows fit a short window, and grow when the card has room. */
+    grid-auto-rows: minmax(42px, 68px);
+    flex: 1 1 auto;
+    gap: 6px;
+  }
   .tylo-home-ops-grid .tylo-home-welcome-buckets > * { grid-column: span 2; }
   .tylo-home-ops-grid .tylo-home-welcome-buckets > :nth-child(n + 4) { grid-column: span 3; }
 
@@ -4220,7 +4225,7 @@
   .tylo-home-ops-grid .tylo-home-welcome-range-apply { padding-inline: 10px; }
 
   .tylo-home-ops-grid .tylo-home-schedule-table :is(th, td) { padding: 6px 4px; }
-  .tylo-home-ops-grid .tylo-home-welcome-bucket { min-height: 56px; }
+  .tylo-home-ops-grid .tylo-home-welcome-bucket { min-height: 42px; padding-block: 1px; gap: 1px; }
 }
 
 [data-theme='dark'] .tylo-home,

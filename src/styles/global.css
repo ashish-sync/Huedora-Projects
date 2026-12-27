@@ -268,6 +268,12 @@ textarea {
   object-fit: contain;
 }
 
+/* The round mark's navy side is hard to see on dark. */
+[data-theme='dark'] .brand-logo {
+  border-radius: 50%;
+  background: #fff;
+}
+
 .brand:hover .brand-wordmark,
 .brand:focus-visible .brand-wordmark {
   opacity: 0.92;

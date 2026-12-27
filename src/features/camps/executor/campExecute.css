@@ -86,15 +86,6 @@
   object-fit: contain;
 }
 
-.camp-execute__brand span {
-  display: block;
-  color: var(--ce-ink-soft);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  text-transform: uppercase; /* brand mark keeps its capitals */
-}
-
 .camp-execute__center-logo {
   display: block;
   width: auto;
@@ -1070,11 +1061,6 @@
     height: 30px;
   }
 
-  .camp-execute__brand span {
-    font-size: 0.62rem;
-  text-transform: uppercase; /* brand mark keeps its capitals */
-}
-
   .camp-execute__camp-id strong {
     font-size: 1.08rem;
   }
@@ -1114,11 +1100,6 @@
   .camp-execute--fit .camp-execute__brand-logo {
     height: 28px;
   }
-
-  .camp-execute--fit .camp-execute__brand span {
-    font-size: 0.6rem;
-  text-transform: uppercase; /* brand mark keeps its capitals */
-}
 
   .camp-execute--fit .camp-execute__steps {
     padding: 0.45rem 0.85rem 0.1rem;
@@ -1193,11 +1174,6 @@
 }
 
 @media (max-height: 640px) {
-  .camp-execute--fit .camp-execute__brand span {
-    display: none;
-  text-transform: uppercase; /* brand mark keeps its capitals */
-}
-
   .camp-execute--fit .camp-execute__meta-value {
     -webkit-line-clamp: 1;
   }

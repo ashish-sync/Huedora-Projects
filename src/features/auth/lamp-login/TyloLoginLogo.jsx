@@ -14,7 +14,7 @@ export default function TyloLoginLogo({ className = '' }) {
         onError={(e) => {
           if (e.currentTarget.dataset.fallback === '1') return;
           e.currentTarget.dataset.fallback = '1';
-          e.currentTarget.src = '/brand/tylo-logo.jpg';
+          e.currentTarget.src = '/brand/tylo-logo.png';
         }}
       />
     </div>

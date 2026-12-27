@@ -100,6 +100,13 @@
   -webkit-user-drag: none;
 }
 
+[data-theme='dark'] .proof-portal__logo {
+  /* The logo's navy letters vanish on a dark page, so it sits on a white plate. */
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: #fff;
+}
+
 .proof-portal__product {
   position: absolute;
   left: 50%;

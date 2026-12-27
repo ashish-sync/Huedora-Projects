@@ -347,8 +347,10 @@ html[data-theme='dark'] .legal-page__ticket {
 
 [data-theme='dark'] .legal-page__logo,
 html[data-theme='dark'] .legal-page__logo {
-  /* Transparent HD mark; slight lift so blue gradients stay crisp on dark canvas */
-  filter: brightness(1.08) contrast(1.04);
+  /* The logo's navy letters vanish on a dark page, so it sits on a white plate. */
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: #fff;
 }
 
 @media (max-width: 720px) {

@@ -1,79 +1,95 @@
+/**
+ * Makes every Tylo logo file from one transparent source: scripts/brand/tylo-logo-source.webp.
+ * For a new logo, replace the source, check EMBLEM below, and run from Client:
+ *   node scripts/generate-brand-assets.mjs
+ * Email pictures come from tylo-logo-clear.png through Server/scripts/build-email-images.mjs.
+ */
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import sharp from 'sharp';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const source = process.argv[2];
-if (!source || !fs.existsSync(source)) {
-  console.error('Usage: node generate-brand-assets.mjs <source-png>');
-  process.exit(1);
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const source = path.join(root, 'scripts/brand/tylo-logo-source.webp');
+const publicDir = path.join(root, 'public');
+const brandDir = path.join(publicDir, 'brand');
+const serverAssets = path.join(root, '../Server/assets');
+
+/** The round mark in the source, in pixels. */
+const EMBLEM = { cx: 1607, cy: 345.5, r: 280.5 };
+/** All wide logos are 8:3, so no page needs a new size when the logo changes. */
+const RATIO = 8 / 3;
+const CLEAR = { r: 0, g: 0, b: 0, alpha: 0 };
+
+const { data, info } = await sharp(source).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+const emblem = Buffer.from(data);
+for (let i = 0; i < data.length; i += 4) {
+  // Solid parts fully solid, and no faint dust around the letters.
+  const alpha = Math.max(0, Math.min(255, Math.round(((data[i + 3] - 16) * 255) / (236 - 16))));
+  data[i + 3] = alpha;
+  const x = (i / 4) % info.width;
+  const y = Math.floor(i / 4 / info.width);
+  emblem[i + 3] = Math.hypot(x - EMBLEM.cx, y - EMBLEM.cy) <= EMBLEM.r ? alpha : 0;
 }
 
-const publicDir = path.join(__dirname, '../public');
-const serverAssets = path.join(__dirname, '../../server/assets');
-const logoDataUrlFile = path.join(__dirname, '../src/shared/tyloLogoDataUrl.js');
+const raw = { width: info.width, height: info.height, channels: 4 };
+const trimmed = await sharp(data, { raw }).trim({ background: CLEAR, threshold: 1 }).png().toBuffer({ resolveWithObject: true });
+const width = Math.ceil(Math.max(trimmed.info.width, trimmed.info.height * RATIO) * 1.02);
+const wideLogo = await sharp(trimmed.data)
+  .resize({ width, height: Math.round(width / RATIO), fit: 'contain', background: CLEAR, withoutEnlargement: true })
+  .png().toBuffer();
+const box = Math.round(EMBLEM.r * 2);
+const mark = await sharp(emblem, { raw })
+  .extract({ left: Math.round(EMBLEM.cx - EMBLEM.r), top: Math.round(EMBLEM.cy - EMBLEM.r), width: box, height: box })
+  .png().toBuffer();
 
-fs.mkdirSync(publicDir, { recursive: true });
-fs.mkdirSync(serverAssets, { recursive: true });
-fs.mkdirSync(path.dirname(logoDataUrlFile), { recursive: true });
+// Full colour: a limited palette would streak the blue fades.
+const png = { compressionLevel: 9 };
+// Shown small, often on weak phone networks, where 256 colours look the same.
+const smallPng = { compressionLevel: 9, palette: true, quality: 100, dither: 1 };
+const wide = (w) => sharp(wideLogo).resize(w, Math.round(w / RATIO));
+const square = (size) => sharp(mark).resize(size, size);
+const write = async (picture, ...file) => {
+  const target = path.join(...file);
+  await picture.toFile(target);
+  console.log(`${path.relative(path.join(root, '..'), target)}  ${Math.round(fs.statSync(target).size / 1024)} KB`);
+};
 
-/** Turn near-black pixels transparent for a clean logo on any background. */
-async function removeBlackBackground(inputPath) {
-  const { data, info } = await sharp(inputPath).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  const { width, height, channels } = info;
-  const threshold = 42;
+await write(wide(1344).png(png), brandDir, 'tylo-logo-clear.png');
+await write(wide(816).png(png), brandDir, 'tylo-logo.png');
+await write(wide(480).png(smallPng), brandDir, 'tylo-logo-small.png');
+// On white, for places that cannot show a transparent picture.
+await write(wide(1344).flatten({ background: '#fff' }).jpeg({ quality: 92, chromaSubsampling: '4:4:4' }), brandDir, 'tylo-logo.jpg');
+await write(wide(480).flatten({ background: '#fff' }).jpeg({ quality: 92, chromaSubsampling: '4:4:4' }), brandDir, 'tylo-logo-small.jpg');
 
-  for (let i = 0; i < data.length; i += channels) {
-    const r = data[i];
-    const g = data[i + 1];
-    const b = data[i + 2];
-    if (r <= threshold && g <= threshold && b <= threshold) {
-      data[i + 3] = 0;
-    }
-  }
+await write(square(256).png(smallPng), brandDir, 'tylo-emblem-256.png');
+await write(square(512).png(png), publicDir, 'tylo-one-logo.png');
+await write(square(512).png(png), serverAssets, 'tylo-logo.png');
+await write(square(32).png(png), publicDir, 'favicon-32.png');
+await write(square(48).png(png), publicDir, 'favicon-48.png');
+// iPhones paint clear areas black, so the home screen icon is on white.
+await write(square(148).flatten({ background: '#fff' }).extend({ top: 16, bottom: 16, left: 16, right: 16, background: '#fff' }).png(png), publicDir, 'apple-touch-icon.png');
 
-  return sharp(data, { raw: { width, height, channels } }).png().trim().toBuffer();
-}
+// A real .ico: a list of sizes, then their PNG data.
+const icons = await Promise.all([16, 32, 48].map(async (size) => ({ size, bytes: await square(size).png(png).toBuffer() })));
+const header = Buffer.alloc(6 + 16 * icons.length);
+header.writeUInt16LE(1, 2);
+header.writeUInt16LE(icons.length, 4);
+let offset = header.length;
+icons.forEach(({ size, bytes }, i) => {
+  const at = 6 + 16 * i;
+  header.writeUInt8(size, at);
+  header.writeUInt8(size, at + 1);
+  header.writeUInt16LE(1, at + 4);
+  header.writeUInt16LE(32, at + 6);
+  header.writeUInt32LE(bytes.length, at + 8);
+  header.writeUInt32LE(offset, at + 12);
+  offset += bytes.length;
+});
+fs.writeFileSync(path.join(publicDir, 'favicon.ico'), Buffer.concat([header, ...icons.map((icon) => icon.bytes)]));
 
-const cleaned = await removeBlackBackground(source);
-
-const outputs = [
-  { file: path.join(publicDir, 'tylo-one-logo.png'), size: 512 },
-  { file: path.join(serverAssets, 'tylo-logo.png'), size: 512 },
-  { file: path.join(publicDir, 'favicon-32.png'), size: 32 },
-  { file: path.join(publicDir, 'favicon-48.png'), size: 48 },
-  { file: path.join(publicDir, 'apple-touch-icon.png'), size: 180 },
-];
-
-for (const { file, size } of outputs) {
-  await sharp(cleaned)
-    .resize(size, size, {
-      fit: 'contain',
-      background: { r: 0, g: 0, b: 0, alpha: 0 },
-    })
-    .png()
-    .toFile(file);
-  console.log('Wrote', file);
-}
-
-// favicon.ico (32px PNG wrapped as ICO for broad browser support)
-const faviconPng = path.join(publicDir, 'favicon.ico.png');
-await sharp(cleaned)
-  .resize(32, 32, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-  .png()
-  .toFile(faviconPng);
-await sharp(faviconPng).toFile(path.join(publicDir, 'favicon.ico'));
-fs.unlinkSync(faviconPng);
-console.log('Wrote', path.join(publicDir, 'favicon.ico'));
-
-const logo512 = await sharp(cleaned)
-  .resize(512, 512, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-  .png()
-  .toBuffer();
-const dataUrl = `data:image/png;base64,${logo512.toString('base64')}`;
+const dataUrl = `data:image/png;base64,${(await square(512).png(png).toBuffer()).toString('base64')}`;
 fs.writeFileSync(
-  logoDataUrlFile,
+  path.join(root, 'src/shared/tyloLogoDataUrl.js'),
   `/** Auto-generated by scripts/generate-brand-assets.mjs — do not edit by hand */\nexport const TYLO_LOGO_DATA_URL = ${JSON.stringify(dataUrl)};\n`
 );
-console.log('Wrote', logoDataUrlFile);

@@ -98,7 +98,7 @@ export default function CampFeedbackPage() {
   return (
     <div className="camp-execute camp-feedback">
       <main className="camp-execute__body">
-        <img className="camp-feedback__logo" src="/brand/tylo-logo-small.jpg" alt="TYLO" width={140} height={48} />
+        <img className="camp-feedback__logo" src="/brand/tylo-logo-small.png" alt="TYLO" width={140} height={48} />
         <section className="camp-execute__card">
           <h1 className="camp-execute__section-title">How was the service at this camp?</h1>
           <dl className="camp-feedback__camp">

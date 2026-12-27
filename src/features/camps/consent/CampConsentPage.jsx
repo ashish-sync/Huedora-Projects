@@ -85,7 +85,7 @@ export default function CampConsentPage() {
   return (
     <div className="camp-execute camp-consent-page" lang={lang}>
       <main className="camp-execute__body">
-        <img className="camp-consent-page__logo" src="/brand/tylo-logo-small.jpg" alt="TYLO" width={140} height={48} />
+        <img className="camp-consent-page__logo" src="/brand/tylo-logo-small.png" alt="TYLO" width={140} height={48} />
         <section className="camp-execute__card">
           <h1 className="camp-execute__section-title">{words.title[data.role === 'patient' ? 'patient' : 'camp']}</h1>
           <p className="camp-execute__meta-value">{[camp.clinic, camp.city].filter(Boolean).join(', ')}</p>

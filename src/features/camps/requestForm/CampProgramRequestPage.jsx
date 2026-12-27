@@ -33,7 +33,7 @@ import '../campOps.theme.css';
 import '../executor/campExecute.css';
 import './campProgramRequest.css';
 
-const TYLO_LOGO_SRC = '/brand/tylo-logo.jpg';
+const TYLO_LOGO_SRC = '/brand/tylo-logo-small.png';
 
 const FORM_STRING_FIELDS = [
   'campaignName', 'campaignType', 'doctorName', 'doctorCode', 'campAddress', 'city', 'state', 'district',

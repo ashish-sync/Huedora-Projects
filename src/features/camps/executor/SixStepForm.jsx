@@ -55,7 +55,7 @@ function ReachStep({ camp, onNext }) {
   const place = hasCoords(camp) ? `${camp.latitude},${camp.longitude}` : [camp.clinicName, camp.clinicAddress].filter(Boolean).join(', ');
   return (
     <Shell step={1} foot={<MainButton onClick={onNext}>I have reached</MainButton>}>
-      <img className="six-step__logo" src="/brand/tylo-logo-small.jpg" alt="TYLO" width={120} height={41} decoding="async" />
+      <img className="six-step__logo" src="/brand/tylo-logo-small.png" alt="TYLO" width={120} height={41} decoding="async" />
       <Card>
         <div>
           <h2 className="six-step__clinic">{camp.clinicName || camp.clinicLabel || 'Clinic'}</h2>

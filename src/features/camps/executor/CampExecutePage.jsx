@@ -13,7 +13,7 @@ import { compressImageFile } from '../../../shared/imageCompression.js';
 import { SixStepForm, SMALL_PHOTO_BYTES } from './SixStepForm.jsx';
 import './campExecute.css';
 
-const TYLO_LOGO_SRC = '/brand/tylo-logo.jpg';
+const TYLO_LOGO_SRC = '/brand/tylo-logo-small.png';
 
 const STEPS = [
   { id: 'details', label: 'Camp Details' },
@@ -746,7 +746,6 @@ export default function CampExecutePage() {
             height={48}
             decoding="async"
           />
-          <span>Camp Execution</span>
         </div>
         <button
           type="button"

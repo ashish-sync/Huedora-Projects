@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { CampLifecycleForm } from './CampLifecycleForm.jsx';
 import { emptyLifecycleForm } from '../constants/campLifecycle.js';
 
@@ -121,5 +121,45 @@ describe('CampLifecycleForm program request mode', () => {
     pairLabels('Contact Person Level', 'Contact Person Name');
     pairLabels('Contact Person Number', 'HQ (Headquarter)');
     pairLabels('Expected Patients', 'Remarks');
+  });
+});
+
+describe('CampLifecycleForm start time nobody gave', () => {
+  const show = (form, props = {}) => {
+    const updateField = vi.fn();
+    render(
+      <CampLifecycleForm
+        form={{ ...emptyLifecycleForm(), clientId: 'client-1', ...form }}
+        updateField={updateField}
+        updateFields={vi.fn()}
+        activeStage="request"
+        onStageChange={vi.fn()}
+        campStatus="pending_review"
+        divisionOptions={['Viva BMD']}
+        campNameOptions={['BMD']}
+        reachedLifecycleStage="request"
+        {...props}
+      />,
+    );
+    return updateField;
+  };
+
+  it('says so, and lets staff confirm the filled-in time', () => {
+    const updateField = show({ startTime: '09:00', endTime: '12:00', startTimeMissing: true });
+    expect(screen.getByText(/No start time was given for this camp/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 09:00 AM' }));
+    expect(updateField).toHaveBeenCalledWith('startTimeMissing', false);
+  });
+
+  it('asks for the camp date when it could not be read', () => {
+    const updateField = show({ campDate: '2027-01-15', campDateUnconfirmed: true });
+    expect(screen.getByText(/The camp date could not be read/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^Confirm 15/ }));
+    expect(updateField).toHaveBeenCalledWith('campDateUnconfirmed', false);
+  });
+
+  it('says nothing when the time was given', () => {
+    show({ startTime: '09:00', endTime: '12:00' });
+    expect(screen.queryByText(/No start time was given/)).toBeNull();
   });
 });

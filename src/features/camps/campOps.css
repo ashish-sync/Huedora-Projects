@@ -4627,6 +4627,15 @@
   color: var(--status-danger-text);
 }
 
+.camp-ops-root .camp-start-time-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: max(0.78rem, var(--text-min-size));
+  color: var(--status-warning-text);
+}
+
 .camp-ops-root .camp-request-date-hint {
   margin: 0;
   font-size: max(0.78rem, var(--text-min-size));
@@ -9490,3 +9499,20 @@
 }
 
 .doctor-consents-status { align-items: flex-start; }
+
+/* Client feedback: averages page, and the card on a completed camp */
+.camp-ops-root .client-feedback__bar { align-items: flex-end; }
+.camp-ops-root .client-feedback__bar > * { margin-block: 0; }
+.camp-ops-root .client-feedback__views { display: flex; flex-wrap: wrap; gap: 6px; margin-right: auto; }
+.camp-ops-root .client-feedback__summary { margin: 0 0 var(--space-3); color: var(--color-text-secondary); }
+.camp-ops-root .client-feedback__summary strong { color: var(--color-text-primary); }
+.camp-ops-root .client-feedback__low,
+.camp-ops-root .camp-feedback-card__ratings dd.is-low,
+.camp-ops-root .camp-feedback-card__failed { color: var(--status-danger-text); font-weight: 600; }
+.camp-ops-root .camp-feedback-card { margin-bottom: var(--space-3); }
+.camp-ops-root .camp-feedback-card h3 { margin: 0 0 var(--space-2); font-size: var(--text-body-size); }
+.camp-ops-root .camp-feedback-card p { margin: 0; overflow-wrap: anywhere; }
+.camp-ops-root .camp-feedback-card__ratings { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0 0 var(--space-2); }
+.camp-ops-root .camp-feedback-card__ratings dt { font-size: var(--text-caption-size); color: var(--color-text-secondary); }
+.camp-ops-root .camp-feedback-card__ratings dd { margin: 0; font-weight: 600; }
+.camp-ops-root .camp-feedback-card .camp-feedback-card__comment { margin-bottom: var(--space-2); white-space: pre-line; }

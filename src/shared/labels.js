@@ -70,6 +70,7 @@ export const NAV = {
   CAMP_MANAGE: 'Manage Camps',
   CAMP_MONITORING: 'Sab Theek?',
   CAMP_RECOVERY: 'Deleted Camps',
+  CAMP_FEEDBACK: 'Client Feedback',
   CAMP_DOCTOR_CONSENTS: 'Doctor Consents',
   CAMP_REQUESTS: 'Requests',
   CAMP_SCHEDULE: 'Schedule',

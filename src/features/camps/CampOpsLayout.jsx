@@ -20,6 +20,7 @@ import '../../styles/components/search-field.css';
 const pageTitles = {
   '/camp-one/manage': { title: NAV.CAMP_MANAGE, subtitle: 'Review, approve, execute, and manage camps' },
   '/camp-one/recovery': { title: NAV.CAMP_RECOVERY, subtitle: 'Search, export, and restore soft-deleted camps' },
+  '/camp-one/feedback': { title: NAV.CAMP_FEEDBACK, subtitle: 'What clients said about completed camps' },
   '/camp-one/doctor-consents': { title: NAV.CAMP_DOCTOR_CONSENTS, subtitle: 'Doctors who agreed to camps, with number, state and date' },
   '/camp-one/communications/paste': { title: NAV.CAMP_CREATE, subtitle: 'Paste camp details, extract fields, and create camps' },
   '/camp-one/communications/email': { title: NAV.CAMP_CREATE, subtitle: 'Review inbox, extract camps, and manage email rules' },
@@ -138,12 +139,13 @@ export default function CampOpsLayout() {
   const canManageRecovery = Boolean(canRecoverCamps?.());
   const showConsentsTab = Boolean(canSeeDoctorConsents?.());
   const isDoctorConsents = pathname === '/camp-one/doctor-consents';
+  const isFeedback = pathname === '/camp-one/feedback';
   const showCampToolbar = isCampsList;
   const showRecoveryToolbar = isRecovery && canManageRecovery;
-  const showStageSelect = !isCreateCamps && !isRecovery && !isDoctorConsents;
+  const showStageSelect = !isCreateCamps && !isRecovery && !isDoctorConsents && !isFeedback;
   const showCreateModeSelect = isCreateCamps;
   // List screens carry the module name (the active tab names the section); Create/Edit forms name the task.
-  const showSectionTitle = !isCampsList && !isRecovery && !isCreateCamps && !isDoctorConsents;
+  const showSectionTitle = !isCampsList && !isRecovery && !isCreateCamps && !isDoctorConsents && !isFeedback;
   const manageListTo = returnTo
     ? `/camp-one/manage?returnTo=${encodeURIComponent(returnTo)}`
     : '/camp-one/manage';
@@ -189,6 +191,7 @@ export default function CampOpsLayout() {
         label: NAV.CAMP_RECOVERY,
         show: canManageRecovery,
       },
+      { to: '/camp-one/feedback', end: true, label: NAV.CAMP_FEEDBACK, show: hasPermission('camps:read') },
       { to: '/camp-one/doctor-consents', end: true, label: NAV.CAMP_DOCTOR_CONSENTS, show: showConsentsTab },
     ];
     return items.filter((item) => item.show);

@@ -55,6 +55,12 @@ export const campConsentApi = {
   withdraw: (token) => send('POST', `/camp-consent/${encodeURIComponent(token)}/withdraw`),
 };
 
+/** Page opened from "Give feedback" on WhatsApp. */
+export const campFeedbackApi = {
+  load: (token) => send('GET', `/camp-feedback/${encodeURIComponent(token)}`),
+  submit: (token, body) => send('POST', `/camp-feedback/${encodeURIComponent(token)}`, body),
+};
+
 export const campExecuteApi = {
   refreshConsents: (token) => send('GET', linkPath(token, 'consents')),
   requestConsent: (token, body) => send('POST', linkPath(token, 'consents'), body),

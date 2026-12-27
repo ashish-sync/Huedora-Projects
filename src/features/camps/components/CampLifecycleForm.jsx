@@ -7,7 +7,7 @@ import { DateInput } from './DateInput';
 import { TimeInput } from '../../../components/ui/TimeInput.jsx';
 import OtherAwareSelect from '../../../components/ui/OtherAwareSelect.jsx';
 import { PhoneField } from '../../../components/ui/PhoneField.jsx';
-import { formatDateTime, formatDurationHhMm } from '../../../shared/dateFormat.js';
+import { formatDate, formatDateTime, formatDurationHhMm, formatTime } from '../../../shared/dateFormat.js';
 import { CampFormInput } from './CampFormInput.jsx';
 import CampTravelKmField from './CampTravelKmField.jsx';
 import { CampClientTypeahead } from './CampClientTypeahead.jsx';
@@ -598,6 +598,18 @@ export function CampLifecycleForm({
                   {advanceBookingHint}
             </p>
           ) : null}
+          {form.campDateUnconfirmed ? (
+            <div className="camp-start-time-notice full" role="status">
+              <span>
+                The camp date could not be read from the booking. Enter the correct date, or confirm this one. No messages go out until then.
+              </span>
+              {disabled ? null : (
+                <button type="button" className="btn secondary btn-sm" onClick={() => updateField('campDateUnconfirmed', false)}>
+                  Confirm {formatDate(form.campDate)}
+                </button>
+              )}
+            </div>
+          ) : null}
           <div className="camp-request-times full">
             <label>
               Camp Start Time
@@ -624,6 +636,18 @@ export function CampLifecycleForm({
                 <ReadOnlyField label="Camp Duration" value={programCampDurationLabel} />
             <ReadOnlyField label="Camp Slot" value={derived.campSlot} />
           </div>
+          {form.startTimeMissing ? (
+            <div className="camp-start-time-notice full" role="status">
+              <span>
+                No start time was given for this camp, so {formatTime(form.startTime)} was filled in. Enter the correct time, or confirm this one.
+              </span>
+              {disabled ? null : (
+                <button type="button" className="btn secondary btn-sm" onClick={() => updateField('startTimeMissing', false)}>
+                  Confirm {formatTime(form.startTime)}
+                </button>
+              )}
+            </div>
+          ) : null}
           <div className="camp-request-doctor-row full">
             <label>
               Doctor Name

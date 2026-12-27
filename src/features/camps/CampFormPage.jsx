@@ -60,6 +60,9 @@ import { useCampWorkingStage } from './CampWorkingStageContext.jsx';
 import { validateRequestStageForm } from './utils/validateRequestStage';
 import { campDurationConfirmMessage } from './utils/campDurationWarning';
 import { findHcwAssignmentGapConflict } from './utils/hcwAssignmentGap.js';
+import { CampFeedbackCard } from './feedback/CampFeedbackCard.jsx';
+import { FeedbackCheckNotice } from './feedback/FeedbackCheckNotice.jsx';
+import { HcwBackoutNotice } from './components/HcwBackoutNotice.jsx';
 import { HcwAssignmentGapAlert } from './components/HcwAssignmentGapAlert.jsx';
 import { syncPrimaryContactFields, normalizeContactPersons } from './utils/campContactPersons.js';
 import { mergeConsumablesWithTemplate, normalizeConsumablesUsed } from './utils/campConsumables.js';
@@ -751,6 +754,9 @@ export default function CampFormPage() {
           campaignName: camp.campaignName || '',
           campaignType: camp.campaignType || '',
           hcwGapOverridePendingApproval: Boolean(camp.hcwGapOverridePendingApproval),
+          hcwBackout: camp.hcwBackout || null,
+          hcwBackoutOpen: Boolean(camp.hcwBackoutOpen),
+          feedbackCheckReason: camp.feedbackCheckReason || '',
         });
         setForm(campToForm(camp));
         if (camp.hcwGapOverridePendingApproval) {
@@ -822,6 +828,8 @@ export default function CampFormPage() {
         const campNames = resolveCampNameOptions(divisionPrograms, value);
         next.campaignName = pickSingleOption(campNames);
       }
+      if (field === 'startTime') next.startTimeMissing = false;
+      if (field === 'campDate') next.campDateUnconfirmed = false;
       if (field === 'startTime' || field === 'endTime') {
         const start = field === 'startTime' ? value : next.startTime;
         const end = field === 'endTime' ? value : next.endTime;
@@ -1895,6 +1903,33 @@ export default function CampFormPage() {
               />
             ),
           },
+          isEdit && campMeta?.hcwBackoutOpen && {
+            key: 'hcw-backout',
+            variant: 'warning',
+            message: (
+              <HcwBackoutNotice
+                camp={campMeta}
+                campId={id}
+                disabled={!canSubmit}
+                onSettled={(saved) => setCampMeta((prev) => ({
+                  ...prev, hcwBackout: saved?.hcwBackout || null, hcwBackoutOpen: false, updatedAt: saved?.updatedAt || prev.updatedAt,
+                }))}
+              />
+            ),
+          },
+          isEdit && campMeta?.feedbackCheckReason && {
+            key: 'feedback-check',
+            variant: 'warning',
+            message: (
+              <FeedbackCheckNotice
+                camp={campMeta}
+                campId={id}
+                onSettled={(saved) => setCampMeta((prev) => ({
+                  ...prev, feedbackCheckReason: '', updatedAt: saved?.updatedAt || prev.updatedAt,
+                }))}
+              />
+            ),
+          },
           !hcwGapConflict && (hcwGapApprovalNotice || campMeta?.hcwGapOverridePendingApproval) && {
             key: 'hcw-gap-approval',
             variant: 'warning',
@@ -1917,6 +1952,8 @@ export default function CampFormPage() {
           )}
         </div>
       )}
+
+      {isEdit && campMeta?.status === 'executed' ? <CampFeedbackCard campId={id} /> : null}
 
       <CampLifecycleForm
         form={form}

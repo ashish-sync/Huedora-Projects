@@ -1,0 +1,133 @@
+/* Page the contact person opens from WhatsApp. Colours come from .camp-execute (--ce-*). */
+.camp-feedback .camp-execute__body {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding-bottom: var(--space-6);
+}
+
+.camp-feedback__logo {
+  display: block;
+  width: 140px;
+  height: auto;
+  margin: 0 auto;
+}
+
+.camp-feedback__camp {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--text-body-size);
+}
+
+.camp-feedback__camp div {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  gap: var(--space-2);
+}
+
+.camp-feedback__camp dt { color: var(--ce-muted); }
+.camp-feedback__camp dd { margin: 0; color: var(--ce-ink); font-weight: 600; overflow-wrap: anywhere; }
+
+.camp-feedback__form { display: grid; gap: var(--space-3); }
+
+.camp-feedback__rating {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3) 0;
+  border: 0;
+  border-bottom: 1px solid var(--ce-line-soft);
+}
+
+.camp-feedback__rating:first-child { padding-top: 0; }
+.camp-feedback__rating:last-child { padding-bottom: 0; border-bottom: 0; }
+
+.camp-feedback__rating legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  color: var(--ce-ink);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.camp-feedback__hint,
+.camp-feedback__note {
+  clear: both;
+  margin: 0;
+  color: var(--ce-muted);
+  font-size: var(--text-body-size);
+  line-height: 1.45;
+}
+
+.camp-feedback__stars {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: var(--space-1) 0 0 -5px;
+}
+
+.camp-feedback__stars label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.camp-feedback__stars label.is-on { color: #b45309; }
+.camp-feedback__stars label.is-on svg { fill: #f59e0b; }
+.camp-feedback__stars label:focus-within { outline: 2px solid var(--ce-brand); outline-offset: -2px; }
+
+.camp-feedback__stars input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.camp-feedback__word {
+  margin-left: var(--space-2);
+  color: var(--ce-ink-soft);
+  font-size: var(--text-body-size);
+  font-weight: 600;
+}
+
+.camp-feedback__missing {
+  margin: var(--space-1) 0 0;
+  color: var(--ce-danger);
+  font-size: var(--text-body-size);
+  font-weight: 600;
+}
+
+.camp-feedback__texts { display: grid; gap: var(--space-3); }
+
+.camp-feedback__texts label {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--ce-ink);
+  font-size: var(--text-body-size);
+  font-weight: 600;
+}
+
+/* 16px, so phones do not zoom in when the box is tapped. */
+.camp-feedback__texts textarea,
+.camp-feedback__texts input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--ce-muted);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ce-ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  resize: vertical;
+}

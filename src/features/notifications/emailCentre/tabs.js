@@ -295,25 +295,25 @@ const SAMPLE_VALUES = {
   actionUrl: 'https://example.com/login',
   minutes: '30',
   recipientName: 'Asha Verma',
-  subject: 'Approval needed: Camp at Pune',
-  title: 'Approval needed',
-  message: 'A camp request is waiting for your approval.',
+  subject: 'Message from TYLO ONE',
+  title: 'Message from TYLO ONE',
+  message: 'This is where the message goes.',
   messageHtml: 'Your training certificate is ready for review and signature.',
   documentTypeLabel: 'Training Certificate',
   documentNumber: 'CRT-104233',
   closingText: 'Please review the document and complete the signature.',
   senderName: 'Rahul Mehta',
-  actionButtonHtml: '<p style="margin:26px 0 0;"><span style="display:inline-block;padding:12px 22px;border-radius:4px;background:#0B625C;color:#FFFFFF;font-weight:600;">Open &amp; Sign Document</span></p>',
+  actionButtonHtml: '<p style="margin:26px 0 0;"><span style="display:inline-block;padding:12px 22px;border-radius:4px;background:#1B2FA6;color:#FFFFFF;font-weight:600;">Open &amp; Sign Document</span></p>',
   actionText: 'Open & Sign Document: https://example.com/s/abc123',
   moduleLabel: 'Camp One',
   reference: 'CMP-1042',
-  periodLabel: '26 December 2026',
+  periodLabel: 'Saturday, 26-12-2026',
   digestHtml: '<ul><li>2 camps need approval</li><li>1 document was signed</li></ul>',
   digestText: '- 2 camps need approval\n- 1 document was signed',
-  sentAt: '14 Dec 2026, 10:30',
+  sentAt: '26-12-2026 10:30 AM',
 };
 
-/** Fills {{placeholders}} with realistic sample values so the preview reads like a real email. */
+/** Fills {{placeholders}} with sample values. `extra` is the template's own set, which the server builds like the real email. */
 export function renderWithSamples(text, extra = {}) {
   const values = { ...SAMPLE_VALUES, ...extra };
   return String(text || '').replace(PLACEHOLDER, (whole, key) => (values[key] != null ? String(values[key]) : `[${key}]`));

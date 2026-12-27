@@ -76,8 +76,8 @@ export default function TemplatesPanel({
     return <EmptyState title="No templates" description="Templates appear here once Email Centre has been set up on the server." />;
   }
 
-  const previewSubject = renderWithSamples(draft.subject);
-  const previewHtml = previewEmailHtml(renderWithSamples(draft.html));
+  const previewSubject = renderWithSamples(draft.subject, selected?.samples);
+  const previewHtml = previewEmailHtml(renderWithSamples(draft.html, selected?.samples));
 
   return (
     <div className="ecx-templates">
@@ -145,7 +145,7 @@ export default function TemplatesPanel({
                 {draft.html ? (
                   <iframe className="ecx-email-frame" title="Template preview" sandbox="" srcDoc={previewHtml} />
                 ) : (
-                  <pre className="ecx-pre">{renderWithSamples(draft.text) || 'This template has no body yet.'}</pre>
+                  <pre className="ecx-pre">{renderWithSamples(draft.text, selected?.samples) || 'This template has no body yet.'}</pre>
                 )}
                 <p className="muted ecx-footnote">Preview uses sample values (for example “Asha Verma”) in place of the {'{{placeholders}}'}.</p>
               </div>

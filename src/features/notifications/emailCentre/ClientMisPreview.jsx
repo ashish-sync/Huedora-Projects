@@ -5,6 +5,7 @@ import DataTable from '../../../components/ui/DataTable.jsx';
 import FeedbackBanner from '../../../components/ui/FeedbackBanner.jsx';
 import ModalShell from '../../../components/ui/ModalShell.jsx';
 import { api } from '../../../shared/api.js';
+import { previewEmailHtml } from './tabs.js';
 import CloseButton from '../../../components/ui/CloseButton.jsx';
 
 const camps = (count) => `${count} ${count === 1 ? 'camp' : 'camps'}`;
@@ -23,7 +24,7 @@ function EmailPreview({ email, periodLabel, bcc }) {
         <div><dt>Subject</dt><dd>{email.subject}</dd></div>
         <div><dt>Camps of</dt><dd>{email.programmes}</dd></div>
       </dl>
-      <iframe className="ecx-email-frame ecx-mis-frame" title="MIS email" sandbox="" srcDoc={email.html} />
+      <iframe className="ecx-email-frame ecx-mis-frame" title="MIS email" sandbox="" srcDoc={previewEmailHtml(email.html)} />
       {file ? (
         <section className="ecx-form" aria-label="Excel file">
           <p className="ecx-mis-file">

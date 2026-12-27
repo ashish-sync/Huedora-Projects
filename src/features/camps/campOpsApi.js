@@ -175,6 +175,7 @@ export const campApi = {
   feedbackCheck: (id, result) => post(`${BASE}/camps/${id}/feedback-check`, { result }),
   feedback: (id) => get(`${BASE}/camps/${id}/feedback`),
   feedbackResults: (params) => get(`${BASE}/feedback`, params),
+  downloadFeedback: (params) => downloadExcel(`${BASE}/feedback/export${toQuery(params)}`, 'Client_Feedback.xlsx'),
   requestInformation: (id, payload = {}) => post(`${BASE}/camps/${id}/request-information`, payload),
   cancel: (id, payload = {}) => post(`${BASE}/camps/${id}/cancel`, payload),
   close: (id, payload = {}) => post(`${BASE}/camps/${id}/close`, payload),

@@ -9504,8 +9504,11 @@
 .camp-ops-root .client-feedback__bar { align-items: flex-end; }
 .camp-ops-root .client-feedback__bar > * { margin-block: 0; }
 .camp-ops-root .client-feedback__views { display: flex; flex-wrap: wrap; gap: 6px; margin-right: auto; }
+.camp-ops-root .client-feedback__client { display: grid; gap: 10px; min-width: 160px; }
 .camp-ops-root .client-feedback__summary { margin: 0 0 var(--space-3); color: var(--color-text-secondary); }
 .camp-ops-root .client-feedback__summary strong { color: var(--color-text-primary); }
+.camp-ops-root .camp-low-rating__link { color: inherit; font-weight: 600; text-decoration: underline; white-space: nowrap; }
+.camp-ops-root .camp-low-rating,
 .camp-ops-root .client-feedback__low,
 .camp-ops-root .camp-feedback-card__ratings dd.is-low,
 .camp-ops-root .camp-feedback-card__failed { color: var(--status-danger-text); font-weight: 600; }

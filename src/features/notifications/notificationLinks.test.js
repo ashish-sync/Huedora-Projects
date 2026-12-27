@@ -22,6 +22,12 @@ describe('notificationLinks', () => {
     ).toBe('/whatsapp-centre?c=wcv_1');
   });
 
+  it('opens the day’s camps for the 9 AM alert', () => {
+    expect(notificationEntityPath({ meta: { deepLinkHint: 'camp_manage', campDate: '2027-01-15' } }))
+      .toBe('/camp-one/manage?stage=execution&dateFrom=2027-01-15&dateTo=2027-01-15');
+    expect(notificationEntityPath({ meta: { deepLinkHint: 'camp_manage' } })).toBe('/camp-one/manage');
+  });
+
   it('deep-links camp entities to manage edit', () => {
     expect(
       notificationEntityPath({

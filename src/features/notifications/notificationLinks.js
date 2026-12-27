@@ -11,6 +11,9 @@ import {
 /** Deep-link path for a notification entity, or null if unknown. */
 export function notificationEntityPath(n) {
   if (n?.meta?.deepLinkHint === 'camp_manage' && !n?.entityId) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(n.meta.campDate || '')) {
+      return `${CAMP_PATH.MANAGE}?stage=execution&dateFrom=${n.meta.campDate}&dateTo=${n.meta.campDate}`;
+    }
     return CAMP_PATH.MANAGE;
   }
   if (!n?.entityType || !n?.entityId) {

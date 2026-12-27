@@ -5,7 +5,10 @@ import CampFeedbackPage from './CampFeedbackPage.jsx';
 import { CampFeedbackCard } from './CampFeedbackCard.jsx';
 import ClientFeedbackPage from './ClientFeedbackPage.jsx';
 import { FeedbackCheckNotice } from './FeedbackCheckNotice.jsx';
+const access = vi.hoisted(() => ({ admin: true }));
+vi.mock('../useCampOpsAuth.js', () => ({ useCampOpsAuth: () => ({ canSeeClientFeedback: () => access.admin }) }));
 import { RATINGS } from './feedbackRatings.js';
+import { LowRatingNotice } from './LowRatingNotice.jsx';
 import { campFeedbackApi } from '../executor/campExecuteApi.js';
 import { campApi } from '../campOpsApi.js';
 
@@ -86,18 +89,43 @@ describe('for staff', () => {
     expect(call).toHaveBeenCalledWith('c1', 'problem');
   });
 
-  it('shows averages, then every answer', async () => {
+  it('shows every answer, then averages', async () => {
     const group = (name) => [{ key: name, name, responses: 2, averages: { ...ratings, overall: 3.5 } }];
     vi.spyOn(campApi, 'feedbackResults').mockResolvedValue({ data: { data: {
-      asked: 5, answered: 2, averages: { ...ratings, overall: 3.5 }, byHcw: group('Asha Patil'), byClient: group('Intas'), byProgramme: group('Intas · Aleron'),
+      clients: ['Intas', 'Sun'], asked: 5, answered: 2, averages: { ...ratings, overall: 3.5 }, byHcw: group('Asha Patil'), byClient: group('Intas'), byProgramme: group('Intas · Aleron'),
       responses: [{ id: 'c1', campId: 'CMP-1', campDate: '2027-01-15', clientName: 'Intas', ratings, comment: 'Came late' }],
     } } });
     render(<MemoryRouter><ClientFeedbackPage /></MemoryRouter>);
-    expect(await screen.findByText('Asha Patil')).toBeTruthy();
+    expect((await screen.findByRole('link', { name: 'CMP-1' })).getAttribute('href')).toBe('/camp-one/manage/c1/edit');
+    fireEvent.click(screen.getByRole('button', { name: 'HCW-wise' }));
+    expect(screen.getByText('Asha Patil')).toBeTruthy();
     expect(screen.getAllByText('3.5').length).toBe(2);
-    fireEvent.click(screen.getByRole('button', { name: 'By programme' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Programme-wise' }));
     expect(screen.getByText('Intas · Aleron')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'All feedback' }));
-    expect(screen.getByRole('link', { name: 'CMP-1' }).getAttribute('href')).toBe('/camp-one/manage/c1/edit');
+
+    // The download has the same dates and client as the screen.
+    fireEvent.change(screen.getByLabelText('Client'), { target: { value: 'Intas' } });
+    await waitFor(() => expect(campApi.feedbackResults).toHaveBeenLastCalledWith({ dateFrom: '', dateTo: '', client: 'Intas' }));
+    const download = vi.spyOn(campApi, 'downloadFeedback').mockRejectedValue(new Error('Try later'));
+    const button = screen.getByRole('button', { name: 'Download Excel' });
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
+    expect(download).toHaveBeenCalledWith({ dateFrom: '', dateTo: '', client: 'Intas' });
+    expect(await screen.findByText('Try later')).toBeTruthy();
+  });
+
+  it('loads nothing for people who are not Admins', () => {
+    access.admin = false;
+    const load = vi.spyOn(campApi, 'feedbackResults');
+    render(<MemoryRouter><ClientFeedbackPage /></MemoryRouter>);
+    expect(screen.getByText(/do not have access/)).toBeTruthy();
+    expect(load).not.toHaveBeenCalled();
+    access.admin = true;
+  });
+
+  it('warns on a new camp when the doctor’s last rating was low', () => {
+    render(<MemoryRouter><LowRatingNotice last={{ feedbackId: 'c0', campId: 'CMP-0', campDate: '2027-01-10', what: 'Punctuality 2 stars' }} /></MemoryRouter>);
+    expect(screen.getByText(/Punctuality 2 stars/)).toBeTruthy();
+    expect(screen.getByRole('link').getAttribute('href')).toBe('/camp-one/manage/c0/edit');
   });
 });

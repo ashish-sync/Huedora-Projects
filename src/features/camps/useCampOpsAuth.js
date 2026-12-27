@@ -110,6 +110,8 @@ export function useCampOpsAuth() {
     canDeleteRecords: () => canDeleteCamps(user) || Boolean(canDelete?.()),
     /** Covers every client, so Team Leaders are left out (the server checks too). */
     canSeeDoctorConsents: () => admin && !isTeamLeaderDesignation(user?.designation),
+    /** What clients answered: Admin and Super Admin only (the server checks too). */
+    canSeeClientFeedback: () => admin,
     canRecoverCamps: () => canRecoverCamps(user) || superAdmin,
     canApproveCamps,
     canRejectCamps,

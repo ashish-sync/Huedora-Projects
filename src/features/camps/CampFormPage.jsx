@@ -61,6 +61,7 @@ import { validateRequestStageForm } from './utils/validateRequestStage';
 import { campDurationConfirmMessage } from './utils/campDurationWarning';
 import { findHcwAssignmentGapConflict } from './utils/hcwAssignmentGap.js';
 import { CampFeedbackCard } from './feedback/CampFeedbackCard.jsx';
+import { LowRatingNotice } from './feedback/LowRatingNotice.jsx';
 import { FeedbackCheckNotice } from './feedback/FeedbackCheckNotice.jsx';
 import { HcwBackoutNotice } from './components/HcwBackoutNotice.jsx';
 import { HcwAssignmentGapAlert } from './components/HcwAssignmentGapAlert.jsx';
@@ -757,6 +758,7 @@ export default function CampFormPage() {
           hcwBackout: camp.hcwBackout || null,
           hcwBackoutOpen: Boolean(camp.hcwBackoutOpen),
           feedbackCheckReason: camp.feedbackCheckReason || '',
+          doctorLowRating: camp.doctorLowRating || null,
         });
         setForm(campToForm(camp));
         if (camp.hcwGapOverridePendingApproval) {
@@ -1875,6 +1877,11 @@ export default function CampFormPage() {
       <PageAlerts
         className="camp-form-alerts"
         items={[
+          isEdit && campMeta?.doctorLowRating && {
+            key: 'doctor-low-rating',
+            variant: 'error',
+            message: <LowRatingNotice last={campMeta.doctorLowRating} />,
+          },
           infoMessage && {
             key: 'info-message',
             variant: 'info',
@@ -1953,7 +1960,7 @@ export default function CampFormPage() {
         </div>
       )}
 
-      {isEdit && campMeta?.status === 'executed' ? <CampFeedbackCard campId={id} /> : null}
+      {isEdit && isCampAdmin && campMeta?.status === 'executed' ? <CampFeedbackCard campId={id} /> : null}
 
       <CampLifecycleForm
         form={form}

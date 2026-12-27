@@ -98,7 +98,11 @@ const CLIENT = {
   key: 'client',
   label: 'Client Name',
   width: '17%',
-  render: (camp) => <CellText strong>{camp.clientName}</CellText>,
+  render: (camp) => (
+    <CellText strong sub={camp.doctorLowRating ? <span className="camp-low-rating" title={camp.doctorLowRating.what}>Doctor’s last rating was low</span> : ''}>
+      {camp.clientName}
+    </CellText>
+  ),
 };
 
 /** Morning, 3h 30m over 09:00 – 12:30 */

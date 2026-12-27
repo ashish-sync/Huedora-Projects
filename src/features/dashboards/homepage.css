@@ -1945,7 +1945,7 @@
 
 .tylo-home-ops-grid .tylo-home-greeting-title {
   margin: 0;
-  font-size: clamp(17px, 1.55vw, 22px);
+  font-size: var(--text-h3-size);
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: 0;
@@ -4209,39 +4209,33 @@
     --ops-stage-row-min: 23px;
   }
 
-  /* Five status tiles: three, then two, so 12px labels such as "Consistent" fit. */
+  /* Status tiles: one row of equal boxes, so equal numbers never look different in size. */
   .tylo-home-ops-grid .tylo-home-welcome-buckets {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    /* Both rows fit a short window, and grow when the card has room. */
-    grid-auto-rows: minmax(42px, 68px);
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    grid-template-rows: minmax(44px, 84px);
     flex: 1 1 auto;
     gap: 6px;
   }
-  .tylo-home-ops-grid .tylo-home-welcome-buckets > * { grid-column: span 2; }
-  .tylo-home-ops-grid .tylo-home-welcome-buckets > :nth-child(n + 4) { grid-column: span 3; }
 
   /* Date range row: tighter gaps and Apply button so dates clear the calendar icon. */
   .tylo-home-ops-grid .tylo-home-welcome-range-inline { gap: 4px; }
   .tylo-home-ops-grid .tylo-home-welcome-range-apply { padding-inline: 10px; }
 
   .tylo-home-ops-grid .tylo-home-schedule-table :is(th, td) { padding: 6px 4px; }
-  .tylo-home-ops-grid .tylo-home-welcome-bucket { min-height: 42px; padding-block: 1px; gap: 1px; }
-}
+  .tylo-home-ops-grid .tylo-home-welcome-bucket { min-height: 44px; padding: 4px 2px; gap: 4px; }
 
-/* From 1280px the card has a fixed height (below that it grows), so it can be measured. */
-@media screen and (min-width: 1280px) and (max-width: 1439px) and (pointer: fine) {
-  /* A short Camp quality card tightens up, so both rows of tiles show without scrolling. */
-  .tylo-home-ops-grid > .tylo-home-greeting-panel { container: camp-quality / size; }
-  @container camp-quality (max-height: 270px) {
-    .tylo-home-ops-grid .tylo-home-greeting.has-weather { padding-bottom: var(--space-1); }
-    .tylo-home-ops-grid .tylo-home-welcome-metrics { gap: 6px; }
-    .tylo-home-ops-grid .tylo-home-welcome-controls { gap: 6px; }
-    .tylo-home-ops-grid .tylo-home-welcome-metric-body { margin-top: 0; }
-    .tylo-home-ops-grid .tylo-home-welcome-buckets { grid-auto-rows: minmax(38px, 68px); }
-    .tylo-home-ops-grid .tylo-home-welcome-bucket { min-height: 38px; }
-    .tylo-home-ops-grid .local-weather { min-height: 24px; padding: 0; border: 0; }
-    .tylo-home-ops-grid .local-weather__icon { width: 24px; height: 24px; }
-    .tylo-home-ops-grid .local-weather__meta { display: none; } /* also in the weather's tooltip */
+  /* Too narrow for five "Consistent"-length labels in a row: three, then two. */
+  .tylo-home-ops-grid .tylo-home-welcome-metric-body { container: camp-tiles / inline-size; }
+  @container camp-tiles (max-width: 350px) {
+    .tylo-home-ops-grid .tylo-home-welcome-buckets {
+      grid-template: none / repeat(6, minmax(0, 1fr));
+      grid-auto-flow: row;
+      grid-auto-rows: minmax(36px, 68px);
+    }
+    .tylo-home-ops-grid .tylo-home-welcome-bucket { grid-column: span 2; min-height: 36px; padding-block: 1px; gap: 1px; }
+    .tylo-home-ops-grid .tylo-home-welcome-bucket:nth-child(n + 4) { grid-column: span 3; }
   }
 }
 

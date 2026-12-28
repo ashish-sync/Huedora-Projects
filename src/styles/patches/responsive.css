@@ -68,6 +68,27 @@
   }
 }
 
+/* Tablets, and phones showing the desktop site: two columns. Buzz Box sits beside
+   To-Do at one fixed height and its posts scroll inside; the pipeline goes below both. */
+@media (min-width: 769px) and (max-width: 1279px) {
+  .app-shell .tylo-home-ops-grid > .tylo-home-pipeline-panel {
+    order: 1;
+  }
+
+  .app-shell .tylo-home-ops-grid > .tylo-home-workspace-panel,
+  .app-shell .tylo-home-ops-grid > .tylo-home-buzz-panel {
+    height: 400px;
+    max-height: 400px;
+    overflow: hidden !important;
+  }
+
+  .app-shell .tylo-home-ops-grid > .tylo-home-workspace-panel > .tylo-home-workspace-content,
+  .app-shell .tylo-home-ops-grid > .tylo-home-buzz-panel > .tylo-home-buzz-body {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+}
+
 /* Pipeline filters: wrap instead of pushing Apply / Clear out of the card. */
 @media (min-width: 769px) and (max-width: 1440px) {
   .app-shell .tylo-home-ops-grid .tylo-home-pipeline-panel .tylo-home-pipeline-head,

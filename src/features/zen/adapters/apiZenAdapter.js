@@ -2,10 +2,11 @@ import { apiFetch } from "../../../shared/api.js";
 import { mockZenAdapter } from "./mockZenAdapter.js";
 
 /**
- * How many earlier turns go to the server with each prompt. Six (three exchanges) keeps
- * follow-ups working while keeping input tokens, and so credits, low.
+ * How many earlier turns go to the server with each prompt. Ten (five exchanges) lets Zen follow a
+ * longer conversation; each is cut so a long chat never passes the server's size limit.
  */
-export const ZEN_HISTORY_TURNS = 6;
+export const ZEN_HISTORY_TURNS = 10;
+const ZEN_HISTORY_TURN_CHARS = 900;
 
 /** If the server sends nothing for this long, give up rather than leave the user waiting. */
 export const ZEN_CLIENT_STALL_MS = 30000;
@@ -57,7 +58,7 @@ export function buildZenMessages(message, history = []) {
     .slice(-ZEN_HISTORY_TURNS)
     .map((m) => ({
       role: m.role,
-      content: String(m.text).trim().slice(0, 2000),
+      content: String(m.text).trim().slice(0, ZEN_HISTORY_TURN_CHARS),
     }));
   // The server requires the conversation to end with the user's turn
   while (prior.length && prior[prior.length - 1].role === "user") prior.pop();

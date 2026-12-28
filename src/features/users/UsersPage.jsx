@@ -37,7 +37,7 @@ export default function UsersPage({ embedded = false } = {}) {
   useEffect(() => {
     if (!canView) return;
     setLoading(true);
-    api('/users?limit=200')
+    api('/users?limit=2000')
       .then((r) => setRows(r.data || []))
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));

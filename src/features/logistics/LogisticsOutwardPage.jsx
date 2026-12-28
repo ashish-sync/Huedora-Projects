@@ -897,7 +897,7 @@ export default function LogisticsOutwardPage() {
 
   const loadRequests = useCallback(async () => {
     try {
-      const res = await api('/asset-requests?requestType=LOGISTICS&limit=100');
+      const res = await api('/asset-requests?requestType=LOGISTICS&status=APPROVED&limit=500');
       const list = (res.data || []).filter((r) => String(r.status || '') === 'APPROVED');
       setRequests(list);
     } catch {

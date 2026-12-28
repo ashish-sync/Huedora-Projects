@@ -57,7 +57,8 @@ function emptyDraft() {
     paidAmount: '',
     transactionId: '',
     paymentRemark: '',
-    paymentDate: todayIso(),
+    // Never filled in for the user: the day the money left is always picked
+    paymentDate: '',
   };
 }
 
@@ -188,8 +189,10 @@ export default function FinanceCampPayoutsPage() {
   const target = payTargetRows[0] || null;
   const targetType = payMode === 'bulk' ? 'camp' : typeOf(target);
   const targetPaid = payMode === 'single' && target?.financePaymentStatus === 'paid';
-  // Camps keep their existing edit rule; other types follow what the server allows this user.
-  const canEdit = targetType === 'camp' ? canWrite : Boolean(target?.canPay);
+  // The server decides who may pay each row; a finished camp payment is open to Admins only.
+  const canEdit = targetType === 'camp'
+    ? canWrite && (payMode === 'bulk' || target?.canPay !== false)
+    : Boolean(target?.canPay);
   const returnableRows = useMemo(
     () => payTargetRows.filter((row) => isCamp(row) && String(row.financePaymentStatus || '') !== 'paid'),
     [payTargetRows],
@@ -210,7 +213,7 @@ export default function FinanceCampPayoutsPage() {
         paidAmount: String(defaultPaid),
         transactionId: '',
         paymentRemark: '',
-        paymentDate: todayIso(),
+        paymentDate: '',
       });
       return;
     }
@@ -222,7 +225,7 @@ export default function FinanceCampPayoutsPage() {
         paidAmount: String(toMoney(row.balance)),
         transactionId: '',
         paymentRemark: '',
-        paymentDate: todayIso(),
+        paymentDate: '',
       });
       return;
     }
@@ -231,7 +234,8 @@ export default function FinanceCampPayoutsPage() {
       paidAmount: String(defaultPaid),
       transactionId: row.transactionId || '',
       paymentRemark: row.paymentRemark || '',
-      paymentDate: toApiDateValue(row.financeProcessedAt) || todayIso(),
+      // Only a finished payment shows its date; a further part payment needs its own
+      paymentDate: row.financePaymentStatus === 'paid' ? toApiDateValue(row.financeProcessedAt) || '' : '',
     });
   }, [payMode, payTargetRows]);
 
@@ -316,8 +320,8 @@ export default function FinanceCampPayoutsPage() {
         return;
       }
       if (!String(draft.paymentDate || '').trim()) {
-        setError('Payment Date is required when Paid Amount is greater than zero.');
-          return;
+        setError('Select the Payment Date before saving.');
+        return;
       }
     }
 
@@ -862,7 +866,7 @@ export default function FinanceCampPayoutsPage() {
                           <strong className="finance-payout-cell__value">{formatInr(derivedBalance)}</strong>
                         </div>
                         <div className={`finance-payout-cell finance-payout-cell--input${needsPaymentProof ? '' : ' is-optional'}`}>
-                          <span className="finance-payout-cell__label">Payment Date</span>
+                          <span className="finance-payout-cell__label">Payment Date{needsPaymentProof ? ' *' : ''}</span>
                           <DateInput
                             className="finance-camp-payout-date"
                             label="Payment Date"
@@ -966,7 +970,7 @@ export default function FinanceCampPayoutsPage() {
                           <strong className="finance-payout-cell__value">{formatInr(derivedBalance)}</strong>
                         </div>
                         <div className={`finance-payout-cell finance-payout-cell--input${needsPaymentProof ? '' : ' is-optional'}`}>
-                          <span className="finance-payout-cell__label">Payment Date</span>
+                          <span className="finance-payout-cell__label">Payment Date{needsPaymentProof ? ' *' : ''}</span>
                           <DateInput
                             className="finance-camp-payout-date"
                             label="Payment Date"
@@ -1016,6 +1020,12 @@ export default function FinanceCampPayoutsPage() {
                     </p>
                   ) : null}
 
+                  {canEdit && targetType === 'camp' && targetPaid ? (
+                    <p className="finance-payout-settle__hint">
+                      This payment is complete. Correct any detail and save, or enter 0 to mark it Not Paid.
+                    </p>
+                  ) : null}
+
                   {payMode === 'bulk' ? (
                     <p className="finance-payout-settle__hint">
                       Partial amounts split by each camp’s share of {formatInr(settlementTotal)}.
@@ -1048,7 +1058,7 @@ export default function FinanceCampPayoutsPage() {
                           ? 'Saving…'
                           : payMode === 'bulk'
                             ? `Pay ${payTargetRows.length} items`
-                            : 'Save payment'}
+                            : targetPaid ? 'Save changes' : 'Save payment'}
                       </button>
                       {canReturn && returnableRows.length ? (
                         <button
@@ -1069,7 +1079,7 @@ export default function FinanceCampPayoutsPage() {
                     <>
                   <p className="muted">
                     {targetType === 'camp'
-                      ? 'You have read-only access to camp payouts.'
+                      ? target.payBlockedReason || 'You have read-only access to camp payouts.'
                       : target.payBlockedReason || 'This payment is complete.'}
                   </p>
                       {canReturn && returnableRows.length ? (

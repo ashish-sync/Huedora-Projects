@@ -7,6 +7,8 @@ const ROWS = vi.hoisted(() => [
   { _id: 'b1', payoutType: 'vendor_bill', payoutTypeLabel: 'Vendor Bill', campId: 'B-7', payeeName: 'A Traders', totalPayout: 2000, paidAmount: 500, balance: 1500, transactionId: 'OLD', financePaymentStatus: 'under_review', canPay: true, updatedAt: 'T1' },
   { _id: 'b2', payoutType: 'vendor_bill', payoutTypeLabel: 'Vendor Bill', campId: 'B-8', payeeName: 'B Traders', totalPayout: 900, balance: 900, financePaymentStatus: 'not_paid', canPay: false, payBlockedReason: 'Someone else must pay it.' },
   { _id: 'r1', payoutType: 'reimbursement', payoutTypeLabel: 'Reimbursement', campId: 'F-3', payeeName: 'Office Staff', totalPayout: 700, balance: 700, financePaymentStatus: 'not_paid', canPay: true },
+  { _id: 'c2', payoutType: 'camp', payoutTypeLabel: 'Camp', campId: 'CAMP-2', payeeName: 'Worker B', totalPayout: 600, paidAmount: 600, balance: 0, transactionId: 'U-2', paymentRemark: 'Old note', financeProcessedAt: '2026-12-01', financePaymentStatus: 'paid', canPay: true },
+  { _id: 'c3', payoutType: 'camp', payoutTypeLabel: 'Camp', campId: 'CAMP-3', payeeName: 'Worker C', totalPayout: 300, paidAmount: 300, balance: 0, transactionId: 'U-3', financeProcessedAt: '2026-12-01', financePaymentStatus: 'paid', canPay: false, payBlockedReason: 'Only an Admin can change it.' },
 ]);
 const posts = vi.hoisted(() => []);
 const gets = vi.hoisted(() => []);
@@ -42,7 +44,13 @@ async function open(ref) {
   fireEvent.click(row.querySelector('.finance-payout-amount-btn'));
   return row;
 }
+const pickDate = (value) => {
+  const input = screen.getByLabelText('Payment Date');
+  fireEvent.change(input, { target: { value } });
+  fireEvent.blur(input);
+};
 const pay = () => {
+  pickDate('02-12-2026');
   fireEvent.change(screen.getByLabelText('Transaction ID / UTR'), { target: { value: 'NEW-1' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
 };
@@ -108,6 +116,34 @@ describe('One payout queue for every type', () => {
     expect(screen.getByText('₹4,100.00')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Payout type'), { target: { value: 'reimbursement' } });
     await waitFor(() => expect(gets.some((path) => path.includes('type=reimbursement'))).toBe(true));
+  });
+});
+
+describe('Payment date and finished payments', () => {
+  it('starts without a payment date and will not save until one is picked', async () => {
+    await open('CAMP-1');
+    expect(screen.getByLabelText('Payment Date').value).toBe('');
+    fireEvent.change(screen.getByLabelText('Transaction ID / UTR'), { target: { value: 'NEW-1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+    expect(screen.getByText('Select the Payment Date before saving.')).toBeTruthy();
+    expect(posts).toEqual([]);
+    pay();
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0][2]).toMatchObject({ paymentDate: '2026-12-02', transactionId: 'NEW-1' });
+  });
+
+  it('lets an Admin correct a finished payment, and locks it for others', async () => {
+    await open('CAMP-2');
+    expect(screen.getByLabelText('Payment Date').value).toBe('01-12-2026');
+    fireEvent.change(screen.getByLabelText('Payment Remark'), { target: { value: 'New note' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]).toEqual(['PATCH', '/finance/camp-payouts/c2', { paidAmount: 600, transactionId: 'U-2', paymentRemark: 'New note', paymentDate: '2026-12-01' }]);
+    cleanup();
+    await open('CAMP-3');
+    expect(screen.getByText('Only an Admin can change it.')).toBeTruthy();
+    expect(screen.getByLabelText('Paid Amount').disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: /^Save/ })).toBeNull();
   });
 });
 

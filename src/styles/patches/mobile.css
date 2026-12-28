@@ -807,7 +807,7 @@
 
 /* ── Client One portal ─────────────────────────────────────────────────── */
 @media screen and (max-width: 640px) {
-  #root .client-one-workspace :is(.btn, .btn-compact, .client-one-subnav__tab, .master-search-input, .c1-camps-search, .client-one-date-field__control, .client-one-date-icon-btn),
+  #root .client-one-workspace :is(.btn, .btn-compact, .client-one-subnav__tab, .master-search-input, .c1-camps-search),
   #root .client-one-gate__auth-mode-btn {
     height: auto;
     min-height: var(--control-height);
@@ -817,39 +817,9 @@
     height: auto;
   }
 
-  /* Dates share a row; Apply and Clear sit under them with their names. */
   #root .client-one-workspace .client-one-date-filter {
-    display: grid;
+    --range-h: var(--control-height);
     flex: 1 1 100%;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  #root .client-one-workspace .client-one-date-filter__sep {
-    display: none;
-  }
-
-  #root .client-one-workspace .client-one-date-field {
-    width: auto;
-    min-width: 0;
-  }
-
-  #root .client-one-workspace .client-one-date-filter__actions {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-    gap: 8px;
-  }
-
-  #root .client-one-workspace .client-one-date-icon-btn {
-    gap: 6px;
-    width: 100%;
-    font-size: var(--text-body-sm-size);
-    font-weight: 600;
-  }
-
-  #root .client-one-workspace .client-one-date-icon-btn::after {
-    content: attr(title);
   }
 
   #root .client-one-workspace .c1-camps-head__tools {

@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react';
-import DateInput from '../../components/ui/DateInput.jsx';
+import CompactDateRange from '../../components/ui/CompactDateRange.jsx';
 import { api } from '../../shared/api.js';
 import { getWelcomeDefaultDateRange, toDateInputValue } from '../camps/utils/dateRange.js';
 
@@ -38,15 +38,6 @@ export function welcomeBucketTone(key) {
 function formatAmount(value) {
   if (value == null || !Number.isFinite(Number(value))) return '—';
   return `₹${Number(value).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
-}
-
-function ClearGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-      <line x1="6" y1="6" x2="18" y2="18" />
-      <line x1="18" y1="6" x2="6" y2="18" />
-    </svg>
-  );
 }
 
 export default function WelcomeMetrics({ enabled = true }) {
@@ -145,45 +136,16 @@ export default function WelcomeMetrics({ enabled = true }) {
           </select>
         </label>
 
-        <div className="tylo-home-welcome-range" role="group" aria-label="Date range">
-          <div className="tylo-home-welcome-range-inline">
-            <DateInput
-              hideLabel
-              aria-label="From date"
-              value={draftFrom}
-              max={draftTo || undefined}
-              onChange={setDraftFrom}
-              className="tylo-home-welcome-range-date"
-            />
-            <span className="tylo-home-welcome-range-to">To</span>
-            <DateInput
-              hideLabel
-              aria-label="To date"
-              value={draftTo}
-              min={draftFrom || undefined}
-              onChange={setDraftTo}
-              className="tylo-home-welcome-range-date"
-            />
-            <button
-              type="button"
-              className="tylo-home-welcome-range-apply"
-              onClick={applyRange}
-              disabled={!draftFrom || !draftTo}
-              aria-label="Apply date range"
-              title="Apply"
-            >
-              Apply
-            </button>
-            <button
-              type="button"
-              className="tylo-home-welcome-range-clear"
-              onClick={clearRange}
-              aria-label="Reset date range"
-              title="Reset to current month"
-            >
-              <ClearGlyph />
-            </button>
-          </div>
+        <div className="tylo-home-welcome-range">
+          <CompactDateRange
+            from={draftFrom}
+            to={draftTo}
+            onFromChange={setDraftFrom}
+            onToChange={setDraftTo}
+            onApply={applyRange}
+            onClear={clearRange}
+            clearTitle="Reset to current month"
+          />
           {draftDirty ? (
             <p className="tylo-home-welcome-range-hint">Press Apply to update metrics.</p>
           ) : null}

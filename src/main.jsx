@@ -21,6 +21,7 @@ import './styles/components/alert.css';
 import './styles/components/modal.css';
 import './styles/components/form-shell.css';
 import './styles/components/date-input.css';
+import './styles/components/compact-range.css';
 import './styles/components/module-sub-nav.css';
 import './styles/patches/enterprise-polish.css';
 import './styles/design-system.css';

@@ -100,21 +100,11 @@
 
   .app-shell .tylo-home-ops-grid .tylo-home-pipeline-controls > .tylo-home-pipeline-range {
     grid-column: 1 / -1;
-    grid-template-columns: calc((100% - var(--space-2)) / 2) minmax(0, 1fr) 40px !important;
-    grid-template-areas:
-      'from to to'
-      'apply apply clear' !important;
-    gap: var(--space-2) !important;
   }
 }
 
-/* Welcome card (desktop single-screen fit, narrow card): the range dates are
-   ~101px wide and the date text ran under the calendar button; bucket labels
+/* Welcome card (desktop single-screen fit, narrow card): bucket labels
    broke mid-word ("Cancelle / d"). */
-.app-shell .tylo-home-welcome-range-inline .date-input-display {
-  padding-left: 6px;
-  padding-right: 26px;
-}
 
 .app-shell .tylo-home-welcome-bucket-label {
   overflow-wrap: normal;

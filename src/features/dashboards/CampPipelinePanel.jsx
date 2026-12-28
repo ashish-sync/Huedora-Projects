@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import DateInput from '../../components/ui/DateInput.jsx';
+import CompactDateRange from '../../components/ui/CompactDateRange.jsx';
 import { api } from '../../shared/api.js';
 import { MODULE } from '../../shared/labels.js';
 import { clientMasterApi } from '../camps/campOpsApi.js';
@@ -93,10 +93,6 @@ const STAGE_ICONS = {
     </svg>
   ),
 };
-
-function ClearGlyph() {
-  return <X size={12} aria-hidden="true" />;
-}
 
 function stageNumClass(count, tone) {
   const base = 'tylo-home-stage-num';
@@ -374,48 +370,20 @@ export default function CampPipelinePanel({ enabled = true, user = null }) {
             </label>
           ) : null}
 
-          <div
+          <CompactDateRange
             className="tylo-home-pipeline-range"
-            role="group"
-            aria-label="Camp pipeline date range"
-          >
-            <DateInput
-              hideLabel
-              aria-label="Pipeline from date"
-              value={draftFrom}
-              max={draftTo || undefined}
-              onChange={setDraftFrom}
-              className="tylo-home-welcome-range-date tylo-home-pipeline-range-date"
-            />
-            <span className="tylo-home-welcome-range-to">To</span>
-            <DateInput
-              hideLabel
-              aria-label="Pipeline to date"
-              value={draftTo}
-              min={draftFrom || undefined}
-              onChange={setDraftTo}
-              className="tylo-home-welcome-range-date tylo-home-pipeline-range-date"
-            />
-            <button
-              type="button"
-              className="tylo-home-welcome-range-apply"
-              onClick={applyRange}
-              disabled={!draftFrom || !draftTo}
-              aria-label="Apply pipeline date range"
-              title="Apply"
-            >
-              Apply
-            </button>
-            <button
-              type="button"
-              className="tylo-home-welcome-range-clear"
-              onClick={clearRange}
-              aria-label="Reset pipeline date range"
-              title="Reset to current month"
-            >
-              <ClearGlyph />
-            </button>
-          </div>
+            label="Camp pipeline date range"
+            fromLabel="Pipeline from date"
+            toLabel="Pipeline to date"
+            name="pipeline date range"
+            from={draftFrom}
+            to={draftTo}
+            onFromChange={setDraftFrom}
+            onToChange={setDraftTo}
+            onApply={applyRange}
+            onClear={clearRange}
+            clearTitle="Reset to current month"
+          />
         </div>
       </div>
 

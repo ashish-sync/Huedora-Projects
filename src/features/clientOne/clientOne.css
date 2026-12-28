@@ -445,7 +445,6 @@
 }
 
 .client-one-workspace .btn,
-.client-one-workspace .client-one-date-field__input,
 .client-one-header .btn,
 .client-one-header .client-one-icon-btn {
   border-radius: 4px;
@@ -527,170 +526,9 @@
   padding: 4px 0 8px;
 }
 
-.client-one-date-filter {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  flex-wrap: nowrap;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-}
-
-.client-one-date-field {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1 1 0;
-  min-width: 108px;
-  margin: 0;
-}
-
-.client-one-date-field__label {
-  font-size: var(--text-min-size);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  color: var(--text-muted);
-  line-height: 1;
-}
-
-.client-one-date-field__control {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 28px;
-  min-width: 0;
-  border: 1px solid var(--border-major, var(--border-strong));
-  border-radius: 4px;
-  background: var(--bg-input);
-  box-sizing: border-box;
-  transition: border-color 120ms ease, box-shadow 120ms ease;
-}
-
-.client-one-date-field__control:hover {
-  border-color: var(--border-strong);
-}
-
-.client-one-date-field__control:focus-within {
-  border-color: var(--accent-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-primary) 18%, transparent);
-}
-
-.client-one-date-field__value {
-  position: absolute;
-  inset: 0 26px 0 8px;
-  display: flex;
-  align-items: center;
-  pointer-events: none;
-  color: var(--text-primary);
-  font-family: var(--font-sans, Inter, system-ui, sans-serif);
-  font-size: var(--text-min-size);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.client-one-date-field__input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0 6px 0 8px;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: transparent;
-  caret-color: transparent;
-  font-size: var(--text-min-size);
-  color-scheme: light;
-  box-sizing: border-box;
-  cursor: pointer;
-}
-
-.client-one-date-field__input::-webkit-datetime-edit,
-.client-one-date-field__input::-webkit-datetime-edit-fields-wrapper,
-.client-one-date-field__input::-webkit-datetime-edit-text,
-.client-one-date-field__input::-webkit-datetime-edit-month-field,
-.client-one-date-field__input::-webkit-datetime-edit-day-field,
-.client-one-date-field__input::-webkit-datetime-edit-year-field {
-  color: transparent;
-  opacity: 0;
-}
-
-.client-one-date-field__input::-webkit-calendar-picker-indicator {
-  position: absolute;
-  right: 6px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 14px;
-  height: 14px;
-  margin: 0;
-  padding: 0;
-  cursor: pointer;
-  opacity: 0.55;
-}
-
-html[data-theme='dark'] .client-one-date-field__input {
-  color-scheme: dark;
-}
-
-.client-one-date-filter__sep {
-  display: inline-flex;
-  align-items: center;
-  height: 28px;
-  color: var(--text-muted);
-  font-size: var(--text-min-size);
-  font-weight: 600;
-  padding-bottom: 0;
-}
-
-.client-one-date-filter__actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex: 0 0 auto;
-  padding-bottom: 0;
-}
-
-.client-one-date-icon-btn {
-  width: 28px;
-  height: 28px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border-radius: 4px;
-  border: 1px solid transparent;
-  cursor: pointer;
-  background: transparent;
-  transition: background-color 120ms ease, border-color 120ms ease;
-}
-
-.client-one-date-icon-btn--apply {
-  color: var(--accent-primary, var(--color-brand-text));
-  border-color: color-mix(in srgb, var(--accent-primary, #2563EB) 35%, var(--border-default));
-  background: color-mix(in srgb, var(--accent-primary, #2563EB) 8%, var(--bg-tier-2));
-}
-
-.client-one-date-icon-btn--apply:hover {
-  background: color-mix(in srgb, var(--accent-primary, #2563EB) 16%, var(--bg-tier-2));
-  border-color: var(--accent-primary, #2563EB);
-}
-
-.client-one-date-icon-btn--clear {
-  color: var(--status-danger-text, var(--status-danger-text));
-  border-color: color-mix(in srgb, var(--status-danger-dot, #DC2626) 30%, var(--border-default));
-  background: color-mix(in srgb, var(--status-danger-dot, #DC2626) 6%, var(--bg-tier-2));
-}
-
-.client-one-date-icon-btn--clear:hover {
-  background: color-mix(in srgb, var(--status-danger-dot, #DC2626) 12%, var(--bg-tier-2));
-  border-color: var(--status-danger-dot, #DC2626);
+/* Fills its place in the page heading; sits at its natural width beside the camp tools. */
+.c1-page-head__filters .client-one-date-filter {
+  flex: 1 1 auto;
 }
 
 .client-one-nav {
@@ -1696,19 +1534,6 @@ html[data-theme='dark'] .client-one-gate__auth-mode-btn.is-active {
   color: var(--text-primary, #0F172A);
 }
 
-.c1-camps-head__tools .client-one-date-filter {
-  width: auto;
-  flex: 0 1 auto;
-}
-
-.c1-camps-head__tools .client-one-date-field {
-  flex: 0 1 9.5rem;
-  width: 9.5rem;
-}
-
-.c1-camps-head__tools .client-one-date-field__control,
-.c1-camps-head__tools .client-one-date-filter__sep,
-.c1-camps-head__tools .client-one-date-icon-btn,
 .c1-camps-head__tools .btn,
 .c1-camps-head__tools .btn.btn-compact {
   height: 32px;
@@ -1872,12 +1697,6 @@ html[data-theme='dark'] .client-one-gate__auth-mode-btn.is-active {
 
 .c1-page-head--with-actions .c1-page-head__filters {
   grid-column: 3;
-}
-
-.c1-page-head__filters .client-one-date-filter {
-  flex: 1 1 auto;
-  width: 100%;
-  min-width: 0;
 }
 
 .client-one-upload--inline {
@@ -2767,33 +2586,6 @@ html[data-theme='dark'] .c1-field-toggle button.is-active {
     max-width: none;
     min-width: 0;
     width: 100%;
-  }
-
-  .c1-camps-head__tools .client-one-date-filter {
-    flex: 1 1 auto;
-    width: 100%;
-  }
-
-  .c1-camps-head__tools .client-one-date-field {
-    flex: 1 1 0;
-    width: auto;
-    min-width: 0;
-  }
-
-  .c1-page-head__filters .client-one-date-filter,
-  .client-one-date-filter {
-    width: 100%;
-    flex-wrap: wrap;
-    align-items: flex-end;
-  }
-
-  .client-one-date-field {
-    flex: 1 1 120px;
-  }
-
-  .client-one-date-field__input {
-    width: 100%;
-    min-width: 0;
   }
 
   .c1-hero-strip {

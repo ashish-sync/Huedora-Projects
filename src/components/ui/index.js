@@ -12,10 +12,11 @@ export { default as PageShell, Breadcrumbs, KpiGrid, QuickActions, EmptyState } 
 export { default as FeedbackBanner, PageAlerts, FeedbackAlerts } from './FeedbackBanner.jsx';
 export { default as AdaptiveSelect } from './AdaptiveSelect.jsx';
 export { default as DateInput } from './DateInput.jsx';
+export { default as CompactDateRange } from './CompactDateRange.jsx';
 export { default as DateRangeFilter } from './DateRangeFilter.jsx';
 export { default as PaginationBar } from './PaginationBar.jsx';
-export { default as PhoneField } from './PhoneField.jsx';
-export { default as EmailField } from './EmailField.jsx';
+export { PhoneField } from './PhoneField.jsx';
+export { EmailField } from './EmailField.jsx';
 export { default as TimeInput } from './TimeInput.jsx';
 export { default as FieldError } from './FieldError.jsx';
 export { default as FilePicker } from './FilePicker.jsx';

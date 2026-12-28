@@ -1,4 +1,4 @@
-import { AdaptiveSelect } from '../../components/ui/index.js';
+import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import { formatInr } from './campPayoutPivot.js';
 import { PAYOUT_TDS_RATES, payoutTds } from './campPayoutSettlement.js';
 

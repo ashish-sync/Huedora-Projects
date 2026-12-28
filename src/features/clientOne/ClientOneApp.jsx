@@ -4,7 +4,6 @@ import {
   Activity,
   Calendar,
   CalendarPlus,
-  Check,
   ChevronDown,
   Download,
   Eye,
@@ -52,7 +51,7 @@ import {
 import { clearClientOneSession, readClientOneSession, setClientOneSession } from './clientOneSession.js';
 import { formatDate, formatDateTime } from '../../shared/dateFormat.js';
 import './clientOne.css';
-import { StdDateInput } from '../../components/ui/StdDateTimeInputs.jsx';
+import CompactDateRange from '../../components/ui/CompactDateRange.jsx';
 
 const NAV_ICONS = {
   dashboard: LayoutDashboard,
@@ -85,13 +84,6 @@ function formatStatus(value) {
   const raw = String(value || '').replace(/_/g, ' ').trim();
   if (!raw) return '—';
   return raw.charAt(0).toUpperCase() + raw.slice(1);
-}
-
-/** Display format for Client One date controls: DD-MM-YYYY */
-function formatCompactDate(ymdStr) {
-  const raw = String(ymdStr || '').slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return '—';
-  return formatDate(raw) || '—';
 }
 
 /** Camp register date: DD-MM-YYYY */
@@ -910,59 +902,15 @@ export default function ClientOneApp({
   }
 
   const dateControls = (
-    <div className="client-one-date-filter" role="group" aria-label="Filter by date range">
-      <label className="client-one-date-field">
-        <span className="client-one-date-field__label">From</span>
-        <span className="client-one-date-field__control">
-          <span className="client-one-date-field__value" aria-hidden="true">
-            {formatCompactDate(draftRange.from)}
-          </span>
-          <StdDateInput
-           
-            className="client-one-date-field__input"
-            value={draftRange.from}
-            onChange={(e) => setDraftRange((r) => ({ ...r, from: e.target.value }))}
-            aria-label="From date"
-          />
-        </span>
-      </label>
-      <span className="client-one-date-filter__sep" aria-hidden="true">–</span>
-      <label className="client-one-date-field">
-        <span className="client-one-date-field__label">To</span>
-        <span className="client-one-date-field__control">
-          <span className="client-one-date-field__value" aria-hidden="true">
-            {formatCompactDate(draftRange.to)}
-          </span>
-          <StdDateInput
-           
-            className="client-one-date-field__input"
-            value={draftRange.to}
-            onChange={(e) => setDraftRange((r) => ({ ...r, to: e.target.value }))}
-            aria-label="To date"
-          />
-        </span>
-      </label>
-      <div className="client-one-date-filter__actions">
-        <button
-          type="button"
-          className="client-one-date-icon-btn client-one-date-icon-btn--apply"
-          onClick={submitDateRange}
-          title="Apply"
-          aria-label="Apply date range"
-        >
-          <Check size={14} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className="client-one-date-icon-btn client-one-date-icon-btn--clear"
-          onClick={clearDateRange}
-          title="Clear"
-          aria-label="Clear date range"
-        >
-          <X size={14} aria-hidden="true" />
-        </button>
-      </div>
-    </div>
+    <CompactDateRange
+      className="client-one-date-filter"
+      from={draftRange.from}
+      to={draftRange.to}
+      onFromChange={(from) => setDraftRange((r) => ({ ...r, from }))}
+      onToChange={(to) => setDraftRange((r) => ({ ...r, to }))}
+      onApply={submitDateRange}
+      onClear={clearDateRange}
+    />
   );
 
   return (

@@ -1996,13 +1996,6 @@
   min-height: var(--welcome-control-height);
 }
 
-.tylo-home-welcome-range {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
 .tylo-home-welcome-control {
   width: 100%;
   min-width: 0;
@@ -2034,142 +2027,12 @@
   outline: none;
 }
 
-.tylo-home-welcome-range-inline {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 6px;
+.tylo-home-welcome-range {
+  --range-h: var(--welcome-control-height);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   min-width: 0;
-  width: 100%;
-}
-
-.tylo-home-welcome-range-to {
-  flex-shrink: 0;
-  font-size: max(0.75rem, var(--text-min-size));
-  font-weight: 600;
-  color: var(--home-text);
-  line-height: 1;
-  padding: 0 4px;
-}
-
-.tylo-home-welcome-range-date {
-  min-width: 0;
-  width: 100%;
-}
-
-.tylo-home-welcome-range-date .date-input-field,
-.tylo-home-welcome-range-date .date-input-control {
-  width: 100%;
-  min-width: 0;
-}
-
-.tylo-home-welcome-range-date .date-input-control {
-  height: var(--welcome-control-height);
-  min-height: var(--welcome-control-height);
-  border-radius: var(--welcome-control-radius);
-  border: 1px solid var(--border-major, #C5D0DE);
-  background: var(--bg-input, #F5F7FA);
-  box-sizing: border-box;
-}
-
-.tylo-home-welcome-range-date .date-input-display {
-  height: 100%;
-  min-height: 0;
-  padding: 0 28px 0 10px;
-  font-size: var(--text-min-size);
-  font-weight: 600;
-  color: var(--home-text);
-  background: transparent;
-  border: 0;
-}
-
-.tylo-home-welcome-range-date .date-input-display::placeholder {
-  color: var(--home-muted-text, var(--home-secondary));
-  font-weight: 500;
-}
-
-.tylo-home-welcome-range-date .date-input-picker-btn {
-  right: 8px;
-  color: var(--home-secondary);
-}
-
-.tylo-home-welcome-range-apply {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  align-self: center;
-  height: var(--welcome-control-height);
-  min-height: var(--welcome-control-height);
-  max-height: var(--welcome-control-height);
-  padding: 0 12px;
-  margin: 0;
-  border-radius: var(--welcome-control-radius);
-  border: 1px solid var(--home-blue);
-  background: var(--home-blue);
-  /* Always white label on brand fill in light + dark */
-  color: var(--color-white) !important;
-  font-family: inherit;
-  font-size: max(0.75rem, var(--text-min-size));
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0;
-  box-sizing: border-box;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background var(--home-motion), border-color var(--home-motion), opacity var(--home-motion);
-}
-
-.tylo-home-welcome-range-apply:hover:not(:disabled) {
-  background: var(--home-blue-hover);
-  border-color: var(--home-blue-hover);
-  color: var(--color-white) !important;
-}
-
-.tylo-home-welcome-range-apply:focus-visible {
-  outline: none;
-  box-shadow: var(--home-focus-ring);
-}
-
-.tylo-home-welcome-range-apply:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.tylo-home-welcome-range-clear {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  align-self: center;
-  width: var(--welcome-control-height);
-  height: var(--welcome-control-height);
-  min-width: var(--welcome-control-height);
-  max-height: var(--welcome-control-height);
-  padding: 0;
-  margin: 0;
-  border-radius: var(--welcome-control-radius);
-  border: 1px solid var(--border-major, #C5D0DE);
-  background: var(--bg-input, #F5F7FA);
-  color: var(--home-secondary);
-  box-sizing: border-box;
-  cursor: pointer;
-  transition: background var(--home-motion), border-color var(--home-motion), color var(--home-motion);
-}
-
-.tylo-home-welcome-range-clear:hover {
-  border-color: var(--home-border-strong, var(--home-border));
-  color: var(--home-text);
-  background: var(--home-hover);
-}
-
-.tylo-home-welcome-range-clear:focus-visible {
-  outline: none;
-  box-shadow: var(--home-focus-ring);
-}
-
-.tylo-home-welcome-range-clear svg {
-  width: 12px;
-  height: 12px;
-  display: block;
 }
 
 .tylo-home-welcome-range-hint {
@@ -2178,36 +2041,6 @@
   font-weight: 500;
   color: var(--home-secondary);
   line-height: 1.3;
-}
-
-@media (max-width: 420px) {
-  .tylo-home-welcome-range-inline {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    grid-template-areas:
-      'from sep to'
-      'apply apply clear';
-  }
-
-  .tylo-home-welcome-range-inline > .tylo-home-welcome-range-date:first-of-type {
-    grid-area: from;
-  }
-
-  .tylo-home-welcome-range-to {
-    grid-area: sep;
-  }
-
-  .tylo-home-welcome-range-inline > .tylo-home-welcome-range-date:last-of-type {
-    grid-area: to;
-  }
-
-  .tylo-home-welcome-range-apply {
-    grid-area: apply;
-  }
-
-  .tylo-home-welcome-range-clear {
-    grid-area: clear;
-    justify-self: end;
-  }
 }
 
 .tylo-home-welcome-control-icon {
@@ -3373,67 +3206,7 @@
 }
 
 .tylo-home-pipeline-range {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 6px;
-  flex: 0 1 auto;
-  min-width: 0;
-  height: var(--welcome-control-height);
-}
-
-.tylo-home-pipeline-range-date {
-  width: 128px;
-  flex: 0 0 128px;
-  min-width: 118px;
-  height: var(--welcome-control-height);
-  align-self: center;
-}
-
-.tylo-home-pipeline-range-date.date-input-field,
-.tylo-home-pipeline-range-date .date-input-field,
-.tylo-home-pipeline-range-date .date-input-control {
-  width: 100%;
-  height: var(--welcome-control-height);
-  min-height: var(--welcome-control-height);
-  max-height: var(--welcome-control-height);
-}
-
-.tylo-home-pipeline-range-date .date-input-control {
-  border-radius: var(--welcome-control-radius);
-  border: 1px solid var(--border-major, #C5D0DE);
-  background: var(--bg-input, #F5F7FA);
-  box-sizing: border-box;
-  align-items: center;
-}
-
-.tylo-home-pipeline-range-date .date-input-display {
-  height: 100%;
-  min-height: 0;
-  max-height: none;
-  font-size: max(0.75rem, var(--text-min-size));
-  font-weight: 600;
-  color: var(--home-text);
-  padding: 0 28px 0 10px;
-  line-height: 1;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-}
-
-.tylo-home-pipeline-range-date .date-input-picker-btn {
-  right: 8px;
-  width: 24px;
-  height: 24px;
-  color: var(--home-text);
-}
-
-.tylo-home-pipeline-range .tylo-home-welcome-range-apply {
-  flex: 0 0 auto;
-  padding: 0 14px;
-}
-
-.tylo-home-pipeline-range .tylo-home-welcome-range-clear {
+  --range-h: var(--welcome-control-height);
   flex: 0 0 auto;
 }
 
@@ -4219,9 +3992,6 @@
     gap: 6px;
   }
 
-  /* Date range row: tighter gaps and Apply button so dates clear the calendar icon. */
-  .tylo-home-ops-grid .tylo-home-welcome-range-inline { gap: 4px; }
-  .tylo-home-ops-grid .tylo-home-welcome-range-apply { padding-inline: 10px; }
 
   .tylo-home-ops-grid .tylo-home-schedule-table :is(th, td) { padding: 6px 4px; }
   .tylo-home-ops-grid .tylo-home-welcome-bucket { min-height: 44px; padding: 4px 2px; gap: 4px; }
@@ -4255,24 +4025,11 @@ html.dark .tylo-home {
 }
 
 /* Apply / primary actions keep white labels in both themes */
-[data-theme='dark'] .tylo-home-welcome-range-apply,
-html[data-theme='dark'] .tylo-home-welcome-range-apply,
-.dark .tylo-home-welcome-range-apply,
-html.dark .tylo-home-welcome-range-apply,
 [data-theme='dark'] .tylo-home-ops-grid .tylo-home-notes-add-btn,
 html[data-theme='dark'] .tylo-home-ops-grid .tylo-home-notes-add-btn,
 .dark .tylo-home-ops-grid .tylo-home-notes-add-btn,
 html.dark .tylo-home-ops-grid .tylo-home-notes-add-btn {
   color: var(--color-white) !important;
-}
-
-[data-theme='dark'] .tylo-home-welcome-range-apply,
-html[data-theme='dark'] .tylo-home-welcome-range-apply,
-.dark .tylo-home-welcome-range-apply,
-html.dark .tylo-home-welcome-range-apply {
-  /* Keep solid brand fill so white text stays readable on light accent tokens */
-  background: var(--button-primary-bg, var(--brand-primary)) !important;
-  border-color: var(--button-primary-bg, var(--brand-primary)) !important;
 }
 
 [data-theme='dark'] .tylo-home-ops-grid > .tylo-home-panel,
@@ -4398,20 +4155,15 @@ html[data-theme='dark'] .tylo-home-ops-grid > .tylo-home-buzz-panel,
 
   /*
    * Welcome controls (phone):
-   * Row 1 — Start Date | End Date
-   * Row 2 — Metric dropdown | Apply
+   * Row 1 — date range
+   * Row 2 — Metric dropdown
    */
   .tylo-home-welcome-controls {
     display: grid !important;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
-    grid-template-areas: 'from to' 'metric apply' !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas: 'range' 'metric' !important;
     gap: 8px !important;
     align-items: stretch !important;
-  }
-
-  .tylo-home-welcome-range,
-  .tylo-home-welcome-range-inline {
-    display: contents !important;
   }
 
   .tylo-home-welcome-metric {
@@ -4420,33 +4172,8 @@ html[data-theme='dark'] .tylo-home-ops-grid > .tylo-home-buzz-panel,
     width: 100% !important;
   }
 
-  .tylo-home-welcome-controls .tylo-home-welcome-range-date:nth-of-type(1),
-  .tylo-home-welcome-controls .date-input-field.tylo-home-welcome-range-date:nth-of-type(1) {
-    grid-area: from !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: none !important;
-  }
-
-  .tylo-home-welcome-controls .tylo-home-welcome-range-date:nth-of-type(2),
-  .tylo-home-welcome-controls .date-input-field.tylo-home-welcome-range-date:nth-of-type(2) {
-    grid-area: to !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: none !important;
-  }
-
-  .tylo-home-welcome-controls .tylo-home-welcome-range-to,
-  .tylo-home-welcome-controls .tylo-home-welcome-range-clear,
   .tylo-home-welcome-controls .tylo-home-welcome-range-hint {
     display: none !important;
-  }
-
-  .tylo-home-welcome-controls .tylo-home-welcome-range-apply {
-    grid-area: apply !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    height: var(--welcome-control-height) !important;
   }
 
   .tylo-home-welcome-buckets {
@@ -4550,57 +4277,6 @@ html[data-theme='dark'] .tylo-home-ops-grid > .tylo-home-buzz-panel,
     width: 100% !important;
     min-width: 0 !important;
     max-width: none !important;
-  }
-
-  .tylo-home-ops-grid .tylo-home-pipeline-range,
-  .tylo-home-pipeline-range {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) 40px !important;
-    grid-template-areas: 'from from' 'to to' 'apply clear' !important;
-    align-items: stretch !important;
-    gap: 8px !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    height: auto !important;
-    min-width: 0 !important;
-  }
-
-  .tylo-home-pipeline-range .tylo-home-welcome-range-to {
-    display: none !important;
-  }
-
-  .tylo-home-pipeline-range > .date-input-field:nth-of-type(1),
-  .tylo-home-pipeline-range > .tylo-home-pipeline-range-date:nth-of-type(1),
-  .tylo-home-pipeline-range > .tylo-home-welcome-range-date:nth-of-type(1),
-  .tylo-home-pipeline-range-date,
-  .tylo-home-pipeline-range .tylo-home-welcome-range-date {
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: none !important;
-    flex: none !important;
-  }
-
-  .tylo-home-pipeline-range > .date-input-field:nth-of-type(1),
-  .tylo-home-pipeline-range > .tylo-home-pipeline-range-date:nth-of-type(1),
-  .tylo-home-pipeline-range > .tylo-home-welcome-range-date:nth-of-type(1) {
-    grid-area: from !important;
-  }
-
-  .tylo-home-pipeline-range > .date-input-field:nth-of-type(2),
-  .tylo-home-pipeline-range > .tylo-home-pipeline-range-date:nth-of-type(2),
-  .tylo-home-pipeline-range > .tylo-home-welcome-range-date:nth-of-type(2) {
-    grid-area: to !important;
-  }
-
-  .tylo-home-pipeline-range .tylo-home-welcome-range-apply {
-    grid-area: apply !important;
-    width: 100% !important;
-  }
-
-  .tylo-home-pipeline-range .tylo-home-welcome-range-clear {
-    grid-area: clear !important;
-    width: 40px !important;
-    min-width: 40px !important;
   }
 
   .tylo-home-ops-grid .tylo-home-pipeline-grid {

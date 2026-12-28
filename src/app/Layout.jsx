@@ -341,7 +341,7 @@ export default function Layout({ children }) {
               <Menu aria-hidden="true" />
             </button>
             <Link to="/" className="brand" aria-label="TYLO One home">
-              <BrandLogo size={34} />
+              <BrandLogo size={36} />
               <strong className="brand-wordmark">
                 TYLO <span>One</span>
               </strong>

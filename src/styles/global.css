@@ -256,7 +256,7 @@ textarea {
 .brand {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: 10px;
   min-width: 0;
   color: inherit;
   text-decoration: none;
@@ -268,10 +268,9 @@ textarea {
   object-fit: contain;
 }
 
-/* The round mark's navy side is hard to see on dark. */
+/* The round mark is see-through. Its navy side is hard to see on dark, so this copy has a lighter blue ring. */
 [data-theme='dark'] .brand-logo {
-  border-radius: 50%;
-  background: #fff;
+  content: url('/brand/tylo-emblem-on-dark-256.png');
 }
 
 .brand:hover .brand-wordmark,
@@ -282,10 +281,10 @@ textarea {
 .brand-wordmark {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: 1.25rem;
   /* The TYLO ONE wordmark is the brand: keep its capitals, tracking and weight as designed. */
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-weight: 800;
+  letter-spacing: 0.02em;
   line-height: 1;
   text-transform: uppercase;
   white-space: nowrap;
@@ -293,21 +292,14 @@ textarea {
 }
 
 .brand-wordmark span {
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  color: var(--color-brand-primary);
+  font-weight: 500;
+  color: var(--color-brand-text);
 }
 
 .brand-wordmark--gate {
   margin: 0 0 20px;
   font-size: 1.65rem;
-  letter-spacing: 0.08em;
-  color: var(--brand);
   text-align: center;
-}
-
-.brand-wordmark--gate span {
-  letter-spacing: 0.14em;
 }
 
 .header-search-bar {

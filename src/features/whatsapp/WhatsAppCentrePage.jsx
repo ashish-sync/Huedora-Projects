@@ -1,8 +1,7 @@
 import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import PageShell from '../../components/ui/PageShell.jsx';
-import { MODULE } from '../../shared/labels.js';
+import PageShell, { usePageTitle } from '../../components/ui/PageShell.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import { useAuth } from '../../shared/auth.jsx';
@@ -26,6 +25,7 @@ const LIST_SIZE = 100;
 const SUCCESS_MS = 5000;
 
 export default function WhatsAppCentrePage() {
+  usePageTitle('WhatsApp Centre');
   const { can } = useAuth();
   const canSend = can(WA_PERMS.SEND);
   const canManage = can(WA_PERMS.MANAGE);
@@ -46,6 +46,7 @@ export default function WhatsAppCentrePage() {
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebouncedValue(query, 350);
   const [filter, setFilter] = useState('all');
+  const [group, setGroup] = useState('');
   const [composeOpen, setComposeOpen] = useState(false);
   const [composeRecipient, setComposeRecipient] = useState(null);
   const [error, setError] = useState('');
@@ -68,7 +69,7 @@ export default function WhatsAppCentrePage() {
   const loadConversations = useCallback(async ({ quiet = false } = {}) => {
     if (!quiet) setListLoading(true);
     try {
-      const r = await whatsappApi.conversations({ q: debouncedQuery, unread: filter === 'unread' ? 'true' : '', waiting: filter === 'waiting' ? 'true' : '', limit: LIST_SIZE });
+      const r = await whatsappApi.conversations({ q: debouncedQuery, unread: filter === 'unread' ? 'true' : '', waiting: filter === 'waiting' ? 'true' : '', group, limit: LIST_SIZE });
       setConversations(r.data || []);
       setTotal(r.meta?.total || 0);
     } catch (e) {
@@ -76,7 +77,7 @@ export default function WhatsAppCentrePage() {
     } finally {
       if (!quiet) setListLoading(false);
     }
-  }, [debouncedQuery, filter]);
+  }, [debouncedQuery, filter, group]);
 
   useEffect(() => {
     loadOverview();
@@ -148,38 +149,36 @@ export default function WhatsAppCentrePage() {
   const waiting = overview?.counts?.waitingConversations || 0;
 
   return (
-    <PageShell
-      breadcrumbs={[{ to: '/', label: MODULE.HOME }, { label: 'WhatsApp Centre' }]}
-      title="WhatsApp Centre"
-      description="Messages with clients, field persons and Health Care Workers"
-      actions={canSend ? <Button onClick={() => openCompose(null)}><Plus size={16} aria-hidden="true" /> New message</Button> : null}
-    >
-      <FeedbackAlerts error={error} success={success} />
-      {!sendingOn && (
-        <FeedbackAlerts warning={`WhatsApp sending is switched off, so Zen and your team cannot answer anyone. ${canManage ? 'Switch it on in Settings.' : 'Ask an admin to switch it on.'}`} />
-      )}
-      {sendingOn && overview && !overview.readyToSend && (
-        <FeedbackAlerts warning="WhatsApp is not connected yet, so messages wait here until an admin finishes the setup." />
-      )}
-      {overview?.config?.provider === 'mock' && (
-        <FeedbackAlerts info="Test mode: messages do not reach real phones." />
-      )}
-
-      <div className="wa-tabs" role="tablist" aria-label="WhatsApp Centre sections">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            className={tab === t.id ? 'is-active' : ''}
-            onClick={() => setParams({ tab: t.id === 'inbox' ? '' : t.id })}
-          >
-            {t.label}
-            {t.id === 'inbox' && waiting > 0 && <span className="wa-count" aria-label={`${waiting} need a reply`}>{waiting}</span>}
-          </button>
-        ))}
+    <PageShell hideChrome className={`wa-page${tab === 'inbox' ? ' wa-page--inbox' : ''}${tab === 'inbox' && activeId ? ' has-chat' : ''}`}>
+      <div className="wa-bar">
+        <h1>WhatsApp Centre</h1>
+        <div className="wa-tabs" role="tablist" aria-label="WhatsApp Centre sections">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              className={tab === t.id ? 'is-active' : ''}
+              onClick={() => setParams({ tab: t.id === 'inbox' ? '' : t.id })}
+            >
+              {t.label}
+              {t.id === 'inbox' && waiting > 0 && <span className="wa-count" aria-label={`${waiting} need a reply`}>{waiting}</span>}
+            </button>
+          ))}
+        </div>
+        <div className="wa-bar__end">
+          {!sendingOn && (canManage
+            ? <button type="button" className="wa-pill wa-pill--warn" title="Zen and your team cannot answer anyone. Open Settings to switch it on." onClick={() => setParams({ tab: 'settings' })}>Sending is off</button>
+            : <span className="wa-pill wa-pill--warn" title="Zen and your team cannot answer anyone. Ask an admin to switch it on.">Sending is off</span>)}
+          {sendingOn && overview && !overview.readyToSend && (
+            <span className="wa-pill wa-pill--warn" title="Messages wait here until an admin finishes the setup.">Not connected yet</span>
+          )}
+          {overview?.config?.provider === 'mock' && <span className="wa-pill" title="Messages do not reach real phones.">Test mode</span>}
+          {canSend && <Button size="compact" className="wa-bar__new" aria-label="New message" onClick={() => openCompose(null)}><Plus size={16} aria-hidden="true" /> <span className="wa-bar__label">New message</span></Button>}
+        </div>
       </div>
+      <FeedbackAlerts error={error} success={success} />
 
       {tab === 'inbox' && (
         <div className={`wa-inbox${activeId ? ' is-open' : ''}`}>
@@ -194,6 +193,9 @@ export default function WhatsAppCentrePage() {
             filter={filter}
             onFilterChange={setFilter}
             waitingCount={waiting}
+            group={group}
+            onGroupChange={setGroup}
+            waitingByGroup={overview?.counts?.waitingByGroup}
           />
           <ConversationThread
             conversation={active}

@@ -1,11 +1,19 @@
 import { MessageCircle, Search } from 'lucide-react';
-import { conversationTitle, formatTime, initials, waitedFor } from '../whatsappUtils.js';
+import { GROUPS, conversationTitle, formatTime, initials, waitedFor } from '../whatsappUtils.js';
 
 const FILTERS = [
   { id: 'all', label: 'All' },
   { id: 'waiting', label: 'Needs reply' },
   { id: 'unread', label: 'Unread' },
 ];
+const GROUP_TABS = [{ id: '', label: 'All' }, ...GROUPS];
+const ROLE_OF = { hcw: 'Health Care Worker', client: 'Client', internal: 'Tylo team' };
+const GROUP_EMPTY = {
+  hcw: ['No HCW conversations', 'Health Care Workers appear here when their number is on a camp or in the Contact Directory.'],
+  client: ['No client conversations', 'Client contacts and field persons appear here when their number is on a camp or in the client’s details.'],
+  internal: ['No internal conversations', 'Colleagues appear here when their mobile number is on their user account.'],
+  unknown: ['No unknown numbers', 'Every conversation has a group.'],
+};
 const SENT_BY = { team: 'Tylo: ', zen: 'Zen: ', auto: 'Auto: ' };
 const EMPTY = {
   all: ['No conversations yet', 'Messages people send to the Tylo Care number appear here.'],
@@ -19,20 +27,28 @@ export function Avatar({ name, waiting = false }) {
 
 export default function ConversationList({
   conversations = [], total = 0, activeId, onSelect, loading, query, onQueryChange, filter = 'all', onFilterChange, waitingCount = 0,
+  group = '', onGroupChange, waitingByGroup = {},
 }) {
-  const [emptyTitle, emptyText] = query ? ['No match', 'Try a name, or the full 10-digit number.'] : EMPTY[filter];
+  const nothing = (group && filter === 'all' && GROUP_EMPTY[group]) || EMPTY[filter];
+  const [emptyTitle, emptyText] = query ? ['No match', 'Try a name, or the full 10-digit number.'] : nothing;
+  const waitingHere = group ? waitingByGroup[group] || 0 : waitingCount;
   return (
     <aside className="wa-list" aria-label="Conversations">
       <div className="wa-list__filters">
-        <label className="wa-search">
-          <Search size={16} aria-hidden="true" />
-          <input type="search" value={query} onChange={(e) => onQueryChange(e.target.value)} placeholder="Search name, client or full number" aria-label="Search conversations" />
-        </label>
-        <div className="wa-chips" role="group" aria-label="Show">
-          {FILTERS.map((f) => (
-            <button key={f.id} type="button" className={filter === f.id ? 'is-active' : ''} aria-pressed={filter === f.id} onClick={() => onFilterChange(f.id)}>
-              {f.label}
-              {f.id === 'waiting' && waitingCount > 0 && <span className="wa-count">{waitingCount}</span>}
+        <div className="wa-find">
+          <label className="wa-search">
+            <Search size={16} aria-hidden="true" />
+            <input type="search" value={query} onChange={(e) => onQueryChange(e.target.value)} placeholder="Search" aria-label="Search conversations" title="Search by name, client or full number" />
+          </label>
+          <select className={`wa-show${filter === 'all' ? '' : ' is-on'}`} aria-label="Show" value={filter} onChange={(e) => onFilterChange(e.target.value)}>
+            {FILTERS.map((f) => <option key={f.id} value={f.id}>{f.id === 'waiting' && waitingHere > 0 ? `${f.label} (${waitingHere})` : f.label}</option>)}
+          </select>
+        </div>
+        <div className="wa-groups" role="group" aria-label="Who">
+          {GROUP_TABS.map((g) => (
+            <button key={g.id} type="button" className={group === g.id ? 'is-active' : ''} aria-pressed={group === g.id} aria-label={waitingByGroup[g.id] > 0 ? `${g.label}, ${waitingByGroup[g.id]} need a reply` : g.label} onClick={() => onGroupChange?.(g.id)}>
+              {g.label}
+              {waitingByGroup[g.id] > 0 && <span className="wa-groups__n">{waitingByGroup[g.id]}</span>}
             </button>
           ))}
         </div>
@@ -52,6 +68,7 @@ export default function ConversationList({
       <ul className="wa-list__items">
         {conversations.map((c) => {
           const title = conversationTitle(c);
+          const role = c.knownAs?.role || ROLE_OF[c.group];
           return (
             <li key={c.id}>
               <button
@@ -66,7 +83,6 @@ export default function ConversationList({
                     <strong className="wa-ellipsis">{title}</strong>
                     <time dateTime={c.lastMessageAt || undefined}>{formatTime(c.lastMessageAt)}</time>
                   </span>
-                  {c.knownAs?.role && <span className="wa-ellipsis wa-row__role">{c.knownAs.role}</span>}
                   <span className="wa-row__line">
                     <span className="wa-ellipsis wa-row__preview">
                       {c.lastDirection === 'outbound' && <b>{SENT_BY[c.lastSentBy] || 'Sent: '}</b>}
@@ -74,10 +90,10 @@ export default function ConversationList({
                     </span>
                     {c.unreadCount > 0 && <span className="wa-count" aria-label={`${c.unreadCount} unread`}>{c.unreadCount}</span>}
                   </span>
-                  {(c.waitingSince || c.contact?.optedOut) && (
-                    <span className="wa-row__tags">
-                      {c.waitingSince && <span className="wa-pill wa-pill--warn">Needs reply · {waitedFor(c.waitingSince)}</span>}
-                      {c.contact?.optedOut && <span className="wa-pill wa-pill--error">Opted out</span>}
+                  {(role || c.waitingSince || c.contact?.optedOut) && (
+                    <span className="wa-row__line">
+                      <span className="wa-ellipsis wa-row__role">{role}{c.contact?.optedOut && <span className="wa-row__stopped">{role ? ', opted out' : 'Opted out'}</span>}</span>
+                      {c.waitingSince && <span className="wa-row__waiting">Waiting {waitedFor(c.waitingSince)}</span>}
                     </span>
                   )}
                 </span>

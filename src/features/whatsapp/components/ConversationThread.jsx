@@ -4,7 +4,7 @@ import Button from '../../../components/ui/Button.jsx';
 import FeedbackBanner from '../../../components/ui/FeedbackBanner.jsx';
 import { whatsappApi } from '../whatsappApi.js';
 import {
-  conversationTitle, formatClock, formatDay, newIdempotencyKey, problemText, senderLabel, statusMeta, templateTitle, waitedFor, windowRemaining,
+  GROUPS, conversationTitle, formatClock, formatDay, newIdempotencyKey, problemText, senderLabel, statusMeta, templateTitle, waitedFor, windowRemaining,
 } from '../whatsappUtils.js';
 import { Avatar } from './ConversationList.jsx';
 import MessageAttachment from './MessageAttachment.jsx';
@@ -129,12 +129,22 @@ export default function ConversationThread({
     if (el && atBottom.current) el.scrollTop = el.scrollHeight;
   }, [lastId]);
 
+  // The newest message stays in view when the reply box grows or the window changes size.
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(() => { if (atBottom.current) el.scrollTop = el.scrollHeight; });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [id]);
+
   // The box grows with the text.
   useLayoutEffect(() => {
     const el = inputRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight + 2, 160)}px`;
+    el.style.height = `${Math.min(el.scrollHeight + 2, Math.round(window.innerHeight * 0.4))}px`;
+    if (atBottom.current && listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
   }, [reply, id]);
 
   const days = useMemo(() => {
@@ -239,6 +249,8 @@ export default function ConversationThread({
   const contact = conversation.contact || {};
   const title = conversationTitle(conversation);
   const fullNumber = phone || contact.phone;
+  // The group beside it already says HCW.
+  const showRole = conversation.knownAs?.role && !(canSend && conversation.group === 'hcw');
   const number = fullNumber ? `+${String(fullNumber).replace(/^\+/, '')}` : contact.phoneMasked;
 
   return (
@@ -249,30 +261,43 @@ export default function ConversationThread({
         <div className="wa-thread__who">
           <h2 className="wa-ellipsis">{title}</h2>
           <p>
-            {conversation.knownAs?.role && <span>{conversation.knownAs.role}</span>}
-            {number && number !== title && <span>{number}</span>}
+            {showRole && <span>{conversation.knownAs.role}</span>}
+            {canSend && conversation.group && (
+              <label className="wa-group-pick" title="The tab this chat is in. Choose another to move it.">
+                Group:
+                <select
+                  aria-label="Group"
+                  value={conversation.group}
+                  onChange={(e) => { const group = e.target.value; run(async () => { await whatsappApi.setGroup(id, group === 'auto' ? '' : group); onChanged?.(); }); }}
+                >
+                  {GROUPS.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+                  {conversation.groupChosen && <option value="auto">Sort automatically</option>}
+                </select>
+              </label>
+            )}
+            {number && number !== title && <span className={fullNumber ? undefined : 'wa-masked'}>{number}</span>}
             {contact.contactId && <span>In Contact Directory</span>}
             {contact.optedOut && <span className="wa-pill wa-pill--error">Opted out of updates</span>}
           </p>
         </div>
+        {conversation.waitingSince && (
+          <div className="wa-waiting" role="status">
+            <span>Waiting {waitedFor(conversation.waitingSince)}</span>
+            {canSend && (
+              <Button size="compact" variant="secondary" onClick={() => run(async () => { await whatsappApi.markAnswered(id); onChanged?.(); })}>
+                <Check size={14} aria-hidden="true" /> Mark as answered
+              </Button>
+            )}
+          </div>
+        )}
         <div className="wa-thread__actions">
           {canSeePii && !fullNumber && contact.phoneMasked && !/hidden/i.test(contact.phoneMasked) && (
-            <Button size="compact" variant="ghost" onClick={askPhone}><Phone size={14} aria-hidden="true" /> Show number</Button>
+            <button type="button" className="wa-icon-button" onClick={askPhone} aria-label="Show number" title="Show number"><Phone size={18} aria-hidden="true" /></button>
           )}
           {fullNumber && <a className="wa-icon-button" href={`tel:${number}`} aria-label={`Call ${title}`}><Phone size={18} /></a>}
         </div>
       </header>
 
-      {conversation.waitingSince && (
-        <div className="wa-waiting" role="status">
-          <span><strong>Needs a reply.</strong> Waiting for {waitedFor(conversation.waitingSince)}.</span>
-          {canSend && (
-            <Button size="compact" variant="secondary" onClick={() => run(async () => { await whatsappApi.markAnswered(id); onChanged?.(); })}>
-              <Check size={14} aria-hidden="true" /> Mark as answered
-            </Button>
-          )}
-        </div>
-      )}
       <FeedbackBanner variant="error">{error}</FeedbackBanner>
 
       <ol
@@ -313,7 +338,7 @@ export default function ConversationThread({
         <form className="wa-reply" onSubmit={sendReply}>
           <textarea
             ref={inputRef}
-            rows={1}
+            rows={3}
             maxLength={4096}
             value={reply}
             onChange={(e) => write(e.target.value)}
@@ -326,8 +351,8 @@ export default function ConversationThread({
               sendReply(e);
             }}
           />
+          <small className="wa-reply__hint">Reply freely for {remaining}. Zen pauses for 2 hours after you reply.</small>
           <Button type="submit" loading={sending} loadingText="Sending…" disabled={!reply.trim()}><SendHorizontal size={16} aria-hidden="true" /> Send</Button>
-          <small className="wa-reply__hint">You can write freely for another {remaining}. Zen stays quiet for 2 hours after you reply.</small>
         </form>
       )}
 

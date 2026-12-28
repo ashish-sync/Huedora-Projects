@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../whatsappApi.js', () => ({
-  whatsappApi: { messages: vi.fn(), markRead: vi.fn(), markAnswered: vi.fn(), send: vi.fn(), retryMessage: vi.fn(), media: vi.fn() },
+  whatsappApi: { messages: vi.fn(), markRead: vi.fn(), markAnswered: vi.fn(), setGroup: vi.fn(), send: vi.fn(), retryMessage: vi.fn(), media: vi.fn() },
 }));
 const { whatsappApi } = await import('../whatsappApi.js');
 const { default: ConversationThread } = await import('./ConversationThread.jsx');
@@ -50,6 +50,19 @@ describe('ConversationThread', () => {
     expect(whatsappApi.markRead).not.toHaveBeenCalled();
     rerender(<ConversationThread conversation={conversation({ unreadCount: 1 })} canSend onChanged={() => {}} />);
     await waitFor(() => expect(whatsappApi.markRead).toHaveBeenCalledWith('c1'));
+  });
+
+  it('moves someone to another group, and back to automatic', async () => {
+    const user = userEvent.setup();
+    whatsappApi.setGroup.mockResolvedValue({});
+    const onChanged = vi.fn();
+    const { rerender } = show({ group: 'unknown' }, { onChanged });
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Group' }), 'Client');
+    expect(whatsappApi.setGroup).toHaveBeenCalledWith('c1', 'client');
+    expect(onChanged).toHaveBeenCalled();
+    rerender(<ConversationThread conversation={conversation({ group: 'client', groupChosen: true })} canSend onChanged={onChanged} />);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Group' }), 'Sort automatically');
+    expect(whatsappApi.setGroup).toHaveBeenLastCalledWith('c1', '');
   });
 
   it('keeps an unsent reply when another conversation is opened', async () => {

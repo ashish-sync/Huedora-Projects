@@ -12,6 +12,14 @@ export const WA_PERMS = Object.freeze({
 
 export const WA_ANY_ACCESS = [WA_PERMS.READ, WA_PERMS.SEND, WA_PERMS.MANAGE];
 
+/** Who a conversation is with; the server sorts them by number. */
+export const GROUPS = [
+  { id: 'hcw', label: 'HCW' },
+  { id: 'client', label: 'Client' },
+  { id: 'internal', label: 'Internal' },
+  { id: 'unknown', label: 'Unknown' },
+];
+
 /** Why a template is sent follows from the category Meta approved it in. */
 export function purposeOf(template) {
   return { MARKETING: 'marketing', AUTHENTICATION: 'authentication' }[template?.category] || 'transactional';

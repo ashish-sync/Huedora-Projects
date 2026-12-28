@@ -39,6 +39,8 @@ export const whatsappApi = {
     return res.blob();
   },
   markAnswered: (id) => api(`${BASE}/conversations/${encodeURIComponent(id)}/answered`, { method: 'POST' }),
+  /** An empty group sorts them automatically again. */
+  setGroup: (id, group) => api(`${BASE}/conversations/${encodeURIComponent(id)}/group`, { method: 'POST', body: { group } }),
   markRead: (id) => api(`${BASE}/conversations/${encodeURIComponent(id)}/read`, { method: 'POST' }),
   revealPhone: (id, reason) =>
     api(`${BASE}/conversations/${encodeURIComponent(id)}/reveal-phone`, { method: 'POST', body: { reason } }),

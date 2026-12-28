@@ -23,8 +23,10 @@ import {
   formatInr,
 } from './campPayoutPivot.js';
 import { canReturnCampFromPayoutQueue } from './campPayoutReturnAccess.js';
+import PayoutTdsFields from './PayoutTdsFields.jsx';
 import {
   PAYOUT_SETTLEMENT_LABELS,
+  allocateBulkPaidAmounts,
   derivePayoutSettlementStatus,
   payoutSettlementLabel,
   settlementRequiresPaymentProof,
@@ -59,6 +61,7 @@ function emptyDraft() {
     paymentRemark: '',
     // Never filled in for the user: the day the money left is always picked
     paymentDate: '',
+    tdsRate: '',
   };
 }
 
@@ -189,9 +192,11 @@ export default function FinanceCampPayoutsPage() {
   const target = payTargetRows[0] || null;
   const targetType = payMode === 'bulk' ? 'camp' : typeOf(target);
   const targetPaid = payMode === 'single' && target?.financePaymentStatus === 'paid';
+  // Paying camps together only covers unpaid ones; a finished payment is corrected on its own
+  const bulkPaidCount = payMode === 'bulk' ? payTargetRows.filter((row) => row.financePaymentStatus === 'paid').length : 0;
   // The server decides who may pay each row; a finished camp payment is open to Admins only.
   const canEdit = targetType === 'camp'
-    ? canWrite && (payMode === 'bulk' || target?.canPay !== false)
+    ? canWrite && (payMode === 'bulk' ? !bulkPaidCount : target?.canPay !== false)
     : Boolean(target?.canPay);
   const returnableRows = useMemo(
     () => payTargetRows.filter((row) => isCamp(row) && String(row.financePaymentStatus || '') !== 'paid'),
@@ -214,6 +219,7 @@ export default function FinanceCampPayoutsPage() {
         transactionId: '',
         paymentRemark: '',
         paymentDate: '',
+        tdsRate: '',
       });
       return;
     }
@@ -226,6 +232,7 @@ export default function FinanceCampPayoutsPage() {
         transactionId: '',
         paymentRemark: '',
         paymentDate: '',
+        tdsRate: '',
       });
       return;
     }
@@ -236,6 +243,7 @@ export default function FinanceCampPayoutsPage() {
       paymentRemark: row.paymentRemark || '',
       // Only a finished payment shows its date; a further part payment needs its own
       paymentDate: row.financePaymentStatus === 'paid' ? toApiDateValue(row.financeProcessedAt) || '' : '',
+      tdsRate: row.payoutTdsRate == null ? '' : String(row.payoutTdsRate),
     });
   }, [payMode, payTargetRows]);
 
@@ -263,6 +271,14 @@ export default function FinanceCampPayoutsPage() {
       : toMoney(settlementTotal - toMoney(draft.paidAmount))),
     [draft.paidAmount, settlementStatus, settlementTotal, targetType],
   );
+
+  /** Paid Amount for each camp in the panel, before TDS. */
+  const campPaidAmounts = payMode === 'bulk'
+    ? allocateBulkPaidAmounts(payTargetRows.map((row) => row.totalPayout), draft.paidAmount).amounts
+    : [toMoney(draft.paidAmount)];
+  const campAlreadySent = toMoney(payTargetRows.reduce(
+    (sum, row) => sum + toMoney(row.paidAmount) - toMoney(row.payoutTdsAmount), 0,
+  ));
 
   function toggleCollapsed(groupId) {
     setCollapsed((prev) => {
@@ -336,6 +352,8 @@ export default function FinanceCampPayoutsPage() {
             transactionId: draft.transactionId,
             paymentRemark: draft.paymentRemark,
             paymentDate: draft.paymentDate,
+            // Not entered: each camp keeps the rate it has
+            tdsRate: draft.tdsRate || undefined,
           },
         });
         clearSelection();
@@ -375,6 +393,7 @@ export default function FinanceCampPayoutsPage() {
             transactionId: draft.transactionId,
             paymentRemark: draft.paymentRemark,
             paymentDate: draft.paymentDate,
+            tdsRate: draft.tdsRate,
           },
         });
         await load();
@@ -824,6 +843,14 @@ export default function FinanceCampPayoutsPage() {
                             {payTargetRows[0].ifscCode || '—'}
                           </strong>
                         </div>
+                        {targetPaid ? null : (
+                          <div className="finance-payout-cell">
+                            <span className="finance-payout-cell__label">Status Now</span>
+                            <strong className={`finance-payout-status-badge finance-payout-status-badge--${target.financePaymentStatus || 'not_paid'}`}>
+                              {payoutSettlementLabel(target.financePaymentStatus || 'not_paid')}
+                            </strong>
+                          </div>
+                        )}
                         <div className="finance-payout-cell">
                           <span className="finance-payout-cell__label">{targetPaid ? 'Status' : 'Status After Payment'}</span>
                           <strong className={`finance-payout-status-badge finance-payout-status-badge--${settlementStatus}`}>
@@ -865,6 +892,16 @@ export default function FinanceCampPayoutsPage() {
                           <span className="finance-payout-cell__label">Balance</span>
                           <strong className="finance-payout-cell__value">{formatInr(derivedBalance)}</strong>
                         </div>
+                        {targetType === 'camp' ? (
+                          <PayoutTdsFields
+                            rate={draft.tdsRate}
+                            onRate={(tdsRate) => setDraft((d) => ({ ...d, tdsRate }))}
+                            amounts={campPaidAmounts}
+                            alreadySent={campAlreadySent}
+                            paid={targetPaid}
+                            disabled={!canEdit}
+                          />
+                        ) : null}
                         <div className={`finance-payout-cell finance-payout-cell--input${needsPaymentProof ? '' : ' is-optional'}`}>
                           <span className="finance-payout-cell__label">Payment Date{needsPaymentProof ? ' *' : ''}</span>
                           <DateInput
@@ -969,6 +1006,16 @@ export default function FinanceCampPayoutsPage() {
                           <span className="finance-payout-cell__label">Balance</span>
                           <strong className="finance-payout-cell__value">{formatInr(derivedBalance)}</strong>
                         </div>
+                        {targetType === 'camp' ? (
+                          <PayoutTdsFields
+                            rate={draft.tdsRate}
+                            onRate={(tdsRate) => setDraft((d) => ({ ...d, tdsRate }))}
+                            amounts={campPaidAmounts}
+                            alreadySent={campAlreadySent}
+                            paid={targetPaid}
+                            disabled={!canEdit}
+                          />
+                        ) : null}
                         <div className={`finance-payout-cell finance-payout-cell--input${needsPaymentProof ? '' : ' is-optional'}`}>
                           <span className="finance-payout-cell__label">Payment Date{needsPaymentProof ? ' *' : ''}</span>
                           <DateInput
@@ -1001,6 +1048,11 @@ export default function FinanceCampPayoutsPage() {
                     )}
                   </div>
 
+                  {canEdit && targetType === 'camp' && toMoney(draft.tdsRate) > 0 ? (
+                    <p className="finance-payout-settle__hint">
+                      Paid Amount is before TDS. TDS counts as paid, so it never shows as balance.
+                    </p>
+                  ) : null}
                   {canEdit && targetType === 'vendor_bill' && toMoney(target.paidAmount) > 0 ? (
                     <p className="finance-payout-settle__hint">
                       {formatInr(target.paidAmount)} of {formatInr(target.totalPayout)} already paid. Enter only this payment.
@@ -1079,7 +1131,9 @@ export default function FinanceCampPayoutsPage() {
                     <>
                   <p className="muted">
                     {targetType === 'camp'
-                      ? target.payBlockedReason || 'You have read-only access to camp payouts.'
+                      ? (canWrite && bulkPaidCount
+                          ? `${bulkPaidCount} of these camps ${bulkPaidCount === 1 ? 'is' : 'are'} already paid. Untick ${bulkPaidCount === 1 ? 'it' : 'them'} to pay the rest, or open one camp to correct it.`
+                          : target.payBlockedReason || 'You have read-only access to camp payouts.')
                       : target.payBlockedReason || 'This payment is complete.'}
                   </p>
                       {canReturn && returnableRows.length ? (

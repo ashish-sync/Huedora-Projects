@@ -27,6 +27,16 @@ export function derivePayoutSettlementStatus(paidAmount, totalPayout) {
   return 'paid';
 }
 
+export const PAYOUT_TDS_RATES = [0, 1, 2, 10, 20];
+
+/** TDS held back and what reaches the bank. Rounded for each camp, as it is saved. */
+export function payoutTds(amounts, rate) {
+  const pct = Number(rate) || 0;
+  const gross = toMoney(amounts.reduce((sum, amount) => sum + toMoney(amount), 0));
+  const tds = toMoney(amounts.reduce((sum, amount) => sum + toMoney((toMoney(amount) * pct) / 100), 0));
+  return { tds, toBank: toMoney(gross - tds) };
+}
+
 export function payoutSettlementLabel(status) {
   return PAYOUT_SETTLEMENT_LABELS[status] || PAYOUT_SETTLEMENT_LABELS.not_paid;
 }

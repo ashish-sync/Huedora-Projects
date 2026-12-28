@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { formatInr } from './campPayoutPivot.js';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -48,6 +49,14 @@ const pickDate = (value) => {
   const input = screen.getByLabelText('Payment Date');
   fireEvent.change(input, { target: { value } });
   fireEvent.blur(input);
+};
+const pickTds = (label) => {
+  const input = screen.getByLabelText('TDS Rate');
+  if (input.tagName === 'SELECT') fireEvent.change(input, { target: { value: label.replace('%', '') } });
+  else {
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.click(screen.getByText(label));
+  }
 };
 const pay = () => {
   pickDate('02-12-2026');
@@ -132,13 +141,40 @@ describe('Payment date and finished payments', () => {
     expect(posts[0][2]).toMatchObject({ paymentDate: '2026-12-02', transactionId: 'NEW-1' });
   });
 
+  it('works out TDS and what to send to the bank, and saves the rate', async () => {
+    await open('CAMP-1');
+    const cell = (label) => screen.getByText(label).parentElement.textContent;
+    expect(cell('TDS Amount')).toContain('—');
+    const paid = Number(screen.getByLabelText('Paid Amount').value);
+    pickTds('10%');
+    expect(cell('TDS Amount')).toContain(formatInr(paid / 10));
+    expect(cell('Transfer to Bank Now')).toContain(formatInr(paid * 0.9));
+    pay();
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0][2]).toMatchObject({ paidAmount: paid, tdsRate: '10' });
+  });
+
+  it('will not pay camps together when one is already paid', async () => {
+    await open('CAMP-1');
+    fireEvent.click(screen.getByRole('checkbox', { name: /CAMP-1/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /CAMP-2/ }));
+    expect(screen.getByText(/1 of these camps is already paid/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Pay 2/ })).toBeNull();
+  });
+
+  it('shows the status now beside the status after payment', async () => {
+    await open('CAMP-1');
+    expect(screen.getByText('Status Now').parentElement.textContent).toContain('Not Paid');
+    expect(screen.getByText('Status After Payment').parentElement.textContent).toContain('Paid in Full');
+  });
+
   it('lets an Admin correct a finished payment, and locks it for others', async () => {
     await open('CAMP-2');
     expect(screen.getByLabelText('Payment Date').value).toBe('01-12-2026');
     fireEvent.change(screen.getByLabelText('Payment Remark'), { target: { value: 'New note' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(posts).toHaveLength(1));
-    expect(posts[0]).toEqual(['PATCH', '/finance/camp-payouts/c2', { paidAmount: 600, transactionId: 'U-2', paymentRemark: 'New note', paymentDate: '2026-12-01' }]);
+    expect(posts[0]).toEqual(['PATCH', '/finance/camp-payouts/c2', { paidAmount: 600, transactionId: 'U-2', paymentRemark: 'New note', paymentDate: '2026-12-01', tdsRate: '' }]);
     cleanup();
     await open('CAMP-3');
     expect(screen.getByText('Only an Admin can change it.')).toBeTruthy();

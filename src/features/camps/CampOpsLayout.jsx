@@ -28,8 +28,9 @@ const pageTitles = {
   '/camp-one/communications/download': { title: NAV.CAMP_CREATE, subtitle: 'Download camp exports and sample import templates' },
 };
 
-function getPageMeta(pathname) {
+function getPageMeta(pathname, mayEdit) {
   if (pathname.endsWith('/edit')) {
+    if (!mayEdit) return { title: 'View Camp', subtitle: 'Camp details, for reading only' };
     return { title: 'Edit Camp', subtitle: 'Correct camp details and save until execution' };
   }
   if (pathname === '/camp-one/manage/new') {
@@ -134,7 +135,7 @@ export default function CampOpsLayout() {
   const [searchParams] = useSearchParams();
   const returnTo = readOpsReviewReturnTo(searchParams, location.state);
   const initialStage = searchParams.get('stage') || '';
-  const meta = getPageMeta(pathname);
+  const meta = getPageMeta(pathname, hasPermission('camps:update'));
   const isCampsList = isCampsListRoute(pathname);
   const isRecovery = isRecoveryRoute(pathname);
   const isCreateCamps = isCreateCampsRoute(pathname);
@@ -187,6 +188,13 @@ export default function CampOpsLayout() {
         end: false,
         label: NAV.CAMP_CREATE,
         show: hasPermission('communications:read'),
+      },
+      {
+        // View only: downloads normally sit under Create Camps, which needs Edit.
+        to: '/camp-one/communications/download',
+        end: false,
+        label: NAV.CAMP_CREATE_DOWNLOAD,
+        show: hasPermission('camps:read') && !hasPermission('communications:read'),
       },
       { to: '/camp-one/manage', end: false, label: NAV.CAMP_MANAGE, show: hasPermission('camps:read') },
       {

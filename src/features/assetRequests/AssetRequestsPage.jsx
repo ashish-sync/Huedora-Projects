@@ -54,6 +54,7 @@ import {
   canMutateRequestAttachments,
   canProcessRequest,
   canViewRequest,
+  isManagerOfRequestor,
   isRequestOwner,
 } from './requestAccess.js';
 import {
@@ -83,6 +84,12 @@ import {
   emptyMasterPayload,
   validateMasterPayload,
 } from '../masters/masterCatalog.js';
+import {
+  canRaiseAnyRequest,
+  canRaiseTopic,
+  canRaiseType,
+  canRequestMaster,
+} from '../../shared/requestLevels.js';
 import { campApi, clientMasterApi } from '../camps/campOpsApi.js';
 import {
   formatLinkedCampSummary,
@@ -742,13 +749,11 @@ export default function AssetRequestsPage() {
   const { can, user, canDelete } = useAuth();
   const { options: hcwTypeOptions } = usePicklistOptions('hiring.hcwType', HCW_TYPES);
   const { options: hiringMethodOptions } = usePicklistOptions('hiring.method', HIRING_METHODS);
-  const [searchParams] = useSearchParams();
-  const canRequest =
-    can('asset-requests:request') ||
-    can('movements:request') ||
-    can('repairs:write') ||
-    can('maintenance:write') ||
-    can('*');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const canRequest = canRaiseAnyRequest(can);
+  const raisableTypes = REQUEST_TYPES.filter((t) => canRaiseType(can, t.value));
+  const raisableMasters = MASTER_MODULES.filter((m) => canRequestMaster(can, m.id));
+  const raisableTopics = Object.keys(OTHER_REQUEST_OPTIONS).filter((topic) => canRaiseTopic(can, topic));
   const canDeleteRequests = canDelete();
   const authorityExempt = isApprovalAuthorityExempt(user, can);
   const userCanApproveRow = (row) => {
@@ -756,7 +761,7 @@ export default function AssetRequestsPage() {
       row?.requestorId && typeof row.requestorId === 'object'
         ? row.requestorId
         : { _id: row?.requestorId };
-    return canActorApproveSubject(user, subject, can);
+    return isManagerOfRequestor(user, row) || canActorApproveSubject(user, subject, can);
   };
   const userCanProcessRow = (row) => canProcessRequest(user, can, row);
   const userCanCancelRow = (row) => canCancelRequest(user, can, row);
@@ -772,6 +777,7 @@ export default function AssetRequestsPage() {
   const [contacts, setContacts] = useState([]);
   const [vendorContacts, setVendorContacts] = useState([]);
   const [logisticsMeta, setLogisticsMeta] = useState(null);
+  const [formOptionsError, setFormOptionsError] = useState('');
   const [expenseMaster, setExpenseMaster] = useState({ expenseCategories: [], expenseSubCategories: [] });
   const [clients, setClients] = useState([]);
   const [clientMasters, setClientMasters] = useState([]);
@@ -858,15 +864,6 @@ export default function AssetRequestsPage() {
       loadExpenseMaster();
       loadClientMasterOptions();
     }
-  }, [searchParams]);
-
-  useEffect(() => {
-    const focusId = String(
-      searchParams.get('requestId') || searchParams.get('movementId') || ''
-    ).trim();
-    if (!focusId) return;
-    setMsg(`Opened from notification: request ${focusId}`);
-    setTypeFilter('LOGISTICS');
   }, [searchParams]);
 
   useEffect(() => {
@@ -1318,12 +1315,19 @@ export default function AssetRequestsPage() {
 
   const clearSelection = () => setSelectedIds([]);
 
+  // Opened from a notification: show just that request until the person filters or asks for all.
+  const focusId = String(searchParams.get('requestId') || searchParams.get('movementId') || '').trim();
+  const showingOne = Boolean(
+    focusId && !typeFilter && !statusFilter && !String(debouncedQ || '').trim() && !appliedDateFrom && !appliedDateTo
+  );
+
   const buildListQuery = ({ forExport = false } = {}) => {
     const params = new URLSearchParams();
     if (!forExport) {
       params.set('page', String(page));
       params.set('limit', String(limit));
     }
+    if (showingOne) params.set('requestId', focusId);
     if (typeFilter) params.set('requestType', typeFilter);
     if (statusFilter) params.set('status', statusFilter);
     if (String(debouncedQ || '').trim()) params.set('q', String(debouncedQ).trim());
@@ -1348,6 +1352,7 @@ export default function AssetRequestsPage() {
     if (!canRequest) return;
     setError('');
     setMsg('');
+    if (!canRaiseType(can, form.requestType) && raisableTypes.length) setType(raisableTypes[0].value);
     setFormOpen(true);
   };
 
@@ -1382,15 +1387,23 @@ export default function AssetRequestsPage() {
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, limit, typeFilter, statusFilter, debouncedQ, appliedDateFrom, appliedDateTo]);
+  }, [page, limit, typeFilter, statusFilter, debouncedQ, appliedDateFrom, appliedDateTo, showingOne, focusId]);
+
+  const loadFormOptions = () => {
+    setFormOptionsError('');
+    return api('/asset-requests/form-options')
+      .then((r) => {
+        setLogisticsMeta(r.data || null);
+        setAssets(r.data?.assets || []);
+      })
+      .catch((e) => setFormOptionsError(e?.message || 'Unknown error'));
+  };
 
   useEffect(() => {
-    // Keep the list route light — load picklist data only when a create type needs it.
-    api('/logistics/meta')
-      .then((r) => setLogisticsMeta(r.data || null))
-      .catch(() => setLogisticsMeta(null));
+    // Keep the list route light: product and asset lists load when the form opens.
+    if (canRequest && formOpen) loadFormOptions();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [canRequest, formOpen]);
 
   useEffect(() => {
     const type = String(form.requestType || '').toUpperCase();
@@ -1405,23 +1418,9 @@ export default function AssetRequestsPage() {
       type === 'REPAIR' ||
       type === 'MAINTENANCE' ||
       type === 'LOGISTICS';
-    const needsAssets =
-      type === 'TRANSFER' ||
-      type === 'RETURN' ||
-      type === 'SERVICE' ||
-      type === 'REPAIR' ||
-      type === 'MAINTENANCE' ||
-      type === 'LOGISTICS';
     const needsVendors = type === 'LOGISTICS' || type === 'SERVICE' || type === 'REPAIR';
     const needsClients = type === 'REIMBURSEMENT' || type === 'HIRING' || type === 'LOGISTICS';
 
-    if (needsAssets) {
-      api('/assets?limit=100')
-        .then((r) => {
-          if (!cancelled) setAssets(r.data || []);
-        })
-        .catch(() => {});
-    }
     if (needsContacts) {
       fetchContactsList({ limit: 100 })
         .then((rows) => {
@@ -1503,8 +1502,9 @@ export default function AssetRequestsPage() {
       setOtherAttachment(null);
       if (otherAttachmentRef.current) otherAttachmentRef.current.value = '';
     }
+    const firstMasterModule = raisableMasters[0]?.id || 'inventory';
     const defaultEntity =
-      requestType === 'MASTER_ADD' ? entitiesForModule('inventory')[0]?.id || 'products' : '';
+      requestType === 'MASTER_ADD' ? entitiesForModule(firstMasterModule)[0]?.id || 'products' : '';
     setForm((prev) => ({
       ...prev,
       requestType,
@@ -1553,7 +1553,7 @@ export default function AssetRequestsPage() {
       ...(['TRAINING', 'HIRING', 'MASTER_ADD'].includes(requestType) ? { reason: '' } : {}),
       ...(requestType === 'MASTER_ADD'
         ? {
-            masterModule: 'inventory',
+            masterModule: firstMasterModule,
             masterEntity: defaultEntity,
             masterPayload: emptyMasterPayload(defaultEntity),
           }
@@ -2670,6 +2670,14 @@ export default function AssetRequestsPage() {
       ]}
     >
       <FeedbackAlerts error={error} message={msg} />
+      {showingOne ? (
+        <FeedbackBanner variant="info">
+          Showing the request from your notification.{' '}
+          <button type="button" className="btn secondary" onClick={() => setSearchParams({})}>
+            Show all requests
+          </button>
+        </FeedbackBanner>
+      ) : null}
 
       {jdUploadPrompt && (
         <div className="card arq-jd-prompt" role="dialog" aria-labelledby="arq-jd-prompt-title">
@@ -3079,6 +3087,14 @@ export default function AssetRequestsPage() {
             </>
           )}
         >
+          {formOptionsError ? (
+            <FeedbackBanner variant="error">
+              Products and assets could not be loaded: {formOptionsError}{' '}
+              <button type="button" className="btn secondary" onClick={loadFormOptions}>
+                Try again
+              </button>
+            </FeedbackBanner>
+          ) : null}
           {(linkedCamp || linkedCampLoading) && form.requestType === 'HIRING' ? (
             <div className="arq-camp-link-banner">
               {linkedCampLoading ? (
@@ -3105,7 +3121,7 @@ export default function AssetRequestsPage() {
                 <div className="field">
                   <label>Request Type *</label>
                   <AdaptiveSelect required value={form.requestType} onChange={(e) => setType(e.target.value)}>
-                    {REQUEST_TYPES.map((t) => (
+                    {raisableTypes.map((t) => (
                       <option key={t.value} value={t.value}>
                         {t.label}
                       </option>
@@ -3166,7 +3182,7 @@ export default function AssetRequestsPage() {
                 <div className="field">
                   <label>Request Type *</label>
                   <AdaptiveSelect required value={form.requestType} onChange={(e) => setType(e.target.value)}>
-                    {REQUEST_TYPES.map((t) => (
+                    {raisableTypes.map((t) => (
                       <option key={t.value} value={t.value}>
                         {t.label}
                       </option>
@@ -3243,7 +3259,7 @@ export default function AssetRequestsPage() {
                 <div className="field">
                   <label>Request Type *</label>
                   <AdaptiveSelect required value={form.requestType} onChange={(e) => setType(e.target.value)}>
-                    {REQUEST_TYPES.map((t) => (
+                    {raisableTypes.map((t) => (
                       <option key={t.value} value={t.value}>
                         {t.label}
                       </option>
@@ -3298,7 +3314,7 @@ export default function AssetRequestsPage() {
                 <div className="field">
                   <label>Request Type *</label>
                   <AdaptiveSelect required value={form.requestType} onChange={(e) => setType(e.target.value)}>
-                    {REQUEST_TYPES.map((t) => (
+                    {raisableTypes.map((t) => (
                       <option key={t.value} value={t.value}>
                         {t.label}
                       </option>
@@ -3323,7 +3339,7 @@ export default function AssetRequestsPage() {
                       if (otherAttachmentRef.current) otherAttachmentRef.current.value = '';
                     }}
                   >
-                    {MASTER_MODULES.map((m) => (
+                    {raisableMasters.map((m) => (
                       <option key={m.id} value={m.id}>
                         {m.label}
                       </option>
@@ -3359,7 +3375,7 @@ export default function AssetRequestsPage() {
                 <div className="field">
                   <label>Request Type *</label>
                   <AdaptiveSelect required value={form.requestType} onChange={(e) => setType(e.target.value)}>
-                    {REQUEST_TYPES.map((t) => (
+                    {raisableTypes.map((t) => (
                       <option key={t.value} value={t.value}>
                         {t.label}
                       </option>
@@ -4519,7 +4535,7 @@ export default function AssetRequestsPage() {
                     }
                   >
                     <option value="">Select category</option>
-                    {Object.keys(OTHER_REQUEST_OPTIONS).map((category) => (
+                    {raisableTopics.map((category) => (
                       <option key={category} value={category}>
                         {category}
                       </option>

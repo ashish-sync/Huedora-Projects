@@ -16,9 +16,25 @@ import {
 
 describe('campAuth', () => {
   const superAdmin = { systemRole: 'Super Admin' };
-  const admin = { systemRole: 'Admin', designation: 'Ops. Manager' };
-  const teamLeader = { systemRole: 'Admin', designation: 'Team Leader' };
-  const user = { systemRole: 'User', designation: 'Camp Coordinator' };
+  const permissions = ['camps:read', 'camps:request', 'camps:approve'];
+  const admin = { systemRole: 'Admin', designation: 'Ops. Manager', permissions };
+  const teamLeader = { systemRole: 'Admin', designation: 'Team Leader', permissions };
+  const user = { systemRole: 'User', designation: 'Camp Coordinator', permissions };
+
+  it('follows the Camp One ticks, whatever the System Role', () => {
+    for (const systemRole of ['User', 'Admin']) {
+      const none = { systemRole, permissions: [] };
+      const view = { systemRole, permissions: ['camps:read'] };
+      const edit = { systemRole, permissions: ['camps:read', 'camps:request'] };
+      const approve = { systemRole, permissions: ['camps:read', 'camps:approve'] };
+      expect(canAccessCampModule(none)).toBe(false);
+      expect([canAccessCampModule(view), canEditCampRecord(view, {}), canApproveCamps(view)]).toEqual([true, false, false]);
+      expect(campPermissionGranted(view, 'camps:create')).toBe(false);
+      expect([canEditCampRecord(edit, {}), canApproveCamps(edit), canSubmitToFinance(edit)]).toEqual([true, false, false]);
+      expect([canEditCampRecord(approve, {}), canApproveCamps(approve), canConfirmPayment(approve)]).toEqual([false, true, true]);
+      expect(canHoldPayment(edit)).toBe(false);
+    }
+  });
 
   it('resolves system roles', () => {
     expect(resolveCampSystemRole(teamLeader)).toBe('Admin');
@@ -27,7 +43,7 @@ describe('campAuth', () => {
     expect(isCampAdmin(user)).toBe(false);
   });
 
-  it('grants approve, confirm, and submit-to-finance to all three roles', () => {
+  it('grants approve, confirm, and submit-to-finance with all three ticks', () => {
     for (const actor of [superAdmin, admin, user]) {
       expect(canAccessCampModule(actor)).toBe(true);
       expect(canApproveCamps(actor)).toBe(true);

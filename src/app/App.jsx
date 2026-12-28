@@ -12,6 +12,7 @@ import {
   MOVEMENT_PATH,
   assetOneDetailPath,
 } from '../shared/moduleRoutes.js';
+import { RAISE_REQUEST_PERMISSIONS } from '../shared/requestLevels.js';
 import { WA_ANY_ACCESS } from '../features/whatsapp/whatsappUtils.js';
 import RerouterGuard from '../features/masters/RerouterGuard.jsx';
 
@@ -243,7 +244,7 @@ export default function App() {
 
                 {/* Asset One */}
                 <Route path={MODULE_PATH.ASSET_ONE} element={
-                  <RequirePermission anyOf={['assets:read', 'assets:write', 'assets:transition']}>
+                  <RequirePermission anyOf={['assets:read']}>
                     <AssetInventoryLayout />
                   </RequirePermission>
                 }>
@@ -385,7 +386,7 @@ export default function App() {
                 </Route>
 
                 <Route path={MODULE_PATH.REQUEST_ONE} element={
-                  <RequirePermission anyOf={['asset-requests:read', 'asset-requests:request', 'asset-requests:approve', 'movements:read', 'movements:request', 'movements:approve']}>
+                  <RequirePermission anyOf={['team:manage', 'asset-requests:read', ...RAISE_REQUEST_PERMISSIONS, 'asset-requests:approve', 'movements:read', 'movements:request', 'movements:approve']}>
                     <AssetRequestsPage />
                   </RequirePermission>
                 } />

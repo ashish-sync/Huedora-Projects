@@ -145,3 +145,7 @@ describe('notificationLinks', () => {
     ).toBe(false);
   });
 });
+
+it('a manager who left opens Missing links', () => {
+  expect(notificationEntityPath({ entityType: 'access_check', entityId: 'u1' })).toBe('/access-control?tab=check');
+});

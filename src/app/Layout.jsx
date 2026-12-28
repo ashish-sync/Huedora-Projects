@@ -9,6 +9,7 @@ import { useTheme } from '../shared/theme.jsx';
 import { MODULE } from '../shared/labels.js';
 import { resolveUserAvatarSrc } from '../shared/userAvatar.js';
 import HeaderPulseIndicator from './HeaderPulseIndicator.jsx';
+import { canAccessCampModule } from '../features/camps/utils/campAuth.js';
 import {
   NOTIFICATION_POLL_MS,
   shouldSkipNotificationPoll,
@@ -39,7 +40,7 @@ function initials(name = '') {
 }
 
 export default function Layout({ children }) {
-  const { user, logout, can, isSuperAdmin, isTeamLeader } = useAuth();
+  const { user, logout, can, isSuperAdmin } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -312,7 +313,6 @@ export default function Layout({ children }) {
           pathname={pathname}
           can={can}
           isSuperAdmin={Boolean(isSuperAdmin?.())}
-          isTeamLeader={Boolean(isTeamLeader?.())}
           isCollapsed={sidebarCollapsed}
           onToggleCollapse={toggleSidebarCollapse}
           onNavigate={handleNavModulePick}
@@ -364,7 +364,7 @@ export default function Layout({ children }) {
           </form>
 
           <div className="header-actions">
-            <HeaderPulseIndicator />
+            {canAccessCampModule(user) ? <HeaderPulseIndicator /> : null}
             {canSeeNotifications && (
               <div className="header-bell-wrap" ref={bellRef}>
                 <button

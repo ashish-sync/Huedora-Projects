@@ -527,7 +527,7 @@ function TemplatePreviewModal({ template, onClose }) {
 
 export default function DocumentMasterPage({ embedded = false } = {}) {
   const { can, canDelete: canDeleteFn, isSuperAdmin } = useAuth();
-  const canWrite = can('agreements:write');
+  const canWrite = can('masters:people:write');
   const canDelete = typeof canDeleteFn === 'function' ? canDeleteFn() : Boolean(isSuperAdmin?.());
   const [uploadOpen, setUploadOpen] = useState(false);
   // The template being edited; null while uploading a new one.

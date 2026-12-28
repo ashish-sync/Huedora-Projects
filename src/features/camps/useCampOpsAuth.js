@@ -13,14 +13,13 @@ import {
   canSubmitToFinance as canSubmitToFinanceForUser,
   canUnholdPayment as canUnholdPaymentForUser,
   campPermissionGranted,
-  isCampAdmin,
+  isCampAdminWithAccess,
   isCampSuperAdmin,
-  isTeamLeaderDesignation,
   resolveCampSystemRole,
 } from './utils/campAuth.js';
 
 /**
- * Camp One auth — three System Roles only (no camps:* / finance:* bypass).
+ * Camp One auth — follows the Camp One ticks in Access Control (utils/campAuth.js).
  * hasPermission remains as a compatibility shim for existing UI call sites.
  */
 export function useCampOpsAuth() {
@@ -36,12 +35,11 @@ export function useCampOpsAuth() {
   }, [user]);
 
   const moduleAccess = canAccessCampModule(user);
-  const admin = isCampAdmin(user);
+  const admin = isCampAdminWithAccess(user);
   const superAdmin = isCampSuperAdmin(user) || Boolean(isPlatformSuperAdmin?.());
 
   const hasPermission = useCallback((permission) => {
     if (!permission) return false;
-    // Camp One: system role only — ignore legacy RBAC camps:* grants.
     if (campPermissionGranted(user, permission)) return true;
     // Non-camp modules still use platform can() (e.g. users:write elsewhere).
     if (permission.startsWith('camps:')
@@ -108,8 +106,8 @@ export function useCampOpsAuth() {
     /** System Role Admin | Super Admin — Payment Confirmed / Hold / stage override. */
     isPaymentConfirmedAdmin: () => admin,
     canDeleteRecords: () => canDeleteCamps(user) || Boolean(canDelete?.()),
-    /** Covers every client, so Team Leaders are left out (the server checks too). */
-    canSeeDoctorConsents: () => admin && !isTeamLeaderDesignation(user?.designation),
+    /** The server lists only the doctors of the camps this Admin may see. */
+    canSeeDoctorConsents: () => admin,
     /** What clients answered: Admin and Super Admin only (the server checks too). */
     canSeeClientFeedback: () => admin,
     canRecoverCamps: () => canRecoverCamps(user) || superAdmin,

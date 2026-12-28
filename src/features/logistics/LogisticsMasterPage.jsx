@@ -255,10 +255,11 @@ export default function LogisticsMasterPage({
 } = {}) {
   const { can, canDelete: canDeleteFn, isSuperAdmin } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const canWriteLogistics = can('logistics:master') || can('logistics:write') || can('*');
+  const canWriteProducts = can('masters:products:write') || can('*');
+  const canReadProducts = can('masters:products:read') || canWriteProducts;
   const canDelete = typeof canDeleteFn === 'function' ? canDeleteFn() : Boolean(isSuperAdmin?.());
-  const canWriteDocs = can('agreements:write') || can('*');
-  const canReadDocs = can('agreements:read') || canWriteDocs;
+  const canWriteDocs = can('masters:people:write') || can('*');
+  const canReadDocs = can('masters:people:read') || canWriteDocs;
   const canReadCamps = can('camps:read') || can('camps:request') || can('camps:approve') || can('*');
   const canWriteCamps = can('camps:request') || can('camps:approve') || can('*');
   const resolvedScope = canonicalScope(scope);
@@ -269,11 +270,11 @@ export default function LogisticsMasterPage({
       if (g.scope === 'document') return canReadDocs;
       if (g.scope === 'camp') return canReadCamps;
       if (g.scope === 'movement' || g.scope === 'logistics') {
-        return canWriteLogistics || can('logistics:read') || can('finance:read') || can('*');
+        return canReadProducts || can('finance:read');
       }
-      return canWriteLogistics || can('logistics:read') || can('*');
+      return canReadProducts;
     });
-  }, [can, canWriteLogistics, canReadDocs, canReadCamps]);
+  }, [can, canReadProducts, canReadDocs, canReadCamps]);
   const entities = useMemo(() => visibleGroups.flatMap((g) => g.entities), [visibleGroups]);
   const [entityId, setEntityId] = useState(
     () => initialEntity || defaultEntityForScope(scope) || 'products'
@@ -285,7 +286,7 @@ export default function LogisticsMasterPage({
       ? canWriteDocs
       : activeGroup?.scope === 'camp'
         ? canWriteCamps
-        : canWriteLogistics;
+        : canWriteProducts;
 
   const selectEntity = (id) => {
     setEntityId(id);

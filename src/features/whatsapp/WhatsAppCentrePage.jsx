@@ -201,6 +201,7 @@ export default function WhatsAppCentrePage() {
             group={group}
             onGroupChange={setGroup}
             waitingByGroup={overview?.counts?.waitingByGroup}
+            limited={overview?.limited}
           />
           <ConversationThread
             conversation={active}

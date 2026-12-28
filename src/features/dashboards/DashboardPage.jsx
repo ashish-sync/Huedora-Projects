@@ -16,6 +16,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../shared/auth.jsx';
 import { OPERATIONAL_MODULES } from '../../shared/navModules.jsx';
 import { api } from '../../shared/api.js';
+import { canRaiseAnyRequest } from '../../shared/requestLevels.js';
 import CalendarTodo from '../calendar/CalendarTodo.jsx';
 import WelcomeMetrics from './WelcomeMetrics.jsx';
 import LocalWeather from '../weather/LocalWeather.jsx';
@@ -150,7 +151,7 @@ export const QUICK_ACTIONS = [
     title: 'Raise Asset Request',
     hint: 'Equipment or maintenance request',
     to: '/asset-requests',
-    canShow: (can) => can('asset-requests:create') || can('requests:write') || can('asset-requests:write') || can('*'),
+    canShow: (can) => canRaiseAnyRequest(can),
   },
   {
     id: 'self-verification',
@@ -174,7 +175,7 @@ export const QUICK_ACTIONS = [
     title: 'Contact Directory',
     hint: 'Clients, vendors and personnel',
     to: '/master-data?scope=document&entity=contacts',
-    canShow: (can) => can('masters:read') || can('masters:write') || can('contacts:read') || can('*'),
+    canShow: (can) => can('masters:people:read') || can('*'),
   },
   {
     id: 'ops-dashboard',

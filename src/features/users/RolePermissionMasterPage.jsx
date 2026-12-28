@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import FeedbackBanner from '../../components/ui/FeedbackBanner.jsx';
 import { api, downloadExcel } from '../../shared/api.js';
 import { MODULE, ACTION } from '../../shared/labels.js';
@@ -15,6 +16,7 @@ import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/Del
 import { FormGrid } from '../../components/ui/FormLayout.jsx';
 import { Camera, Plus, Trash2 } from 'lucide-react';
 import HeaderPhotoEditorModal from './HeaderPhotoEditorModal.jsx';
+import AccessCheckPanel from './AccessCheckPanel.jsx';
 import OrgHierarchyPanel from './OrgHierarchyPanel.jsx';
 import { personRoleLabel, personStatusLabel } from '../dashboards/opsReviewCatalog.js';
 import '../audit/activityLog.css';
@@ -167,9 +169,9 @@ const EDITOR_TABS = [
 /** Fixed permission-grid columns; any other tier of a module goes in its "More" cell. */
 const MATRIX_COLUMNS = [
   { id: 'all', label: 'All' },
+  { id: 'requester', label: 'Request' },
   { id: 'viewer', label: 'View' },
   { id: 'editor', label: 'Edit' },
-  { id: 'requester', label: 'Request' },
   { id: 'approver', label: 'Approve' },
   { id: 'manager', label: 'Manage' },
 ];
@@ -228,6 +230,13 @@ export default function RolePermissionMasterPage() {
   const canGrantAdmin = canWrite;
   const canViewUsers = canWrite;
   const [tab, setTab] = useState('users');
+  // A notification about a manager who left opens Missing links, also when this page is already open.
+  const location = useLocation();
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('tab') === 'check') setTab('check');
+  }, [location.key, location.search]);
+  const [gaps, setGaps] = useState(null);
+  const [gapsError, setGapsError] = useState('');
 
   const [roles, setRoles] = useState([]);
   const [modules, setModules] = useState([]);
@@ -467,6 +476,16 @@ export default function RolePermissionMasterPage() {
     if (selectPerson(userId)) setTab('users');
   };
 
+  // Again whenever people are saved or the list is opened, so what was just fixed is gone.
+  useEffect(() => {
+    if (!canViewUsers) return undefined;
+    let current = true;
+    api('/users/access-gaps')
+      .then((r) => { if (current) { setGaps(r?.data?.programs ? r.data : null); setGapsError(''); } })
+      .catch((e) => { if (current) setGapsError(e.message); });
+    return () => { current = false; };
+  }, [canViewUsers, users, tab]);
+
   const managerOptions = useMemo(() => {
     const excludeId = creatingUser ? '' : String(editingUserId || '');
     return users
@@ -682,8 +701,10 @@ export default function RolePermissionMasterPage() {
       <section className="rp-section rp-section--modules">
         <h4>Control Center</h4>
         <p className="muted rp-hint">
-          Configure application-level privilege tiers. Options on one application do not cascade to another.
-          Select <strong>All</strong> to grant every available action for a single application.
+          Each module is set on its own. Nothing ticked: no access. <strong>Request</strong>: can ask for
+          it in Request One without opening the module. <strong>View</strong>: read only.{' '}
+          <strong>Edit</strong>: view and change. Deleting stays with Super Admins.
+          Request on the Request One row covers every kind of request.
           For <strong>Request One</strong>, <em>Module access</em> (View / Request / Approve) is separate from{' '}
           <em>Team inbox</em>. Each team inbox is type-isolated — Hiring never opens Finance, and vice versa.
           Creators and their Reporting Manager still see their own tickets.
@@ -898,6 +919,17 @@ export default function RolePermissionMasterPage() {
             onClick={() => setTab('hierarchy')}
           >
             Org hierarchy
+          </button>
+        )}
+        {canViewUsers && (
+          <button
+            type="button"
+            role="tab"
+            className={`page-tab ${tab === 'check' ? 'is-active' : ''}`}
+            aria-selected={tab === 'check'}
+            onClick={() => setTab('check')}
+          >
+            Missing links {gaps?.total > 0 && <span className="page-tab-count">{gaps.total}</span>}
           </button>
         )}
       </div>
@@ -1401,6 +1433,9 @@ export default function RolePermissionMasterPage() {
 
       {tab === 'hierarchy' && canViewUsers && (
         <OrgHierarchyPanel canWrite={canWrite} onEditPerson={openPersonFromHierarchy} />
+      )}
+      {tab === 'check' && canViewUsers && (
+        <AccessCheckPanel gaps={gaps} error={gapsError} onOpenPerson={openPersonFromHierarchy} />
       )}
       <DeleteConfirmDialog
         open={deleteUserConfirm}

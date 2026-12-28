@@ -1,8 +1,8 @@
 /** Per-module access tiers shown in the Control Center. */
 export const MODULE_ACCESS_TIERS = [
   { id: 'all', label: 'All', group: 'access' },
-  { id: 'viewer', label: 'View', actionIds: ['view'], group: 'access' },
   { id: 'requester', label: 'Request', actionIds: ['request'], group: 'access' },
+  { id: 'viewer', label: 'View', actionIds: ['view'], group: 'access' },
   { id: 'editor', label: 'Edit', actionIds: ['add', 'delete', 'upload'], group: 'access' },
   { id: 'approver', label: 'Approve', actionIds: ['approve'], group: 'access' },
   { id: 'verifier', label: 'Verify', actionIds: ['verify'], group: 'access' },
@@ -226,8 +226,11 @@ export function toggleModuleTierInMatrix(moduleAccess, module, tier) {
 
   if (current.has(tier.id)) {
     current.delete(tier.id);
+    if (tier.id === 'viewer') current.delete('editor');
   } else {
     current.add(tier.id);
+    // Edit is View plus changes: nobody can change what they cannot open.
+    if (tier.id === 'editor' && selectable.some((t) => t.id === 'viewer')) current.add('viewer');
   }
   next[module.id] = [...current];
   return next;

@@ -172,14 +172,11 @@ function canPerformBulkCampAction(action, auth) {
     return auth.canUnholdPayment?.() === true;
   }
   if (action === 'submitToFinance') {
-    // All Camp One roles may submit after Confirm Payment.
-    return auth.canSubmitToFinance?.() === true
-      || auth.canConfirmPayment?.() === true
-      || auth.hasPermission('finance:write')
-      || auth.hasPermission('camps:request');
+    return auth.canSubmitToFinance?.() === true;
   }
   if (action === 'saveFinancialChanges') {
-    return auth.isPaymentConfirmedAdmin?.() === true || auth.isSuperAdmin?.() === true;
+    return auth.isSuperAdmin?.() === true
+      || (auth.isPaymentConfirmedAdmin?.() === true && auth.hasPermission('camps:update'));
   }
   return false;
 }

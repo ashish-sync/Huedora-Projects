@@ -20,7 +20,7 @@ const STATUS = {
 export default function PicklistApprovalsPage({ embedded = false } = {}) {
   const { can } = useAuth();
   const canApprove =
-    can('logistics:master') || can('logistics:write') || can('agreements:write') || can('*');
+    can('masters:products:write') || can('masters:people:write') || can('*');
 
   const [rows, setRows] = useState([]);
   const [registry, setRegistry] = useState([]);

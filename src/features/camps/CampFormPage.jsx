@@ -131,9 +131,12 @@ export default function CampFormPage() {
     canConfirmPayment,
     canHoldPayment,
     canUnholdPayment,
+    canSubmitToFinance,
   } = useAuth();
   const isCampAdmin = Boolean(isPaymentConfirmedAdmin?.() || isSuperAdmin?.());
   const isEdit = Boolean(id);
+  /** Without Edit in Access Control the page is for reading; Approve still works its own buttons. */
+  const mayEdit = hasPermission('camps:update');
   const navigate = useNavigate();
   const { workingStage } = useCampWorkingStage();
   const [clients, setClients] = useState([]);
@@ -194,6 +197,11 @@ export default function CampFormPage() {
     // they clicked Edit from Manage → Execution → Cancelled by Tylo/Client.
     const preferredStage = preferredEditStageForCamp(camp, workingStage);
     setActiveStage(preferredStage);
+
+    if (!mayEdit) {
+      setReadOnly(true);
+      return;
+    }
 
     if (isCampAdmin) {
       setReadOnly(false);
@@ -782,7 +790,8 @@ export default function CampFormPage() {
           camp,
         );
         if (
-          !canEditCampRecord(camp)
+          mayEdit
+          && !canEditCampRecord(camp)
           && !(workingStage === 'assignment' && camp.status === 'approved')
           && !financialPaymentAccess
           && !cancelledOtherPayoutsAccess
@@ -1731,6 +1740,7 @@ export default function CampFormPage() {
     : [];
   // Users may Submit to Finance One after Confirm Payment even when Financial fields are locked.
   const showFinanceSubmit = isEdit
+    && Boolean(canSubmitToFinance?.())
     && activeStage === 'financial'
     && !financeSubmitted
     && (
@@ -1753,7 +1763,7 @@ export default function CampFormPage() {
     && !assignedHcwLoading
     && !payoutPayeeLoading
     && !submitFinanceBusy;
-  const cancelledOtherPayoutsSave = canSaveCancelledOtherPayouts(
+  const cancelledOtherPayoutsSave = mayEdit && canSaveCancelledOtherPayouts(
     campStatus,
     activeStage,
     reachedLifecycleStage,
@@ -1771,7 +1781,7 @@ export default function CampFormPage() {
   const canCancelExecution = canCancelOrRefuseNow && activeStage === 'execution';
   const cancelOrRefuseAction = resolveCancelOrRefuseAction();
   const cancelOrRefuseBtnLabel = cancelOrRefuseLabel(campSnapshotForAction(), activeStage);
-  const canSubmit = (
+  const canSubmit = mayEdit && (
     cancelledOtherPayoutsSave
     || (
       isCampAdmin
@@ -1889,7 +1899,7 @@ export default function CampFormPage() {
           },
           campMeta?.requestReviewStatus === 'information_requested' && {
             variant: 'warning',
-            message: `Reviewer requested more information${campMeta.informationRequestNote ? `: ${campMeta.informationRequestNote}` : '.'} Update the request and save to resubmit for review.`,
+            message: `Reviewer requested more information${campMeta.informationRequestNote ? `: ${campMeta.informationRequestNote}` : '.'}${mayEdit ? ' Update the request and save to resubmit for review.' : ''}`,
           },
           visibleApprovalBlockers.length > 0 && {
             variant: 'error',

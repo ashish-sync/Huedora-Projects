@@ -923,18 +923,14 @@ export default function CampsPage() {
   const canConfirmPay = Boolean(canConfirmPayment?.());
   const canHoldPay = Boolean(canHoldPayment?.());
   const canUnholdPay = Boolean(canUnholdPayment?.());
-  // All Camp One roles may Submit to Finance One after Confirm Payment.
-  const canBulkSubmitFinance = Boolean(
-    canSubmitToFinance?.()
-    || canConfirmPayment?.()
-    || isPaymentConfirmedAdmin?.()
-    || isSuperAdmin?.(),
-  );
+  const canBulkSubmitFinance = Boolean(canSubmitToFinance?.());
   const bulkConfirmPaymentValidation = validateBulkCampAction('confirmPayment', selectedCamps, bulkAuth);
   const bulkHoldValidation = validateBulkCampAction('hold', selectedCamps, bulkAuth);
   const bulkUnholdValidation = validateBulkCampAction('unhold', selectedCamps, bulkAuth);
   const bulkSubmitFinanceValidation = validateBulkCampAction('submitToFinance', selectedCamps, bulkAuth);
-  const canBulkSaveFinancial = Boolean(isPaymentConfirmedAdmin?.() || isSuperAdmin?.());
+  const canBulkSaveFinancial = Boolean(
+    isSuperAdmin?.() || (isPaymentConfirmedAdmin?.() && hasPermission('camps:update')),
+  );
   const bulkSaveFinancialValidation = validateBulkCampAction(
     'saveFinancialChanges',
     selectedCamps,

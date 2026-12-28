@@ -67,8 +67,8 @@ describe('moduleAccessTiers', () => {
   it('lists View / Edit / Request style tiers per module', () => {
     expect(tiersForModule(modules[0]).map((t) => t.label)).toEqual([
       'All',
-      'View',
       'Request',
+      'View',
       'Approve',
     ]);
     expect(tiersForModule(modules[1]).map((t) => t.label)).toEqual(['All', 'View', 'Edit']);
@@ -157,7 +157,7 @@ describe('moduleAccessTiers', () => {
     expect(groups.map((g) => g.id)).toEqual(['access', 'process']);
     expect(groups[0].label).toBe('Module access');
     expect(groups[1].label).toBe('Team inbox');
-    expect(groups[0].tiers.map((t) => t.id)).toEqual(['all', 'viewer', 'requester', 'approver']);
+    expect(groups[0].tiers.map((t) => t.id)).toEqual(['all', 'requester', 'viewer', 'approver']);
     expect(groups[1].tiers.map((t) => t.id)).toEqual(['manageHiring']);
     expect(groups[1].tiers[0].team).toBe('Recruitment & HR');
   });
@@ -168,5 +168,14 @@ describe('moduleAccessTiers', () => {
     expect(preserveUnmappedPermissions(modules, granted, previous).sort()).toEqual(
       ['camps:read', 'imports:execute', 'masters:read'].sort()
     );
+  });
+});
+
+describe('Edit includes View', () => {
+  const docs = modules[1];
+  it('ticks View with Edit, and drops Edit when View is taken away', () => {
+    const on = toggleModuleTierInMatrix({}, docs, { id: 'editor' });
+    expect(on.agreements.sort()).toEqual(['editor', 'viewer']);
+    expect(toggleModuleTierInMatrix(on, docs, { id: 'viewer' }).agreements).toEqual([]);
   });
 });

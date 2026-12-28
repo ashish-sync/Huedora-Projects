@@ -1,6 +1,7 @@
 /**
  * Camp One centralised authorisation (client) — mirrors server campOps.auth.js.
- * Authority from systemRole; visibility from Client Master + Team Leader scope (server).
+ * What someone can do comes from the Camp One ticks in Access Control (View, Edit, Approve); Admin-only
+ * extras also need System Role Admin. Visibility comes from Client Master + team scope (server).
  */
 
 export const CAMP_SYSTEM_ROLES = Object.freeze(['Super Admin', 'Admin', 'User']);
@@ -57,20 +58,33 @@ export function isCampAdmin(user = {}) {
   return role === 'Admin' || role === 'Super Admin';
 }
 
+function holds(user, ...keys) {
+  if (isCampSuperAdmin(user)) return true;
+  const held = Array.isArray(user?.permissions) ? user.permissions : [];
+  return held.includes('*') || keys.some((key) => held.includes(key));
+}
+
+/** Any Camp One tick opens the module. */
 export function canAccessCampModule(user = {}) {
-  return CAMP_SYSTEM_ROLES.includes(resolveCampSystemRole(user));
+  return holds(user, 'camps:read', 'camps:request', 'camps:approve');
+}
+
+/** Admin or Super Admin who also has Camp One. */
+export function isCampAdminWithAccess(user = {}) {
+  return isCampAdmin(user) && canAccessCampModule(user);
 }
 
 export function canReadCamps(user = {}) {
   return canAccessCampModule(user);
 }
 
+/** Edit: create and change camps. */
 export function canRequestCamps(user = {}) {
-  return canAccessCampModule(user);
+  return holds(user, 'camps:request');
 }
 
 export function canApproveCamps(user = {}) {
-  return canAccessCampModule(user);
+  return holds(user, 'camps:approve');
 }
 
 export function canExportCamps(user = {}) {
@@ -78,24 +92,24 @@ export function canExportCamps(user = {}) {
 }
 
 export function canImportCamps(user = {}) {
-  return canAccessCampModule(user);
+  return canRequestCamps(user);
 }
 
 export function canConfirmPayment(user = {}) {
-  return canAccessCampModule(user);
+  return canApproveCamps(user);
 }
 
-/** All three roles may Submit to Finance One after Confirm Payment. */
+/** Submit to Finance One, after Confirm Payment. */
 export function canSubmitToFinance(user = {}) {
-  return canAccessCampModule(user);
+  return canApproveCamps(user);
 }
 
 export function canHoldPayment(user = {}) {
-  return isCampAdmin(user);
+  return isCampAdmin(user) && canApproveCamps(user);
 }
 
 export function canUnholdPayment(user = {}) {
-  return isCampAdmin(user);
+  return isCampAdmin(user) && canApproveCamps(user);
 }
 
 export function canOverrideCancelled(user = {}) {
@@ -133,38 +147,40 @@ export function canEditCampRecord(user = {}, camp = {}) {
   return true;
 }
 
-/** Compatibility map: legacy permission strings → system-role capability. */
+/** Compatibility map: the names the screens ask for → View, Edit or Approve. */
 export function campPermissionGranted(user, permission) {
   if (!permission || !canAccessCampModule(user)) return false;
   const admin = isCampAdmin(user);
   const superAdmin = isCampSuperAdmin(user);
+  const edit = canRequestCamps(user);
+  const approve = canApproveCamps(user);
 
   const map = {
     'camps:read': true,
-    'camps:request': true,
-    'camps:create': true,
-    'camps:update': true,
-    'camps:approve': true,
-    'camps:execute': true,
-    'camps:cancel': true,
-    'camps:review': true,
-    'camps:edit-pending': true,
+    'camps:request': edit,
+    'camps:create': edit,
+    'camps:update': edit,
+    'camps:approve': approve,
+    'camps:execute': approve,
+    'camps:cancel': approve,
+    'camps:review': approve,
+    'camps:edit-pending': edit,
     'client-masters:read': true,
-    'client-masters:create': true,
-    'client-masters:update': true,
+    'client-masters:create': edit,
+    'client-masters:update': edit,
     'clients:read': true,
-    'clients:create': true,
-    'clients:update': true,
-    'communications:read': true,
-    'communications:write': true,
-    'communications:manage': true,
-    'communications:configure': admin,
-    'import:execute': true,
-    'import:create': true,
-    'import:read': true,
+    'clients:create': edit,
+    'clients:update': edit,
+    'communications:read': edit,
+    'communications:write': edit,
+    'communications:manage': edit,
+    'communications:configure': admin && approve,
+    'import:execute': edit,
+    'import:create': edit,
+    'import:read': edit,
     'dashboard:read': true,
-    // Confirm is open to all three roles; Hold/Unhold use dedicated helpers.
-    'finance:write': true,
+    // Confirm and Submit need Approve; Hold/Unhold use dedicated helpers.
+    'finance:write': approve,
     'finance:read': true,
   };
 

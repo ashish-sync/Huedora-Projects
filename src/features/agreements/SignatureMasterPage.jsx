@@ -91,7 +91,7 @@ function bindCanvasDraw(canvas, drawingRef) {
 
 export default function SignatureMasterPage({ embedded = false } = {}) {
   const { can, canDelete: canDeleteFn, isSuperAdmin } = useAuth();
-  const canWrite = can('agreements:write');
+  const canWrite = can('masters:people:write');
   const canDelete = typeof canDeleteFn === 'function' ? canDeleteFn() : Boolean(isSuperAdmin?.());
   const [rows, setRows] = useState([]);
   const [roles, setRoles] = useState(ROLES_FALLBACK);

@@ -100,6 +100,8 @@ export function AuthProvider({ children }) {
 
   const can = useCallback((permission) => {
     if (!user?.permissions) return false;
+    // Not a permission anyone is given: true while people report to this user.
+    if (permission === 'team:manage') return Boolean(user.managesTeam);
     return user.permissions.includes('*') || user.permissions.includes(permission);
   }, [user]);
 

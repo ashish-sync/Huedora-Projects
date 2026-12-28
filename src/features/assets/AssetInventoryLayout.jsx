@@ -13,15 +13,7 @@ const NAV_ITEMS = [
 export default function AssetInventoryLayout() {
   const { can } = useAuth();
   const [pageActions, setPageActions] = useState(null);
-  const allowed =
-    can('assets:read') ||
-    can('assets:write') ||
-    can('devices:write') ||
-    can('masters:read') ||
-    can('logistics:read') ||
-    can('logistics:write') ||
-    can('logistics:master') ||
-    can('*');
+  const allowed = can('assets:read') || can('*');
 
   if (!allowed) {
     return (

@@ -75,7 +75,7 @@ function Field({ id, label, required, span = 1, children }) {
 export default function ProductMasterPage() {
   const { can, canDelete } = useAuth();
   const canDeleteRows = canDelete();
-  const canWrite = can('logistics:master') || can('logistics:write') || can('*');
+  const canWrite = can('masters:products:write') || can('*');
   const excelConfig = masterExcelFor('products');
 
   const [mode, setMode] = useState('list');

@@ -23,7 +23,7 @@ const emptySubForm = { categoryId: '', name: '' };
 
 export default function ExpenseMasterPage() {
   const { can } = useAuth();
-  const canWrite = can('logistics:master') || can('logistics:write') || can('*');
+  const canWrite = can('masters:products:write') || can('*');
   const excelConfig = masterExcelFor('expense-categories');
 
   const [tab, setTab] = useState('categories');

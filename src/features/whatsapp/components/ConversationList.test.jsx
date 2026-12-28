@@ -22,6 +22,14 @@ describe('ConversationList groups', () => {
     expect(screen.getByText('No internal conversations')).toBeTruthy();
   });
 
+  it('tells someone who sees only their team’s programs why the list is empty', () => {
+    show({ limited: true, waitingCount: 0, waitingByGroup: {} });
+    expect(screen.getByText('No conversations in your programs')).toBeTruthy();
+    cleanup();
+    show({ limited: true, group: 'hcw' });
+    expect(screen.queryByText('No conversations in your programs')).toBeNull();
+  });
+
   it('labels a person by group when no role is saved', () => {
     show({ conversations: [
       { id: '1', contact: { displayName: 'Asha' }, group: 'internal' },

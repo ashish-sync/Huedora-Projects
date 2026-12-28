@@ -1,5 +1,7 @@
 import { AudioLines } from 'lucide-react';
 import { MODULE, MODULE_BLURB } from './labels.js';
+import { canOpenMasters } from './masterAccess.js';
+import { canRaiseAnyRequest } from './requestLevels.js';
 
 /** Shared stroke props for module marks */
 const iconProps = {
@@ -33,15 +35,7 @@ export const OPERATIONAL_MODULES = [
       'qr',
       'custody',
     ],
-    canShow: (can) =>
-      can('assets:read') ||
-      can('assets:write') ||
-      can('devices:write') ||
-      can('masters:read') ||
-      can('logistics:read') ||
-      can('logistics:write') ||
-      can('logistics:master') ||
-      can('*'),
+    canShow: (can) => can('assets:read') || can('*'),
     icon: (
       <svg {...iconProps}>
         <rect x="4" y="5" width="16" height="14" rx="2.2" />
@@ -183,8 +177,9 @@ export const OPERATIONAL_MODULES = [
     ],
     canShow: (can) =>
       can('asset-requests:read') ||
-      can('asset-requests:request') ||
+      canRaiseAnyRequest(can) ||
       can('asset-requests:approve') ||
+      can('team:manage') ||
       can('movements:read') ||
       can('movements:request') ||
       can('movements:approve') ||
@@ -222,11 +217,7 @@ export const OPERATIONAL_MODULES = [
       'vendors',
     ],
     canShow: (can) =>
-      can('logistics:master') ||
-      can('logistics:write') ||
-      can('logistics:read') ||
-      can('agreements:write') ||
-      can('agreements:read') ||
+      canOpenMasters(can) ||
       can('camps:read') ||
       can('camps:request') ||
       can('camps:approve') ||

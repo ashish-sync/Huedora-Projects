@@ -9,7 +9,6 @@ export default function AppSidebar({
   pathname = '',
   can,
   isSuperAdmin = false,
-  isTeamLeader = false,
   isCollapsed = false,
   onToggleCollapse,
   onNavigate,
@@ -18,8 +17,8 @@ export default function AppSidebar({
   const canSeeAccess = Boolean(isSuperAdmin);
   const canSeeAudit = can('audit:read') || can('*');
   const canSeeEmailCentre = can('*');
-  /** Scores cover every client; Team Leaders see only their own programmes. */
-  const canSeePerformance = can('*') && !isTeamLeader;
+  /** Scores cover every client; everyone else sees only their own team's programmes. */
+  const canSeePerformance = Boolean(isSuperAdmin);
   /** Only there while Break Monitoring is switched on. */
   const canSeeBreaks = useBreaksStatus().canManage;
 

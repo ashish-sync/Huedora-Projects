@@ -97,7 +97,7 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
       .finally(() => setListLoading(false));
   }, [page, limit, debouncedQ, categoryFilter, providerFilter]);
 
-  const canWriteContacts = can('agreements:write');
+  const canWriteContacts = can('masters:people:write');
   const canDeleteContacts = canDelete();
   const canWhatsApp = can(WA_PERMS.SEND);
 
@@ -277,7 +277,7 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
       title={embedded ? undefined : MODULE.CONTACT_DIRECTORY}
       description={undefined}
       actions={
-        embedded || !can('agreements:write') ? null : (
+        embedded || !canWriteContacts ? null : (
           <Link className="btn" to="/document-one/new">
             <Plus size={16} aria-hidden="true" />
             New document

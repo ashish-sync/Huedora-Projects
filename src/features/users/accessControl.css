@@ -321,6 +321,13 @@
   background: var(--color-bg-elevated);
 }
 
+/* Clip instead of scroll where the grid fits, so the column names stay in view down the page. */
+@media (min-width: 1280px) {
+  .rp-matrix-wrap {
+    overflow-x: clip;
+  }
+}
+
 .rp-matrix {
   width: 100%;
   table-layout: fixed;
@@ -1074,6 +1081,78 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+}
+
+/* Access check: missing links, one row each, opening where it is fixed */
+.access-check {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.access-check h3,
+.access-check h4 {
+  margin: 0 0 4px;
+}
+
+.access-check__list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--color-border-default);
+}
+
+.access-check__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4px 24px;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--color-border-default);
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.access-check__row:hover {
+  background: var(--color-bg-sunken);
+}
+
+.access-check__row:focus-visible {
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: -2px;
+}
+
+.access-check__name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.access-check__name,
+.access-check__reason {
+  overflow-wrap: anywhere;
+}
+
+.access-check__reason {
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 640px) {
+  .access-check {
+    padding: 16px;
+  }
+
+  .access-check__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ── Responsive Behavior ────────────────────────────────────────────────── */

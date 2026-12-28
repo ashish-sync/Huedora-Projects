@@ -2,7 +2,7 @@
  * Client mirror of Request One type-scoped access (Access Control).
  * Keep in sync with Server `modules/assetRequests/requestAccess.js`.
  *
- * View = Super Admin | creator | creator's Reporting Manager | type processor.
+ * View = Super Admin | creator | any manager above the creator | type processor.
  * Process = type manage permission only (never cross-type).
  */
 
@@ -77,6 +77,11 @@ export function isDirectManagerOfRequestor(user, row) {
   return Boolean(managerId && managerId === String(userId));
 }
 
+/** Any manager above the requestor. The server marks each row, since the page only knows the direct manager. */
+export function isManagerOfRequestor(user, row) {
+  return row?.viewerIsManager === true || isDirectManagerOfRequestor(user, row);
+}
+
 export function canProcessRequestType(user, can, requestType) {
   if (isRequestAdmin(user, can)) return true;
   const t = normalizeRequestTypeKey(requestType);
@@ -93,7 +98,7 @@ export function canProcessRequest(user, can, row) {
 export function canViewRequest(user, can, row) {
   if (isRequestAdmin(user, can)) return true;
   if (isRequestOwner(user, row)) return true;
-  if (isDirectManagerOfRequestor(user, row)) return true;
+  if (isManagerOfRequestor(user, row)) return true;
   return canProcessRequestType(user, can, row?.requestType);
 }
 

@@ -28,8 +28,8 @@ export default function LocationMasterPage({ embedded = false } = {}) {
   const canWrite =
     can('camps:request') ||
     can('camps:approve') ||
-    can('logistics:master') ||
-    can('agreements:write') ||
+    can('masters:products:write') ||
+    can('masters:people:write') ||
     can('users:write') ||
     can('*');
   const canDelete = typeof canDeleteFn === 'function' ? canDeleteFn() : Boolean(isSuperAdmin?.());

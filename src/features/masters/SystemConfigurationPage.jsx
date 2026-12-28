@@ -79,8 +79,8 @@ const REDIRECT_COLUMNS = [
 
 export default function SystemConfigurationPage({ embedded = false } = {}) {
   const { can, canDelete } = useAuth();
-  const canRead = can('agreements:read') || can('agreements:write') || can('masters:read') || can('*');
-  const canWrite = can('agreements:write') || can('*');
+  const canRead = can('masters:people:read') || can('masters:people:write') || can('masters:read') || can('*');
+  const canWrite = can('masters:people:write') || can('*');
   const allowDelete = canDelete();
 
   const [rows, setRows] = useState([]);

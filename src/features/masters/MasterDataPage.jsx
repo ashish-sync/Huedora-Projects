@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router-dom';
 import { MODULE } from '../../shared/labels.js';
 import { useAuth } from '../../shared/auth.jsx';
+import { canOpenMasters } from '../../shared/masterAccess.js';
 import PageShell from '../../components/ui/PageShell.jsx';
 import LogisticsMasterPage from '../logistics/LogisticsMasterPage.jsx';
 
@@ -11,10 +12,7 @@ export default function MasterDataPage() {
   const entity = params.get('entity') || '';
 
   const allowed =
-    can('logistics:master') ||
-    can('logistics:write') ||
-    can('agreements:write') ||
-    can('agreements:read') ||
+    canOpenMasters(can) ||
     can('camps:read') ||
     can('camps:request') ||
     can('camps:approve') ||

@@ -47,6 +47,8 @@ export function notificationEntityPath(n) {
       return financeVendorBillPath(id);
     case 'PicklistSuggestion':
       return `${MODULE_PATH.MASTER_ONE}?scope=document&entity=picklist-approvals`;
+    case 'access_check':
+      return `${MODULE_PATH.ACCESS_CONTROL}?tab=check`;
     case 'whatsapp_conversation':
       return `/whatsapp-centre?c=${encodeURIComponent(id)}`;
     case 'CalendarEvent':

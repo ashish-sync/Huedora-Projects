@@ -42,7 +42,11 @@ export function useCampRowActions({ stage, canEdit, canApprove, canDelete, hasPe
     const closed = ['cancelled', 'rejected'].includes(camp.status);
     const assigned = isCampAssigned(camp);
     const edit = { key: 'edit', label: 'Edit camp', icon: Pencil, to };
-    const copy = {
+    const mayEdit = hasPermission('camps:update');
+    // Without Edit the same page opens read only.
+    const view = !mayEdit && { key: 'view', label: 'View camp', icon: Eye, to };
+    // The copied text carries a new Activity Form link, so it needs Edit.
+    const copy = mayEdit && {
       key: 'copy',
       label: 'Copy details',
       icon: ClipboardCopy,
@@ -74,6 +78,7 @@ export function useCampRowActions({ stage, canEdit, canApprove, canDelete, hasPe
         },
         { key: 'info', label: 'Camp details', icon: Info, onClick: () => setInfoCamp(camp) },
         canEdit(camp) && edit,
+        view,
         remove,
       ];
     }
@@ -93,18 +98,20 @@ export function useCampRowActions({ stage, canEdit, canApprove, canDelete, hasPe
           onClick: () => navigate(buildCampHireRequestPath(camp)),
         },
         assigned && copy,
+        view,
         remove,
       ];
     }
 
     // Cancelled by Tylo or Client: the camp is closed, but its other payouts can still be edited
-    const payoutsOnly = !canEdit(camp) && canSurfaceCancelledOtherPayoutsEdit(camp);
+    const payoutsOnly = mayEdit && !canEdit(camp) && canSurfaceCancelledOtherPayoutsEdit(camp);
     const editable = canEdit(camp) || payoutsOnly;
 
     if (stage === 'execution') {
       return [
         assigned && !closed && copy,
         editable && { ...edit, label: payoutsOnly ? 'Edit Other Payouts' : edit.label },
+        view,
         remove,
       ];
     }
@@ -118,6 +125,7 @@ export function useCampRowActions({ stage, canEdit, canApprove, canDelete, hasPe
         onClick: () => setFinanceCamp(camp),
       },
       editable && { ...edit, label: payoutsOnly ? 'Edit Other Payouts' : 'Edit payouts / financial' },
+      view,
       remove,
     ];
   }

@@ -5,6 +5,7 @@ import {
   canViewRequest,
   cancelRequiresRemark,
   isDirectManagerOfRequestor,
+  isManagerOfRequestor,
   managePermissionForType,
 } from './requestAccess.js';
 
@@ -52,6 +53,14 @@ describe('requestAccess client mirror', () => {
     expect(canViewRequest(rm, can, row)).toBe(true);
     expect(canCancelRequest(rm, can, row)).toBe(false);
     expect(canProcessRequestType(rm, can, 'HIRING')).toBe(false);
+  });
+
+  it('lets a manager higher up see a request the server marked as their team', () => {
+    const row = { requestType: 'LOGISTICS', requestorId: { _id: 'u-rishu', reportingManagerId: 'u-rm' } };
+    const above = { id: 'u-head', systemRole: 'User' };
+    expect(canViewRequest(above, canFor([]), row)).toBe(false);
+    expect(canViewRequest(above, canFor([]), { ...row, viewerIsManager: true })).toBe(true);
+    expect(isManagerOfRequestor(above, { ...row, viewerIsManager: true })).toBe(true);
   });
 
   it('requires remark when creator cancels', () => {

@@ -15,6 +15,12 @@ const GROUP_EMPTY = {
   internal: ['No internal conversations', 'Colleagues appear here when their mobile number is on their user account.'],
   unknown: ['No unknown numbers', 'Every conversation has a group.'],
 };
+/** For everyone but Super Admins, who see only their own and their team's programs. */
+const LIMITED_EMPTY = {
+  '': ['No conversations in your programs', 'Clients and Health Care Workers appear here when their program is assigned to you or your team.'],
+  unknown: ['No unknown numbers', 'New numbers go to a Super Admin until they are on a camp or a client’s details.'],
+  internal: ['No internal conversations', 'Only colleagues you or your team wrote to appear here.'],
+};
 const SENT_BY = { team: 'Tylo: ', zen: 'Zen: ', auto: 'Auto: ' };
 const EMPTY = {
   all: ['No conversations yet', 'Messages people send to the Tylo Care number appear here.'],
@@ -28,10 +34,10 @@ export function Avatar({ name, waiting = false }) {
 
 export default function ConversationList({
   conversations = [], total = 0, activeId, onSelect, loading, query, onQueryChange, filter = 'all', onFilterChange, waitingCount = 0,
-  group = '', onGroupChange, waitingByGroup = {},
+  group = '', onGroupChange, waitingByGroup = {}, limited = false,
 }) {
   const narrowed = Boolean(group) || filter !== 'all';
-  const nothing = (group && filter === 'all' && GROUP_EMPTY[group]) || EMPTY[filter];
+  const nothing = (limited && filter === 'all' && LIMITED_EMPTY[group]) || (group && filter === 'all' && GROUP_EMPTY[group]) || EMPTY[filter];
   const [emptyTitle, emptyText] = query ? ['No match', narrowed ? 'Only the people chosen above were searched.' : 'Try another name, a word from the last message, or the full 10-digit number.'] : nothing;
   const waitingHere = group ? waitingByGroup[group] || 0 : waitingCount;
   return (

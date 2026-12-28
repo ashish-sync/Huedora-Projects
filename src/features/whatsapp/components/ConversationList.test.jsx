@@ -30,4 +30,16 @@ describe('ConversationList groups', () => {
     expect(screen.getByText('Tylo team')).toBeTruthy();
     expect(screen.getByText('Client, Demo Pharma')).toBeTruthy();
   });
+
+  it('offers to search everyone when a filter hides the person searched for', async () => {
+    const onGroupChange = vi.fn();
+    const onFilterChange = vi.fn();
+    show({ query: 'ravi', group: 'client', onGroupChange, onFilterChange });
+    await userEvent.click(screen.getByRole('button', { name: 'Search everyone' }));
+    expect(onGroupChange).toHaveBeenCalledWith('');
+    expect(onFilterChange).toHaveBeenCalledWith('all');
+    cleanup();
+    show({ query: 'ravi' });
+    expect(screen.queryByRole('button', { name: 'Search everyone' })).toBeNull();
+  });
 });

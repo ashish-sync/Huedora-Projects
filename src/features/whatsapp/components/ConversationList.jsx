@@ -1,5 +1,6 @@
 import { MessageCircle, Search } from 'lucide-react';
 import { GROUPS, conversationTitle, formatTime, initials, waitedFor } from '../whatsappUtils.js';
+import Button from '../../../components/ui/Button.jsx';
 
 const FILTERS = [
   { id: 'all', label: 'All' },
@@ -29,8 +30,9 @@ export default function ConversationList({
   conversations = [], total = 0, activeId, onSelect, loading, query, onQueryChange, filter = 'all', onFilterChange, waitingCount = 0,
   group = '', onGroupChange, waitingByGroup = {},
 }) {
+  const narrowed = Boolean(group) || filter !== 'all';
   const nothing = (group && filter === 'all' && GROUP_EMPTY[group]) || EMPTY[filter];
-  const [emptyTitle, emptyText] = query ? ['No match', 'Try a name, or the full 10-digit number.'] : nothing;
+  const [emptyTitle, emptyText] = query ? ['No match', narrowed ? 'Only the people chosen above were searched.' : 'Try another name, a word from the last message, or the full 10-digit number.'] : nothing;
   const waitingHere = group ? waitingByGroup[group] || 0 : waitingCount;
   return (
     <aside className="wa-list" aria-label="Conversations">
@@ -38,7 +40,7 @@ export default function ConversationList({
         <div className="wa-find">
           <label className="wa-search">
             <Search size={16} aria-hidden="true" />
-            <input type="search" value={query} onChange={(e) => onQueryChange(e.target.value)} placeholder="Search" aria-label="Search conversations" title="Search by name, client or full number" />
+            <input type="search" value={query} onChange={(e) => onQueryChange(e.target.value)} placeholder="Search" aria-label="Search conversations" title="Search by name, client, last message or number" />
           </label>
           <select className={`wa-show${filter === 'all' ? '' : ' is-on'}`} aria-label="Show" value={filter} onChange={(e) => onFilterChange(e.target.value)}>
             {FILTERS.map((f) => <option key={f.id} value={f.id}>{f.id === 'waiting' && waitingHere > 0 ? `${f.label} (${waitingHere})` : f.label}</option>)}
@@ -62,6 +64,7 @@ export default function ConversationList({
           <MessageCircle size={28} aria-hidden="true" />
           <strong>{emptyTitle}</strong>
           <p>{emptyText}</p>
+          {query && narrowed && <Button size="compact" variant="secondary" onClick={() => { onGroupChange?.(''); onFilterChange?.('all'); }}>Search everyone</Button>}
         </div>
       )}
 

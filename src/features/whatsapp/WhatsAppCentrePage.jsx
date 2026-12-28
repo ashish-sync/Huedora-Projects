@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import PageShell, { usePageTitle } from '../../components/ui/PageShell.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -66,16 +66,21 @@ export default function WhatsAppCentrePage() {
 
   const loadOverview = useCallback(() => whatsappApi.overview().then((r) => setOverview(r.data)).catch((e) => setError(e.message)), []);
   const loadTemplates = useCallback(() => whatsappApi.templates().then((r) => setTemplates(r.data || [])).catch((e) => setError(e.message)), []);
+  /** Only the latest request may fill the list: an older, slower one would undo a search. */
+  const listRequest = useRef(0);
   const loadConversations = useCallback(async ({ quiet = false } = {}) => {
+    listRequest.current += 1;
+    const request = listRequest.current;
     if (!quiet) setListLoading(true);
     try {
       const r = await whatsappApi.conversations({ q: debouncedQuery, unread: filter === 'unread' ? 'true' : '', waiting: filter === 'waiting' ? 'true' : '', group, limit: LIST_SIZE });
+      if (request !== listRequest.current) return;
       setConversations(r.data || []);
       setTotal(r.meta?.total || 0);
     } catch (e) {
-      if (!quiet) setError(e.message);
+      if (!quiet && request === listRequest.current) setError(e.message);
     } finally {
-      if (!quiet) setListLoading(false);
+      if (request === listRequest.current) setListLoading(false);
     }
   }, [debouncedQuery, filter, group]);
 

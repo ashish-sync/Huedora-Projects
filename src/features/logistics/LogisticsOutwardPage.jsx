@@ -39,6 +39,19 @@ import {
   volumetricWeightKg,
 } from './logisticsTxnShared.jsx';
 import { quoteCourierRateCard } from './courierRateCard.js';
+import PreparePackageItems from './PreparePackageItems.jsx';
+import {
+  batchOptionsFromLots,
+  expiryOptionsFromLots,
+  lineBatchOrSerial,
+  lineNeedsBatch,
+  lineNeedsSerial,
+  lineTrackingMeta,
+  normalizeStockLots,
+  pickBatchFromLots,
+  pickExpiryFromLots,
+  serialOptionsFromLots,
+} from './stockLots.js';
 import { StdDateInput } from '../../components/ui/StdDateTimeInputs.jsx';
 
 function normalizeIssueKind(raw) {
@@ -76,114 +89,6 @@ function emptyIssueProduct() {
     batchNumber: '',
     expiryDate: '',
   };
-}
-
-function lineTrackingMeta(productType, product, categoryDefaults) {
-  const type = resolveProductType(productType || product?.productType || '');
-  const defaults = categoryDefaults?.[type] || FALLBACK_CAT_DEFAULTS[type] || {};
-  const trackingKind = product?.trackingKind || defaults.trackingKind || 'None';
-  const expiryApplicable =
-    product?.expiryApplicable != null ? !!product.expiryApplicable : !!defaults.expiryApplicable;
-  return { trackingKind, expiryApplicable };
-}
-
-function lineNeedsSerial(trackingKind) {
-  return trackingKind === 'Serial' || trackingKind === 'Batch + Serial';
-}
-
-function lineNeedsBatch(trackingKind) {
-  return trackingKind === 'Batch' || trackingKind === 'Batch + Serial';
-}
-
-function lineBatchOrSerial(line) {
-  const kind = line.trackingKind || 'None';
-  if (kind === 'None') return 'N/A';
-  if (kind === 'Serial') return String(line.serialNumber || '').trim();
-  if (kind === 'Batch') return String(line.batchNumber || '').trim();
-  // Batch + Serial: prefer combined, fall back to either
-  const serial = String(line.serialNumber || '').trim();
-  const batch = String(line.batchNumber || '').trim();
-  if (serial && batch) return `${batch} / ${serial}`;
-  return serial || batch;
-}
-
-/** Aggregate Available inward stock rows into batch/expiry lots (FEFO order). */
-function normalizeStockLots(rows = []) {
-  const byKey = new Map();
-  for (const row of rows) {
-    const qty = Number(row.quantity ?? row.qty) || 0;
-    if (qty <= 0) continue;
-    const batchNumber = String(row.batchNumber || '').trim();
-    const expiryDate = String(row.expiryDate || '').slice(0, 10);
-    const serialNumber = String(row.serialNumber || '').trim();
-    const key = `${batchNumber}|${expiryDate}|${serialNumber}`;
-    const prev = byKey.get(key);
-    if (prev) {
-      prev.qty += qty;
-    } else {
-      byKey.set(key, { batchNumber, expiryDate, serialNumber, qty });
-    }
-  }
-  return [...byKey.values()].sort((a, b) => {
-    if (a.expiryDate && b.expiryDate) return a.expiryDate.localeCompare(b.expiryDate);
-    if (a.expiryDate) return -1;
-    if (b.expiryDate) return 1;
-    return String(a.batchNumber).localeCompare(String(b.batchNumber));
-  });
-}
-
-function batchOptionsFromLots(lots, expiryFilter = '') {
-  const seen = new Set();
-  const out = [];
-  for (const lot of lots) {
-    if (!lot.batchNumber) continue;
-    if (expiryFilter && lot.expiryDate && lot.expiryDate !== expiryFilter) continue;
-    if (seen.has(lot.batchNumber)) continue;
-    seen.add(lot.batchNumber);
-    const qty = lots
-      .filter(
-        (l) =>
-          l.batchNumber === lot.batchNumber &&
-          (!expiryFilter || !l.expiryDate || l.expiryDate === expiryFilter)
-      )
-      .reduce((sum, l) => sum + (Number(l.qty) || 0), 0);
-    out.push({ value: lot.batchNumber, qty });
-  }
-  return out;
-}
-
-function expiryOptionsFromLots(lots, batchFilter = '') {
-  const seen = new Set();
-  const out = [];
-  for (const lot of lots) {
-    if (!lot.expiryDate) continue;
-    if (batchFilter && lot.batchNumber && lot.batchNumber !== batchFilter) continue;
-    if (seen.has(lot.expiryDate)) continue;
-    seen.add(lot.expiryDate);
-    const qty = lots
-      .filter(
-        (l) =>
-          l.expiryDate === lot.expiryDate &&
-          (!batchFilter || !l.batchNumber || l.batchNumber === batchFilter)
-      )
-      .reduce((sum, l) => sum + (Number(l.qty) || 0), 0);
-    out.push({ value: lot.expiryDate, qty });
-  }
-  return out;
-}
-
-function serialOptionsFromLots(lots, batchFilter = '', expiryFilter = '') {
-  const seen = new Set();
-  const out = [];
-  for (const lot of lots) {
-    if (!lot.serialNumber) continue;
-    if (batchFilter && lot.batchNumber && lot.batchNumber !== batchFilter) continue;
-    if (expiryFilter && lot.expiryDate && lot.expiryDate !== expiryFilter) continue;
-    if (seen.has(lot.serialNumber)) continue;
-    seen.add(lot.serialNumber);
-    out.push(lot.serialNumber);
-  }
-  return out;
 }
 
 function todayLocalDate() {
@@ -408,19 +313,6 @@ function lineIsFulfilled(line) {
   );
 }
 
-function linePackageStatus(request, line, index) {
-  if (String(line?.packageStatus || '').trim()) return String(line.packageStatus).trim();
-  if (requestLineIsFulfilled(request, line, index)) return 'Package ready';
-  return '';
-}
-
-function packageActionLabel(request, line, index) {
-  const status = linePackageStatus(request, line, index);
-  if (!status) return 'Prepare package';
-  if (status === 'No stock') return 'No stock';
-  return 'Prepared';
-}
-
 function fulfilledLineIds(request) {
   const candidates = [
     request?.fulfilledLineIds,
@@ -443,6 +335,19 @@ function fulfillmentProgress(request) {
   const lines = requestLines(request);
   const fulfilled = lines.filter((line, index) => requestLineIsFulfilled(request, line, index)).length;
   return { lines, fulfilled, total: lines.length, allFulfilled: lines.length > 0 && fulfilled === lines.length };
+}
+
+/** What is still missing for one product of a package; '' when it is complete. */
+function packageItemProblem(item) {
+  const name = item.productName || item.productType || 'a product';
+  if (!PACKAGE_STATUSES.includes(item.packageStatus)) return `Select the status for ${name}.`;
+  if (item.packageStatus === 'No stock') return '';
+  if (!(Number(item.qty) > 0)) return `Enter the packed quantity for ${name}.`;
+  if (Number(item.qty) > item.requestedQty) return `${name}: only ${item.requestedQty} requested.`;
+  if (lineNeedsSerial(item.trackingKind) && !item.serialNumber) return `Serial number is required for ${name}.`;
+  if (lineNeedsBatch(item.trackingKind) && !item.batchNumber) return `Batch number is required for ${name}.`;
+  if (item.expiryApplicable && !item.expiryDate) return `Expiry date is required for ${name}.`;
+  return '';
 }
 
 function mapRequestPriority(priority) {
@@ -499,8 +404,6 @@ export default function LogisticsOutwardPage() {
   const [form, setForm] = useState(() => emptyTxnForm(user, { entryType: 'Outward' }));
   const [busy, setBusy] = useState(false);
   const [fulfillingId, setFulfillingId] = useState('');
-  const [fulfillingLineId, setFulfillingLineId] = useState('');
-  const [fulfillingLineIndex, setFulfillingLineIndex] = useState(null);
   const [dispatchedLines, setDispatchedLines] = useState(() => new Set());
   const [statusFilter, setStatusFilter] = useState('Open');
   const [deliveryBusyId, setDeliveryBusyId] = useState('');
@@ -585,8 +488,11 @@ export default function LogisticsOutwardPage() {
     [form.packageWeight, form.packageLength, form.packageHeight, form.packageWidth],
   );
 
-  const prepareIsCourier =
-    mapDeliveryMode(form.deliveryMode) === 'Courier' && form.packageStatus !== 'No stock';
+  /** Nothing to send: every product of the package is out of stock. */
+  const packageIsEmpty =
+    Boolean(fulfillingId) &&
+    (form.logisticsProducts || []).every((item) => item.packageStatus === 'No stock');
+  const prepareIsCourier = mapDeliveryMode(form.deliveryMode) === 'Courier' && !packageIsEmpty;
 
   const preparePodDest = useMemo(
     () => ({
@@ -615,28 +521,6 @@ export default function LogisticsOutwardPage() {
       setForm((prev) => ({ ...prev, podCourierId: cheapest.id }));
     }
   }, [prepareIsCourier, courierQuoteOptions, form.podCourierId]);
-
-  const fulfillLots = useMemo(
-    () => stockLotsByProductId[String(form.productId || '')] || [],
-    [stockLotsByProductId, form.productId]
-  );
-  const fulfillBatchOpts = useMemo(
-    () => batchOptionsFromLots(fulfillLots, form.expiryDate || ''),
-    [fulfillLots, form.expiryDate]
-  );
-  const fulfillExpiryOpts = useMemo(
-    () => expiryOptionsFromLots(fulfillLots, form.batchNumber || ''),
-    [fulfillLots, form.batchNumber]
-  );
-  const fulfillSerialOpts = useMemo(
-    () =>
-      serialOptionsFromLots(
-        fulfillLots,
-        form.batchNumber || '',
-        form.expiryDate || ''
-      ),
-    [fulfillLots, form.batchNumber, form.expiryDate]
-  );
 
   const loadRows = useCallback(async () => {
     setListLoading(true);
@@ -814,10 +698,12 @@ export default function LogisticsOutwardPage() {
     try {
       for (const row of selected) {
         try {
-          await api(`/logistics/in-out/${row._id}`, {
-            method: 'DELETE',
-            body: reasonBody,
-          });
+          for (const { _id } of row.packageItems || [row]) {
+            await api(`/logistics/in-out/${_id}`, {
+              method: 'DELETE',
+              body: reasonBody,
+            });
+          }
           ok += 1;
         } catch {
           fail += 1;
@@ -836,29 +722,6 @@ export default function LogisticsOutwardPage() {
     } finally {
       setPodBulkBusy(false);
     }
-  };
-
-  const bookPodForEntry = async (entryId, { weightKg, courierId, awbNumber, note, serviceType, productType }) => {
-    const selected = courierQuoteOptions.find((o) => o.id === String(courierId))
-      || quoteCourierRateCard(weightKg, preparePodDest).find((o) => o.id === String(courierId));
-    const resolvedService = mapPodServiceType(serviceType || selected?.name || '');
-    const resolvedCourierType = mapPodCourierType(productType);
-    await api(`/logistics/in-out/${entryId}/delivery`, {
-      method: 'PATCH',
-      body: {
-        outcome: 'POD Booked',
-        awbNumber: String(awbNumber || '').trim(),
-        transporterId: String(courierId || '').startsWith('ratecard-') ? null : courierId || null,
-        applicableWeight: formatWeightKg(weightKg),
-        packageWeight: formatWeightKg(weightKg),
-        serviceType: resolvedService,
-        courierType: resolvedCourierType,
-        remark: selected
-          ? `${selected.name} · ${selected.categoryLabel || selected.zoneLabel || ''} · est. ₹${selected.estimate ?? '-'}${note ? ` · ${note}` : ''}`
-          : note || '',
-      },
-    });
-    return selected;
   };
 
   const markDelivery = (row, outcome) => {
@@ -1028,30 +891,6 @@ export default function LogisticsOutwardPage() {
 
   const setField = (key, value) => setForm((f) => ({ ...f, [key]: value }));
 
-  const pickBatchFromLots = (lots, batchNumber, currentExpiry = '') => {
-    const batch = String(batchNumber || '').trim();
-    const expiries = expiryOptionsFromLots(lots, batch).map((o) => o.value);
-    let expiryDate = String(currentExpiry || '').slice(0, 10);
-    if (batch && expiries.length === 1) {
-      expiryDate = expiries[0];
-    } else if (expiryDate && expiries.length && !expiries.includes(expiryDate)) {
-      expiryDate = '';
-    }
-    return { batchNumber: batch, expiryDate };
-  };
-
-  const pickExpiryFromLots = (lots, expiryDate, currentBatch = '') => {
-    const expiry = String(expiryDate || '').slice(0, 10);
-    const batches = batchOptionsFromLots(lots, expiry).map((o) => o.value);
-    let batchNumber = String(currentBatch || '').trim();
-    if (expiry && batches.length === 1) {
-      batchNumber = batches[0];
-    } else if (batchNumber && batches.length && !batches.includes(batchNumber)) {
-      batchNumber = '';
-    }
-    return { batchNumber, expiryDate: expiry };
-  };
-
   const productLabel = productOptionLabel;
 
   const productDisplayName = productAssetName;
@@ -1067,8 +906,6 @@ export default function LogisticsOutwardPage() {
     base.logisticsProducts = [emptyIssueProduct()];
     base.logisticsProductsConfirmed = false;
     setFulfillingId('');
-    setFulfillingLineId('');
-    setFulfillingLineIndex(null);
     setForm(base);
     setFormOpen(true);
     setMode('manual');
@@ -1076,17 +913,47 @@ export default function LogisticsOutwardPage() {
     setError('');
   };
 
-  const openFromRequest = (req, line, lineIndex) => {
+  /** Products still to pack; the ones packed in this visit are known before the list reloads. */
+  const remainingLines = (request) =>
+    requestLines(request)
+      .map((line, index) => ({ line, index }))
+      .filter(
+        ({ line, index }) =>
+          !requestLineIsFulfilled(request, line, index) &&
+          !dispatchedLines.has(`${request._id}:${lineId(line) || index}`)
+      );
+
+  /** One product of the package, with its stock rules from the Product Master. */
+  const packageItem = ({ line, index }) => {
+    const productId = refId(line?.productId);
+    const name = line?.productName || line?.productId?.name || '';
+    const match =
+      products.find((product) => String(product._id) === productId) ||
+      products.find(
+        (product) => String(product.name || '').toLowerCase() === String(name).toLowerCase()
+      );
+    const productType = match?.productType || line?.productType || '';
+    return {
+      ...emptyIssueProduct(),
+      ...lineTrackingMeta(productType, match, categoryDefaults),
+      assetRequestLineId: lineId(line),
+      requestLineKey: lineId(line) || String(index),
+      productType,
+      productId: match?._id || productId,
+      productName: (match && (productDisplayName(match) || match.name)) || name,
+      qty: String(line?.qty || 1),
+      requestedQty: Number(line?.qty) || 1,
+      uomId: refId(line?.uomId) || refId(match?.uomId),
+      packageStatus: 'Package ready',
+    };
+  };
+
+  const openFromRequest = (req) => {
     const base = emptyTxnForm(user, {
       entryType: 'Outward',
       warehouseId: defaultWarehouseId,
     });
     const kind = normalizeIssueKind(req.logisticsKind);
-    const requestedType = line?.productType || base.productType;
-    const defaults = categoryDefaults[requestedType] || FALLBACK_CAT_DEFAULTS[requestedType] || {};
-    base.expiryApplicable = !!defaults?.expiryApplicable;
-    base.trackingKind = defaults?.trackingKind || 'Batch';
-    base.batchOrSerial = base.trackingKind === 'None' ? 'N/A' : '';
     base.logisticsKind = kind;
     if (kind === 'Fresh Dispatch') {
       Object.assign(base, fixedPodPartyFields('from'));
@@ -1099,14 +966,9 @@ export default function LogisticsOutwardPage() {
       Object.assign(base, partyFromRequest(req, 'from'));
       Object.assign(base, syncRecipientAliases(partyFromRequest(req, 'to')));
     }
-    base.productType = requestedType;
-    base.productId = refId(line?.productId);
-    base.productName = line?.productName || line?.productId?.name || '';
-    base.qty = String(line?.qty || 1);
-    base.uomId = refId(line?.uomId) || '';
+    base.logisticsProducts = remainingLines(req).map(packageItem);
     base.deliveryMode = mapDeliveryMode(req.transportMode);
     base.priority = mapRequestPriority(req.priority);
-    base.packageStatus = '';
     base.packageNote = '';
     base.packageWeight = '';
     base.packageLength = '';
@@ -1127,39 +989,7 @@ export default function LogisticsOutwardPage() {
       return [clientLabel, reason].filter(Boolean).join(' · ');
     })();
     base.remark = String(req.reason || '').trim();
-    base.assetRequestId = req._id;
-    base.assetRequestLineId = lineId(line);
-    base.assetRequestLineIndex = lineIndex;
-    const match =
-      products.find((product) => String(product._id) === refId(line?.productId)) ||
-      products.find(
-        (product) =>
-          String(product.name || '').toLowerCase() ===
-          String(line?.productName || '').toLowerCase()
-      );
-    if (match) {
-      base.productId = match._id;
-      base.productName = productDisplayName(match) || match.name;
-      base.productType = match.productType || base.productType;
-      if (!base.uomId && match.uomId) base.uomId = String(match.uomId);
-      const meta = lineTrackingMeta(base.productType, match, categoryDefaults);
-      base.trackingKind = meta.trackingKind;
-      base.expiryApplicable = meta.expiryApplicable;
-      base.serialNumber = '';
-      base.batchNumber = '';
-      base.expiryDate = '';
-    } else {
-      const meta = lineTrackingMeta(requestedType, null, categoryDefaults);
-      base.trackingKind = meta.trackingKind;
-      base.expiryApplicable = meta.expiryApplicable;
-      base.serialNumber = '';
-      base.batchNumber = '';
-      base.expiryDate = '';
-    }
-    base.contentType = buildPodContentType(base.productType, base.productName);
     setFulfillingId(req._id);
-    setFulfillingLineId(lineId(line));
-    setFulfillingLineIndex(lineIndex);
     setForm(base);
     setFormOpen(true);
     setMode('manual');
@@ -1448,6 +1278,126 @@ export default function LogisticsOutwardPage() {
     />
   );
 
+  /** Everything in one parcel: saved together, one AWB, one POD. */
+  const savePackage = async ({ kind, wantsPod }) => {
+    const items = form.logisticsProducts || [];
+    const courier = courierQuoteOptions.find((o) => o.id === String(form.podCourierId));
+    const recipient = form.toName || form.recipientName;
+    const txnDate = todayLocalDate();
+    setBusy(true);
+    setError('');
+    setMsg('');
+    try {
+      const { fulfillment } = await api('/logistics/in-out/package', {
+        method: 'POST',
+        body: {
+          entryType: entryTypeForKind(kind),
+          assetRequestId: fulfillingId,
+          logisticsKind: kind,
+          priority: form.priority || 'Medium',
+          deliveryMode: mapDeliveryMode(form.deliveryMode),
+          warehouseId: form.warehouseId || defaultWarehouseId || null,
+          sourceWarehouseId: form.warehouseId || defaultWarehouseId || null,
+          contactId: form.toContactId || form.contactId || null,
+          fromContactId: form.fromContactId || null,
+          fromName: form.fromName || FIXED_POD_ORIGIN.fromName,
+          fromNumber: form.fromNumber || FIXED_POD_ORIGIN.fromNumber,
+          fromAddress: form.fromAddress || FIXED_POD_ORIGIN.fromAddress,
+          fromPinCode: form.fromPinCode || FIXED_POD_ORIGIN.fromPinCode,
+          fromCity: form.fromCity || 'Mumbai',
+          fromState: form.fromState || 'Maharashtra',
+          employeeName: recipient,
+          name: recipient,
+          recipientName: recipient,
+          city: form.toCity || form.city || '',
+          state: form.toState || form.state || '',
+          number: form.toNumber || form.number || '',
+          address: form.toAddress || '',
+          toAddress: form.toAddress || '',
+          toAddressLine2: form.toAddressLine2 || '',
+          pinCode: form.toPinCode || '',
+          toPinCode: form.toPinCode || '',
+          transactionDate: txnDate,
+          transactionDateTime: `${txnDate}T${String(nowLocal()).slice(11, 16)}`,
+          remark: form.remark || kind,
+          riskSurcharge: 'NO',
+          numberOfPieces: '1',
+          ...(wantsPod
+            ? {
+                awbNumber: String(form.awbNumber || '').trim(),
+                packageWeight: formatWeightKg(prepareBillableKg),
+                packageLength: form.packageLength || '',
+                packageHeight: form.packageHeight || '',
+                packageWidth: form.packageWidth || '',
+                volumetricWeight: formatWeightKg(packageVolumetricKg),
+                applicableWeight: formatWeightKg(prepareBillableKg),
+                declaredPrice: form.declaredPrice || '',
+                serviceType: mapPodServiceType(courier?.name || ''),
+                podRemark: courier
+                  ? `${courier.name} · ${courier.categoryLabel || courier.zoneLabel || ''} · est. ₹${courier.estimate ?? '-'}`
+                  : '',
+              }
+            : {}),
+          items: items.map((item) => ({
+            assetRequestLineId: item.assetRequestLineId || null,
+            packageStatus: item.packageStatus,
+            productId: item.productId || null,
+            productType: item.productType,
+            productName: item.productName,
+            qty: Number(item.qty) || 0,
+            uomId: item.uomId || null,
+            perUnitCost:
+              Number(products.find((p) => String(p._id) === String(item.productId))?.defaultPerUnitCost) || 0,
+            trackingKind: item.trackingKind,
+            batchOrSerial: lineBatchOrSerial(item),
+            serialNumber: item.serialNumber,
+            batchNumber: item.batchNumber,
+            expiryApplicable: item.expiryApplicable,
+            expiryDate: item.expiryApplicable ? item.expiryDate : '',
+            contentType: buildPodContentType(item.productType, item.productName),
+            courierType: wantsPod ? mapPodCourierType(item.productType) : '',
+          })),
+        },
+      });
+      setDispatchedLines(
+        (previous) => new Set([...previous, ...items.map((item) => `${fulfillingId}:${item.requestLineKey}`)])
+      );
+
+      const done = wantsPod ? 'Package prepared and one POD booked.' : 'Package prepared.';
+      if (!fulfillment?.allProductLinesFulfilled) {
+        setMsg(done);
+      } else if (canCompleteRequest) {
+        try {
+          await api(`/asset-requests/${fulfillingId}/complete`, { method: 'POST', body: {} });
+          setMsg(`${done} Linked Goods Issuance Request completed.`);
+        } catch (reqErr) {
+          setMsg(done);
+          setError(`The package was saved, but completing the request failed: ${reqErr.message}`);
+        }
+      } else {
+        setMsg(`${done} An authorized approver must complete the request.`);
+      }
+
+      setFormOpen(false);
+      setFulfillingId('');
+      if (wantsPod) {
+        setMode('pods');
+        setPodDateFrom(txnDate);
+        setPodDateTo(txnDate);
+        setPodPage(1);
+        loadPods();
+      } else {
+        setMode('requests');
+      }
+      loadRows();
+      loadRequests();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const save = async (e) => {
     e.preventDefault();
     if (!canWrite) return;
@@ -1456,23 +1406,19 @@ export default function LogisticsOutwardPage() {
       setError('Select an Issue kind.');
       return;
     }
-    const isNoStock = fulfillingId && form.packageStatus === 'No stock';
+    const isNoStock = packageIsEmpty;
     if (!isNoStock && !form.deliveryMode) {
       setError('Select Delivery mode.');
       return;
     }
     if (fulfillingId) {
-      if (!PACKAGE_STATUSES.includes(String(form.packageStatus || '').trim())) {
-        setError('Confirm package status: Package ready, Partially ready, or No stock.');
-      return;
-    }
-      if (
-        form.packageStatus === 'Partially ready'
-        && (!(Number(form.qty) > 0))
-      ) {
-        setError('Enter the packed quantity for Partially ready.');
-      return;
-    }
+      for (const item of form.logisticsProducts || []) {
+        const problem = packageItemProblem(item);
+        if (problem) {
+          setError(problem);
+          return;
+        }
+      }
     }
     if (!ISSUE_PRIORITIES.includes(String(form.priority || '').trim())) {
       setError('Select priority (High, Medium, or Low).');
@@ -1532,84 +1478,32 @@ export default function LogisticsOutwardPage() {
       }
     }
 
-    const isManualMulti = !fulfillingId;
-    let lines = [];
-    if (isManualMulti) {
-      if (!form.logisticsProductsConfirmed) {
-        setError('Confirm products before saving.');
-        return;
-      }
-      lines = (form.logisticsProducts || []).filter(
-        (item) => item.productId && Number(item.qty) > 0
-      );
-      if (!lines.length) {
-        setError('Add at least one product.');
-        return;
-      }
-    } else {
-      lines = [
-        {
-          productType: form.productType,
-          productId: form.productId,
-          productName: form.productName,
-          qty: form.qty,
-          uomId: form.uomId || '',
-          trackingKind: form.trackingKind,
-          expiryApplicable: form.expiryApplicable,
-          serialNumber: form.serialNumber || '',
-          batchNumber: form.batchNumber || '',
-          expiryDate: form.expiryDate || '',
-        },
-      ];
+    if (fulfillingId) {
+      await savePackage({ kind, wantsPod });
+      return;
+    }
+
+    if (!form.logisticsProductsConfirmed) {
+      setError('Confirm products before saving.');
+      return;
+    }
+    const lines = (form.logisticsProducts || []).filter(
+      (item) => item.productId && Number(item.qty) > 0
+    );
+    if (!lines.length) {
+      setError('Add at least one product.');
+      return;
     }
 
     setBusy(true);
     setError('');
     setMsg('');
-    const dispatchKey =
-      fulfillingId && fulfillingLineIndex != null
-        ? `${fulfillingId}:${fulfillingLineId || fulfillingLineIndex}`
-        : '';
-    if (dispatchKey && dispatchedLines.has(dispatchKey)) {
-      setBusy(false);
-      setError('This request product line was already prepared. Refresh the request list.');
-      return;
-    }
     try {
       const entryType = entryTypeForKind(kind);
       const txnDate = todayLocalDate();
       const txnAt = `${txnDate}T${String(nowLocal()).slice(11, 16)}`;
-      let lastResult = null;
 
-      if (isNoStock) {
-        lastResult = await api('/logistics/in-out', {
-          method: 'POST',
-          body: {
-            uniqueKey:
-              (typeof crypto !== 'undefined' && crypto.randomUUID && crypto.randomUUID())
-              || `pkg-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
-            entryType: 'Outward',
-            logisticsKind: kind,
-            priority: form.priority || 'Medium',
-            packageStatus: 'No stock',
-            packageNote: form.packageNote || '',
-            packageWeight: form.packageWeight || '',
-            packageLength: form.packageLength || '',
-            packageHeight: form.packageHeight || '',
-            packageWidth: form.packageWidth || '',
-            volumetricWeight: formatWeightKg(packageVolumetricKg),
-            applicableWeight: formatWeightKg(packageApplicableKg),
-            assetRequestId: fulfillingId,
-            assetRequestLineId: fulfillingLineId || null,
-            assetRequestLineIndex: fulfillingLineIndex,
-            productId: form.productId || null,
-            productName: form.productName || '',
-            productType: form.productType || '',
-            qty: Number(form.qty) || 0,
-            remark: form.remark || 'No stock',
-          },
-        });
-      } else for (const line of lines) {
+      for (const line of lines) {
         const product = products.find((p) => String(p._id) === String(line.productId));
         const meta = lineTrackingMeta(
           line.productType || product?.productType,
@@ -1662,7 +1556,7 @@ export default function LogisticsOutwardPage() {
           );
         }
 
-        lastResult = await api('/logistics/in-out', {
+        await api('/logistics/in-out', {
           method: 'POST',
           body: {
             uniqueKey:
@@ -1671,29 +1565,7 @@ export default function LogisticsOutwardPage() {
             entryType,
             logisticsKind: kind,
             priority: form.priority || 'Medium',
-            packageStatus: fulfillingId ? form.packageStatus || '' : '',
-            packageNote: fulfillingId ? form.packageNote || '' : '',
-            packageWeight: fulfillingId ? form.packageWeight || '' : '',
-            packageLength: fulfillingId ? form.packageLength || '' : '',
-            packageHeight: fulfillingId ? form.packageHeight || '' : '',
-            packageWidth: fulfillingId ? form.packageWidth || '' : '',
-            volumetricWeight: fulfillingId ? formatWeightKg(packageVolumetricKg) : '',
-            applicableWeight: fulfillingId ? formatWeightKg(packageApplicableKg) : '',
-            declaredPrice: fulfillingId ? form.declaredPrice || '' : '',
-            numberOfPieces: fulfillingId ? '1' : '',
-            toAddressLine2: fulfillingId ? form.toAddressLine2 || '' : '',
             riskSurcharge: 'NO',
-            contentType: fulfillingId
-              ? form.contentType || buildPodContentType(form.productType, form.productName)
-              : '',
-            serviceType: wantsPod
-              ? mapPodServiceType(
-                  courierQuoteOptions.find((o) => o.id === String(form.podCourierId))?.name || ''
-                )
-              : '',
-            courierType: wantsPod
-              ? mapPodCourierType(line.productType || product?.productType || form.productType)
-              : '',
             deliveryMode: mapDeliveryMode(form.deliveryMode),
             warehouseId: form.warehouseId || defaultWarehouseId || null,
             sourceWarehouseId: form.warehouseId || defaultWarehouseId || null,
@@ -1708,9 +1580,6 @@ export default function LogisticsOutwardPage() {
             productId: line.productId || null,
             productType: line.productType || product?.productType || '',
             productName: line.productName || productDisplayName(product) || '',
-            assetRequestId: fulfillingId || form.assetRequestId || null,
-            assetRequestLineId: fulfillingId ? fulfillingLineId || null : null,
-            assetRequestLineIndex: fulfillingId ? fulfillingLineIndex : null,
             employeeName: form.toName || form.recipientName,
             name: form.toName || form.recipientName,
             recipientName: form.toName || form.recipientName,
@@ -1732,106 +1601,19 @@ export default function LogisticsOutwardPage() {
             expiryDate: expiryApplicable ? expiryDate : '',
             transactionDateTime: txnAt,
             transactionDate: txnDate,
-            awbNumber: wantsPod ? String(form.awbNumber || '').trim() : '',
             remark: form.remark || kind,
           },
         });
-        const createdId = lastResult?.data?._id;
-        if (wantsPod && createdId) {
-          const selected = courierQuoteOptions.find((o) => o.id === String(form.podCourierId));
-          await bookPodForEntry(createdId, {
-            weightKg: prepareBillableKg,
-            courierId: form.podCourierId,
-            awbNumber: form.awbNumber,
-            note: form.packageNote || '',
-            serviceType: selected?.name || '',
-            productType: line.productType || product?.productType || form.productType,
-          });
-        }
       }
 
-      const dispatchResult = lastResult;
-
-      if (fulfillingId) {
-        if (dispatchKey) {
-          setDispatchedLines((previous) => new Set(previous).add(dispatchKey));
-        }
-        const confirmedFulfillment = dispatchResult?.fulfillment;
-        let progress = confirmedFulfillment
-          ? {
-              fulfilled: Number(confirmedFulfillment.fulfilledCount) || 0,
-              total: Number(confirmedFulfillment.totalLines) || 0,
-              allFulfilled: confirmedFulfillment.allProductLinesFulfilled === true,
-            }
-          : null;
-        if (!progress) {
-          try {
-            const response = await api(`/asset-requests/${fulfillingId}`);
-            progress = fulfillmentProgress(response.data);
-          } catch (statusError) {
-            setError(
-              `Goods issue saved, but fulfillment status could not be confirmed: ${statusError.message}`
-            );
-          }
-        }
-
-        if (progress?.allFulfilled && canCompleteRequest) {
-          try {
-            await api(`/asset-requests/${fulfillingId}/complete`, { method: 'POST', body: {} });
-            setMsg(
-              wantsPod
-                ? 'Final package prepared and POD booked. Linked Goods Issuance Request completed.'
-                : 'Final package prepared. Linked Goods Issuance Request completed.'
-            );
-          } catch (reqErr) {
-            setError(
-              `All packages were prepared, but request completion failed: ${reqErr.message}`
-            );
-          }
-        } else if (progress?.allFulfilled) {
-          setMsg(
-            wantsPod
-              ? 'All packages prepared and POD booked. An authorized approver must complete the request.'
-              : 'All packages are prepared. An authorized approver must complete the request.'
-          );
-        } else if (progress) {
-          const confirmed = form.packageStatus === 'No stock'
-            ? 'No stock'
-            : wantsPod
-              ? 'POD booked'
-              : 'Package ready';
-          setMsg(
-            `Package confirmed (${form.packageStatus || 'prepared'}). ${confirmed}. ${progress.fulfilled} of ${progress.total} packages done.`
-          );
-        }
-      } else {
-        setMsg(
-          wantsPod
-            ? lines.length > 1
-              ? `Goods issue saved (${lines.length} products) and POD booked.`
-              : 'Goods issue saved and POD booked.'
-            : lines.length > 1
-            ? `Goods issue saved (${lines.length} products). Kept Open until delivery / RTO is marked.`
-            : 'Goods issue saved and kept Open until delivery / RTO is marked.'
-        );
-      }
-
+      setMsg(
+        lines.length > 1
+          ? `Goods issue saved (${lines.length} products). Kept Open until delivery / RTO is marked.`
+          : 'Goods issue saved and kept Open until delivery / RTO is marked.'
+      );
       setFormOpen(false);
-      if (wantsPod) {
-        setMode('pods');
-        setPodDateFrom(todayLocalDate());
-        setPodDateTo(todayLocalDate());
-        setPodPage(1);
-      } else if (fulfillingId) {
-        setMode('requests');
-      }
-      setFulfillingId('');
-      setFulfillingLineId('');
-      setFulfillingLineIndex(null);
       loadRows();
       loadRequests();
-      if (wantsPod) loadPods();
-      return;
     } catch (err) {
       setError(err.message);
     } finally {
@@ -2303,50 +2085,12 @@ export default function LogisticsOutwardPage() {
                           value={normalizeIssueKind(form.logisticsKind)}
                         />
                     </Field>
-                      <Field label="Product category">
-                        <input
-                          readOnly
-                          className="is-readonly"
-                          value={form.productType || ''}
-                        />
-                      </Field>
-                      <Field label="Model / Variant / Name">
-                        <input
-                          readOnly
-                          className="is-readonly"
-                          value={form.productName || ''}
-                        />
-                      </Field>
-                      <Field
-                        label="Qty"
-                        required={form.packageStatus === 'Partially ready'}
-                      >
-                        <input
-                          type="number"
-                          min="0.01"
-                          step="any"
-                          required={form.packageStatus !== 'No stock'}
-                          readOnly={form.packageStatus !== 'Partially ready'}
-                          className={
-                            form.packageStatus !== 'Partially ready' ? 'is-readonly' : undefined
-                          }
-                          value={form.qty || ''}
-                          onChange={(e) => setField('qty', e.target.value)}
-                        />
-                      </Field>
-                      <Field label="UOM">
-                        <input
-                          readOnly
-                          className="is-readonly"
-                          value={uomLabel(form.uomId) || '-'}
-                        />
-                      </Field>
                       <Field
                         label="Delivery mode"
-                        required={form.packageStatus !== 'No stock'}
+                        required={!packageIsEmpty}
                       >
                       <AdaptiveSelect
-                          required={form.packageStatus !== 'No stock'}
+                          required={!packageIsEmpty}
                           value={mapDeliveryMode(form.deliveryMode) || ''}
                           onChange={(e) => {
                             const deliveryMode = e.target.value;
@@ -2370,151 +2114,17 @@ export default function LogisticsOutwardPage() {
                         ))}
                       </AdaptiveSelect>
                     </Field>
-                      {form.packageStatus !== 'No stock' && lineNeedsBatch(form.trackingKind) ? (
-                        <Field label="Batch number" required>
-                      <AdaptiveSelect
-                        required
-                            disabled={!form.productId}
-                            value={form.batchNumber || ''}
-                            onChange={(e) => {
-                              const picked = pickBatchFromLots(
-                                fulfillLots,
-                                e.target.value,
-                                form.expiryDate || ''
-                              );
-                              setForm((f) => ({
-                                ...f,
-                                batchNumber: picked.batchNumber,
-                                expiryDate: f.expiryApplicable ? picked.expiryDate : '',
-                                serialNumber: lineNeedsSerial(f.trackingKind)
-                                  ? ''
-                                  : f.serialNumber || '',
-                              }));
-                            }}
-                          >
-                            <option value="">
-                              {form.productId
-                                ? fulfillBatchOpts.length
-                                  ? 'Select batch'
-                                  : 'No batch in stock'
-                                : 'Select product first'}
-                            </option>
-                            {fulfillBatchOpts.map((opt) => (
-                              <option key={opt.value} value={opt.value}>
-                                {opt.value}
-                                {opt.qty ? ` (qty ${opt.qty})` : ''}
-                          </option>
-                        ))}
-                      </AdaptiveSelect>
-                    </Field>
-                      ) : (
-                        <Field label="Batch number">
-                          <input readOnly className="is-readonly" value="N/A" />
-                    </Field>
-                      )}
-                      {form.packageStatus !== 'No stock' && form.expiryApplicable ? (
-                        <Field label="Expiry date" required>
-                          <AdaptiveSelect
-                            required
-                            aria-label="Expiry date"
-                            disabled={!form.productId}
-                            value={form.expiryDate || ''}
-                            onChange={(e) => {
-                              const picked = pickExpiryFromLots(
-                                fulfillLots,
-                                e.target.value,
-                                form.batchNumber || ''
-                              );
-                              setForm((f) => ({
-                                ...f,
-                                batchNumber: lineNeedsBatch(f.trackingKind)
-                                  ? picked.batchNumber
-                                  : f.batchNumber || '',
-                                expiryDate: picked.expiryDate,
-                                serialNumber: lineNeedsSerial(f.trackingKind)
-                                  ? ''
-                                  : f.serialNumber || '',
-                              }));
-                            }}
-                          >
-                            <option value="">
-                              {form.productId
-                                ? fulfillExpiryOpts.length
-                                  ? 'Select expiry'
-                                  : 'No expiry in stock'
-                                : 'Select product first'}
-                            </option>
-                            {fulfillExpiryOpts.map((opt) => (
-                              <option key={opt.value} value={opt.value}>
-                                {formatDate(opt.value) || opt.value}
-                                {opt.qty ? ` (qty ${opt.qty})` : ''}
-                              </option>
-                            ))}
-                          </AdaptiveSelect>
-                        </Field>
-                      ) : form.packageStatus !== 'No stock' &&
-                        lineNeedsSerial(form.trackingKind) &&
-                        !form.expiryApplicable ? (
-                      <Field label="Serial number" required>
-                          {fulfillSerialOpts.length ? (
-                            <AdaptiveSelect
-                              required
-                              value={form.serialNumber || ''}
-                              onChange={(e) => setField('serialNumber', e.target.value)}
-                            >
-                              <option value="">Select serial</option>
-                              {fulfillSerialOpts.map((serial) => (
-                                <option key={serial} value={serial}>
-                                  {serial}
-                                </option>
-                              ))}
-                            </AdaptiveSelect>
-                          ) : (
-                        <input
-                          required
-                          value={form.serialNumber || ''}
-                          onChange={(e) => setField('serialNumber', e.target.value)}
-                              placeholder="No serial in stock"
-                        />
-                          )}
-                        </Field>
-                      ) : (
-                        <Field label="Expiry date">
-                          <input readOnly className="is-readonly" value="N/A" />
-                      </Field>
-                    )}
-                      {form.packageStatus !== 'No stock' &&
-                      lineNeedsSerial(form.trackingKind) &&
-                      form.expiryApplicable ? (
-                        <Field label="Serial number" required>
-                          {fulfillSerialOpts.length ? (
-                            <AdaptiveSelect
-                              required
-                              value={form.serialNumber || ''}
-                              onChange={(e) => setField('serialNumber', e.target.value)}
-                            >
-                              <option value="">Select serial</option>
-                              {fulfillSerialOpts.map((serial) => (
-                                <option key={serial} value={serial}>
-                                  {serial}
-                                </option>
-                              ))}
-                            </AdaptiveSelect>
-                          ) : (
-                        <input
-                          required
-                              value={form.serialNumber || ''}
-                              onChange={(e) => setField('serialNumber', e.target.value)}
-                              placeholder="No serial in stock"
-                            />
-                          )}
-                        </Field>
-                      ) : null}
                     </div>
+                    <PreparePackageItems
+                      items={form.logisticsProducts || []}
+                      lotsByProductId={stockLotsByProductId}
+                      uomLabel={uomLabel}
+                      onChange={updateIssueProduct}
+                    />
                   </section>
 
                   {(() => {
-                    const noStock = form.packageStatus === 'No stock';
+                    const noStock = packageIsEmpty;
                     const deliverySection = (
                       <section
                         key="prep-delivery"
@@ -2530,7 +2140,7 @@ export default function LogisticsOutwardPage() {
                         </h4>
                         {noStock ? (
                           <p className="muted logistics-prepare-lede">
-                            Addresses are not required when package status is No stock.
+                            Addresses are not required when every product is out of stock.
                           </p>
                         ) : prepareFixedDestination ? (
                           <>
@@ -2663,6 +2273,7 @@ export default function LogisticsOutwardPage() {
                     );
                   })()}
 
+                  {prepareIsCourier ? (
                   <section
                     className="logistics-prepare-section"
                     aria-labelledby="prep-shipment"
@@ -2671,22 +2282,6 @@ export default function LogisticsOutwardPage() {
                       Shipment Overview
                     </h4>
                     <div className="logistics-prepare-grid logistics-prepare-grid--shipment">
-                      <Field label="Package status" required>
-                        <AdaptiveSelect
-                        required
-                          value={form.packageStatus || ''}
-                          onChange={(e) => setField('packageStatus', e.target.value)}
-                        >
-                          <option value="">Select status</option>
-                          {PACKAGE_STATUSES.map((status) => (
-                            <option key={status} value={status}>
-                              {status}
-                            </option>
-                          ))}
-                        </AdaptiveSelect>
-                      </Field>
-                      {prepareIsCourier && form.packageStatus !== 'No stock' ? (
-                        <>
                           <Field label="Length (cm)" required>
                             <input
                               type="number"
@@ -2772,12 +2367,11 @@ export default function LogisticsOutwardPage() {
                               placeholder="Enter AWB after booking"
                         />
                       </Field>
-                        </>
-                      ) : null}
                     </div>
                   </section>
+                  ) : null}
 
-                  {prepareIsCourier && form.packageStatus !== 'No stock' ? (
+                  {prepareIsCourier ? (
                     <section className="logistics-prepare-section" aria-labelledby="prep-pod">
                       <h4 id="prep-pod" className="logistics-form-section">
                         Book POD
@@ -2871,8 +2465,6 @@ export default function LogisticsOutwardPage() {
                   onClick={() => {
                     setFormOpen(false);
                     setFulfillingId('');
-                    setFulfillingLineId('');
-                    setFulfillingLineIndex(null);
                   }}
                 >
                   Cancel
@@ -3136,9 +2728,17 @@ export default function LogisticsOutwardPage() {
                           '-'}
                       </td>
                       <td>
-                        <strong>{r.productName || r.itemName || '-'}</strong>
+                        {(r.packageItems || [r]).map((item) => (
+                          <div key={item._id} style={{ whiteSpace: 'nowrap' }}>
+                            <strong>{item.productName || item.itemName || '-'}</strong>
+                          </div>
+                        ))}
                       </td>
-                      <td className="num">{r.qty}</td>
+                      <td className="num">
+                        {(r.packageItems || [r]).map((item) => (
+                          <div key={item._id} style={{ whiteSpace: 'nowrap' }}>{item.qty}</div>
+                        ))}
+                      </td>
                       <td>{r.recipientName || r.employeeName || r.name || '-'}</td>
                       <td>{r.city || r.toCity || '-'}</td>
                       <td className="mono-sm">{r.awbNumber || '-'}</td>
@@ -3261,7 +2861,7 @@ export default function LogisticsOutwardPage() {
                         </div>
                       ))}
                       <div className="muted mono-sm">
-                        {progress.fulfilled}/{progress.total} packages prepared
+                        {progress.fulfilled}/{progress.total} products prepared
                       </div>
                     </td>
                     <td>
@@ -3272,23 +2872,16 @@ export default function LogisticsOutwardPage() {
                     </td>
                     <td>{r.requestorId?.fullName || r.requestorId?.email || '-'}</td>
                     <td>
-                      {canWrite &&
-                        progress.lines.map((line, index) => {
-                          const key = `${r._id}:${lineId(line) || index}`;
-                          const fulfilled =
-                            requestLineIsFulfilled(r, line, index) || dispatchedLines.has(key);
-                          return (
-                            <button
-                              key={lineId(line) || index}
-                              type="button"
-                              className="btn btn-compact"
-                              disabled={busy || fulfilled}
-                              onClick={() => openFromRequest(r, line, index)}
-                            >
-                              {packageActionLabel(r, line, index)}
-                            </button>
-                          );
-                        })}
+                      {canWrite && (
+                        <button
+                          type="button"
+                          className="btn btn-compact"
+                          disabled={busy || !remainingLines(r).length}
+                          onClick={() => openFromRequest(r)}
+                        >
+                          {remainingLines(r).length ? 'Prepare package' : 'Prepared'}
+                        </button>
+                      )}
                     </td>
                   </tr>
                   );

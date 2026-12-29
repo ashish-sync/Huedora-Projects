@@ -87,7 +87,7 @@ describe('deliveries', () => {
   });
   it('labels statuses in plain words', () => {
     expect(deliveryStatusLabel('queued')).toBe('Waiting');
-    expect(deliveryStatusLabel('deferred')).toBe('Retrying');
+    expect(deliveryStatusLabel('cancelled')).toBe('Cancelled');
     expect(deliveryStatusLabel('bounced')).toBe('Bounced');
     expect(deliveryStatusTone('failed')).toBe('danger');
     expect(deliveryStatusTone('queued')).toBe('warn');

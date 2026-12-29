@@ -197,7 +197,7 @@ export default function EmailCentrePage() {
     if (confirm?.type === 'queue') {
       return {
         title: 'Send waiting emails now?',
-        message: 'Sends up to 50 waiting emails immediately. This normally happens on its own.',
+        message: 'Sends up to 50 waiting emails immediately. Emails on hold stay until their time. This normally happens on its own.',
         confirmLabel: 'Send now',
         confirmVariant: 'primary',
         onConfirm: async () => { setConfirm(null); await processQueue(); },

@@ -68,7 +68,7 @@ export default function OverviewPanel({
         <StatTile
           value={stats.queued ?? 0}
           label="Waiting to send"
-          hint={!settings.enabled && stats.queued ? 'Held while paused' : 'Goes out automatically'}
+          hint={!settings.enabled && stats.queued ? 'Kept while paused' : stats.held ? `${stats.held} on hold, can be cancelled` : 'Goes out automatically'}
           tone={stats.queued && !settings.enabled ? 'warn' : 'neutral'}
           onClick={() => onOpenActivity('queued')}
         />

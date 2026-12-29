@@ -23,6 +23,7 @@ import QieIndicator from './QieIndicator.jsx';
 import QieReportDialog from './QieReportDialog.jsx';
 import ContactDirectoryDrawer from './ContactDirectoryDrawer.jsx';
 import ProviderWorkerDrawer from './ProviderWorkerDrawer.jsx';
+import HeldEmailNotice from '../notifications/HeldEmailNotice.jsx';
 
 const MessageContactDialog = lazy(() => import('../whatsapp/components/MessageContactDialog.jsx'));
 
@@ -66,6 +67,7 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
   const [qieReportId, setQieReportId] = useState('');
   const [mailTarget, setMailTarget] = useState(null);
   const [mailMsg, setMailMsg] = useState('');
+  const [heldEmail, setHeldEmail] = useState(null);
   /** Who the open WhatsApp message box is for. */
   const [whatsappTarget, setWhatsappTarget] = useState(null);
 
@@ -292,6 +294,7 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
       {importMsg && (
         <FeedbackBanner variant="info">{importMsg}</FeedbackBanner>
       )}
+      <HeldEmailNotice email={heldEmail} />
       {mailMsg && (
         <FeedbackBanner variant="success">{mailMsg}</FeedbackBanner>
       )}
@@ -515,6 +518,11 @@ export default function ContactDirectoryPage({ embedded = false } = {}) {
         recipient={mailTarget}
         onClose={() => setMailTarget(null)}
         onSent={(data) => {
+          setHeldEmail(data?.heldUntil ? data : null);
+          if (data?.heldUntil) {
+            setMailMsg('');
+            return;
+          }
           const sent = data?.queue?.sent;
           setMailMsg(
             sent > 0

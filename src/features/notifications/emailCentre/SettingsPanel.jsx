@@ -67,6 +67,27 @@ export default function SettingsPanel({ overview, draft, saved, dirty, loading, 
             containerClassName="ecx-narrow"
           />
         </Row>
+        <Row
+          title="Hold client emails"
+          hint="Time to cancel a mistake before it leaves. A client MIS is made this much earlier, so it still arrives on time. 0 sends at once. Password and staff emails are never held."
+        >
+          <div className="ecx-grid-2">
+            {[['mis', 'Client MIS, minutes'], ['direct', 'Sent by hand, minutes']].map(([key, label]) => (
+              <Input
+                key={key}
+                label={label}
+                type="number"
+                min="0"
+                max="60"
+                step="1"
+                value={draft.hold?.[key] ?? ''}
+                disabled={disabled}
+                onChange={(e) => set({ hold: { ...draft.hold, [key]: e.target.value } })}
+                containerClassName="ecx-narrow"
+              />
+            ))}
+          </div>
+        </Row>
       </section>
 
       <section className="card ecx-card" aria-labelledby="ecx-set-smtp">

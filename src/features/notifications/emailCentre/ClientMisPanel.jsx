@@ -134,9 +134,12 @@ export default function ClientMisPanel({ onDirtyChange, userEmail = '' }) {
         onCancel={() => setEditing(null)}
         onSaved={async (saved) => {
           setEditing(null);
-          setMessage(saved.status === 'active'
+          const kept = saved.stillWaiting
+            ? ` ${saved.stillWaiting === 1 ? '1 email already waiting was' : `${saved.stillWaiting} emails already waiting were`} made before this change. If it is wrong, cancel it in Sending history.`
+            : '';
+          setMessage((saved.status === 'active'
             ? `MIS saved for ${saved.clientName}. It stays on, so the next email uses your changes. Check the Preview.`
-            : `MIS saved for ${saved.clientName}. Send yourself a test, then turn it on.`);
+            : `MIS saved for ${saved.clientName}. Send yourself a test, then turn it on.`) + kept);
           await load();
         }}
       />

@@ -8,6 +8,7 @@ vi.mock('../../shared/auth.jsx', () => ({ useAuth: () => ({ user: { email: 'me@e
 
 const { api } = await import('../../shared/api.js');
 const { default: EmailCentrePage } = await import('./EmailCentrePage.jsx');
+const { default: HeldEmailNotice } = await import('./HeldEmailNotice.jsx');
 
 function overview(overrides = {}) {
   return {
@@ -46,6 +47,82 @@ function setup(path = '/email-centre', data = overview()) {
 
 beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
+
+const inTenMinutes = () => new Date(Date.now() + 600_000).toISOString();
+
+describe('mistakes in emails', () => {
+  const held = { _id: 'h1', subject: 'Acme MIS', to: ['spoc@acme.example'], status: 'queued', heldUntil: inTenMinutes(), meta: { runId: 'r1' } };
+  const sent = { _id: 's1', subject: 'Camp time', to: ['dr@clinic.example'], status: 'sent', sentAt: '2026-12-29T04:00:00.000Z', triggerCode: 'document-one-direct' };
+
+  function setupWith(row, correction) {
+    setup('/email-centre?tab=activity', { ...overview(), recentFailures: [row] });
+    const base = api.getMockImplementation();
+    api.mockImplementation(async (url, opts) => {
+      if (url.endsWith('/correction')) return { data: correction };
+      if (url.endsWith('/cancel')) return { data: { cancelled: 2, tooLate: 0 } };
+      if (url.endsWith('/correct')) return { data: { emails: 1, heldUntil: null } };
+      return base(url, opts);
+    });
+  }
+
+  it('cancels a whole MIS on hold, only with a reason', async () => {
+    const user = userEvent.setup();
+    setupWith(held);
+    await user.click(await screen.findByText('Acme MIS'));
+    await user.click(await screen.findByRole('button', { name: 'Cancel sending' }));
+    const confirm = screen.getByRole('button', { name: 'Cancel email' });
+    expect(confirm.disabled).toBe(true);
+    await user.click(screen.getByRole('checkbox', { name: /Every programme of this MIS/ }));
+    await user.type(screen.getByLabelText(/^Reason/), 'Wrong dates');
+    await user.click(confirm);
+    expect(api).toHaveBeenCalledWith('/email-center/deliveries/h1/cancel', { method: 'POST', body: { wholeMis: true, reason: 'Wrong dates' } });
+    expect(await screen.findByText('2 emails cancelled. Nobody received them.')).toBeTruthy();
+  });
+
+  it('corrects a sent email, saying who gets what first', async () => {
+    const user = userEvent.setup();
+    setupWith(sent, { kind: 'typed', to: ['dr@clinic.example'], cc: [], message: 'At 9.' });
+    await user.click(await screen.findByText('Camp time'));
+    await user.click(await screen.findByRole('button', { name: 'Sent by mistake' }));
+    await user.click(await screen.findByRole('radio', { name: /Wrong content/ }));
+    const box = screen.getByLabelText('Corrected message');
+    await user.clear(box);
+    await user.type(box, 'At 10.');
+    expect(screen.getByText('dr@clinic.example will be asked to ignore the first email and get your corrected text.')).toBeTruthy();
+    const send = screen.getByRole('button', { name: 'Send correction' });
+    expect(send.disabled).toBe(true);
+    await user.type(screen.getByLabelText(/^Reason/), 'Wrong time');
+    await user.click(send);
+    const [, { body }] = api.mock.calls.find(([url]) => url.endsWith('/correct'));
+    expect(body).toMatchObject({ mistake: 'content', message: 'At 10.', reason: 'Wrong time' });
+  });
+
+  it('will not send a corrected MIS that was changed and not tested', async () => {
+    const user = userEvent.setup();
+    setupWith({ ...sent, triggerCode: 'client-mis' }, {
+      kind: 'mis', to: ['a@acme.example'], cc: [], now: { to: ['a@acme.example'], cc: [] }, problem: 'The MIS was changed. Send yourself a test first, then come back here.',
+    });
+    await user.click(await screen.findByText('Camp time'));
+    await user.click(await screen.findByRole('button', { name: 'Sent by mistake' }));
+    await user.click(await screen.findByRole('radio', { name: /Wrong content/ }));
+    await user.type(screen.getByLabelText(/^Reason/), 'Wrong count');
+    expect(screen.getByText(/Send yourself a test first/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Send correction' }).disabled).toBe(true);
+    await user.click(screen.getByRole('radio', { name: /Wrong person/ }));
+    expect(screen.getByRole('button', { name: 'Send correction' }).disabled).toBe(false);
+  });
+});
+
+describe('HeldEmailNotice', () => {
+  it('lets the sender cancel until it leaves', async () => {
+    const user = userEvent.setup();
+    api.mockResolvedValue({ data: { cancelled: 1 } });
+    render(<HeldEmailNotice email={{ deliveryId: 'd1', heldUntil: inTenMinutes(), to: 'dr@clinic.example' }} />);
+    await user.click(screen.getByRole('button', { name: 'Cancel email' }));
+    expect(api).toHaveBeenCalledWith('/email-center/deliveries/d1/cancel', { method: 'POST', body: { undo: true } });
+    expect(await screen.findByText(/cancelled\. It was not sent/)).toBeTruthy();
+  });
+});
 
 describe('EmailCentrePage', () => {
   it('leads with a clear status and a single next step when paused', async () => {

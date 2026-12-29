@@ -15,6 +15,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
 import { displayAgreementDocumentName } from './documentFileName.js';
 import { AGREEMENT_STATUS_META as STATUS_META } from './agreementsMeta.js';
+import HeldEmailNotice from '../notifications/HeldEmailNotice.jsx';
 
 const DOCUMENT_COLUMNS = [
   {
@@ -104,6 +105,7 @@ export default function AgreementsPage() {
   const [whatsappTarget, setWhatsappTarget] = useState(null);
   const [whatsappBusy, setWhatsappBusy] = useState(false);
   const [emailMsg, setEmailMsg] = useState('');
+  const [heldEmail, setHeldEmail] = useState(null);
   const [statusTarget, setStatusTarget] = useState(null);
   const [statusBusy, setStatusBusy] = useState(false);
   const canDeleteDocuments = canDelete();
@@ -214,7 +216,8 @@ export default function AgreementsPage() {
     try {
       const res = await api(`/agreements/${emailTarget._id}/email`, { method: 'POST', body: {} });
       const delivery = res?.data?.emailDelivery;
-      setEmailMsg(
+      setHeldEmail(delivery?.heldUntil ? delivery : null);
+      if (!delivery?.heldUntil) setEmailMsg(
         delivery?.queue?.sent > 0
           ? `Emailed “${emailTarget.title || emailTarget.agreementNumber}” to ${delivery.to}.`
           : `Queued “${emailTarget.title || emailTarget.agreementNumber}” for ${delivery?.to || emailTarget.partyEmail}.`
@@ -294,6 +297,7 @@ export default function AgreementsPage() {
       }))}
     >
       {error && <p className="error">{error}</p>}
+      <HeldEmailNotice email={heldEmail} />
       {emailMsg ? <p className="ok-text">{emailMsg}</p> : null}
 
       <MasterFilterShell

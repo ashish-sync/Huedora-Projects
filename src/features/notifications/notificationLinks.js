@@ -49,6 +49,8 @@ export function notificationEntityPath(n) {
       return `${MODULE_PATH.MASTER_ONE}?scope=document&entity=picklist-approvals`;
     case 'access_check':
       return `${MODULE_PATH.ACCESS_CONTROL}?tab=check`;
+    case 'email_delivery':
+      return '/email-centre?tab=activity&status=queued';
     case 'whatsapp_conversation':
       return `/whatsapp-centre?c=${encodeURIComponent(id)}`;
     case 'CalendarEvent':

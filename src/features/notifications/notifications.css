@@ -526,3 +526,6 @@
   box-shadow: none;
   padding: 1.35rem 1.05rem;
 }
+
+/* "Leaves at 10:17" with its Cancel button, after sending an email by hand */
+.held-email { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }

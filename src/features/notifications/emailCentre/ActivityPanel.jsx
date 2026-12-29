@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { SendHorizontal, Trash2, Undo2, X } from 'lucide-react';
 import Button from '../../../components/ui/Button.jsx';
 import DeleteConfirmDialog, { deletionReasonBody } from '../../../components/ui/DeleteConfirmDialog.jsx';
 import ModalShell from '../../../components/ui/ModalShell.jsx';
@@ -7,9 +7,13 @@ import { EmptyState } from '../../../components/ui/PageShell.jsx';
 import FeedbackBanner from '../../../components/ui/FeedbackBanner.jsx';
 import RowActions from '../../../components/ui/RowActions.jsx';
 import { api } from '../../../shared/api.js';
-import { formatDateTime } from '../../../shared/dateFormat.js';
+import { formatDateTime, formatTime } from '../../../shared/dateFormat.js';
 import { useDebouncedValue } from '../../../shared/useDebouncedValue.js';
+import EmailCorrectionDialog, { correctionMessage } from './EmailCorrectionDialog.jsx';
+import EmailHoldDialog from './EmailHoldDialog.jsx';
 import {
+  canCorrect,
+  isHeld,
   previewEmailHtml,
   DELIVERY_STATUSES,
   clearableGroups,
@@ -23,16 +27,19 @@ import {
 } from './tabs.js';
 import CloseButton from '../../../components/ui/CloseButton.jsx';
 
-function StatusBadge({ status }) {
+function StatusBadge({ row }) {
+  const { status } = row;
+  if (isHeld(row)) return <span className="badge tone-warn">On hold</span>;
+  if (status === 'sent' && row.correctedAt) return <span className="badge tone-neutral">Sent, corrected</span>;
   return <span className={`badge tone-${deliveryStatusTone(status)}`}>{deliveryStatusLabel(status)}</span>;
 }
 
-export function DeliveryDetailDialog({ row, onClose }) {
+export function DeliveryDetailDialog({ row, onClose, actions = [] }) {
   const [view, setView] = useState('email');
   useEffect(() => setView('email'), [row?._id]);
   if (!row) return null;
   const facts = [
-    ['Status', <StatusBadge key="s" status={row.status} />],
+    ['Status', <StatusBadge key="s" row={row} />],
     ['To', deliveryRecipients(row).join(', ') || 'None'],
     row.cc?.length ? ['Cc', row.cc.join(', ')] : null,
     ['Template', row.templateCode || 'None'],
@@ -40,7 +47,9 @@ export function DeliveryDetailDialog({ row, onClose }) {
     ['Tries', `${row.attempts || 0} of ${row.maxAttempts || 3}`],
     ['Created', formatDateTime(row.createdAt)],
     row.sentAt ? ['Sent', formatDateTime(row.sentAt)] : null,
-    row.nextAttemptAt && row.nextAttemptAt < '9999' && row.status !== 'sent' ? ['Next try', formatDateTime(row.nextAttemptAt)] : null,
+    row.cancelReason ? ['Cancelled because', row.cancelReason] : null,
+    row.correctionReason ? ['Corrected because', row.correctionReason] : null,
+    row.nextAttemptAt && row.nextAttemptAt < '9999' && row.status !== 'sent' ? [isHeld(row) ? 'Leaves at' : 'Next try', formatDateTime(row.nextAttemptAt)] : null,
   ].filter(Boolean);
 
   return (
@@ -59,7 +68,7 @@ export function DeliveryDetailDialog({ row, onClose }) {
         <>
           <div className="ecx-segmented" role="tablist" aria-label="Email body">
             {row.html ? (
-              <button type="button" role="tab" aria-selected={view === 'email'} className={view === 'email' ? 'is-active' : ''} onClick={() => setView('email')}>As sent</button>
+              <button type="button" role="tab" aria-selected={view === 'email'} className={view === 'email' ? 'is-active' : ''} onClick={() => setView('email')}>{row.status === 'sent' ? 'As sent' : 'Email'}</button>
             ) : null}
             {row.text ? (
               <button type="button" role="tab" aria-selected={view === 'text' || !row.html} className={view === 'text' || !row.html ? 'is-active' : ''} onClick={() => setView('text')}>Plain text</button>
@@ -74,6 +83,9 @@ export function DeliveryDetailDialog({ row, onClose }) {
       )}
       <footer className="ecx-detail__foot">
         <Button variant="secondary" onClick={onClose}>Close</Button>
+        {actions.map(({ label, danger, onClick }) => (
+          <Button key={label} variant={danger ? 'danger' : 'primary'} onClick={onClick}>{label}</Button>
+        ))}
       </footer>
     </ModalShell>
   );
@@ -92,6 +104,9 @@ export default function ActivityPanel({ status, stats = {}, onStatusChange, onCh
   const [target, setTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [message, setMessage] = useState('');
+  /** The hold being changed: { kind: 'cancel' | 'send', email }. */
+  const [hold, setHold] = useState(null);
+  const [correcting, setCorrecting] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -111,6 +126,31 @@ export default function ActivityPanel({ status, stats = {}, onStatusChange, onCh
   useEffect(() => {
     load();
   }, [load]);
+
+  // An email on hold leaves by itself: show it as sent without a manual refresh.
+  const holding = rows.some((row) => isHeld(row));
+  useEffect(() => {
+    if (!holding) return undefined;
+    const timer = setInterval(load, 30_000);
+    return () => clearInterval(timer);
+  }, [holding, load]);
+
+  const actionsFor = (row) => {
+    if (!row) return [];
+    const open = (fn) => () => { setOpenRow(null); setMessage(''); fn(); };
+    if (isHeld(row)) {
+      return [
+        { label: 'Cancel sending', icon: X, danger: true, onClick: open(() => setHold({ kind: 'cancel', email: row })) },
+        { label: 'Send now', icon: SendHorizontal, onClick: open(() => setHold({ kind: 'send', email: row })) },
+      ];
+    }
+    return canCorrect(row) ? [{ label: 'Sent by mistake', icon: Undo2, onClick: open(() => setCorrecting(row._id)) }] : [];
+  };
+  const finished = (text) => {
+    setMessage(text);
+    load();
+    onChanged?.();
+  };
 
   const visible = useMemo(() => filterDeliveries(rows, debounced), [rows, debounced]);
   const counts = { queued: stats.queued, failed: stats.failed };
@@ -251,15 +291,15 @@ export default function ActivityPanel({ status, stats = {}, onStatusChange, onCh
                     </td>
                     <td className="ecx-cell-to">{deliveryRecipients(row).join(', ') || 'None'}</td>
                     <td>
-                      <StatusBadge status={row.status} />
+                      <StatusBadge row={row} />
                       {row.attempts > 1 ? <span className="muted ecx-cell-sub">{row.attempts} tries</span> : null}
                     </td>
-                    <td className="muted ecx-nowrap">{formatDateTime(row.sentAt || row.updatedAt || row.createdAt)}</td>
+                    <td className="muted ecx-nowrap">{isHeld(row) ? `Leaves at ${formatTime(row.heldUntil)}` : formatDateTime(row.sentAt || row.updatedAt || row.createdAt)}</td>
                     <td className="ecx-cell-actions" onClick={stop} onKeyDown={stop}>
                       <RowActions
                         menu
                         subject={deliveryTitle(row)}
-                        items={[{ label: 'Delete', icon: Trash2, danger: true, onClick: () => setTarget({ row }) }]}
+                        items={[...actionsFor(row), { label: 'Delete', icon: Trash2, danger: true, onClick: () => setTarget({ row }) }]}
                       />
                     </td>
                   </tr>
@@ -271,7 +311,9 @@ export default function ActivityPanel({ status, stats = {}, onStatusChange, onCh
         {rows.length >= 100 ? <p className="muted ecx-footnote">Showing the latest 100 emails{status ? ` with this status` : ''}.</p> : null}
       </section>
 
-      <DeliveryDetailDialog row={openRow} onClose={() => setOpenRow(null)} />
+      <DeliveryDetailDialog row={openRow} onClose={() => setOpenRow(null)} actions={actionsFor(openRow)} />
+      <EmailHoldDialog kind={hold?.kind} email={hold?.email} onClose={() => setHold(null)} onDone={finished} />
+      <EmailCorrectionDialog id={correcting} onClose={() => setCorrecting('')} onDone={(data) => finished(correctionMessage(data))} />
       <DeleteConfirmDialog
         open={Boolean(target)}
         {...dialogCopy}

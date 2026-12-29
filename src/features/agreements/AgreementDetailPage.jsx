@@ -19,6 +19,7 @@ import {
   downloadBlobWithName,
 } from './documentFileName.js';
 import { AGREEMENT_STATUS_META as STATUS_META } from './agreementsMeta.js';
+import HeldEmailNotice from '../notifications/HeldEmailNotice.jsx';
 
 function SignatureMark({ signer, label, showDate }) {
   const data = signer?.signatureData || '';
@@ -149,6 +150,7 @@ export default function AgreementDetailPage() {
   /** Manual share link kept in session after Send (GET redacts tokens). */
   const [recipientShareLink, setRecipientShareLink] = useState('');
   const [mailTarget, setMailTarget] = useState(null);
+  const [heldEmail, setHeldEmail] = useState(() => location.state?.heldEmail || null);
   const [mailMsg, setMailMsg] = useState(() => location.state?.emailMsg || '');
   const [emailDocConfirmOpen, setEmailDocConfirmOpen] = useState(false);
   const [emailDocBusy, setEmailDocBusy] = useState(false);
@@ -164,7 +166,7 @@ export default function AgreementDetailPage() {
     if (location.state?.emailMsg) {
       setMailMsg(location.state.emailMsg);
     }
-    if (location.state?.emailError || location.state?.emailMsg) {
+    if (location.state?.emailError || location.state?.emailMsg || location.state?.heldEmail) {
       navigate(location.pathname, { replace: true, state: {} });
     }
   }, [location.pathname, location.state, navigate]);
@@ -443,7 +445,8 @@ export default function AgreementDetailPage() {
     try {
       const res = await api(`/agreements/${id}/email`, { method: 'POST', body: {} });
       const emailDelivery = res?.data?.emailDelivery;
-      setMailMsg(
+      setHeldEmail(emailDelivery?.heldUntil ? emailDelivery : null);
+      if (!emailDelivery?.heldUntil) setMailMsg(
         emailDelivery?.queue?.sent > 0
           ? `Document emailed to ${emailDelivery.to}.`
           : `Document queued for ${emailDelivery?.to || 'recipient'} via Email Centre.`
@@ -579,6 +582,7 @@ export default function AgreementDetailPage() {
       </div>
 
       {error && <p className="error">{error}</p>}
+      <HeldEmailNotice email={heldEmail} />
       {mailMsg ? <p className="ok-text">{mailMsg}</p> : null}
 
       <div className="esign-tabs">
@@ -1020,6 +1024,11 @@ export default function AgreementDetailPage() {
         recipient={mailTarget}
         onClose={() => setMailTarget(null)}
         onSent={(data) => {
+          setHeldEmail(data?.heldUntil ? data : null);
+          if (data?.heldUntil) {
+            setMailMsg('');
+            return;
+          }
           const sent = data?.queue?.sent;
           setMailMsg(
             sent > 0

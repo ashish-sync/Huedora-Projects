@@ -1,8 +1,10 @@
 /** Words and colours for what happened to a client MIS (pure, unit-tested). */
+import { formatTime } from '../../../shared/dateFormat.js';
 
 const STATUS = {
   preparing: { label: 'Preparing', tone: 'neutral' },
   waiting: { label: 'Waiting to send', tone: 'neutral' },
+  held: { label: 'On hold', tone: 'warn' },
   sending: { label: 'Sending', tone: 'neutral' },
   sent: { label: 'Sent', tone: 'ok' },
   skipped: { label: 'No camps, skipped', tone: 'neutral' },
@@ -21,7 +23,7 @@ const NOT_SENT = ['failed', 'unknown', 'cancelled'];
 export function historyRows(runs) {
   return runs.flatMap((run) => (run.emails.length
     ? run.emails.map((email) => ({
-        id: `${run._id}/${email.key}`, run, email, status: email.status, error: email.error, canSendAgain: NOT_SENT.includes(email.status),
+        id: `${run._id}/${email.key}`, run, email, status: email.status === 'waiting' && email.heldUntil ? 'held' : email.status, error: email.error, canSendAgain: NOT_SENT.includes(email.status),
       }))
     : [{
         id: run._id, run, email: null, status: run.status, error: run.error, canSendAgain: ['failed', 'missed'].includes(run.status),
@@ -30,9 +32,9 @@ export function historyRows(runs) {
 
 const emails = (count) => `${count} ${count === 1 ? 'email' : 'emails'}`;
 
-export function sentMessage({ emails: count, practiceTo, periodLabel }) {
+export function sentMessage({ emails: count, practiceTo, periodLabel, heldUntil }) {
   if (!count) return `No camps for ${periodLabel}, so nothing was sent.`;
-  return `${emails(count)} for ${periodLabel} on the way${practiceTo ? ` to you (${practiceTo}) as practice. The client gets nothing from this site` : ''}. Sending history shows when each one is sent.`;
+  return `${emails(count)} for ${periodLabel} on the way${practiceTo ? ` to you (${practiceTo}) as practice. The client gets nothing from this site` : ''}. ${heldUntil ? `Until ${formatTime(heldUntil)} you can still cancel it in Sending history` : 'Sending history shows when each one is sent'}.`;
 }
 
 /** What the admin agrees to before clients get mail. */

@@ -40,6 +40,7 @@ export function emptyEmailCentreSettings() {
   return {
     enabled: false,
     dailyQuota: 100,
+    hold: { mis: 15, direct: 2 },
     digest: { daily: true, weekly: true, monthly: true },
     adminNotes: '',
     directAdmin: { dailyLimit: 0, checkedAt: '', checkedBy: '', notes: '' },
@@ -50,6 +51,7 @@ export function settingsFromOverview(data = {}) {
   return {
     enabled: data.settings?.enabled === true,
     dailyQuota: Number(data.settings?.dailyQuota || 100) || 100,
+    hold: { mis: data.settings?.hold?.mis ?? 15, direct: data.settings?.hold?.direct ?? 2 },
     digest: {
       daily: data.settings?.digest?.daily !== false,
       weekly: data.settings?.digest?.weekly !== false,
@@ -70,6 +72,7 @@ function normalizedSettings(s = emptyEmailCentreSettings()) {
   return JSON.stringify({
     enabled: s.enabled === true,
     dailyQuota: Number(s.dailyQuota) || 0,
+    hold: { mis: String(s.hold?.mis ?? ''), direct: String(s.hold?.direct ?? '') },
     digest: { daily: !!s.digest?.daily, weekly: !!s.digest?.weekly, monthly: !!s.digest?.monthly },
     adminNotes: String(s.adminNotes || '').trim(),
     directAdmin: {
@@ -91,6 +94,8 @@ export function settingsError(s) {
   const hosting = Number(s?.directAdmin?.dailyLimit || 0);
   if (!Number.isInteger(hosting) || hosting < 0) return 'Hosting daily limit must be 0 or more.';
   if (hosting > 0 && quota > hosting) return `Daily send limit (${quota}) is above the hosting limit (${hosting}).`;
+  const minutes = (value) => String(value ?? '').trim() !== '' && Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 60;
+  if (s?.hold && !(minutes(s.hold.mis) && minutes(s.hold.direct))) return 'Holding time must be a whole number from 0 to 60 minutes.';
   return '';
 }
 
@@ -142,7 +147,7 @@ export const DELIVERY_STATUSES = Object.freeze([
   { value: 'queued', label: 'Waiting' },
   { value: 'sent', label: 'Sent' },
   { value: 'failed', label: 'Failed' },
-  { value: 'deferred', label: 'Retrying' },
+  { value: 'cancelled', label: 'Cancelled' },
 ]);
 
 export function deliveryStatusLabel(status) {
@@ -170,11 +175,17 @@ export const CLEARABLE_GROUPS = Object.freeze([
     noun: 'failed',
     warning: 'They will be removed from this list and will not be retried.',
   },
+  {
+    status: 'cancelled',
+    label: 'Clear cancelled',
+    noun: 'cancelled',
+    warning: 'They will be removed from this list. They were never sent.',
+  },
 ]);
 
 /** The clear buttons for a filter: waiting and sent on All, otherwise just that group. */
 export function clearableGroups(status) {
-  return CLEARABLE_GROUPS.filter((g) => (status ? g.status === status : g.status !== 'failed'));
+  return CLEARABLE_GROUPS.filter((g) => (status ? g.status === status : ['queued', 'sent'].includes(g.status)));
 }
 
 export function emailCount(count, noun = '') {
@@ -203,6 +214,17 @@ export function deliveryRecipients(row) {
 
 export function deliveryTitle(row) {
   return row?.subject || row?.templateCode || row?.triggerCode || 'Email';
+}
+
+/** Still on hold: it can be cancelled or sent early. */
+export function isHeld(row, now = Date.now()) {
+  return row?.status === 'queued' && !row.attempts && Boolean(row.heldUntil) && Date.parse(row.heldUntil) > now;
+}
+
+const NOT_FOR_CORRECTION = ['account-password-reset', 'account-security', 'system-alert'];
+
+export function canCorrect(row) {
+  return row?.status === 'sent' && !NOT_FOR_CORRECTION.includes(row.triggerCode);
 }
 
 /** Case-insensitive search across subject, recipients, template, rule and error. */

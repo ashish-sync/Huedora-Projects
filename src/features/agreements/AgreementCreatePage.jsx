@@ -767,7 +767,7 @@ export default function AgreementCreatePage() {
       if (emailAfter && recipientEmail) {
         try {
           const mailRes = await api(`/agreements/${data._id}/email`, { method: 'POST', body: {} });
-          emailed = Boolean(mailRes?.data?.emailDelivery?.ok);
+          emailed = mailRes?.data?.emailDelivery?.ok ? mailRes.data.emailDelivery : null;
         } catch (mailErr) {
           navigate(`/document-one/${data._id}`, {
             state: {
@@ -780,7 +780,7 @@ export default function AgreementCreatePage() {
 
       navigate(`/document-one/${data._id}`, {
         state: emailed
-          ? { emailMsg: `Document emailed to ${recipientEmail}.` }
+          ? emailed.heldUntil ? { heldEmail: emailed } : { emailMsg: `Document emailed to ${recipientEmail}.` }
           : undefined,
       });
     } catch (err) {

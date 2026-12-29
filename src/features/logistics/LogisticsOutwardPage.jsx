@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { MapPin, PackageCheck, Pencil, Plane, Plus, Trash2, Truck, Undo2 } from 'lucide-react';
+import { Check, MapPin, PackageCheck, Pencil, Plane, Plus, Trash2, Truck, Undo2 } from 'lucide-react';
 import RowActions from '../../components/ui/RowActions.jsx';
 import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import { Link } from 'react-router-dom';
@@ -335,6 +335,16 @@ function fulfillmentProgress(request) {
   const lines = requestLines(request);
   const fulfilled = lines.filter((line, index) => requestLineIsFulfilled(request, line, index)).length;
   return { lines, fulfilled, total: lines.length, allFulfilled: lines.length > 0 && fulfilled === lines.length };
+}
+
+/** "PARTIALLY_FULFILLED" -> "Partially fulfilled" */
+function requestStatusLabel(status) {
+  const text = String(status || '').replace(/_/g, ' ').trim().toLowerCase();
+  return text ? text[0].toUpperCase() + text.slice(1) : '-';
+}
+
+function requestStatusTone(status) {
+  return /^(APPROVED|FULFILLED|COMPLETED)$/i.test(String(status || '')) ? 'tone-ok' : 'tone-neutral';
 }
 
 /** What is still missing for one product of a package; '' when it is complete. */
@@ -978,7 +988,6 @@ export default function LogisticsOutwardPage() {
     base.numberOfPieces = '1';
     base.toAddressLine2 = '';
     base.riskSurcharge = 'NO';
-    base.awbNumber = '';
     base.podCourierId = '';
     base.requestRemarks = (() => {
       const clientBits = [req.clientName || req.clientCode, req.divisionTherapy, req.hiringMethod]
@@ -1278,7 +1287,7 @@ export default function LogisticsOutwardPage() {
     />
   );
 
-  /** Everything in one parcel: saved together, one AWB, one POD. */
+  /** Everything in one parcel: saved together, one POD. The AWB comes later, from Issue in Request One. */
   const savePackage = async ({ kind, wantsPod }) => {
     const items = form.logisticsProducts || [];
     const courier = courierQuoteOptions.find((o) => o.id === String(form.podCourierId));
@@ -1324,7 +1333,6 @@ export default function LogisticsOutwardPage() {
           numberOfPieces: '1',
           ...(wantsPod
             ? {
-                awbNumber: String(form.awbNumber || '').trim(),
                 packageWeight: formatWeightKg(prepareBillableKg),
                 packageLength: form.packageLength || '',
                 packageHeight: form.packageHeight || '',
@@ -1366,6 +1374,9 @@ export default function LogisticsOutwardPage() {
       const done = wantsPod ? 'Package prepared and one POD booked.' : 'Package prepared.';
       if (!fulfillment?.allProductLinesFulfilled) {
         setMsg(done);
+      } else if (wantsPod) {
+        // Stays open: Issue in Request One takes the AWB and completes it.
+        setMsg(`${done} When the courier gives the AWB, click Issue on the request in Request One to add it.`);
       } else if (canCompleteRequest) {
         try {
           await api(`/asset-requests/${fulfillingId}/complete`, { method: 'POST', body: {} });
@@ -1451,10 +1462,6 @@ export default function LogisticsOutwardPage() {
       }
       if (!String(form.podCourierId || '').trim()) {
         setError('Select a courier (plane / truck icon).');
-        return;
-      }
-      if (!String(form.awbNumber || '').trim()) {
-        setError('Enter the AWB number to book POD with this package.');
         return;
       }
     }
@@ -1624,8 +1631,8 @@ export default function LogisticsOutwardPage() {
   return (
     <div className="logistics-inout ilog-flow">
       <p className="muted" style={{ marginTop: 0 }}>
-        Prepare package (Courier: pick courier + AWB in the same step). Mark Delivered or
-        RTO when the shipment completes; it closes automatically. Use Track for AWB status.
+        Prepare the package here, then add the AWB in Request One when you issue it. Mark
+        Delivered or RTO when the shipment completes; it closes automatically.
       </p>
 
       {(error || msg) && <FeedbackAlerts error={error} message={msg} />}
@@ -2075,7 +2082,7 @@ export default function LogisticsOutwardPage() {
                 <div className="logistics-prepare-package">
                   <section className="logistics-prepare-section" aria-labelledby="prep-goods">
                     <h4 id="prep-goods" className="logistics-form-section">
-                      Goods Info
+                      Goods and Shipment
                     </h4>
                     <div className="logistics-prepare-grid logistics-prepare-grid--goods">
                     <Field label="Issue kind">
@@ -2102,7 +2109,7 @@ export default function LogisticsOutwardPage() {
                                     fromCity: 'Mumbai',
                                     fromState: 'Maharashtra',
                                   })
-                                : { awbNumber: '', podCourierId: '' }),
+                                : { podCourierId: '' }),
                             }));
                           }}
                         >
@@ -2114,6 +2121,87 @@ export default function LogisticsOutwardPage() {
                         ))}
                       </AdaptiveSelect>
                     </Field>
+                      {prepareIsCourier && (
+                        <>
+                          <Field label="Weight (kg)" required>
+                            <input
+                              type="number"
+                              min="0"
+                              step="any"
+                              required
+                              value={form.packageWeight || ''}
+                              onChange={(e) => setField('packageWeight', e.target.value)}
+                              placeholder="0.00"
+                            />
+                          </Field>
+                          <Field label="Declared price (₹)" required>
+                            <input
+                              type="number"
+                              min="0"
+                              step="any"
+                              required
+                              value={form.declaredPrice || ''}
+                              onChange={(e) => setField('declaredPrice', e.target.value)}
+                              placeholder="0"
+                            />
+                          </Field>
+                          <Field label="Length (cm)" required>
+                            <input
+                              type="number"
+                              min="0"
+                              step="any"
+                              required
+                              aria-label="Length cm"
+                              placeholder="L"
+                              value={form.packageLength || ''}
+                              onChange={(e) => setField('packageLength', e.target.value)}
+                            />
+                          </Field>
+                          <Field label="Width (cm)" required>
+                            <input
+                              type="number"
+                              min="0"
+                              step="any"
+                              required
+                              aria-label="Width cm"
+                              placeholder="W"
+                              value={form.packageWidth || ''}
+                              onChange={(e) => setField('packageWidth', e.target.value)}
+                            />
+                          </Field>
+                          <Field label="Height (cm)" required>
+                            <input
+                              type="number"
+                              min="0"
+                              step="any"
+                              required
+                              aria-label="Height cm"
+                              placeholder="H"
+                              value={form.packageHeight || ''}
+                              onChange={(e) => setField('packageHeight', e.target.value)}
+                            />
+                          </Field>
+                          <Field
+                            label="Applicable weight"
+                            hint={
+                              packageVolumetricKg != null
+                              ? `Volumetric ${formatWeightKg(packageVolumetricKg)} kg`
+                              : 'Max of weight & L×W×H÷5000'
+                            }
+                          >
+                            <input
+                              readOnly
+                              className="is-readonly"
+                              value={
+                                packageApplicableKg == null
+                                ? ''
+                                : `${formatWeightKg(packageApplicableKg)} kg`
+                              }
+                              placeholder="Auto"
+                            />
+                          </Field>
+                        </>
+                      )}
                     </div>
                     <PreparePackageItems
                       items={form.logisticsProducts || []}
@@ -2272,104 +2360,6 @@ export default function LogisticsOutwardPage() {
                       </>
                     );
                   })()}
-
-                  {prepareIsCourier ? (
-                  <section
-                    className="logistics-prepare-section"
-                    aria-labelledby="prep-shipment"
-                  >
-                    <h4 id="prep-shipment" className="logistics-form-section">
-                      Shipment Overview
-                    </h4>
-                    <div className="logistics-prepare-grid logistics-prepare-grid--shipment">
-                          <Field label="Length (cm)" required>
-                            <input
-                              type="number"
-                              min="0"
-                              step="any"
-                              required
-                              aria-label="Length cm"
-                              placeholder="L"
-                              value={form.packageLength || ''}
-                              onChange={(e) => setField('packageLength', e.target.value)}
-                      />
-                    </Field>
-                          <Field label="Width (cm)" required>
-                            <input
-                              type="number"
-                              min="0"
-                              step="any"
-                              required
-                              aria-label="Width cm"
-                              placeholder="W"
-                              value={form.packageWidth || ''}
-                              onChange={(e) => setField('packageWidth', e.target.value)}
-                            />
-                          </Field>
-                          <Field label="Height (cm)" required>
-                            <input
-                              type="number"
-                              min="0"
-                              step="any"
-                              required
-                              aria-label="Height cm"
-                              placeholder="H"
-                              value={form.packageHeight || ''}
-                              onChange={(e) => setField('packageHeight', e.target.value)}
-                            />
-                          </Field>
-                          <Field label="Weight (kg)" required>
-                            <input
-                              type="number"
-                              min="0"
-                              step="any"
-                              required
-                              value={form.packageWeight || ''}
-                              onChange={(e) => setField('packageWeight', e.target.value)}
-                              placeholder="0.00"
-                            />
-                          </Field>
-                          <Field
-                            label="Applicable weight"
-                            hint={
-                              packageVolumetricKg != null
-                                ? `Volumetric ${formatWeightKg(packageVolumetricKg)} kg`
-                                : 'Max of weight & L×W×H÷5000'
-                            }
-                          >
-                            <input
-                              readOnly
-                              className="is-readonly"
-                              value={
-                                packageApplicableKg == null
-                                  ? ''
-                                  : `${formatWeightKg(packageApplicableKg)} kg`
-                              }
-                              placeholder="Auto"
-                            />
-                          </Field>
-                          <Field label="Declared price (₹)" required>
-                            <input
-                              type="number"
-                              min="0"
-                              step="any"
-                              required
-                              value={form.declaredPrice || ''}
-                              onChange={(e) => setField('declaredPrice', e.target.value)}
-                              placeholder="0"
-                            />
-                          </Field>
-                      <Field label="AWB number" required>
-                        <input
-                          required
-                              value={form.awbNumber || ''}
-                          onChange={(e) => setField('awbNumber', e.target.value)}
-                              placeholder="Enter AWB after booking"
-                        />
-                      </Field>
-                    </div>
-                  </section>
-                  ) : null}
 
                   {prepareIsCourier ? (
                     <section className="logistics-prepare-section" aria-labelledby="prep-pod">
@@ -2741,7 +2731,9 @@ export default function LogisticsOutwardPage() {
                       </td>
                       <td>{r.recipientName || r.employeeName || r.name || '-'}</td>
                       <td>{r.city || r.toCity || '-'}</td>
-                      <td className="mono-sm">{r.awbNumber || '-'}</td>
+                      <td className="mono-sm">
+                        {r.awbNumber || <span className="muted">Awaited</span>}
+                      </td>
                       <td className="mono-sm">
                         {r.applicableWeight || r.packageWeight
                           ? `${r.applicableWeight || r.packageWeight} kg`
@@ -2824,7 +2816,7 @@ export default function LogisticsOutwardPage() {
             />
           </MasterFilterShell>
           <div className="card card--flush table-wrap">
-            <table className="inv-table">
+            <table className="inv-table goods-requests">
               <thead>
                 <tr>
                   <th>Number</th>
@@ -2838,37 +2830,47 @@ export default function LogisticsOutwardPage() {
               </thead>
               <tbody>
                 {filteredRequests.map((r) => {
-                  const progress = fulfillmentProgress(r);
-                  const kind =
-                    r.logisticsKind || '-';
+                  const { lines, fulfilled, total } = fulfillmentProgress(r);
+                  const remaining = remainingLines(r).length;
+                  const person = r.toName || r.toContactId?.name || '';
+                  const city = r.toCity || r.toContactId?.city || '';
                   return (
                   <tr key={r._id}>
-                    <td className="mono-sm">{r.requestNumber}</td>
+                    <td className="goods-requests__number">{r.requestNumber}</td>
                     <td>
-                      <span className="badge tone-neutral">{r.status}</span>
+                      <span className={`badge ${requestStatusTone(r.status)}`}>{requestStatusLabel(r.status)}</span>
                     </td>
-                    <td>{kind}</td>
+                    <td>{r.logisticsKind || '-'}</td>
                     <td>
-                      {progress.lines.map((line, index) => (
-                        <div key={lineId(line) || index} className="logistics-request-line">
-                          <strong>{line.productName || r.assetName || '-'}</strong>
-                          <span className="muted mono-sm">
-                            {line.productType || 'Product'} · Qty {line.qty || 0}
-                            {line.uomId && uomLabel(line.uomId)
-                              ? ` ${uomLabel(line.uomId)}`
-                              : ''}
-                          </span>
-                        </div>
-                      ))}
-                      <div className="muted mono-sm">
-                        {progress.fulfilled}/{progress.total} products prepared
-                      </div>
+                      <ul className="goods-requests__items">
+                        {lines.map((line, index) => {
+                          const packed = requestLineIsFulfilled(r, line, index);
+                          return (
+                            <li key={lineId(line) || index} className={packed ? 'is-packed' : undefined}>
+                              <span className="goods-requests__tick" aria-hidden="true">
+                                {packed && <Check size={12} strokeWidth={3} />}
+                              </span>
+                              <span className="goods-requests__product">
+                                <strong>{line.productName || r.assetName || '-'}</strong>
+                                <span className="goods-requests__sub">
+                                  {line.productType || 'Product'}
+                                  {packed && ', prepared'}
+                                </span>
+                              </span>
+                              <span className="goods-requests__qty">
+                                <strong>{line.qty || 0}</strong>
+                                {line.uomId && uomLabel(line.uomId) && (
+                                  <span className="goods-requests__sub">{uomLabel(line.uomId)}</span>
+                                )}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
                     </td>
                     <td>
-                      {r.toCity || r.toContactId?.city || '-'}
-                      <div className="muted mono-sm">
-                        {r.toName || r.toContactId?.name || ''}
-                      </div>
+                      <strong className="goods-requests__person">{person || city || '-'}</strong>
+                      {person && city && <span className="goods-requests__sub">{city}</span>}
                     </td>
                     <td>{r.requestorId?.fullName || r.requestorId?.email || '-'}</td>
                     <td>
@@ -2876,11 +2878,21 @@ export default function LogisticsOutwardPage() {
                         <button
                           type="button"
                           className="btn btn-compact"
-                          disabled={busy || !remainingLines(r).length}
+                          disabled={busy || !remaining}
                           onClick={() => openFromRequest(r)}
                         >
-                          {remainingLines(r).length ? 'Prepare package' : 'Prepared'}
+                          {remaining ? 'Prepare package' : 'Prepared'}
                         </button>
+                      )}
+                      {total > 1 && (
+                        <span className="goods-requests__sub goods-requests__progress">
+                          {fulfilled} of {total} products prepared
+                        </span>
+                      )}
+                      {!remaining && (
+                        <Link className="goods-requests__sub goods-requests__progress" to={`/request-one?requestId=${r._id}`}>
+                          Issue in Request One
+                        </Link>
                       )}
                     </td>
                   </tr>

@@ -637,7 +637,9 @@
   color: var(--color-text-primary);
 }
 
-.mono-sm {
+/* Only code snippets get the chip: .mono-sm is shared by every list, and this
+   file stays loaded after the page is left. */
+code.mono-sm {
   font-family: var(--mono, monospace);
   font-size: max(0.75rem, var(--text-min-size));
   padding: 2px 6px;

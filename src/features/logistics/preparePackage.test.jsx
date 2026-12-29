@@ -45,6 +45,10 @@ it('packs every remaining product in one form and books one POD', async () => {
   fireEvent.click(screen.getByRole('tab', { name: /request/i }));
   const buttons = await screen.findAllByRole('button', { name: 'Prepare package' });
   expect(buttons).toHaveLength(1);
+  // The prepared product is ticked off; the others are not
+  expect([...document.querySelectorAll('.goods-requests__items li')].map((li) => li.className)).toEqual(['is-packed', '', '']);
+  expect(screen.getByText('1 of 3 products prepared')).toBeTruthy();
+  expect(screen.getByText('Approved')).toBeTruthy();
   fireEvent.click(buttons[0]);
 
   const items = document.querySelectorAll('.logistics-package-item');
@@ -62,15 +66,20 @@ it('packs every remaining product in one form and books one POD', async () => {
   type('Height cm', '10');
   fireEvent.change(screen.getByPlaceholderText('0.00'), { target: { value: '2' } });
   fireEvent.change(screen.getByPlaceholderText('0'), { target: { value: '500' } });
-  fireEvent.change(screen.getByPlaceholderText('Enter AWB after booking'), { target: { value: 'AWB9' } });
+  // Kind, mode and the parcel sit together as 4 x 2; the AWB is not asked here
+  const shared = document.querySelector('#prep-goods + .logistics-prepare-grid');
+  expect(shared.querySelectorAll(':scope > .field')).toHaveLength(8);
+  expect(screen.queryByText(/AWB number/)).toBeNull();
   fireEvent.submit(document.querySelector('form.logistics-form'));
 
-  await screen.findByText(/one POD booked/);
+  await screen.findByText(/one POD booked.*click Issue on the request in Request One/);
+  expect(apiMock.mock.calls.some(([path]) => String(path).endsWith('/complete'))).toBe(false);
   const sent = apiMock.mock.calls.filter(([path, opts]) => opts?.method === 'POST' && String(path).startsWith('/logistics'));
   expect(sent).toHaveLength(1);
   const [path, { body }] = sent[0];
   expect(path).toBe('/logistics/in-out/package');
-  expect(body).toMatchObject({ assetRequestId: 'req1', awbNumber: 'AWB9', deliveryMode: 'Courier', recipientName: 'Rajit' });
+  expect(body).toMatchObject({ assetRequestId: 'req1', deliveryMode: 'Courier', recipientName: 'Rajit' });
+  expect(body).not.toHaveProperty('awbNumber');
   expect(body.items.map((x) => [x.assetRequestLineId, x.batchNumber, x.expiryDate, x.qty])).toEqual([
     ['l1', 'B-p1', '2028-01-31', 50], ['l2', 'B-p2', '2028-01-31', 50],
   ]);

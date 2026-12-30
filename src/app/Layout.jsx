@@ -5,6 +5,7 @@ import AppSidebar from './AppSidebar.jsx';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { apiFetch } from '../shared/api.js';
 import { useAuth } from '../shared/auth.jsx';
+import { markLogout } from '../features/auth/zen-greeter/goodbye.js';
 import { useTheme } from '../shared/theme.jsx';
 import { MODULE } from '../shared/labels.js';
 import { resolveUserAvatarSrc } from '../shared/userAvatar.js';
@@ -290,6 +291,7 @@ export default function Layout({ children }) {
     if (logoutBusy) return;
     setLogoutBusy(true);
     setConfirmLogout(false);
+    markLogout();
     try {
       await logout();
     } finally {

@@ -7,9 +7,20 @@ import { useAuth } from '../../../shared/auth.jsx';
 import LoginGlassCard from './LoginGlassCard.jsx';
 import TyloLoginLogo from './TyloLoginLogo.jsx';
 import LoginFeatureTiles from './LoginFeatureTiles.jsx';
+import ZenGreeter from '../zen-greeter/ZenGreeter.jsx';
 import './lamp-login.css';
 
 const REMEMBER_KEY = 'tylo-lamp-login-email';
+
+/** How long Zen's thumbs up shows before the home page opens. */
+const THUMBS_UP_MS = 900;
+
+/** The kind of box in use. Only the box is looked at, never what is in it. */
+function fieldOf(element) {
+  const input = element.closest?.('.ll-field')?.querySelector('input');
+  if (!input) return '';
+  return input.autocomplete.includes('password') ? 'password' : 'email';
+}
 
 /** The token of an emailed reset link: /login#reset=… */
 const readResetToken = () => /^#reset=([\w.-]+)$/.exec(window.location.hash)?.[1] || '';
@@ -31,6 +42,10 @@ export default function LampLoginPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [busy, setBusy] = useState(false);
+  const [field, setField] = useState('');
+  const [zenReady, setZenReady] = useState(false);
+  /** '' | 'checking' | 'right': keeps this page open while Zen reacts to a sign-in. */
+  const [welcome, setWelcome] = useState('');
 
   useEffect(() => {
     // Keep the link out of the address bar and the browser history.
@@ -64,7 +79,13 @@ export default function LampLoginPage() {
     }
   }, []);
 
-  if (user && !resetToken) return <Navigate to="/" replace />;
+  useEffect(() => {
+    if (welcome !== 'right') return undefined;
+    const timer = window.setTimeout(() => setWelcome(''), THUMBS_UP_MS);
+    return () => window.clearTimeout(timer);
+  }, [welcome]);
+
+  if (user && !resetToken && !welcome) return <Navigate to="/" replace />;
 
   const switchMode = (next) => {
     setMode(next);
@@ -84,8 +105,11 @@ export default function LampLoginPage() {
       } catch {
         /* ignore */
       }
+      if (zenReady) setWelcome('checking');
       await login(email.trim(), password);
+      if (zenReady) setWelcome('right');
     } catch (err) {
+      setWelcome('');
       setError(err.message);
     } finally {
       setBusy(false);
@@ -189,7 +213,18 @@ export default function LampLoginPage() {
         </section>
 
         <section className="ll-auth-col" aria-label="Sign in">
-          <div className="ll-card-shell">
+          <div
+            className="ll-card-shell"
+            onFocus={(e) => setField(fieldOf(e.target))}
+            onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setField(''); }}
+          >
+            {mode === 'reset' ? null : (
+              <ZenGreeter
+                field={field}
+                result={(welcome === 'right' && 'right') || (error && 'wrong') || ''}
+                onReady={setZenReady}
+              />
+            )}
             <LoginGlassCard
               mode={mode}
               onModeChange={switchMode}
@@ -205,7 +240,7 @@ export default function LampLoginPage() {
               setConfirmPassword={setConfirmPassword}
               rememberMe={rememberMe}
               setRememberMe={setRememberMe}
-              busy={busy}
+              busy={busy || Boolean(welcome)}
               error={error}
               success={success}
               onSignIn={onSignIn}

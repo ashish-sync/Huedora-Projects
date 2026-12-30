@@ -1,0 +1,60 @@
+/* Zen stands behind the top edge of the sign-in card. The space is kept while it loads, so the form never jumps. */
+.zen-greeter {
+  --zen-height: clamp(80px, 18vh, 168px);
+
+  position: relative;
+  width: 100%;
+  height: var(--zen-height);
+  margin: 0 auto;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.zen-greeter--ready {
+  opacity: 1;
+}
+
+.zen-greeter canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.zen-greeter__bubble {
+  position: absolute;
+  top: 0;
+  /* Just past the waving hand, whatever Zen's size. */
+  right: calc(50% + var(--zen-height) * 0.68);
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--ll-border);
+  border-radius: 14px 14px 4px 14px;
+  background: var(--ll-card);
+  color: var(--ll-blue-deep);
+  font-size: var(--text-min-size);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Phones: no room beside the hand, so above it. */
+@media (max-width: 560px) {
+  .zen-greeter__bubble {
+    top: -20px;
+    right: auto;
+    left: 0;
+  }
+}
+
+/* Short laptop screens: keep room for an error message under the form. */
+@media (max-height: 640px) {
+  .zen-greeter {
+    --zen-height: 88px;
+  }
+}
+
+/* No room above the card: the form comes first. */
+@media (max-height: 560px) {
+  .zen-greeter {
+    display: none;
+  }
+}

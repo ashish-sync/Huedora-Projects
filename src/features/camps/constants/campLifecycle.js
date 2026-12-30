@@ -20,7 +20,7 @@ import { resolveCampClientId } from '../utils/clientMasterCascade.js';
 import {
   computeCampRevenueFromPricing,
   computeOvertimeHours,
-  looksLikeStaleScheduledOvertime,
+  looksLikeStaleOvertime,
 } from '../utils/campClientMasterPricing.js';
 
 export { CONTACT_PERSON_LEVEL_OPTIONS };
@@ -550,8 +550,6 @@ export function computeLifecycleDerived(form = {}, { pricing = null } = {}) {
 
   const extraHours = computeOvertimeHours(totalHours, {
     campDuration: pricing?.campDuration || form.clientMasterCampDuration,
-    durationHours: form.durationHours,
-    campDate: form.campDate,
   });
 
   const autoRevenue = pricing
@@ -562,7 +560,7 @@ export function computeLifecycleDerived(form = {}, { pricing = null } = {}) {
   // Overtime $ that still matches the old scheduled-slot Extra hours formula is stale auto data.
   const campRevenue = Number(form.campRevenue) || 0;
   const travelRevenue = Number(form.travelRevenue) || 0;
-  const overtimeRevenue = autoRevenue && looksLikeStaleScheduledOvertime(
+  const overtimeRevenue = autoRevenue && looksLikeStaleOvertime(
     { ...form, totalHours },
     pricing,
   )

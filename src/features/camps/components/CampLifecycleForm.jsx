@@ -70,7 +70,7 @@ import {
 import {
   isCampNonChargeable,
   isCampPartialChargeable,
-  looksLikeStaleScheduledOvertime,
+  looksLikeStaleOvertime,
   parseCampDurationToHours,
   resolveClientMasterPricingFromRecords,
 } from '../utils/campClientMasterPricing.js';
@@ -326,7 +326,7 @@ export function CampLifecycleForm({
     }
     if (!revenueAutoSyncRef.current) return;
 
-    const staleOvertime = looksLikeStaleScheduledOvertime(
+    const staleOvertime = looksLikeStaleOvertime(
       { ...form, totalHours: derived.totalHours },
       clientMasterPricing,
     );

@@ -421,3 +421,34 @@ describe('Financial revenue from Program Master', () => {
   });
 
 });
+
+const RATES = { executedCampUnit: 5000, otUnit: 400, campDuration: '4:00' };
+
+it('overtime is charged on exact minutes and rounded once', () => {
+  const charge = (inTime, outTime, extra = {}, rates = {}) => computeLifecycleDerived(
+    { inTime, outTime, durationHours: 4, chargeableStatus: 'Chargeable', executionStatus: 'Executed', ...extra },
+    { pricing: { ...RATES, ...rates } },
+  );
+  expect(charge('09:00', '15:13').formulaOvertimeRevenue).toBe(886.67); // 2 h 13 min × 400
+  expect(charge('09:00', '13:20').formulaOvertimeRevenue).toBe(133.33);
+  expect(charge('09:00', '15:33', {}, { campDuration: '4:20' }).formulaOvertimeRevenue).toBe(886.67);
+  expect(charge('20:00', '02:13').formulaOvertimeRevenue).toBe(886.67); // past midnight
+  for (let minutes = 0; minutes <= 480; minutes += 1) {
+    const end = 7 * 60 + 240 + minutes;
+    const out = `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`;
+    for (const otUnit of [150, 333, 400]) {
+      expect(charge('07:00', out, {}, { otUnit }).formulaOvertimeRevenue).toBe(Math.round(((minutes * otUnit) / 60) * 100) / 100);
+    }
+  }
+});
+
+it('an amount saved with rounded hours is corrected, unless typed by hand or payment is confirmed', () => {
+  const saved = (extra) => computeLifecycleDerived(
+    { inTime: '09:00', outTime: '15:13', durationHours: 4, overtimeRevenue: 888, chargeableStatus: 'Chargeable', executionStatus: 'Executed', ...extra },
+    { pricing: RATES },
+  ).overtimeRevenue;
+  expect(saved({})).toBe(886.67);
+  expect(saved({ overtimeRevenue: 900 })).toBe(900);
+  expect(saved({ paymentSubmitStatus: 'payment_confirmed' })).toBe(888);
+  expect(saved({ financePaymentStatus: 'paid' })).toBe(888);
+});

@@ -120,7 +120,8 @@ export default function CampRepairsPage() {
         {data ? (
           <div className="camp-repairs__summary">
             <JobLine label="Lost HCWs" job={data.jobs.hcw} rows={data.rows.filter((row) => row.repair === 'hcw')} />
-            <JobLine label="Overtime" job={data.jobs.overtime} rows={data.rows.filter((row) => row.repair === 'overtime')} />
+            <JobLine label="Overtime rounding" job={data.jobs.overtime} rows={data.rows.filter((row) => row.repair === 'overtime')} />
+            <JobLine label="Overtime after a time change" job={data.jobs.times} rows={data.rows.filter((row) => row.repair === 'times')} />
           </div>
         ) : null}
       </div>

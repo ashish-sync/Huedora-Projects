@@ -31,7 +31,7 @@ describe('CampRepairsPage', () => {
   beforeEach(() => {
     auth.allowed = true;
     repairs.mockResolvedValue({ data: { data: {
-      jobs: { hcw: { status: 'completed', at: '2026-12-30T09:14:00.000Z' }, overtime: { status: 'completed', at: '2026-12-30T09:14:00.000Z' } }, rows: ROWS,
+      jobs: { hcw: { status: 'completed', at: '2026-12-30T09:14:00.000Z' }, overtime: { status: 'completed', at: '2026-12-30T09:14:00.000Z' }, times: { status: 'completed', at: '2026-12-30T09:14:00.000Z' } }, rows: ROWS,
     } } });
   });
   afterEach(() => { cleanup(); vi.clearAllMocks(); });

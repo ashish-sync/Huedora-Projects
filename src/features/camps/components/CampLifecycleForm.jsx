@@ -71,6 +71,7 @@ import {
   isCampNonChargeable,
   isCampPartialChargeable,
   looksLikeStaleOvertime,
+  overtimeAfterTimeChange,
   parseCampDurationToHours,
   resolveClientMasterPricingFromRecords,
 } from '../utils/campClientMasterPricing.js';
@@ -260,12 +261,15 @@ export function CampLifecycleForm({
     : '';
   const revenueAutoSyncRef = useRef(true);
   const revenueSyncCampKeyRef = useRef('');
+  /** The hours the overtime on screen was worked out for. */
+  const overtimeHoursRef = useRef(null);
 
   useEffect(() => {
     const campKey = String(campId || form._id || form.campId || '');
     if (revenueSyncCampKeyRef.current !== campKey) {
       revenueSyncCampKeyRef.current = campKey;
       revenueAutoSyncRef.current = true;
+      overtimeHoursRef.current = null;
     }
   }, [campId, form._id, form.campId]);
 
@@ -321,6 +325,18 @@ export function CampLifecycleForm({
         overtimeRevenue: 0,
         otherRevenue: 0,
         totalRevenue: 0,
+      });
+      return;
+    }
+    // New times mean new overtime, also when another amount on the camp was typed by hand.
+    const hours = Number(derived.totalHours) || 0;
+    const newOvertime = overtimeAfterTimeChange(overtimeHoursRef.current, hours, clientMasterPricing);
+    if (hours > 0) overtimeHoursRef.current = hours;
+    if (newOvertime != null && Number(form.overtimeRevenue || 0) !== newOvertime) {
+      const parts = { ...form, overtimeRevenue: newOvertime };
+      updateFields({
+        overtimeRevenue: newOvertime,
+        totalRevenue: Math.round(FINANCE_REVENUE_PART_FIELDS.reduce((sum, key) => sum + Number(parts[key] || 0), 0) * 100) / 100,
       });
       return;
     }

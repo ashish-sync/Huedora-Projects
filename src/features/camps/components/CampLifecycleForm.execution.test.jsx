@@ -1,5 +1,6 @@
+import { useCallback, useState } from 'react';
 import { describe, expect, it, vi, afterEach } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CampLifecycleForm } from './CampLifecycleForm.jsx';
 import { emptyLifecycleForm, EXECUTION_STATUS } from '../constants/campLifecycle.js';
@@ -352,5 +353,47 @@ describe('CampLifecycleForm execution stage', () => {
       'Device / Inventory Issue',
       'SOP Not Followed',
     ]);
+  });
+});
+
+describe('overtime follows the times', () => {
+  afterEach(() => cleanup());
+
+  const pricing = [{ _id: 'm1', programName: 'Screening', campName: 'BMD', campDuration: '4:00', otUnit: 400, executedCampUnit: 5000, isActive: true }];
+  let current;
+  let change;
+  function Harness({ initial, stage }) {
+    const [form, setForm] = useState(initial);
+    const updateFields = useCallback((patch) => setForm((prev) => ({ ...prev, ...patch })), []);
+    const updateField = useCallback((key, value) => updateFields({ [key]: value }), [updateFields]);
+    current = form;
+    change = updateFields;
+    return (
+      <CampLifecycleForm
+        form={form} updateField={updateField} updateFields={updateFields} activeStage={stage} onStageChange={() => {}} isAdmin
+        campStatus="executed" reachedLifecycleStage="financial" campId="camp-1" clientMasterRecords={pricing} onUploadDocuments={() => {}}
+      />
+    );
+  }
+  const saved = (extra) => ({
+    ...emptyLifecycleForm(), campDate: '2026-12-10', startTime: '09:00', campaignType: 'Screening', campaignName: 'BMD', status: 'executed', chargeableStatus: 'Chargeable',
+    executionStatus: EXECUTION_STATUS.CAMP_COMPLETED, inTime: '09:00', outTime: '15:13', totalHours: 6.22, clientMasterCampDuration: '4:00',
+    campRevenue: 5000, overtimeRevenue: 886.67, totalRevenue: 5886.67, ...extra,
+  });
+
+  it.each(['execution', 'financial'])('works out overtime again as soon as the Out Time changes (%s stage)', (stage) => {
+    render(<Harness initial={saved()} stage={stage} />);
+    expect(current.overtimeRevenue).toBe(886.67);
+    for (const [outTime, overtime] of [['16:00', 1200], ['14:30', 600], ['12:45', 0], ['15:13', 886.67]]) {
+      act(() => change({ outTime }));
+      expect([current.overtimeRevenue, current.totalRevenue]).toEqual([overtime, 5000 + overtime]);
+    }
+  });
+
+  it('does so when another amount was typed by hand, and leaves typed overtime until the times change', () => {
+    render(<Harness initial={saved({ otherRevenue: 250, overtimeRevenue: 900, totalRevenue: 6150 })} stage="financial" />);
+    expect(current.overtimeRevenue).toBe(900);
+    act(() => change({ outTime: '16:00' }));
+    expect([current.otherRevenue, current.overtimeRevenue, current.totalRevenue]).toEqual([250, 1200, 6450]);
   });
 });

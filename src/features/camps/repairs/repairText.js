@@ -18,9 +18,9 @@ export function repairResult(row) {
 }
 
 export function describeRepair(row) {
-  if (row.repair === 'overtime') {
+  if (row.repair !== 'hcw') {
     return row.result === 'repaired'
-      ? `Overtime corrected from ${rupees(row.before)} to ${rupees(row.after)}.`
+      ? `Overtime corrected from ${rupees(row.before)} to ${rupees(row.after)}${row.repair === 'times' ? ', for the In and Out Time the camp has now' : ''}.`
       : `Overtime stays at ${rupees(row.before)} (exact amount ${rupees(row.after)}): ${row.reason}.`;
   }
   if (row.result === 'repaired') {

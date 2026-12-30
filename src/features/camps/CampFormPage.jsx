@@ -63,6 +63,7 @@ import { findHcwAssignmentGapConflict } from './utils/hcwAssignmentGap.js';
 import { CampFeedbackCard } from './feedback/CampFeedbackCard.jsx';
 import { LowRatingNotice } from './feedback/LowRatingNotice.jsx';
 import { FeedbackCheckNotice } from './feedback/FeedbackCheckNotice.jsx';
+import { FormReopenNotice } from './components/FormReopenNotice.jsx';
 import { HcwBackoutNotice } from './components/HcwBackoutNotice.jsx';
 import { HcwAssignmentGapAlert } from './components/HcwAssignmentGapAlert.jsx';
 import { syncPrimaryContactFields, normalizeContactPersons } from './utils/campContactPersons.js';
@@ -753,6 +754,9 @@ export default function CampFormPage() {
           requestReviewStatusLabel: camp.requestReviewStatusLabel || '',
           informationRequestNote: camp.informationRequestNote || '',
           lifecycleStage: normalizeLifecycleStage(camp.lifecycleStage, 'request'),
+          executorFormStatus: camp.executorFormStatus || '',
+          executorSubmittedAt: camp.executorSubmittedAt || null,
+          executorFormReopens: camp.executorFormReopens || [],
           rejectionReason: camp.rejectionReason || '',
           cancellationReason: camp.cancellationReason || '',
           closureReasonCode: camp.closureReasonCode || '',
@@ -1931,6 +1935,25 @@ export default function CampFormPage() {
                 onSettled={(saved) => setCampMeta((prev) => ({
                   ...prev, hcwBackout: saved?.hcwBackout || null, hcwBackoutOpen: false, updatedAt: saved?.updatedAt || prev.updatedAt,
                 }))}
+              />
+            ),
+          },
+          isEdit && activeStage === 'execution' && campMeta?.lifecycleStage === 'execution' && campMeta.status === 'approved'
+            && (campMeta.executorFormStatus === 'submitted' || campMeta.executorFormReopens?.length > 0) && {
+            key: 'form-reopen',
+            variant: 'info',
+            message: (
+              <FormReopenNotice
+                camp={{ ...campMeta, executionDocuments: form.executionDocuments }}
+                campId={id}
+                disabled={!canSubmit}
+                onReopened={(saved) => {
+                  const patch = {
+                    executorFormStatus: saved.executorFormStatus, executorSubmittedAt: saved.executorSubmittedAt, updatedAt: saved.updatedAt,
+                  };
+                  setForm((prev) => ({ ...prev, ...patch }));
+                  setCampMeta((prev) => ({ ...prev, ...patch, executorFormReopens: saved.executorFormReopens }));
+                }}
               />
             ),
           },

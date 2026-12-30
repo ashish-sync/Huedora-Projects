@@ -9,6 +9,7 @@ import {
 import { formatTime } from '../../../shared/dateFormat.js';
 import { compressImageFile } from '../../../shared/imageCompression.js';
 import { campExecuteApi } from './campExecuteApi.js';
+import { LockedNote } from './FormStateNotes.jsx';
 import { setWaitLimit } from './waitLimit.js';
 import { ConsentStep, isAgreed, PatientsStep } from './SixStepConsent.jsx';
 import {
@@ -312,12 +313,12 @@ function EndStep({ camp, context, consent, totals, selfies, held, inTime, busy, 
   );
 }
 
-function Submitted({ camp, totals, inTime, outTime }) {
+function Submitted({ camp, totals, inTime, outTime, closed, checkReopened }) {
   return (
     <main className="camp-execute six-step six-step__finish">
       <span className="six-step__finish-tick"><Check size={44} aria-hidden="true" /></span>
-      <h1>Camp submitted</h1>
-      <p className="six-step__text">Sent for review. You can close this page.</p>
+      <h1>{closed ? 'Camp closed' : 'Camp submitted'}</h1>
+      <div className="six-step__text"><LockedNote closed={closed} checkReopened={checkReopened} /></div>
       <Card title={camp.clinicName || camp.clinicLabel} action={<span className="six-step__text">{camp.campId}</span>}>
         <Totals {...totals} />
         <p className="six-step__text">In {inTime ? formatTime(inTime) : '–'}{outTime ? ` · Out ${formatTime(outTime)}` : ''}</p>
@@ -339,7 +340,7 @@ function useKeyboardFriendlyViewport() {
 
 export function SixStepForm({
   token, context, busy, error, setError, inTime, outTime, productCount, setProductCount, consumables: saved, setConsumables,
-  selfies, held, viewUrl, readLocation, onUpload, onRetryHeld, onDeleteDoc, onSubmit, run, refreshConsents,
+  selfies, held, viewUrl, readLocation, onUpload, onRetryHeld, onDeleteDoc, onSubmit, run, refreshConsents, checkReopened,
 }) {
   const { camp, fieldConsent } = context;
   const locked = Boolean(context.invite?.locked);
@@ -394,13 +395,14 @@ export function SixStepForm({
     setError('');
     setStep((now) => (now === step ? step + by : now));
   };
-  const status = useMemo(() => ({ saveState: unsent ? 'failed' : saveState, busy, error }), [unsent, saveState, busy, error]);
+  const reopenReason = context.invite?.reopenReason || '';
+  const status = useMemo(() => ({ saveState: unsent ? 'failed' : saveState, busy, error, reopenReason }), [unsent, saveState, busy, error, reopenReason]);
   const patientCount = fieldConsent.patients.filter((patient) => patient.complete).length;
   const totals = { patients: patientCount, products: productCount, items: consumables.length ? consumables.filter((row) => Number(row.quantityUsed) > 0).length : null };
   const nav = { onBack: () => move(-1), onNext: () => move(1) };
   const consentProps = { token, camp, fieldConsent, busy, run, refresh: refreshConsents, ...nav };
 
-  if (locked) return <Submitted camp={camp} totals={totals} inTime={inTime} outTime={outTime} />;
+  if (locked) return <Submitted camp={camp} totals={totals} inTime={inTime} outTime={outTime} closed={context.invite.closed} checkReopened={checkReopened} />;
   return (
     <FormStatus.Provider value={status}>
       {step === 1 ? <ReachStep camp={camp} {...nav} /> : null}

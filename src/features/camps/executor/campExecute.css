@@ -891,6 +891,44 @@
   border: 1px solid #a7f3d0;
 }
 
+.camp-execute__reopened {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--status-warning-border);
+  border-radius: var(--radius-lg);
+  background: var(--status-warning-bg);
+  color: var(--status-warning-text);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.camp-execute__reopened p,
+.camp-execute__locked p {
+  margin: 0;
+}
+
+.camp-execute__locked {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+}
+
+.six-step__finish .camp-execute__locked {
+  justify-items: center;
+  text-align: center;
+}
+
+.camp-execute__check-again {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .camp-execute__center {
   min-height: 100vh;
   min-height: 100dvh;

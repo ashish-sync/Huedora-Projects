@@ -214,6 +214,7 @@ export const campApi = {
   deleteExecutionDocument: (id, fileId) =>
     del(`${BASE}/camps/${id}/execution-documents/${encodeURIComponent(fileId)}`),
   mintExecutionLink: (id) => post(`${BASE}/camps/${id}/execution-link`),
+  reopenActivityForm: (id, reason) => post(`${BASE}/camps/${id}/execution-form/reopen`, { reason }),
   getExecutionLink: (id) => get(`${BASE}/camps/${id}/execution-link`),
   consentSummary: (id) => get(`${BASE}/camps/${id}/consent-summary`),
   stopYearlyConsent: (id) => post(`${BASE}/camps/${id}/yearly-consent/stop`),

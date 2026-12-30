@@ -11,6 +11,7 @@ import { resolveCapturedInTime } from '../utils/resolveCapturedInTime.js';
 import { GpsSelfieCapture } from './GpsSelfieCapture.jsx';
 import { compressImageFile } from '../../../shared/imageCompression.js';
 import { SixStepForm, SMALL_PHOTO_BYTES } from './SixStepForm.jsx';
+import { LockedNote, ReopenedNote } from './FormStateNotes.jsx';
 import './campExecute.css';
 
 const TYLO_LOGO_SRC = '/brand/tylo-logo-small.png';
@@ -204,6 +205,22 @@ export default function CampExecutePage() {
 
   const locked = Boolean(context?.invite?.locked);
   const camp = context?.camp;
+
+  /** Staff may reopen a submitted form while this page is still open: load it afresh then. */
+  const checkReopened = useCallback(async () => {
+    const latest = await campExecuteApi.load(token).catch(() => null);
+    if (!latest || latest.invite?.locked) return false;
+    setStep(0);
+    setNotice('');
+    setLoadAttempt((n) => n + 1);
+    return true;
+  }, [token]);
+  useEffect(() => {
+    if (!locked) return undefined;
+    const onShow = () => { if (document.visibilityState === 'visible') checkReopened(); };
+    document.addEventListener('visibilitychange', onShow);
+    return () => document.removeEventListener('visibilitychange', onShow);
+  }, [locked, checkReopened]);
 
   function revokeLocalSelfiePreview(kind) {
     const prev = selfieLocalPreviewRef.current[kind];
@@ -617,6 +634,7 @@ export default function CampExecutePage() {
         onSubmit={onSubmit}
         run={runFieldAction}
         refreshConsents={refreshConsents}
+        checkReopened={checkReopened}
       />
     );
   }
@@ -777,7 +795,11 @@ export default function CampExecutePage() {
         {error ? <div className="camp-execute__error" role="alert">{error}</div> : null}
         {locked ? (
           <div className="camp-execute__success" role="status">
-            Submitted for Camp One review. When all execution details are complete and saved, the camp moves to Finance &amp; Settlement.
+            <LockedNote closed={context.invite.closed} noSelfie={!gpsInDoc} checkReopened={checkReopened} />
+          </div>
+        ) : context.invite?.reopenReason && !notice ? (
+          <div className="camp-execute__reopened" role="status">
+            <ReopenedNote reason={context.invite.reopenReason} />
           </div>
         ) : step > 0 && notice ? (
           <div className="camp-execute__success" role="status">{notice}</div>

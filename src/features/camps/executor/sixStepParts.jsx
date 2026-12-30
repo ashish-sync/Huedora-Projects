@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useId, useRef } from 'react';
 import { AlertCircle, Check, ChevronLeft, CircleHelp, LoaderCircle, Minus, Plus, RotateCcw, X } from 'lucide-react';
 import { useOptionalZen } from '../../zen/ZenContext.jsx';
+import { ReopenedNote } from './FormStateNotes.jsx';
 import { STEP_NAMES } from './stepNames.js';
 
 /** { saveState, busy, error } for whichever screen is open. */
@@ -10,7 +11,7 @@ export const FormStatus = createContext({ saveState: 'saved', busy: false, error
 const SAVE_LABELS = { saved: 'Saved', saving: 'Saving…', failed: 'Not saved' };
 
 export function Shell({ step, title, onBack, close = false, foot, children }) {
-  const { saveState, busy, error } = useContext(FormStatus);
+  const { saveState, busy, error, reopenReason } = useContext(FormStatus);
   const zen = useOptionalZen();
   const headingRef = useRef(null);
   const mainRef = useRef(null);
@@ -54,6 +55,7 @@ export function Shell({ step, title, onBack, close = false, foot, children }) {
       </header>
       <main ref={mainRef} className="six-step__main">
         {error ? <Notice title={error} /> : null}
+        {reopenReason ? <div className="camp-execute__reopened" role="status"><ReopenedNote reason={reopenReason} /></div> : null}
         {children}
       </main>
       <footer className="six-step__footer">{foot}</footer>

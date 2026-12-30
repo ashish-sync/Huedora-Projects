@@ -4636,6 +4636,10 @@
   color: var(--status-warning-text);
 }
 
+.camp-ops-root .camp-form-reopen {
+  color: inherit;
+}
+
 .camp-ops-root .camp-request-date-hint {
   margin: 0;
   font-size: max(0.78rem, var(--text-min-size));

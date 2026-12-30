@@ -101,6 +101,7 @@ const ACTION_TITLES = {
   'camp_ops.execution_docs_delete': 'Removed a camp execution document',
   'camp_ops.execution_link_mint': 'Copied the Activity Form link',
   'camp_ops.executor_submit': 'Submitted the Activity Form',
+  'camp_ops.execution_form_reopen': 'Reopened the Activity Form',
   'USER.LOGIN_SUCCESS': 'Signed in',
   'USER.LOGIN_FAILURE': 'Could not sign in',
   'USER.LOGOUT': 'Signed out',

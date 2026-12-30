@@ -449,4 +449,28 @@ describe('CampExecutePage activity form layout', () => {
       expect(campExecuteApi.submit).toHaveBeenCalled();
     });
   });
+
+  it('tells the HCW a submitted form is locked, and opens it once staff reopen it', async () => {
+    const locked = { ...makeContext(), invite: { locked: true } };
+    campExecuteApi.load.mockResolvedValue(locked);
+    renderPage();
+    expect(await screen.findByText(/The GPS Selfie is missing. Ask your coordinator to reopen/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Capture GPS Selfie' }).disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Check if it is open again' }));
+    expect(await screen.findByText('Not reopened yet.')).toBeTruthy();
+
+    campExecuteApi.load.mockResolvedValue({ ...makeContext(), invite: { locked: false, reopenReason: 'Selfie was missing.' } });
+    // Coming back to the page is enough: the HCW does not need to press anything.
+    fireEvent(document, new Event('visibilitychange'));
+    expect(await screen.findByText(/Selfie was missing/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Capture GPS Selfie' }).disabled).toBe(false);
+  });
+
+  it('asks nothing more of the HCW when staff closed the camp', async () => {
+    campExecuteApi.load.mockResolvedValue({ ...makeContext(), invite: { locked: true, closed: true } });
+    renderPage();
+    expect(await screen.findByText(/closed this camp. Nothing more is needed/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Check if it is open again' })).toBeNull();
+  });
 });

@@ -18,6 +18,7 @@ import CampForecastCell from '../../weather/CampForecastCell.jsx';
 import CampForecastDialog from '../../weather/CampForecastDialog.jsx';
 import { useCampForecasts } from '../../weather/useCampForecasts.js';
 import MonitoringExportDialog from './MonitoringExportDialog.jsx';
+import { clearMonitoringFilters, readMonitoringFilters, writeMonitoringFilters } from './monitoringFilterStorage.js';
 import './monitoring.css';
 
 /** Signed selfie paths must hit the API host (tylo.systems does not proxy /api). */
@@ -70,6 +71,13 @@ const SELFIE_OPTIONS = [
 
 /** Live refresh every 2 minutes — keep light so Render free-tier is not hammered. */
 const POLL_MS = 120_000;
+
+/** A link to a day opens that day; otherwise the filters used last. */
+function openingFilters(linkDate) {
+  const empty = makeEmptyFilters(linkDate);
+  if (linkDate) return empty;
+  return readMonitoringFilters(empty, { location: LOCATION_OPTIONS, attendance: ATTENDANCE_OPTIONS, selfie: SELFIE_OPTIONS }) || empty;
+}
 
 function toApiParams(filters) {
   const params = {};
@@ -220,7 +228,7 @@ function monitoringColumns({ multiDay, onViewSelfie, renderForecast }) {
 
 export default function CampMonitoringPage() {
   const [params, setParams] = useSearchParams();
-  const [draftFilters, setDraftFilters] = useState(() => makeEmptyFilters(params.get('date') || ''));
+  const [draftFilters, setDraftFilters] = useState(() => openingFilters(params.get('date') || ''));
   const [appliedFilters, setAppliedFilters] = useState(draftFilters);
   const [range, setRange] = useState({ from: '', to: '', truncated: false });
   const [rangeError, setRangeError] = useState('');
@@ -432,6 +440,7 @@ export default function CampMonitoringPage() {
     const next = { ...draftFilters, dateFrom, dateTo };
     setDraftFilters(next);
     setAppliedFilters(next);
+    writeMonitoringFilters(next);
     setPage(1);
   }
 
@@ -439,6 +448,7 @@ export default function CampMonitoringPage() {
     setRangeError('');
     setDraftFilters(makeEmptyFilters());
     setAppliedFilters(makeEmptyFilters());
+    clearMonitoringFilters();
     setPage(1);
   }
 

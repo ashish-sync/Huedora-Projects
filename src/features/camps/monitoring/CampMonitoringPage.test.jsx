@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import CampMonitoringPage from './CampMonitoringPage.jsx';
+import { readMonitoringFilters, writeMonitoringFilters } from './monitoringFilterStorage.js';
 
 const todayMock = vi.fn();
 const exportMock = vi.fn();
@@ -80,6 +81,8 @@ describe('CampMonitoringPage', () => {
 
   afterEach(() => {
     cleanup();
+    window.sessionStorage.clear();
+    vi.useRealTimers();
   });
 
   it('renders camp-wise monitoring table', async () => {
@@ -246,6 +249,42 @@ describe('CampMonitoringPage', () => {
         expect.objectContaining({ signal: expect.any(AbortSignal) }),
       );
     });
+  });
+
+  it('keeps the applied filters when the page is opened again, until Reset', async () => {
+    const reopen = async () => {
+      cleanup();
+      todayMock.mockClear();
+      renderPage();
+      await waitFor(() => expect(todayMock).toHaveBeenCalled());
+      return todayMock.mock.calls[0][0];
+    };
+    renderPage();
+    await screen.findByText('Anita');
+    fireEvent.change(screen.getByDisplayValue('All Attendance'), { target: { value: 'late' } });
+    fireEvent.change(screen.getByDisplayValue('All Locations'), { target: { value: 'mismatch' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(await reopen()).toMatchObject({ attendance: 'late', location: 'mismatch' });
+    expect(screen.getByDisplayValue('Late')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    const after = await reopen();
+    expect(after.attendance).toBeUndefined();
+    expect(after.location).toBeUndefined();
+  });
+
+  it('keeps chosen dates, but moves on with the day when it was today', async () => {
+    const empty = { hcw: '', location: 'all', dateFrom: '2026-12-31', dateTo: '2026-12-31', attendance: 'all', selfie: 'all' };
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-30T06:00:00Z') });
+    writeMonitoringFilters({ ...empty, hcw: 'Anita', dateFrom: '2026-12-30', dateTo: '2026-12-30' });
+    expect(readMonitoringFilters(empty, {})).toMatchObject({ hcw: 'Anita', dateFrom: '2026-12-31', dateTo: '2026-12-31' });
+    writeMonitoringFilters({ ...empty, dateFrom: '2026-12-20', dateTo: '2026-12-22' });
+    expect(readMonitoringFilters(empty, {})).toMatchObject({ dateFrom: '2026-12-20', dateTo: '2026-12-22' });
+
+    cleanup();
+    render(<MemoryRouter initialEntries={['/?date=2026-12-25']}><CampMonitoringPage /></MemoryRouter>);
+    await waitFor(() => expect(todayMock).toHaveBeenCalled());
+    expect(todayMock.mock.calls[0][0]).toMatchObject({ dateFrom: '2026-12-25', dateTo: '2026-12-25' });
   });
 
   it('exports a date range of its own with the filters in use', async () => {

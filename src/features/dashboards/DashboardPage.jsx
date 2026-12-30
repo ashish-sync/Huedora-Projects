@@ -19,7 +19,7 @@ import { api } from '../../shared/api.js';
 import { canRaiseAnyRequest } from '../../shared/requestLevels.js';
 import CalendarTodo from '../calendar/CalendarTodo.jsx';
 import WelcomeMetrics from './WelcomeMetrics.jsx';
-import LocalWeather from '../weather/LocalWeather.jsx';
+import HomeGreeting from './HomeGreeting.jsx';
 import CampPipelinePanel from './CampPipelinePanel.jsx';
 import BuzzPanel from '../buzz/BuzzPanel.jsx';
 import { formatDateTime, formatWeekdayDate } from '../../shared/dateFormat.js';
@@ -1505,20 +1505,7 @@ export default function DashboardPage() {
         <div className="tylo-home-ops-grid">
           {/* Top-left: Welcome greeting + camp quality metrics */}
           <section className="tylo-home-panel tylo-home-greeting-panel" aria-label="Welcome">
-            {(() => {
-              const welcomeFirst = welcomeHeadingName(user);
-              return (
-                <div className="tylo-home-greeting has-weather">
-                  <div className="tylo-home-greeting-text">
-                    <h2 className="tylo-home-greeting-title">
-                      {welcomeFirst ? `Welcome ${welcomeFirst}` : 'Welcome'}
-                    </h2>
-                    <p className="tylo-home-greeting-date">{formatWeekdayDate(new Date())}</p>
-                  </div>
-                  <LocalWeather />
-                </div>
-              );
-            })()}
+            <HomeGreeting name={welcomeHeadingName(user)} />
             <WelcomeMetrics enabled={canSeeDashboard} />
               <div className="sr-only">
                 <h3>Department performance</h3>

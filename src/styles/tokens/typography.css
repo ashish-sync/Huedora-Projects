@@ -27,6 +27,8 @@
   --text-h3-weight: 600;
   --text-h3-leading: 1.35;
 
+  --text-greeting-size: 1.375rem;
+
   /* Smallest size for anything people read. Badges, pills and chart labels may go below. */
   --text-min-size: 12px;
 

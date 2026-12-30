@@ -1,4 +1,5 @@
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
+import { StdDateInput } from '../../components/ui/StdDateTimeInputs.jsx';
 import { formatDate } from '../../shared/dateFormat.js';
 import { Field, PACKAGE_STATUSES } from './logisticsTxnShared.jsx';
 import {
@@ -28,11 +29,40 @@ function LotSelect({ label, value, options, onChange, emptyText }) {
   );
 }
 
-/** The products going into one package. Each keeps its own status, quantity, batch, expiry and serial. */
-export default function PreparePackageItems({ items, lotsByProductId, uomLabel, onChange }) {
+/** Recalled goods are read off the pack: what was all sent out is not in the stock lists any more. */
+function TypedLot({ item, hasBatch, hasSerial, onChange }) {
+  const text = (label, key) => (
+    <Field label={label} required>
+      <input required aria-label={label} value={item[key] || ''} onChange={(e) => onChange({ [key]: e.target.value })} />
+    </Field>
+  );
+  return (
+    <>
+      {hasBatch && text('Batch number', 'batchNumber')}
+      {item.expiryApplicable && (
+        <Field label="Expiry date" required>
+          <StdDateInput
+            required
+            aria-label="Expiry date"
+            value={item.expiryDate || ''}
+            onChange={(e) => onChange({ expiryDate: e.target.value })}
+          />
+        </Field>
+      )}
+      {hasSerial && text('Serial number', 'serialNumber')}
+    </>
+  );
+}
+
+/**
+ * The products going into one package. Each keeps its own status, quantity, batch, expiry and serial.
+ * `comingBack`: a recall, so the batch is typed instead of picked from stock.
+ */
+export default function PreparePackageItems({ items, lotsByProductId, uomLabel, onChange, comingBack = false }) {
   return items.map((item, index) => {
     const lots = lotsByProductId[String(item.productId || '')] || [];
     const noStock = item.packageStatus === 'No stock';
+    const fromStock = !noStock && !comingBack;
     const partial = item.packageStatus === 'Partially ready';
     const hasSerial = lineNeedsSerial(item.trackingKind);
     const hasBatch = lineNeedsBatch(item.trackingKind);
@@ -83,7 +113,10 @@ export default function PreparePackageItems({ items, lotsByProductId, uomLabel, 
               onChange={(e) => onChange(index, { qty: e.target.value })}
             />
           </Field>
-          {!noStock && hasBatch ? (
+          {!noStock && comingBack && (
+            <TypedLot item={item} hasBatch={hasBatch} hasSerial={hasSerial} onChange={(changes) => onChange(index, changes)} />
+          )}
+          {fromStock && hasBatch ? (
             <LotSelect
               label="Batch number"
               value={item.batchNumber}
@@ -92,7 +125,7 @@ export default function PreparePackageItems({ items, lotsByProductId, uomLabel, 
               emptyText="No batch in stock"
             />
           ) : null}
-          {!noStock && item.expiryApplicable ? (
+          {fromStock && item.expiryApplicable ? (
             <LotSelect
               label="Expiry date"
               value={item.expiryDate}
@@ -101,7 +134,7 @@ export default function PreparePackageItems({ items, lotsByProductId, uomLabel, 
               emptyText="No expiry in stock"
             />
           ) : null}
-          {!noStock && hasSerial ? (
+          {fromStock && hasSerial ? (
             <LotSelect
               label="Serial number"
               value={item.serialNumber}

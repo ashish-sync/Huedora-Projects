@@ -141,6 +141,7 @@ const ACTION_TITLES = {
   'LogisticsInOutEntry.CREATE': 'Recorded a stock movement',
   'LogisticsInOutEntry.UPDATE': 'Updated a stock movement',
   'LogisticsInOutEntry.DELIVERY': 'Marked a movement delivered',
+  'LogisticsInOutEntry.RTO_RECEIVED': 'Received an RTO parcel back into stock',
 };
 
 const VERB_PAST = {

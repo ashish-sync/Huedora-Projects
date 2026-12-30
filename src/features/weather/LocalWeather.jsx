@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CloudSun, MapPin } from 'lucide-react';
+import { CloudSun } from 'lucide-react';
 import { formatDateTime } from '../../shared/dateFormat.js';
 import { weatherApi } from './weatherApi.js';
 import { aqiLabel } from './weatherDisplay.js';
@@ -154,21 +154,13 @@ export default function LocalWeather() {
       aria-label={`Weather in ${place?.name || 'your area'}: ${temp} °C, ${current.condition?.text || ''}`}
       title={title}
     >
-      {current.condition?.icon ? (
-        <img className="local-weather__icon" src={current.condition.icon} alt="" width="40" height="40" />
-      ) : (
-        <CloudSun className="local-weather__icon" size={32} aria-hidden="true" />
-      )}
+      <span className="local-weather__temp">{temp}°</span>
       <div className="local-weather__text">
-        <div className="local-weather__now">
-          <span className="local-weather__temp">{temp}°</span>
-          <span className="local-weather__sky">{current.condition?.text}</span>
-        </div>
-        <div className="local-weather__meta">
-          <MapPin size={12} aria-hidden="true" />
-          <span>{place?.name || 'Your area'}</span>
-          {hi != null && lo != null ? <span className="local-weather__range">H {hi}° · L {lo}°</span> : null}
-        </div>
+        <span className="local-weather__sky">{current.condition?.text}</span>
+        <span className="local-weather__meta">{place?.name || 'Your area'}</span>
+        {hi != null && lo != null ? (
+          <span className="local-weather__meta">{`High ${hi}°, low ${lo}°`}</span>
+        ) : null}
       </div>
     </div>
   );

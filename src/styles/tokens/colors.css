@@ -92,6 +92,19 @@ html[data-theme='light'] {
   --status-neutral-border: var(--border-board);
   --status-neutral-dot: #64748B;
 
+  /* Home page greeting: the sky by time of day, the sun and the moon */
+  --sky-day-high: #CFE4FA;
+  --sky-day-low: #EEF6FD;
+  --sky-morning-high: #D6E8FB;
+  --sky-morning-low: #FFF0DB;
+  --sky-evening-high: #DFDCF7;
+  --sky-evening-low: #FFE2D2;
+  --sky-night-high: #A9B8E6;
+  --sky-night-low: #D3DCF6;
+  --sky-night-soft: #334155;
+  --sky-sun: #FFC95C;
+  --sky-moon: #FFFBE9;
+
   /* Disabled Controls */
   --control-disabled-bg: var(--bg-nested);
   --control-disabled-text: #94A3B8;
@@ -256,6 +269,17 @@ html.dark {
   --status-neutral-bg: #1E293B;
   --status-neutral-border: #334155;
   --status-neutral-dot: #94A3B8;
+
+  /* Home page greeting sky */
+  --sky-day-high: #16365F;
+  --sky-day-low: #214A74;
+  --sky-morning-high: #1B3358;
+  --sky-morning-low: #54423F;
+  --sky-evening-high: #28264F;
+  --sky-evening-low: #613847;
+  --sky-night-high: #111A3D;
+  --sky-night-low: #22305F;
+  --sky-night-soft: #D5DEEA;
 
   /* Disabled Controls */
   --control-disabled-bg: #0F172A;

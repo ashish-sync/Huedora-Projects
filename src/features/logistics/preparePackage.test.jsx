@@ -89,3 +89,46 @@ it('packs every remaining product in one form and books one POD', async () => {
   expect(row.textContent).toContain('Alcohol Swab');
   expect(row.textContent).toContain('RBS Strip');
 });
+
+const withRequest = (request, packageResult = { allProductLinesFulfilled: true }) => {
+  const base = apiMock.getMockImplementation();
+  apiMock.mockImplementation(async (path, ...rest) => {
+    const url = String(path);
+    if (url.startsWith('/asset-requests?')) return { data: [request] };
+    if (url.startsWith('/logistics/inventory/lots')) return { data: [] };
+    if (url === '/logistics/in-out/package') return { data: [], fulfillment: packageResult };
+    return base(path, ...rest);
+  });
+};
+const openRequest = async () => {
+  render(<MemoryRouter><LogisticsOutwardPage /></MemoryRouter>);
+  await waitFor(() => expect(apiMock).toHaveBeenCalledWith('/logistics/meta'));
+  fireEvent.click(screen.getByRole('tab', { name: /request/i }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Prepare package' }));
+};
+
+it('a recall takes the batch from the pack, even when none of it is in stock', async () => {
+  withRequest({
+    ...REQUEST, logisticsKind: 'Recall / Pickup', transportMode: 'Hand Delivery', fulfilledLineIds: [],
+    fromContactId: 'c1', fromName: 'Rajit', fromAddress: 'Puri', logisticsProducts: REQUEST.logisticsProducts.slice(0, 1),
+  });
+  await openRequest();
+  const batch = screen.getByLabelText('Batch number');
+  expect(batch.tagName).toBe('INPUT');
+  fireEvent.change(batch, { target: { value: 'B-OUT' } });
+  expect(screen.getByLabelText('Batch number').value).toBe('B-OUT');
+  expect(screen.getByLabelText('Expiry date').tagName).toBe('INPUT');
+});
+
+it('products that were all out of stock can be prepared later', async () => {
+  withRequest({
+    ...REQUEST, fulfilledLineIds: ['l0', 'l1', 'l2'],
+    logisticsProducts: REQUEST.logisticsProducts.map((line) => ({ ...line, packageStatus: 'No stock', fulfillmentStatus: 'FULFILLED' })),
+  }, { allProductLinesFulfilled: true, nothingPacked: true });
+  await openRequest();
+  expect(document.querySelectorAll('.logistics-package-item')).toHaveLength(3);
+  for (const select of screen.getAllByLabelText('Package status')) fireEvent.change(select, { target: { value: 'No stock' } });
+  fireEvent.submit(document.querySelector('.logistics-package-item').closest('form'));
+  expect(await screen.findByText(/request stays open/)).toBeTruthy();
+  expect(apiMock.mock.calls.some(([url]) => String(url).endsWith('/complete'))).toBe(false);
+});

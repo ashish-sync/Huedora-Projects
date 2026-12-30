@@ -43,7 +43,7 @@ describe('LocalWeather', () => {
     expect(await screen.findByText('24°')).toBeTruthy();
     expect(screen.getByText('Partly cloudy')).toBeTruthy();
     expect(screen.getByText('Pune')).toBeTruthy();
-    expect(screen.getByText('H 31° · L 18°')).toBeTruthy();
+    expect(screen.getByText('High 31°, low 18°')).toBeTruthy();
     expect(weatherApi.local).toHaveBeenCalledWith(18.5204, 73.8567);
     expect(window.localStorage.getItem('tylo.localWeather')).toBe('on');
   });

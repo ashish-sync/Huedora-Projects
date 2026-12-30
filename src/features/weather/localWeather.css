@@ -1,85 +1,51 @@
-/* Home page header: weather where you are. Tokens only; follows the home page's light and dark colours. */
-
-.tylo-home-ops-grid .tylo-home-greeting.has-weather {
-  /* Date on its own line; weather shares the subtitle's line, so it never adds a row. */
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 2px var(--space-3);
-  padding-bottom: var(--space-2);
-}
-
-.tylo-home-greeting-text {
-  display: contents;
-}
-
-.tylo-home-ops-grid .has-weather .tylo-home-greeting-title {
-  grid-column: 1 / -1;
-}
-
-.tylo-home-ops-grid .has-weather .tylo-home-greeting-date {
-  margin: 0;
-}
+/* Local weather, shown in the sky of the home page greeting (dashboards/homeGreeting.css). */
 
 .local-weather {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  color: var(--home-text, var(--color-text-primary));
-  white-space: nowrap;
-}
-
-.local-weather__icon {
-  flex-shrink: 0;
-  color: var(--home-secondary, var(--color-text-secondary));
-}
-
-.local-weather__text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
   min-width: 0;
-}
-
-.local-weather__now {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
+  max-width: 100%;
+  color: inherit;
 }
 
 .local-weather__temp {
-  font-size: var(--text-h2-size);
+  flex-shrink: 0;
+  font-size: var(--text-h1-size);
   font-weight: 600;
   line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.local-weather__text {
+  min-width: 0;
+  max-width: 7.5rem;
+  font-size: var(--text-caption-size);
+  line-height: 1.4;
 }
 
 .local-weather__sky {
+  display: block;
   font-size: var(--text-body-sm-size);
   font-weight: 600;
 }
 
 .local-weather__meta {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: var(--text-caption-size);
-  color: var(--home-secondary, var(--color-text-secondary));
-}
-
-.local-weather__range {
-  margin-left: var(--space-2);
+  display: block;
+  color: var(--sky-soft, var(--color-text-secondary));
 }
 
 .local-weather--ask,
 .local-weather--loading {
   min-height: var(--control-h-sm);
   padding: 0 var(--space-3);
-  border: 1px solid var(--home-border, var(--color-border-default));
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
   border-radius: var(--radius-button);
-  background: transparent;
-  color: var(--home-secondary, var(--color-text-secondary));
+  background: color-mix(in srgb, var(--home-surface, var(--bg-elevated)) 55%, transparent);
   font-size: var(--text-control-size);
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .local-weather--ask {
@@ -87,6 +53,12 @@
 }
 
 .local-weather--ask:hover {
-  color: var(--home-text, var(--color-text-primary));
-  border-color: var(--home-text, var(--color-border-strong));
+  background: var(--home-surface, var(--bg-elevated));
+}
+
+@media (max-width: 768px) {
+  /* The weather has its own line on a phone */
+  .local-weather__text {
+    max-width: 14rem;
+  }
 }

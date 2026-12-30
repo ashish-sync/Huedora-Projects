@@ -324,7 +324,11 @@ function fulfilledLineIds(request) {
   return new Set(candidates.find(Array.isArray)?.map(String) || []);
 }
 
+const isNoStockLine = (line) => String(line?.packageStatus || '').trim() === 'No stock';
+
 function requestLineIsFulfilled(request, line, index) {
+  // Nothing at all was in stock: the products can still be packed when it arrives.
+  if (isNoStockLine(line) && requestLines(request).every(isNoStockLine)) return false;
   if (lineIsFulfilled(line)) return true;
   const fulfilledIds = fulfilledLineIds(request);
   const id = lineId(line);
@@ -384,6 +388,18 @@ function isDispatchOpen(row) {
   return !isDispatchTerminal(resolveDispatchStatus(row));
 }
 
+/** RTO is the courier turning back. A recall goes back to its sender, so Tylo never receives it. */
+function isRtoAwaited(row) {
+  return resolveDispatchStatus(row) === 'RTO' && row?.entryType === 'Outward' && !row?.rtoReceivedAt;
+}
+
+function closedNote(row) {
+  if (row?.rtoReceivedAt) return `Received at Tylo · ${formatDateTime(row.rtoReceivedAt)}`;
+  if (isRtoAwaited(row)) return 'Not yet received at Tylo';
+  const label = row?.deliveryOutcome || resolveDispatchStatus(row);
+  return row?.closedAt ? `${label} · ${formatDateTime(row.closedAt)}` : label;
+}
+
 const POD_TRACK_URL = 'https://www.dtdc.com/trackshipment';
 
 const EMPTY_ARRAY = Object.freeze([]);
@@ -434,6 +450,7 @@ export default function LogisticsOutwardPage() {
   const [bulkPodsOutcomeConfirm, setBulkPodsOutcomeConfirm] = useState(null);
   const [bulkPodsDeleteConfirm, setBulkPodsDeleteConfirm] = useState(false);
   const [deliveryConfirmTarget, setDeliveryConfirmTarget] = useState(null);
+  const [rtoReceiveTarget, setRtoReceiveTarget] = useState(null);
   /** Available inward lots keyed by productId → [{ batchNumber, expiryDate, serialNumber, qty }] */
   const [stockLotsByProductId, setStockLotsByProductId] = useState({});
 
@@ -661,6 +678,7 @@ export default function LogisticsOutwardPage() {
     setMsg('');
     let ok = 0;
     let fail = 0;
+    let reason = '';
     try {
       for (const row of podOpenSelected) {
         try {
@@ -669,8 +687,9 @@ export default function LogisticsOutwardPage() {
             body: { outcome },
           });
           ok += 1;
-        } catch {
+        } catch (err) {
           fail += 1;
+          reason ||= err.message;
         }
       }
       setMsg(
@@ -678,6 +697,7 @@ export default function LogisticsOutwardPage() {
           ? `${ok} marked ${label}; ${fail} failed.`
           : `${ok} POD${ok === 1 ? '' : 's'} marked ${label} and closed.`
       );
+      if (reason) setError(reason);
       clearPodSelection();
       await loadPods();
       await loadRows();
@@ -705,6 +725,7 @@ export default function LogisticsOutwardPage() {
     setMsg('');
     let ok = 0;
     let fail = 0;
+    let reason = '';
     try {
       for (const row of selected) {
         try {
@@ -715,8 +736,9 @@ export default function LogisticsOutwardPage() {
             });
           }
           ok += 1;
-        } catch {
+        } catch (err) {
           fail += 1;
+          reason ||= err.message;
         }
       }
       setMsg(
@@ -724,6 +746,7 @@ export default function LogisticsOutwardPage() {
           ? `${ok} deleted; ${fail} failed.`
           : `${ok} POD${ok === 1 ? '' : 's'} deleted.`
       );
+      if (reason) setError(reason);
       clearPodSelection();
       await loadPods();
       await loadRows();
@@ -759,6 +782,25 @@ export default function LogisticsOutwardPage() {
           ? `Goods issue marked ${label}.`
           : `Goods issue marked ${label} and closed.`
       );
+      await loadRows();
+      if (mode === 'pods') await loadPods();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setDeliveryBusyId('');
+    }
+  };
+
+  const executeRtoReceived = async () => {
+    const row = rtoReceiveTarget;
+    if (!row) return;
+    setRtoReceiveTarget(null);
+    setDeliveryBusyId(row._id);
+    setError('');
+    setMsg('');
+    try {
+      const { meta } = await api(`/logistics/in-out/${row._id}/rto-received`, { method: 'PATCH', body: {} });
+      setMsg(`Received at Tylo. The stock${meta?.deviceMoved ? ' and the device are' : ' is'} back in the warehouse.`);
       await loadRows();
       if (mode === 'pods') await loadPods();
     } catch (e) {
@@ -1266,9 +1308,16 @@ export default function LogisticsOutwardPage() {
         canWrite && open && {
           label: 'Mark RTO',
           icon: Undo2,
-          hint: 'Returned to sender',
+          hint: 'The courier is returning it',
           disabled: deliveryBusyId === r._id || podBulkBusy,
           onClick: () => markDelivery(r, 'RTO'),
+        },
+        canWrite && isRtoAwaited(r) && {
+          label: 'Received at Tylo',
+          icon: PackageCheck,
+          hint: 'Puts the stock back',
+          disabled: deliveryBusyId === r._id || podBulkBusy,
+          onClick: () => setRtoReceiveTarget(r),
         },
         {
           label: 'Track shipment',
@@ -1368,11 +1417,18 @@ export default function LogisticsOutwardPage() {
         },
       });
       setDispatchedLines(
-        (previous) => new Set([...previous, ...items.map((item) => `${fulfillingId}:${item.requestLineKey}`)])
+        (previous) => new Set([
+          ...previous,
+          ...items
+            .filter((item) => item.packageStatus !== 'No stock')
+            .map((item) => `${fulfillingId}:${item.requestLineKey}`),
+        ])
       );
 
       const done = wantsPod ? 'Package prepared and one POD booked.' : 'Package prepared.';
-      if (!fulfillment?.allProductLinesFulfilled) {
+      if (fulfillment?.nothingPacked) {
+        setMsg('Saved as No stock. The request stays open: prepare it when stock arrives, or cancel it in Request One.');
+      } else if (!fulfillment?.allProductLinesFulfilled) {
         setMsg(done);
       } else if (wantsPod) {
         // Stays open: Issue in Request One takes the AWB and completes it.
@@ -1632,7 +1688,8 @@ export default function LogisticsOutwardPage() {
     <div className="logistics-inout ilog-flow">
       <p className="muted" style={{ marginTop: 0 }}>
         Prepare the package here, then add the AWB in Request One when you issue it. Mark
-        Delivered or RTO when the shipment completes; it closes automatically.
+        Delivered or RTO when the shipment completes. When an RTO parcel arrives, mark it
+        Received at Tylo to put the stock back.
       </p>
 
       {(error || msg) && <FeedbackAlerts error={error} message={msg} />}
@@ -2208,6 +2265,7 @@ export default function LogisticsOutwardPage() {
                       lotsByProductId={stockLotsByProductId}
                       uomLabel={uomLabel}
                       onChange={updateIssueProduct}
+                      comingBack={issueKind === 'Recall / Pickup'}
                     />
                   </section>
 
@@ -2523,8 +2581,7 @@ export default function LogisticsOutwardPage() {
                         <div className="ilog-row-actions">
                           {canWrite && open ? null : (
                             <span className="muted">
-                              {r.deliveryOutcome || ds}
-                              {r.closedAt ? ` · ${formatDateTime(r.closedAt)}` : ''}
+                              {closedNote(r)}
                             </span>
                           )}
                           {shipmentActions(r, { open, canEdit: true })}
@@ -2756,8 +2813,7 @@ export default function LogisticsOutwardPage() {
                         <div className="ilog-row-actions">
                           {canWrite && open ? null : (
                             <span className="muted">
-                              {r.deliveryOutcome || ds}
-                              {r.closedAt ? ` · ${formatDateTime(r.closedAt)}` : ''}
+                              {closedNote(r)}
                             </span>
                           )}
                           {shipmentActions(r, { open })}
@@ -2854,7 +2910,7 @@ export default function LogisticsOutwardPage() {
                                 <strong>{line.productName || r.assetName || '-'}</strong>
                                 <span className="goods-requests__sub">
                                   {line.productType || 'Product'}
-                                  {packed && ', prepared'}
+                                  {isNoStockLine(line) ? ', no stock' : packed && ', prepared'}
                                 </span>
                               </span>
                               <span className="goods-requests__qty">
@@ -3018,13 +3074,24 @@ export default function LogisticsOutwardPage() {
         message={
           deliveryConfirmTarget?.leavesOpen
             ? `Mark this goods issue as ${deliveryConfirmTarget?.label}?`
-            : `Mark this goods issue as ${deliveryConfirmTarget?.label}? It will close automatically.`
+            : deliveryConfirmTarget?.outcome === 'RTO' && deliveryConfirmTarget?.row?.entryType === 'Outward'
+              ? 'Mark this goods issue as RTO? The courier is returning it. Stock comes back when you mark it Received at Tylo.'
+              : `Mark this goods issue as ${deliveryConfirmTarget?.label}? It will close automatically.`
         }
         confirmLabel={deliveryBusyId ? 'Updating…' : `Confirm ${deliveryConfirmTarget?.label || ''}`}
         confirmVariant="primary"
         busy={Boolean(deliveryBusyId)}
         onConfirm={executeMarkDelivery}
         onCancel={() => setDeliveryConfirmTarget(null)}
+      />
+      <ConfirmDialog
+        open={Boolean(rtoReceiveTarget)}
+        title="Received at Tylo"
+        message="Has this RTO parcel arrived at Tylo? Everything in it goes back into stock. If it was already added by hand as a goods receipt, do not confirm, or it will count twice."
+        confirmLabel="Yes, received"
+        confirmVariant="primary"
+        onConfirm={executeRtoReceived}
+        onCancel={() => setRtoReceiveTarget(null)}
       />
     </div>
   );

@@ -41,6 +41,37 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+describe('RTO parcels', () => {
+  const rto = { _id: 'r3', uniqueKey: 'TXN-3', entryType: 'Outward', qty: 5, productName: 'Swab', transactionDate: '2026-12-02', dispatchStatus: 'RTO' };
+  const show = async (row) => {
+    apiMock.mockImplementation(async (path) => ({
+      data: String(path).startsWith('/logistics/in-out') ? [row] : [],
+      meta: { total: 1, deviceMoved: true },
+    }));
+    renderPage(LogisticsOutwardPage);
+    fireEvent.click(await screen.findByRole('button', { name: 'Actions: TXN-3' }));
+  };
+
+  it('puts the stock back only after the arrival is confirmed', async () => {
+    await show(rto);
+    expect(screen.getByText('Not yet received at Tylo')).toBeTruthy();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Received at Tylo' }));
+    const sent = () => apiMock.mock.calls.filter(([path]) => String(path).endsWith('/rto-received'));
+    expect(sent()).toHaveLength(0);
+    fireEvent.click(await screen.findByRole('button', { name: 'Yes, received' }));
+    expect(await screen.findByText(/stock and the device are back/)).toBeTruthy();
+    expect(sent()).toEqual([['/logistics/in-out/r3/rto-received', { method: 'PATCH', body: {} }]]);
+  });
+
+  it.each([
+    ['already received', { rtoReceivedAt: '2026-12-05T10:00:00.000Z' }],
+    ['a recall, which goes back to its sender', { entryType: 'Return', logisticsKind: 'Recall / Pickup' }],
+  ])('is not offered for %s', async (_why, over) => {
+    await show({ ...rto, ...over });
+    expect(screen.queryByRole('menuitem', { name: 'Received at Tylo' })).toBeNull();
+  });
+});
+
 describe.each(PAGES)('%s row menu', (_name, Page, before) => {
   it('keeps Edit and Delete in the three-dot menu, not on the row', async () => {
     renderPage(Page);

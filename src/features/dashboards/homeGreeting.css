@@ -1,0 +1,68 @@
+/* Home page greeting: a window onto the sky at this hour. It fills the top of its panel. */
+
+.home-sky {
+  --sky-high: var(--sky-day-high);
+  --sky-low: var(--sky-day-low);
+  --sky-text: var(--home-text);
+  --sky-soft: var(--home-secondary);
+  overflow: hidden;
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  min-height: 84px;
+  margin: calc(var(--ops-panel-pad-y) * -1) calc(var(--ops-panel-pad-x) * -1) 0;
+  padding: var(--space-3) var(--ops-panel-pad-x);
+  border-radius: calc(var(--ops-panel-radius) - 1px) calc(var(--ops-panel-radius) - 1px) 0 0;
+  background: linear-gradient(to bottom, var(--sky-high), var(--sky-low));
+  color: var(--sky-text);
+}
+
+.home-sky--morning { --sky-high: var(--sky-morning-high); --sky-low: var(--sky-morning-low); }
+.home-sky--evening { --sky-high: var(--sky-evening-high); --sky-low: var(--sky-evening-low); }
+.home-sky--night { --sky-high: var(--sky-night-high); --sky-low: var(--sky-night-low); --sky-soft: var(--sky-night-soft); }
+
+/* Sun by day, moon by night: low when it rises and sets, high in between. */
+.home-sky__orb {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  margin-left: auto;
+  border-radius: 50%;
+  transform: translateY(calc(16px - 24px * var(--height)));
+}
+
+.home-sky__orb--sun {
+  background: var(--sky-sun);
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--sky-sun) 26%, transparent), 0 0 0 17px color-mix(in srgb, var(--sky-sun) 14%, transparent);
+}
+
+.home-sky__orb--moon {
+  /* A crescent: the inner shadow is the lit edge */
+  box-shadow: inset -11px -5px 0 0 var(--sky-moon);
+  transform: translateY(calc(16px - 24px * var(--height))) rotate(-18deg);
+}
+
+.home-sky__words {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+.home-sky__words h2 {
+  margin: 0;
+  font-size: var(--text-greeting-size);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.home-sky__words p {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-body-sm-size);
+  line-height: 1.4;
+  color: var(--sky-soft);
+}

@@ -110,6 +110,7 @@ export function useCampOpsAuth() {
     canSeeDoctorConsents: () => admin,
     /** What clients answered: Admin and Super Admin only (the server checks too). */
     canSeeClientFeedback: () => admin,
+    canSeeCampRepairs: () => admin,
     canRecoverCamps: () => canRecoverCamps(user) || superAdmin,
     canApproveCamps,
     canRejectCamps,

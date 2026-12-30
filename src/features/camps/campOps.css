@@ -9504,6 +9504,10 @@
   margin-top: var(--space-1);
 }
 
+.camp-ops-root .camp-repairs__summary { padding: var(--space-2) var(--space-3); font-size: var(--text-body-sm-size); color: var(--color-text-secondary); }
+.camp-ops-root .camp-repairs__summary p { margin: 0; }
+.camp-ops-root .camp-repairs__summary strong { color: var(--color-text-primary); }
+
 /* Extra Form Master answers on a camp's request stage (read-only) */
 .camp-ops-root .camp-form-responses {
   margin-top: var(--space-4);

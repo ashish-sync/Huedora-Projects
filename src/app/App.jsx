@@ -56,6 +56,7 @@ const PerformancePage = lazy(() => import('../features/performance/PerformancePa
 const ZenVoicePage = lazy(() => import('../features/zenVoice/ZenVoicePage.jsx'));
 const CampOpsLayout = lazy(() => import('../features/camps/CampOpsLayout.jsx'));
 const CampManagePage = lazy(() => import('../features/camps/CampManagePage.jsx'));
+const CampRepairsPage = lazy(() => import('../features/camps/repairs/CampRepairsPage.jsx'));
 const ClientFeedbackPage = lazy(() => import('../features/camps/feedback/ClientFeedbackPage.jsx'));
 const DoctorConsentsPage = lazy(() => import('../features/camps/DoctorConsentsPage.jsx'));
 const CampRecoveryPage = lazy(() => import('../features/camps/CampRecoveryPage.jsx'));
@@ -300,6 +301,7 @@ export default function App() {
                   <Route path="manage/:id/edit" element={<CampFormPage />} />
                   <Route path="monitoring" element={<Navigate to={MODULE_PATH.SAB_THEEK} replace />} />
                   <Route path="recovery" element={<CampRecoveryPage />} />
+                  <Route path="repairs" element={<CampRepairsPage />} />
                   <Route path="feedback" element={<ClientFeedbackPage />} />
                   <Route path="doctor-consents" element={<DoctorConsentsPage />} />
                   <Route

@@ -176,6 +176,7 @@ export const campApi = {
   /** `result`: 'valid', 'notValid', or '' to remove it. */
   evaluateFeedback: (id, body) => post(`${BASE}/camps/${id}/feedback/evaluation`, body),
   feedback: (id) => get(`${BASE}/camps/${id}/feedback`),
+  repairs: () => get(`${BASE}/camps/repairs`),
   feedbackResults: (params) => get(`${BASE}/feedback`, params),
   /** `ids` limits the file to those answers. */
   downloadFeedback: (params, ids) => downloadExcel(`${BASE}/feedback/export${toQuery(params)}`, 'Client_Feedback.xlsx', ids ? { body: { ids } } : {}),

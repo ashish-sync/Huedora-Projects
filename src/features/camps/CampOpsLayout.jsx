@@ -20,6 +20,7 @@ import '../../styles/components/search-field.css';
 const pageTitles = {
   '/camp-one/manage': { title: NAV.CAMP_MANAGE, subtitle: 'Review, approve, execute, and manage camps' },
   '/camp-one/recovery': { title: NAV.CAMP_RECOVERY, subtitle: 'Search, export, and restore soft-deleted camps' },
+  '/camp-one/repairs': { title: NAV.CAMP_REPAIRS, subtitle: 'Camps corrected by the system, and camps left for staff' },
   '/camp-one/feedback': { title: NAV.CAMP_FEEDBACK, subtitle: 'Ratings given by clients after each camp' },
   '/camp-one/doctor-consents': { title: NAV.CAMP_DOCTOR_CONSENTS, subtitle: 'Doctors who agreed to camps, with number, state and date' },
   '/camp-one/communications/paste': { title: NAV.CAMP_CREATE, subtitle: 'Paste camp details, extract fields, and create camps' },
@@ -129,7 +130,7 @@ function CampOpsLayoutBody({
 }
 
 export default function CampOpsLayout() {
-  const { hasPermission, canRecoverCamps, canSeeDoctorConsents, canSeeClientFeedback, canAccessCampModule } = useCampOpsAuth();
+  const { hasPermission, canRecoverCamps, canSeeDoctorConsents, canSeeClientFeedback, canSeeCampRepairs, canAccessCampModule } = useCampOpsAuth();
   const location = useLocation();
   const { pathname } = location;
   const [searchParams] = useSearchParams();
@@ -143,14 +144,16 @@ export default function CampOpsLayout() {
   const showConsentsTab = Boolean(canSeeDoctorConsents?.());
   const showFeedbackTab = Boolean(canSeeClientFeedback?.());
   const isDoctorConsents = pathname === '/camp-one/doctor-consents';
+  const showRepairsTab = Boolean(canSeeCampRepairs?.());
+  const isRepairs = pathname === '/camp-one/repairs';
   const isFeedback = pathname === '/camp-one/feedback';
   const showCampToolbar = isCampsList;
   const showRecoveryToolbar = isRecovery && canManageRecovery;
-  const showExportToolbar = (isFeedback && showFeedbackTab) || (isDoctorConsents && showConsentsTab);
-  const showStageSelect = !isCreateCamps && !isRecovery && !isDoctorConsents && !isFeedback;
+  const showExportToolbar = (isFeedback && showFeedbackTab) || (isDoctorConsents && showConsentsTab) || (isRepairs && showRepairsTab);
+  const showStageSelect = !isCreateCamps && !isRecovery && !isDoctorConsents && !isFeedback && !isRepairs;
   const showCreateModeSelect = isCreateCamps;
   // List screens carry the module name (the active tab names the section); Create/Edit forms name the task.
-  const showSectionTitle = !isCampsList && !isRecovery && !isCreateCamps && !isDoctorConsents && !isFeedback;
+  const showSectionTitle = !isCampsList && !isRecovery && !isCreateCamps && !isDoctorConsents && !isFeedback && !isRepairs;
   const manageListTo = returnTo
     ? `/camp-one/manage?returnTo=${encodeURIComponent(returnTo)}`
     : '/camp-one/manage';
@@ -205,9 +208,10 @@ export default function CampOpsLayout() {
       },
       { to: '/camp-one/feedback', end: true, label: NAV.CAMP_FEEDBACK, show: showFeedbackTab },
       { to: '/camp-one/doctor-consents', end: true, label: NAV.CAMP_DOCTOR_CONSENTS, show: showConsentsTab },
+      { to: '/camp-one/repairs', end: true, label: NAV.CAMP_REPAIRS, show: showRepairsTab },
     ];
     return items.filter((item) => item.show);
-  }, [hasPermission, canManageRecovery, showConsentsTab, showFeedbackTab]);
+  }, [hasPermission, canManageRecovery, showConsentsTab, showFeedbackTab, showRepairsTab]);
 
   if (!allowed) {
     return (

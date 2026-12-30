@@ -42,9 +42,34 @@ describe('FixOldRecordsDialog', () => {
     await userEvent.click(screen.getByRole('checkbox'));
     await userEvent.click(screen.getByRole('button', { name: 'Fix records' }));
 
-    await waitFor(() => expect(clientApi.fixOldRecords).toHaveBeenCalledWith('c1', { joinClientIds: ['c2'] }));
+    await waitFor(() => expect(clientApi.fixOldRecords).toHaveBeenCalledWith('c1', { joinClientIds: ['c2'], mappings: [] }));
     expect(await screen.findByText(/103 records corrected, and joined PARLE CO into Parle Co/)).toBeTruthy();
     expect(onFixed).toHaveBeenCalled();
+  });
+
+  it('connects camps to the suggested or chosen programme, and never preselects another client’s camps', async () => {
+    const group = (key, extra) => ({ key, clientName: 'Parle Co', division: key, method: 'ECG', otherClient: '', count: 5, campIds: ['A1', 'A2', 'A3'], suggestion: null, ...extra });
+    const hit = { programId: 'p1', reason: 'spelling' };
+    clientApi.fixOldRecordsPreview.mockResolvedValue({ data: { data: {
+      ...preview, nameFixes: { total: 0, areas: [] }, copies: [],
+      unmapped: {
+        total: 15,
+        programs: [{ id: 'p1', division: 'Cardio', method: 'ECG' }, { id: 'p2', division: 'Neuro', method: 'ECG' }],
+        groups: [group('Cadrio', { suggestion: hit }), group('Wellness'), group('Other', { otherClient: 'Parel Co', suggestion: hit })],
+      },
+    } } });
+    clientApi.fixOldRecords.mockResolvedValue({ data: { data: { total: 9, joined: [], failed: 1, remapFailed: [{ campId: 'A3', error: 'Would duplicate camp B1' }] } } });
+    render(<FixOldRecordsDialog client={client} canJoin onClose={() => {}} />);
+
+    expect(await screen.findByText(/15 camps not matching any programme/)).toBeTruthy();
+    const [first, second, third] = screen.getAllByRole('combobox', { name: 'Correct programme' });
+    expect([first.value, second.value, third.value]).toEqual(['p1', '', '']);
+    await userEvent.selectOptions(second, 'p2');
+    await userEvent.click(screen.getByRole('button', { name: 'Fix records' }));
+    await waitFor(() => expect(clientApi.fixOldRecords).toHaveBeenCalledWith('c1', {
+      joinClientIds: [], mappings: [{ key: 'Cadrio', programId: 'p1' }, { key: 'Wellness', programId: 'p2' }],
+    }));
+    expect(await screen.findByText(/A3 \(Would duplicate camp B1\)/)).toBeTruthy();
   });
 
   it('says so when there is nothing to fix, and cannot join without access', async () => {

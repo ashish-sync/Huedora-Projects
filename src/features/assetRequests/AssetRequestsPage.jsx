@@ -19,7 +19,7 @@ import RowActions from '../../components/ui/RowActions.jsx';
 import FeedbackBanner, { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, apiFetch, downloadExcel } from '../../shared/api.js';
-import { fetchContactsList } from '../../shared/contactsApi.js';
+import { fetchDirectoryPeople, personOptionLabel } from '../../shared/contactsApi.js';
 import { useDebouncedValue } from '../../shared/useDebouncedValue.js';
 import { productAssetName, productOptionLabel } from '../../shared/productMasterLabel.js';
 import { FIELD, MODULE, ACTION } from '../../shared/labels.js';
@@ -399,6 +399,8 @@ function DirectionContactFields({ label, prefix, contacts, form, setForm }) {
     setForm((prev) => ({ ...prev, ...changes }));
   };
 
+  const typeField = (suffix, value) => setForm((prev) => ({ ...prev, [`${prefix}${suffix}`]: value }));
+
   return (
     <fieldset className="arq-contact-group arq-span">
       <legend>{label}</legend>
@@ -409,31 +411,41 @@ function DirectionContactFields({ label, prefix, contacts, form, setForm }) {
             <option value="">Select contact</option>
             {contacts.map((contact) => (
               <option key={contact._id} value={contact._id}>
-                {contact.name || 'Unnamed'}
-                {contact.city ? `: ${contact.city}` : ''}
+                {personOptionLabel(contact)}
               </option>
             ))}
           </AdaptiveSelect>
         </div>
         {fields.map((field, fieldIndex) => {
           const options = uniqueSorted(matchingBefore(fieldIndex).map(field.value));
+          const key = `${prefix}${field.suffix}`;
           return (
             <div
               className={`field arq-contact-field arq-contact-field--${String(field.suffix).toLowerCase()}`}
               key={field.suffix}
             >
-              <label>{field.label}</label>
-              <AdaptiveSelect
-                value={form[`${prefix}${field.suffix}`]}
-                onChange={(e) => selectField(fieldIndex, e.target.value)}
-              >
-                <option value="">Select</option>
-                {options.map((value) => (
-                  <option key={value} value={value}>
-                    {value}
-                  </option>
-                ))}
-              </AdaptiveSelect>
+              <label htmlFor={options.length ? undefined : `${key}-typed`}>{field.label}</label>
+              {options.length ? (
+                <AdaptiveSelect
+                  value={form[key] || ''}
+                  onChange={(e) => selectField(fieldIndex, e.target.value)}
+                >
+                  <option value="">Select</option>
+                  {options.map((value) => (
+                    <option key={value} value={value}>
+                      {value}
+                    </option>
+                  ))}
+                </AdaptiveSelect>
+              ) : (
+                // Nothing saved for this person in Contact Directory, so it can be typed for this entry.
+                <input
+                  id={`${key}-typed`}
+                  value={form[key] || ''}
+                  placeholder={contacts.length ? 'Not saved, type it here' : ''}
+                  onChange={(e) => typeField(field.suffix, e.target.value)}
+                />
+              )}
             </div>
           );
         })}
@@ -1422,14 +1434,14 @@ export default function AssetRequestsPage() {
     const needsClients = type === 'REIMBURSEMENT' || type === 'HIRING' || type === 'LOGISTICS';
 
     if (needsContacts) {
-      fetchContactsList({ limit: 100 })
+      fetchDirectoryPeople()
         .then((rows) => {
           if (!cancelled) setContacts(rows);
         })
         .catch(() => {});
     }
     if (needsVendors) {
-      fetchContactsList({ limit: 100, contactCategory: 'Vendor' })
+      fetchDirectoryPeople()
         .then((rows) => {
           if (!cancelled) setVendorContacts(rows.filter((c) => isVendorContact(c)));
         })
@@ -3868,8 +3880,7 @@ export default function AssetRequestsPage() {
                     <option value="">Select from Contact Directory</option>
                     {contacts.map((contact) => (
                       <option key={contact._id} value={contact._id}>
-                        {contact.name || 'Unnamed'}
-                        {contact.city ? `: ${contact.city}` : ''}
+                        {personOptionLabel(contact)}
                       </option>
                     ))}
                   </AdaptiveSelect>
@@ -4014,8 +4025,7 @@ export default function AssetRequestsPage() {
                       <option value="">Search or select from Contact Directory</option>
                       {contacts.map((contact) => (
                         <option key={contact._id} value={contact._id}>
-                          {contact.name || 'Unnamed'}
-                          {contact.city ? `: ${contact.city}` : ''}
+                          {personOptionLabel(contact)}
                         </option>
                       ))}
                     </AdaptiveSelect>

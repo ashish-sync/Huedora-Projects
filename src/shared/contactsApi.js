@@ -32,6 +32,23 @@ export function fetchContactsList({
   return cachedGet(cacheKey, loader, { ttlMs });
 }
 
+/**
+ * Everyone in Contact Directory, for the lists where a form picks a person: Healthcare Workers, Service
+ * Providers and the people who work through them, Resources, Vendors. Never a first page of them.
+ */
+export function fetchDirectoryPeople() {
+  return cachedGet('contacts:list:people', async () => {
+    const res = await api('/contacts/people');
+    return Array.isArray(res?.data) ? res.data : [];
+  }, { ttlMs: 2 * 60 * 1000 });
+}
+
+/** One line per person; the provider's name tells apart two workers with the same name. */
+export function personOptionLabel(person) {
+  const via = person?.serviceProviderName ? ` (${person.serviceProviderName})` : '';
+  return `${person?.name || 'Unnamed'}${via}${person?.city ? `: ${person.city}` : ''}`;
+}
+
 export function clearContactsListCache() {
   clearApiCache('contacts:list:');
 }

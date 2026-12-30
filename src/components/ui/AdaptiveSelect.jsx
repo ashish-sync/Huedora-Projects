@@ -9,6 +9,24 @@ function TyloDropdownIndicator(props) {
   );
 }
 
+/** Long lists (everyone in Contact Directory) draw a part at a time: thousands of rows would freeze the page. */
+const ROWS_DRAWN = 150;
+
+function TyloMenuList(props) {
+  const rows = props.children;
+  if (!Array.isArray(rows) || rows.length <= ROWS_DRAWN) return <components.MenuList {...props} />;
+  const reached = rows.findIndex((row) => row?.props?.isFocused);
+  const drawn = Math.max(ROWS_DRAWN, reached + 50);
+  return (
+    <components.MenuList {...props}>
+      {rows.slice(0, drawn)}
+      {drawn < rows.length ? (
+        <div className="adaptive-select__more">{`${rows.length - drawn} more. Type to search.`}</div>
+      ) : null}
+    </components.MenuList>
+  );
+}
+
 function TyloInput(props) {
   const required = Boolean(props.selectProps?.['aria-required']);
   return <components.Input {...props} aria-required={required || undefined} />;
@@ -204,7 +222,7 @@ export default function AdaptiveSelect({
         menuPosition="fixed"
         menuPlacement="auto"
         blurInputOnSelect
-        components={{ DropdownIndicator: TyloDropdownIndicator, Input: TyloInput }}
+        components={{ DropdownIndicator: TyloDropdownIndicator, Input: TyloInput, MenuList: TyloMenuList }}
       />
     </div>
   );

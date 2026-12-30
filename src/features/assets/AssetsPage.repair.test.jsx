@@ -6,7 +6,7 @@ const api = vi.hoisted(() => vi.fn());
 const auth = vi.hoisted(() => ({ can: () => true }));
 vi.mock('../../shared/api.js', () => ({ api, apiFetch: vi.fn(), downloadExcel: vi.fn(), apiUrl: (p) => p }));
 vi.mock('../../shared/auth.jsx', () => ({ useAuth: () => auth }));
-vi.mock('../../shared/contactsApi.js', () => ({ fetchContactsList: async () => [] }));
+vi.mock('../../shared/contactsApi.js', () => ({ fetchDirectoryPeople: async () => [] }));
 
 import AssetsPage from './AssetsPage.jsx';
 

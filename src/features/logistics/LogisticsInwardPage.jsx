@@ -8,7 +8,7 @@ import PaginationBar from '../../components/ui/PaginationBar.jsx';
 import DateInput from '../../components/ui/DateInput.jsx';
 import DeleteConfirmDialog, { deletionReasonBody } from '../../components/ui/DeleteConfirmDialog.jsx';
 import { api, apiUrl } from '../../shared/api.js';
-import { fetchContactsList } from '../../shared/contactsApi.js';
+import { fetchDirectoryPeople, personOptionLabel } from '../../shared/contactsApi.js';
 import { openUploadView } from '../../shared/uploadViewUrl.js';
 import { productAssetName, productOptionLabel } from '../../shared/productMasterLabel.js';
 import { formatDate } from '../../shared/dateFormat.js';
@@ -175,7 +175,7 @@ export default function LogisticsInwardPage() {
     api('/logistics/meta')
       .then((r) => setMeta(r.data))
       .catch(() => {});
-    fetchContactsList({ limit: 200 })
+    fetchDirectoryPeople()
       .then((rows) => setContacts(rows))
       .catch(() => setContacts([]));
   }, []);
@@ -566,8 +566,7 @@ export default function LogisticsInwardPage() {
                   <option value="">Select contact…</option>
                   {contacts.map((c) => (
                     <option key={c._id} value={c._id}>
-                      {c.name}
-                      {c.city ? `: ${c.city}` : ''}
+                      {personOptionLabel(c)}
                     </option>
                   ))}
                 </AdaptiveSelect>

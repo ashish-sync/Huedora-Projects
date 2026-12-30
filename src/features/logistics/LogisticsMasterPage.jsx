@@ -5,7 +5,7 @@ import { FeedbackAlerts } from '../../components/ui/FeedbackBanner.jsx';
 import AdaptiveSelect from '../../components/ui/AdaptiveSelect.jsx';
 import DataTable, { CellText } from '../../components/ui/DataTable.jsx';
 import { api } from '../../shared/api.js';
-import { fetchContactsList } from '../../shared/contactsApi.js';
+import { fetchDirectoryPeople } from '../../shared/contactsApi.js';
 import { useDebouncedValue } from '../../shared/useDebouncedValue.js';
 import { useAuth } from '../../shared/auth.jsx';
 import MasterExcelToolbar from '../../components/masters/MasterExcelToolbar.jsx';
@@ -388,7 +388,7 @@ export default function LogisticsMasterPage({
 
   useEffect(() => {
     if (!entity?.fromContacts) return;
-    fetchContactsList({ limit: 200 })
+    fetchDirectoryPeople()
       .then((rows) => setContacts(rows))
       .catch(() => setContacts([]));
   }, [entity?.fromContacts, entityId]);

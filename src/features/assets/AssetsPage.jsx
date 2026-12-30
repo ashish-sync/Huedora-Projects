@@ -4,7 +4,7 @@ import { FileText, History, Pencil, Plus } from 'lucide-react';
 import useFocusTrap from '../../components/ui/useFocusTrap.js';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { api, apiFetch, downloadExcel } from '../../shared/api.js';
-import { fetchContactsList } from '../../shared/contactsApi.js';
+import { fetchDirectoryPeople } from '../../shared/contactsApi.js';
 import { useDebouncedValue } from '../../shared/useDebouncedValue.js';
 
 import { MODULE, FIELD, NAV, ACTION } from '../../shared/labels.js';
@@ -284,11 +284,7 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
     api('/logistics/products?limit=500&isActive=true')
       .then((r) => setProducts(r.data || []))
       .catch(() => {});
-    fetchContactsList({
-      contactCategory: 'Healthcare Worker',
-      limit: 2000,
-      fullDirectory: true,
-    })
+    fetchDirectoryPeople()
       .then((rows) => setContacts(rows))
       .catch(() => {});
   }, []);
@@ -989,7 +985,9 @@ export default function AssetsPage({ embedded = false, productType = '' } = {}) 
                                   : contact.email
                                     ? ` · ${contact.email}`
                                     : ''}
-                                {contact.resourceType ? ` · ${contact.resourceType}` : ''}
+                                {contact.resourceType || contact.serviceProviderName
+                                  ? ` · ${contact.resourceType || contact.serviceProviderName}`
+                                  : ''}
                               </option>
                             ))}
                         </AdaptiveSelect>

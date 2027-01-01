@@ -28,10 +28,12 @@ export const HIRING_UPDATE_KIND_OPTIONS = [
   { value: 'CLARIFICATION', label: 'Ask clarification' },
 ];
 
-export function hiringProgressOptionsForType(requestType) {
+export function hiringProgressOptionsForType(requestType, status = '') {
   if (String(requestType || '').toUpperCase() === 'HIRING') {
     return [...HIRING_PROGRESS_OPTIONS, HIRING_CLOSE_PROGRESS_OPTION];
   }
+  // Only the approver can accept a request that still waits for approval
+  if (status === 'REQUESTED') return HIRING_PROGRESS_OPTIONS.filter((o) => o.value !== 'IN_PROGRESS');
   return HIRING_PROGRESS_OPTIONS;
 }
 
@@ -43,13 +45,12 @@ export function hiringProgressLabel(value) {
 /**
  * Single Status-column label for Request One rows.
  * Workflow progress drives Accepted / Clarification / On hold;
- * terminal request statuses win (Refused / Assigned / HCW Exists / Closed).
+ * terminal request statuses win (Refused / Cancelled / Assigned / HCW Exists / Closed).
  */
 export function requestDisplayStatus(row) {
   const status = String(row?.status || '').toUpperCase();
-  if (status === 'REJECTED' || status === 'CANCELLED') {
-    return { label: 'Refused', tone: 'danger' };
-  }
+  if (status === 'REJECTED') return { label: 'Refused', tone: 'danger' };
+  if (status === 'CANCELLED') return { label: 'Cancelled', tone: 'danger' };
 
   const progress = String(row?.hiringProgress || 'OPEN').toUpperCase();
   const isHiring = row?.requestType === 'HIRING';
@@ -60,7 +61,7 @@ export function requestDisplayStatus(row) {
   }
   if (progress === 'AWAITING_INFO') return { label: 'Clarification', tone: 'warn' };
   if (progress === 'ON_HOLD') return { label: 'On hold', tone: 'warn' };
-  if (progress === 'IN_PROGRESS' || progress === 'SHORTLISTING') {
+  if ((progress === 'IN_PROGRESS' || progress === 'SHORTLISTING') && (isHiring || status !== 'REQUESTED')) {
     return { label: 'Accepted', tone: 'info' };
   }
   if (status === 'APPROVED') return { label: 'Accepted', tone: 'info' };

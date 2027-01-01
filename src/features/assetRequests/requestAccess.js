@@ -2,9 +2,11 @@
  * Client mirror of Request One type-scoped access (Access Control).
  * Keep in sync with Server `modules/assetRequests/requestAccess.js`.
  *
- * View = Super Admin | creator | any manager above the creator | type processor.
+ * View = Super Admin | Director / Business Head | creator | any manager above the creator | type processor.
  * Process = type manage permission only (never cross-type).
  */
+
+import { isApprovalExemptDesignation } from '../../shared/approvalAuthority.js';
 
 export const TYPE_MANAGE_PERMISSION = Object.freeze({
   REPAIR: 'asset-requests:service:manage',
@@ -96,7 +98,7 @@ export function canProcessRequest(user, can, row) {
 }
 
 export function canViewRequest(user, can, row) {
-  if (isRequestAdmin(user, can)) return true;
+  if (isRequestAdmin(user, can) || isApprovalExemptDesignation(user?.designation)) return true;
   if (isRequestOwner(user, row)) return true;
   if (isManagerOfRequestor(user, row)) return true;
   return canProcessRequestType(user, can, row?.requestType);
@@ -112,8 +114,4 @@ export function canMutateRequestAttachments(user, can, row) {
   if (isRequestAdmin(user, can)) return true;
   if (isRequestOwner(user, row)) return true;
   return canProcessRequestType(user, can, row?.requestType);
-}
-
-export function cancelRequiresRemark(user, row) {
-  return isRequestOwner(user, row);
 }

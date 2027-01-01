@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import FeedbackBanner from '../../components/ui/FeedbackBanner.jsx';
 import { api, downloadExcel } from '../../shared/api.js';
@@ -17,6 +17,7 @@ import { FormGrid } from '../../components/ui/FormLayout.jsx';
 import { Camera, Plus, Trash2 } from 'lucide-react';
 import HeaderPhotoEditorModal from './HeaderPhotoEditorModal.jsx';
 import AccessCheckPanel from './AccessCheckPanel.jsx';
+import AppAccessList from './AppAccessList.jsx';
 import OrgHierarchyPanel from './OrgHierarchyPanel.jsx';
 import { personRoleLabel, personStatusLabel } from '../dashboards/opsReviewCatalog.js';
 import '../audit/activityLog.css';
@@ -28,12 +29,8 @@ import {
 } from './designationAccess.js';
 import {
   buildUserAccessDraft,
-  hasAnyModuleAccess,
   permissionsFromModuleMatrix,
   preserveUnmappedPermissions,
-  tierGroupsForModule,
-  tierIsOnInMatrix,
-  tiersForModule,
   toggleModuleTierInMatrix,
 } from './moduleAccessTiers.js';
 
@@ -165,17 +162,6 @@ const EDITOR_TABS = [
   { id: 'access', label: 'Access' },
   { id: 'security', label: 'Security' },
 ];
-
-/** Fixed permission-grid columns; any other tier of a module goes in its "More" cell. */
-const MATRIX_COLUMNS = [
-  { id: 'all', label: 'All' },
-  { id: 'requester', label: 'Request' },
-  { id: 'viewer', label: 'View' },
-  { id: 'editor', label: 'Edit' },
-  { id: 'approver', label: 'Approve' },
-  { id: 'manager', label: 'Manage' },
-];
-const MATRIX_COLUMN_IDS = new Set(MATRIX_COLUMNS.map((c) => c.id));
 
 /**
  * Comparable snapshot of each editor tab's fields. Access compares the ticked boxes per module
@@ -699,179 +685,44 @@ export default function RolePermissionMasterPage() {
 
     return (
       <section className="rp-section rp-section--modules">
-        <h4>Control Center</h4>
+        <h4>App access</h4>
         <p className="muted rp-hint">
-          Each module is set on its own. Nothing ticked: no access. <strong>Request</strong>: can ask for
-          it in Request One without opening the module. <strong>View</strong>: read only.{' '}
-          <strong>Edit</strong>: view and change. Deleting stays with Super Admins.
-          Request on the Request One row covers every kind of request.
-          For <strong>Request One</strong>, <em>Module access</em> (View / Request / Approve) is separate from{' '}
-          <em>Team inbox</em>. Each team inbox is type-isolated — Hiring never opens Finance, and vice versa.
-          Creators and their Reporting Manager still see their own tickets.
+          Each app is set on its own. Nothing ticked: no access. <strong>Request</strong>: can ask for it in
+          Request One without opening the app. <strong>View</strong>: read only. <strong>Edit</strong>: view and
+          change. Deleting stays with Super Admins.
         </p>
         {designationTemplate && (
           <div className="rp-hint--template">
-            Suggested access bundle for <strong>{userDraft.designation}</strong>:{' '}
-            {designationTemplate.summary}
+            Suggested for <strong>{userDraft.designation}</strong>: {designationTemplate.summary}
           </div>
         )}
-        <div className="rp-matrix-wrap" data-no-mobile-cards>
-          <table className="rp-matrix">
-            <caption className="sr-only">Module access for {userDraft.fullName || 'this person'}</caption>
-            <thead>
-              <tr>
-                <th scope="col" className="rp-matrix__module-col">Module</th>
-                {MATRIX_COLUMNS.map((col) => (
-                  <th scope="col" key={col.id} className="rp-matrix__check-col">
-                    {col.label}
-                  </th>
-                ))}
-                <th scope="col" className="rp-matrix__more-col">More</th>
-              </tr>
-            </thead>
-            <tbody>
-              {adminRole && (
-                <tr className={`rp-matrix__admin ${hasAdmin ? 'is-active' : ''}`}>
-                  <th scope="row">
-                    <strong>Admin all Access</strong>
-                    <span className="muted">
-                      Full, unrestricted administrative privilege across all {modules.length} modules
-                    </span>
-                  </th>
-                  <td colSpan={MATRIX_COLUMNS.length + 1}>
-                    <label className={`access-toggle ${hasAdmin ? 'is-on' : ''}`}>
-                      <input
-                        type="checkbox"
-                        checked={hasAdmin}
-                        disabled={!canWrite || !canGrantAdmin}
-                        onChange={() => toggleUserRole(adminRoleId)}
-                      />
-                      Admin
-                    </label>
-                  </td>
-                </tr>
-              )}
-              {modules.map((m) => {
-                const moduleTiers = tiersForModule(m);
-                if (!moduleTiers.length) return null;
-                const tierGroups = tierGroupsForModule(m);
-                const accessGroup = tierGroups.find((group) => group.id === 'access');
-                const processGroup = tierGroups.find((group) => group.id === 'process');
-                const accessTiers = accessGroup?.tiers || moduleTiers;
-                const extraTiers = accessTiers.filter((tier) => !MATRIX_COLUMN_IDS.has(tier.id));
-                const moduleActive = hasAnyModuleAccess({ [m.id]: userDraft.moduleAccess[m.id] });
-                const allOn = tierIsOnInMatrix(m, { id: 'all' }, userDraft.moduleAccess);
-                const rowClass = `${hasAdmin ? 'is-muted' : ''} ${moduleActive || allOn ? 'is-active' : ''}`;
-                const tierInput = (tier) => (
-                  <input
-                    type="checkbox"
-                    checked={tierIsOnInMatrix(m, tier, userDraft.moduleAccess)}
-                    disabled={!canWrite || hasAdmin}
-                    onChange={() => toggleModuleTier(m, tier)}
-                    aria-label={
-                      tier.id === 'all' ? `All access for ${m.label}` : `${tier.label} access for ${m.label}`
-                    }
-                  />
-                );
-                return (
-                  <Fragment key={m.id}>
-                    <tr className={`rp-matrix__row ${processGroup ? 'has-inbox' : ''} ${rowClass}`}>
-                      <th scope="row">
-                        <strong>{m.label}</strong>
-                        <span className="muted">{m.description}</span>
-                      </th>
-                      {MATRIX_COLUMNS.map((col) => {
-                        const tier = accessTiers.find((t) => t.id === col.id);
-                        if (!tier) {
-                          return (
-                            <td key={col.id} className="rp-matrix__cell is-empty">
-                              <span aria-hidden="true">—</span>
-                            </td>
-                          );
-                        }
-                        const on = tierIsOnInMatrix(m, tier, userDraft.moduleAccess);
-                        return (
-                          <td key={col.id} className="rp-matrix__cell">
-                            <label
-                              className={`rp-matrix-check ${tier.id === 'all' ? 'rp-matrix-check--all' : ''} ${on ? 'is-on' : ''}`}
-                              title={
-                                tier.id === 'all'
-                                  ? `Select every access level for ${m.label}`
-                                  : `${tier.label} access for ${m.label}`
-                              }
-                            >
-                              {tierInput(tier)}
-                              <span className="rp-matrix-check__text">{tier.label}</span>
-                            </label>
-                          </td>
-                        );
-                      })}
-                      <td className="rp-matrix__more">
-                        {extraTiers.length ? (
-                          <div className="rp-matrix__extras">
-                            {extraTiers.map((tier) => {
-                              const on = tierIsOnInMatrix(m, tier, userDraft.moduleAccess);
-                              return (
-                                <label
-                                  key={`${m.id}-${tier.id}`}
-                                  className={`access-toggle ${on ? 'is-on' : ''}`}
-                                  title={`${tier.label} access for ${m.label}`}
-                                >
-                                  {tierInput(tier)}
-                                  {tier.label}
-                                </label>
-                              );
-                            })}
-                          </div>
-                        ) : (
-                          <span className="rp-matrix__none" aria-hidden="true">—</span>
-                        )}
-                      </td>
-                    </tr>
-                    {processGroup ? (
-                      <tr className={`rp-matrix__inbox-row ${rowClass}`}>
-                        <td colSpan={MATRIX_COLUMNS.length + 2}>
-                          <div className="rp-request-team-inbox">
-                            <div className="rp-request-team-inbox__head">
-                              <strong>{processGroup.label}</strong>
-                              <span className="muted">
-                                {processGroup.hint ||
-                                  'Grant the inbox for each request type this person processes'}
-                              </span>
-                            </div>
-                            <div className="rp-request-team-grid" role="group" aria-label="Request One team inbox">
-                              {processGroup.tiers.map((tier) => {
-                                const on = tierIsOnInMatrix(m, tier, userDraft.moduleAccess);
-                                return (
-                                  <label
-                                    key={`${m.id}-${tier.id}`}
-                                    className={`rp-request-team-card ${on ? 'is-on' : ''}`}
-                                    title={`${tier.label} · ${tier.team || 'Team'} inbox`}
-                                  >
-                                    <input
-                                      type="checkbox"
-                                      checked={on}
-                                      disabled={!canWrite || hasAdmin}
-                                      onChange={() => toggleModuleTier(m, tier)}
-                                    />
-                                    <span className="rp-request-team-card__copy">
-                                      <strong>{tier.label}</strong>
-                                      <span>{tier.team || 'Team'}</span>
-                                    </span>
-                                  </label>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        </td>
-                      </tr>
-                    ) : null}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        {adminRole && (
+          <label className={`app-access-admin${hasAdmin ? ' is-on' : ''}`}>
+            <input
+              type="checkbox"
+              checked={hasAdmin}
+              disabled={!canWrite || !canGrantAdmin}
+              onChange={() => toggleUserRole(adminRoleId)}
+            />
+            <span>
+              <strong>Admin all Access</strong>
+              <span className="muted">
+                {hasAdmin
+                  ? `Can do everything in all ${modules.length} apps. Turn this off to choose app by app.`
+                  : `Everything in all ${modules.length} apps, with no limits. Replaces the choices below.`}
+              </span>
+            </span>
+          </label>
+        )}
+        {hasAdmin ? null : (
+          <AppAccessList
+            modules={modules}
+            access={userDraft.moduleAccess}
+            savedAccess={baselineDraft.moduleAccess}
+            disabled={!canWrite}
+            onToggle={toggleModuleTier}
+          />
+        )}
       </section>
     );
   };

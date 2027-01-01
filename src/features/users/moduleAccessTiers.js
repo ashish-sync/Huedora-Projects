@@ -1,4 +1,4 @@
-/** Per-module access tiers shown in the Control Center. */
+/** Per-module access tiers shown in the App access list. */
 export const MODULE_ACCESS_TIERS = [
   { id: 'all', label: 'All', group: 'access' },
   { id: 'requester', label: 'Request', actionIds: ['request'], group: 'access' },
@@ -61,7 +61,7 @@ export const MODULE_ACCESS_TIERS = [
   },
 ];
 
-/** Split module tiers into Access / Team-inbox rows for Control Center layout. */
+/** Split module tiers into Access / Team-inbox rows for the App access list. */
 export function tierGroupsForModule(module) {
   const tiers = tiersForModule(module);
   const access = tiers.filter((tier) => tier.group !== 'process');
@@ -72,7 +72,7 @@ export function tierGroupsForModule(module) {
     groups.push({
       id: 'process',
       label: 'Team inbox',
-      hint: 'Who processes each request type — separate from Request / Approve',
+      hint: 'Request types this person processes once approved. Separate from Request and Approve.',
       tiers: process,
     });
   }
@@ -182,7 +182,7 @@ export function permissionsFromModuleMatrix(modules, moduleAccess = {}) {
   return [...keys];
 }
 
-/** Permission keys covered by the Control Center catalog. */
+/** Permission keys covered by the App access list. */
 export function catalogPermissionKeys(modules = []) {
   return new Set(
     modules.flatMap((module) => Object.values(module?.actions || {}).flat()).filter(Boolean)

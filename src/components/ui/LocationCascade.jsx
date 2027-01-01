@@ -44,6 +44,8 @@ export default function LocationCascade({
   const [pins, setPins] = useState([]);
   const [error, setError] = useState('');
   const lastPinLookupRef = useRef('');
+  /** The PIN found in Pin Code Master. A new PIN leaves State and City open to choose and correct. */
+  const [foundPin, setFoundPin] = useState('');
 
   const v = { ...empty, ...value };
 
@@ -197,6 +199,7 @@ export default function LocationCascade({
             return;
           }
           setError('');
+          setFoundPin(pin);
           const stateName = resolved.stateName || resolved.state || '';
           const districtName = resolved.districtName || resolved.district || '';
           const cityName = resolved.cityName || resolved.city || '';
@@ -323,7 +326,8 @@ export default function LocationCascade({
   ) : null;
 
   const pinResolved = pinFirst
-    && String(v.pinCode || '').replace(/\D+/g, '').length === 6
+    && Boolean(foundPin)
+    && String(v.pinCode || '').replace(/\D+/g, '') === foundPin
     && Boolean(v.stateId);
   const cityLabel = labels.city || 'City';
   const cityDisplay = v.city || v.district || '';

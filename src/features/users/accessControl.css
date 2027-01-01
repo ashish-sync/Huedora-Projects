@@ -312,339 +312,6 @@
   padding-bottom: 0;
 }
 
-/* Permission grid: one row per module, shared action columns, extra actions in "More". */
-.rp-matrix-wrap {
-  margin-top: 12px;
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-md, 8px);
-  overflow-x: auto;
-  background: var(--color-bg-elevated);
-}
-
-/* Clip instead of scroll where the grid fits, so the column names stay in view down the page. */
-@media (min-width: 1280px) {
-  .rp-matrix-wrap {
-    overflow-x: clip;
-  }
-}
-
-.rp-matrix {
-  width: 100%;
-  table-layout: fixed;
-  border-collapse: collapse;
-  font-size: max(0.8125rem, var(--text-min-size));
-}
-
-.rp-matrix thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  padding: 10px 2px;
-  background: var(--color-bg-sunken);
-  border-bottom: 1px solid var(--color-border-default);
-  font-size: var(--text-min-size);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--color-text-secondary);
-  text-align: center;
-  white-space: nowrap;
-}
-
-.rp-matrix thead .rp-matrix__module-col,
-.rp-matrix thead .rp-matrix__more-col {
-  text-align: left;
-  padding-left: 14px;
-}
-
-.rp-matrix__module-col {
-  width: 27%;
-}
-
-.rp-matrix__check-col {
-  width: 8.33%;
-}
-
-.rp-matrix__more-col {
-  width: 23%;
-}
-
-.rp-matrix tbody th,
-.rp-matrix tbody td {
-  padding: 10px 8px;
-  border-bottom: 1px solid var(--color-border-default);
-  vertical-align: middle;
-}
-
-.rp-matrix tbody tr:last-child > th,
-.rp-matrix tbody tr:last-child > td {
-  border-bottom: none;
-}
-
-/* Row headings: undo the app-wide table header look (uppercase, no-wrap, sticky). */
-.rp-matrix-wrap .rp-matrix tbody th {
-  position: static;
-  padding-left: 14px;
-  text-align: left;
-  font-size: max(0.8125rem, var(--text-min-size));
-  font-weight: 400;
-  letter-spacing: normal;
-  text-transform: none;
-  white-space: normal;
-  background: var(--color-bg-elevated);
-  color: var(--color-text-primary);
-}
-
-.rp-matrix-wrap .rp-matrix tbody th strong {
-  display: block;
-  font-size: max(0.8125rem, var(--text-min-size));
-  font-weight: 600;
-  color: var(--color-text-primary);
-}
-
-.rp-matrix-wrap .rp-matrix tbody th .muted {
-  display: -webkit-box;
-  text-transform: none;
-  margin-top: 2px;
-  font-size: var(--text-min-size);
-  line-height: 1.35;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.rp-matrix-wrap .rp-matrix__row.is-active > th,
-.rp-matrix__row.is-active > td,
-.rp-matrix__inbox-row.is-active > td {
-  background: color-mix(in srgb, var(--color-brand-primary) 4%, var(--color-bg-elevated));
-}
-
-.rp-matrix__row.is-active > th {
-  box-shadow: inset 3px 0 0 var(--color-brand-primary);
-}
-
-.rp-matrix__row.is-muted,
-.rp-matrix__inbox-row.is-muted {
-  opacity: 0.6;
-}
-
-.rp-matrix__row.has-inbox > th,
-.rp-matrix__row.has-inbox > td {
-  border-bottom: none;
-}
-
-.rp-matrix-wrap .rp-matrix__admin > th,
-.rp-matrix__admin > td {
-  background: color-mix(in srgb, var(--color-brand-primary) 8%, var(--color-bg-elevated));
-}
-
-.rp-matrix__admin > td {
-  padding-left: 14px;
-}
-
-.rp-matrix__cell {
-  text-align: center;
-}
-
-.rp-matrix__cell.is-empty,
-.rp-matrix__none {
-  color: var(--color-text-tertiary, var(--color-text-secondary));
-  opacity: 0.5;
-}
-
-.rp-matrix-check {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm, 6px);
-  cursor: pointer;
-  transition: background var(--duration, 150ms) ease;
-}
-
-.rp-matrix-check:hover:not(:has(input:disabled)) {
-  background: var(--color-brand-primary-subtle);
-}
-
-.rp-matrix-check input {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  accent-color: var(--color-brand-primary);
-  cursor: pointer;
-}
-
-.rp-matrix-check:has(input:disabled) {
-  cursor: not-allowed;
-}
-
-.rp-matrix-check:has(input:focus-visible) {
-  outline: 2px solid var(--color-brand-primary);
-  outline-offset: 1px;
-}
-
-/* Column header names the action on wide screens; the label text shows on phones. */
-.rp-matrix-check__text {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-.rp-matrix__more {
-  padding-left: 14px;
-}
-
-.rp-matrix__extras {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.rp-matrix__extras .access-toggle {
-  padding: 3px 9px;
-  font-size: var(--text-min-size);
-}
-
-.rp-matrix__inbox-row > td {
-  padding: 0 14px 12px;
-}
-
-.rp-request-team-inbox {
-  margin-top: 2px;
-  padding: 12px;
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-md, 8px);
-  background: color-mix(in srgb, var(--color-bg-sunken) 88%, var(--color-bg-elevated));
-}
-
-.rp-request-team-inbox__head {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-bottom: 10px;
-}
-
-.rp-request-team-inbox__head strong {
-  font-size: max(0.78rem, var(--text-min-size));
-  font-weight: 600;
-  color: var(--color-text-primary);
-}
-
-.rp-request-team-inbox__head span {
-  font-size: var(--text-min-size);
-  line-height: 1.35;
-}
-
-.rp-request-team-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.rp-request-team-card {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 8px;
-  align-items: start;
-  margin: 0;
-  padding: 10px 10px 9px;
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-md, 8px);
-  background: var(--color-bg-elevated);
-  cursor: pointer;
-  user-select: none;
-  transition: border-color var(--duration, 150ms) ease, background var(--duration, 150ms) ease;
-}
-
-.rp-request-team-card:hover:not(:has(input:disabled)) {
-  border-color: color-mix(in srgb, var(--color-brand-primary) 45%, var(--color-border-default));
-}
-
-.rp-request-team-card.is-on {
-  border-color: color-mix(in srgb, var(--color-brand-primary) 45%, transparent);
-  background: color-mix(in srgb, var(--color-brand-primary) 8%, var(--color-bg-elevated));
-}
-
-.rp-request-team-card input {
-  width: 14px;
-  height: 14px;
-  margin: 2px 0 0;
-  accent-color: var(--color-brand-primary);
-  cursor: pointer;
-}
-
-.rp-request-team-card__copy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.rp-request-team-card__copy strong {
-  font-size: max(0.78rem, var(--text-min-size));
-  font-weight: 600;
-  color: var(--color-text-primary);
-  line-height: 1.25;
-}
-
-.rp-request-team-card__copy span {
-  font-size: var(--text-min-size);
-  color: var(--color-text-secondary);
-  line-height: 1.3;
-}
-
-.rp-request-team-card:has(input:disabled) {
-  opacity: 0.7;
-  cursor: default;
-}
-
-/* ── Access Toggles / Chips ─────────────────────────────────────────────── */
-
-.access-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-full, 999px);
-  background: var(--color-bg-elevated);
-  font-size: max(0.75rem, var(--text-min-size));
-  font-weight: 600;
-  color: var(--color-text-primary);
-  cursor: pointer;
-  user-select: none;
-  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
-  transition-duration: var(--duration, 150ms);
-  transition-timing-function: var(--ease);
-}
-
-.access-toggle:hover:not(:has(input:disabled)) {
-  border-color: var(--color-brand-primary);
-  color: var(--color-brand-text);
-}
-
-.access-toggle input {
-  width: 14px;
-  height: 14px;
-  margin: 0;
-  accent-color: var(--color-brand-primary);
-  cursor: pointer;
-}
-
-.access-toggle.is-on {
-  border-color: var(--color-brand-primary);
-  background: var(--color-brand-primary-subtle);
-  color: var(--color-brand-text);
-}
-
-.access-toggle:has(input:disabled) {
-  opacity: 0.75;
-  cursor: not-allowed;
-}
-
 /* ── Sign-in Status Switch ──────────────────────────────────────────────── */
 
 .perm-check {
@@ -1170,136 +837,9 @@
   .rp-form-grid {
     grid-template-columns: 1fr;
   }
-
-  .rp-request-team-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 760px) {
-  .rp-matrix-wrap {
-    border: none;
-    background: none;
-    overflow: visible;
-  }
-
-  .rp-matrix,
-  .rp-matrix tbody,
-  .rp-matrix tr,
-  .rp-matrix th,
-  .rp-matrix td {
-    display: block;
-    width: auto;
-  }
-
-  .rp-matrix thead {
-    display: none;
-  }
-
-  .rp-matrix tbody tr {
-    padding: 10px 12px;
-    border: 1px solid var(--color-border-default);
-    border-radius: var(--radius-md, 8px);
-    background: var(--color-bg-elevated);
-  }
-
-  .rp-matrix tbody tr + tr {
-    margin-top: 8px;
-  }
-
-  .rp-matrix tbody .rp-matrix__row.has-inbox {
-    border-bottom: none;
-    border-radius: var(--radius-md, 8px) var(--radius-md, 8px) 0 0;
-  }
-
-  .rp-matrix tbody .rp-matrix__inbox-row {
-    margin-top: 0;
-    padding-top: 0;
-    border-top: none;
-    border-radius: 0 0 var(--radius-md, 8px) var(--radius-md, 8px);
-  }
-
-  .rp-matrix-wrap .rp-matrix tbody th,
-  .rp-matrix tbody td,
-  .rp-matrix__more,
-  .rp-matrix__admin > td,
-  .rp-matrix__inbox-row > td {
-    padding: 0;
-    border: none;
-    background: none !important;
-    box-shadow: none !important;
-  }
-
-  .rp-matrix tbody th {
-    margin-bottom: 8px;
-  }
-
-  .rp-matrix__row,
-  .rp-matrix__admin {
-    display: flex !important;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .rp-matrix__row > th,
-  .rp-matrix__admin > th {
-    flex: 1 0 100%;
-  }
-
-  .rp-matrix__row.is-active,
-  .rp-matrix__admin.is-active {
-    border-color: color-mix(in srgb, var(--color-brand-primary) 35%, transparent);
-    background: color-mix(in srgb, var(--color-brand-primary) 4%, var(--color-bg-elevated));
-  }
-
-  .rp-matrix__cell.is-empty,
-  .rp-matrix__none {
-    display: none !important;
-  }
-
-  .rp-matrix__cell,
-  .rp-matrix__more {
-    display: contents !important;
-  }
-
-  .rp-matrix__extras {
-    display: contents;
-  }
-
-  .rp-matrix-check {
-    width: auto;
-    height: auto;
-    gap: 6px;
-    padding: 5px 12px;
-    border: 1px solid var(--color-border-default);
-    border-radius: var(--radius-full, 999px);
-    font-size: max(0.75rem, var(--text-min-size));
-    font-weight: 600;
-    color: var(--color-text-primary);
-  }
-
-  .rp-matrix-check.is-on {
-    border-color: var(--color-brand-primary);
-    background: var(--color-brand-primary-subtle);
-    color: var(--color-brand-text);
-  }
-
-  .rp-matrix-check--all {
-    border-style: dashed;
-  }
-
-  .rp-matrix-check__text {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip: auto;
-  }
-
-  .rp-matrix__extras .access-toggle {
-    padding: 5px 12px;
-    font-size: max(0.75rem, var(--text-min-size));
-  }
 
   /* On phones the page already leaves room under the chat button, so the bar can use the full width. */
   .rp-actions--sticky {
@@ -1328,12 +868,6 @@
   }
 }
 
-@media (max-width: 640px) {
-  .rp-request-team-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
 .rp-email-change {
   display: grid;
   grid-template-columns: max-content 1fr;
@@ -1349,4 +883,201 @@
   margin: 0;
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+/* ── App access ─────────────────────────────────────────────────────────── */
+
+.app-access-admin {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md, 8px);
+  background: var(--color-bg-elevated);
+  cursor: pointer;
+}
+
+.app-access-admin.is-on {
+  border-color: var(--color-brand-primary);
+  background: var(--color-brand-primary-subtle);
+}
+
+.app-access-admin input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--color-brand-primary);
+}
+
+.app-access-admin strong,
+.app-access-admin .muted,
+.app-access__app strong,
+.app-access__app .muted {
+  display: block;
+  font-size: max(0.8125rem, var(--text-min-size));
+  line-height: 1.4;
+}
+
+.app-access-admin .muted,
+.app-access__app .muted {
+  font-size: var(--text-min-size);
+  font-weight: 400;
+}
+
+.app-access-count {
+  margin: 16px 0 8px;
+  font-size: max(0.8125rem, var(--text-min-size));
+  color: var(--color-text-secondary);
+}
+
+.app-access {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md, 8px);
+  background: var(--color-bg-elevated);
+}
+
+.app-access__row {
+  display: grid;
+  grid-template-columns: minmax(150px, 26%) minmax(0, 1fr) 96px;
+  gap: 8px 16px;
+  align-items: start;
+  padding: 14px;
+}
+
+.app-access__row + .app-access__row {
+  border-top: 1px solid var(--color-border-default);
+}
+
+.app-access__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.app-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  margin: 0;
+  padding: 4px 11px 4px 9px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm, 6px);
+  font-size: max(0.8125rem, var(--text-min-size));
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background-color var(--duration, 150ms) ease, border-color var(--duration, 150ms) ease;
+}
+
+.app-right input {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--color-brand-primary);
+  cursor: inherit;
+}
+
+.app-right small {
+  display: block;
+  font-size: var(--text-min-size);
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+.app-right:hover:not(:has(input:disabled)) {
+  border-color: var(--color-brand-primary);
+}
+
+.app-right.is-on {
+  border-color: color-mix(in srgb, var(--color-brand-primary) 45%, transparent);
+  background: var(--color-brand-primary-subtle);
+  color: var(--color-text-primary);
+}
+
+.app-right:has(input:disabled),
+.app-access-admin:has(input:disabled) {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.app-right:has(input:focus-visible),
+.app-access-admin:has(input:focus-visible) {
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: 1px;
+}
+
+.app-access__inbox {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--color-border-default);
+}
+
+.app-access__inbox p {
+  margin: 0 0 8px;
+  font-size: var(--text-min-size);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.app-access__inbox p strong {
+  color: var(--color-text-primary);
+}
+
+.app-access__inbox .app-access__chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+
+.app-access__state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  text-align: right;
+}
+
+/* The button's own padding would set its words in from the label above. */
+.app-access__state .btn {
+  margin-right: -11px;
+}
+
+.app-access__badge {
+  font-size: var(--text-min-size);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.is-full .app-access__badge,
+.is-some .app-access__badge {
+  color: var(--color-brand-text);
+}
+
+.app-access__edited {
+  font-size: var(--text-min-size);
+  font-weight: 600;
+  color: var(--status-warning-text);
+}
+
+@media (max-width: 767px) {
+  .app-access__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .app-access__rights {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .app-right {
+    min-height: 40px;
+  }
 }

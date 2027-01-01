@@ -59,6 +59,8 @@ export default function AdaptiveSelect({
   value,
   onChange,
   multiple = false,
+  /** Always allow typing, however short the list; by default only longer lists do. */
+  searchable = false,
   disabled = false,
   required = false,
   name,
@@ -210,7 +212,7 @@ export default function AdaptiveSelect({
         isMulti={multiple}
         isDisabled={disabled}
         isClearable={Boolean(emptyOption) && !required}
-        isSearchable={multiple ? choices.length > 6 : choices.length > 8}
+        isSearchable={searchable || choices.length > (multiple ? 6 : 8)}
         // Do not pass `required` — react-select injects a RequiredInput that
         // inherits app-wide input chrome and shows as a stray control.
         aria-required={required || undefined}

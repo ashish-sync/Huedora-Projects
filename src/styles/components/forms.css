@@ -180,13 +180,6 @@ label.required-field::after {
   align-items: start;
 }
 
-.arq-service-top-row {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-3, 12px) var(--space-4, 16px);
-  align-items: start;
-}
-
 /* Span modifiers across all modules */
 .form-span-2,
 .doc-span-2,
@@ -218,8 +211,6 @@ label.required-field::after {
 .vf-verify-grid .field,
 .logistics-prepare-grid .field,
 .arq-grid .field,
-.arq-service-top-row .field,
-.arq-asset-reason-row .field,
 .pm-section-grid .pm-field,
 .cd-form-grid .field {
   margin-bottom: 0;
@@ -227,10 +218,6 @@ label.required-field::after {
 
 /* Responsive grid wrapping for tablet & mobile */
 @media (max-width: 1023px) {
-  .arq-service-top-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .form-grid-3,
   .am-form-grid,
   .arq-grid,
@@ -250,7 +237,6 @@ label.required-field::after {
   .vf-photo-pair,
   .cd-form-grid,
   .arq-grid,
-  .arq-service-top-row,
   .logistics-form-grid,
   .pm-section-grid {
     grid-template-columns: 1fr;

@@ -161,13 +161,26 @@ select:not([multiple]):not([size]) option {
   opacity: 0.55;
 }
 
+/* Keep the clear button and arrow beside the value: react-select wraps them onto a second,
+   cut-off line, so an optional dropdown lost both once something was picked. */
+.adaptive-select-host .adaptive-select__control {
+  flex-wrap: nowrap;
+}
+
+.adaptive-select-host .adaptive-select__clear-indicator {
+  padding: 0;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.adaptive-select-host .adaptive-select__clear-indicator:hover {
+  color: var(--color-text-primary);
+}
+
 .adaptive-select--multi .adaptive-select__control {
   height: auto !important;
   min-height: var(--control-h) !important;
   max-height: none !important;
-  /* Keep chevron on the right — react-select defaults to flex-wrap:wrap,
-     which drops indicators under the tags at bottom-left. */
-  flex-wrap: nowrap !important;
   overflow: hidden !important;
   align-items: center !important;
 }

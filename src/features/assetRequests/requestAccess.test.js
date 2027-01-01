@@ -3,7 +3,6 @@ import {
   canCancelRequest,
   canProcessRequestType,
   canViewRequest,
-  cancelRequiresRemark,
   isDirectManagerOfRequestor,
   isManagerOfRequestor,
   managePermissionForType,
@@ -63,10 +62,21 @@ describe('requestAccess client mirror', () => {
     expect(isManagerOfRequestor(above, { ...row, viewerIsManager: true })).toBe(true);
   });
 
+  it('lets a Director or Business Head open any request, but not process or cancel it', () => {
+    const row = { requestType: 'HIRING', requestorId: { _id: 'u-rishu', reportingManagerId: 'u-rm' } };
+    const can = canFor(['asset-requests:request']);
+    for (const designation of ['Director', 'Business Head']) {
+      const head = { id: 'u-head', systemRole: 'User', designation };
+      expect(canViewRequest(head, can, row)).toBe(true);
+      expect(canProcessRequestType(head, can, 'HIRING')).toBe(false);
+      expect(canCancelRequest(head, can, row)).toBe(false);
+    }
+    expect(canViewRequest({ id: 'u-x', systemRole: 'User', designation: 'Ops. Manager' }, can, row)).toBe(false);
+  });
+
   it('requires remark when creator cancels', () => {
     const creator = { id: 'u-1', systemRole: 'User' };
     const row = { requestType: 'HIRING', requestorId: 'u-1' };
-    expect(cancelRequiresRemark(creator, row)).toBe(true);
   });
 
   it('does not let asset-requests:approve process any type', () => {

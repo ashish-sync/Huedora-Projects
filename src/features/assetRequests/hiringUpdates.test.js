@@ -84,6 +84,15 @@ describe('hiringUpdates client helpers', () => {
     ).toBe('Closed');
   });
 
+  it('never reads as accepted while approval is pending, and tells cancelled from refused', () => {
+    const label = (row) => requestDisplayStatus(row).label;
+    expect(label({ requestType: 'OTHER', status: 'REQUESTED', hiringProgress: 'IN_PROGRESS' })).toBe('Requested');
+    expect(label({ requestType: 'OTHER', status: 'APPROVED', hiringProgress: 'IN_PROGRESS' })).toBe('Accepted');
+    expect(label({ requestType: 'HIRING', status: 'REQUESTED', hiringProgress: 'IN_PROGRESS' })).toBe('Accepted');
+    expect(label({ requestType: 'OTHER', status: 'CANCELLED' })).toBe('Cancelled');
+    expect(hiringProgressOptionsForType('OTHER', 'REQUESTED').map((o) => o.value)).toEqual(['AWAITING_INFO', 'ON_HOLD']);
+  });
+
   it('detects open clarification for requestor reply window', () => {
     const row = {
       requestType: 'OTHER',

@@ -1,6 +1,7 @@
 /** Shared catalog for Master One hub + Request One “Master One Request”. */
 import { emailError, phoneError } from '../../shared/validation.js';
 import { PRODUCT_TYPES } from '../../shared/productTypes.js';
+import { SUPPLY_CATEGORIES } from '../agreements/contactPicklists.js';
 
 export { PRODUCT_TYPES };
 
@@ -75,7 +76,13 @@ export const MASTER_ENTITIES = [
     partyType: 'Vendor',
     fields: [
       { name: 'name', label: 'Legal Name', required: true },
-      { name: 'supplyCategory', label: 'Supply Category', required: true },
+      {
+        name: 'supplyCategory',
+        label: 'Supply Category',
+        required: true,
+        type: 'select',
+        options: SUPPLY_CATEGORIES.filter((option) => option !== 'Other'),
+      },
       { name: 'contactName', label: 'Contact Name' },
       { name: 'phone', label: 'Contact Number' },
       { name: 'email', label: 'Email Address' },
@@ -131,57 +138,22 @@ export const MASTER_ENTITIES = [
     apiPath: '/contacts',
     embedded: 'contacts',
     fields: [
-      { name: 'name', label: 'Name', required: true },
-      { name: 'email', label: 'Email' },
-      { name: 'contact', label: 'Contact' },
-      {
-        name: 'contactCategory',
-        label: 'Contact Category',
-        required: true,
-        type: 'select',
-        options: ['Resource', 'Client', 'Healthcare Worker'],
-      },
-      {
-        name: 'resourceType',
-        label: 'Association',
-        type: 'select',
-        // Options are category-aware (Resource vs Healthcare Worker incl. Service Provider).
-        source: 'contact-resource-types',
-      },
-      {
-        name: 'profession',
-        label: 'Profession / Role',
-        type: 'select',
-        options: [
-          'Technician',
-          'Phlebotomist',
-          'Dietician',
-          'Doctor',
-          'Nurse',
-          'Physio',
-          'Biomedical Engineer',
-          'Project Manager',
-          'Operations Executive',
-          'Human Resources',
-          'Finance',
-          'IT Support',
-          'Administration',
-          'Procurement',
-          'Other',
-          'Product Manager',
-          'Admin',
-          'Sales Executive',
-          'Service Engineer',
-          'Finance Executive',
-          'Owner / Proprietor',
-        ],
-      },
+      // Request One draws these with ContactRequestFields; the list is for checking and for showing the request.
+      { name: 'contactCategory', label: 'Contact Category', required: true },
+      { name: 'resourceType', label: 'Association' },
+      { name: 'profession', label: 'Profession / Role' },
+      { name: 'name', label: 'Full Name', required: true },
+      { name: 'email', label: 'Email ID' },
+      { name: 'contact', label: 'Contact Number', required: true },
       { name: 'organization', label: 'Organization Name' },
-      { name: 'city', label: 'City' },
-      { name: 'state', label: 'State' },
-      { name: 'address', label: 'Address', type: 'textarea' },
+      { name: 'dateOfBirth', label: 'Date of Birth' },
+      { name: 'address', label: 'Street Address' },
       { name: 'pinCode', label: 'PIN Code' },
+      { name: 'state', label: 'State' },
+      { name: 'city', label: 'City / District' },
       { name: 'panNumber', label: 'PAN Number' },
+      { name: 'aadhaarNumber', label: 'Aadhaar Number', masked: true },
+      { name: 'upiId', label: 'UPI ID' },
       { name: 'ifscCode', label: 'IFSC Code' },
       { name: 'bankName', label: 'Bank Name' },
       { name: 'accountNumber', label: 'Account Number' },
@@ -302,6 +274,40 @@ export function entitiesForModule(moduleId) {
   return MASTER_ENTITIES.filter((e) => e.module === moduleId);
 }
 
+/** What can be requested. Vendors go through Vendor Master; `parties` stays above only to show older requests. */
+const REQUESTABLE_ENTITY_IDS = [
+  'products',
+  'vendors',
+  'expense-categories',
+  'contacts',
+  'templates',
+  'signatures',
+  'pin-codes',
+];
+
+export function requestableEntitiesForModule(moduleId) {
+  return entitiesForModule(moduleId).filter((e) => REQUESTABLE_ENTITY_IDS.includes(e.id));
+}
+
+function shownValue(field, value) {
+  const text = String(value ?? '');
+  return field.masked && text.length > 4 ? `••••${text.slice(-4)}` : value;
+}
+
+/** What a Master One request asks to add, as label and value, for the people who decide on it. */
+export function masterRequestRows({ masterModule, masterEntity, masterPayload } = {}) {
+  const entity = getMasterEntity(masterEntity);
+  const payload = masterPayload && typeof masterPayload === 'object' ? masterPayload : {};
+  return [
+    { label: 'Module', value: MASTER_MODULES.find((m) => m.id === masterModule)?.label || masterModule },
+    { label: 'Master', value: entity?.label || masterEntity },
+    // A unit of measure is stored as an id, which means nothing to a reader.
+    ...(entity?.fields || [])
+      .filter((field) => field.name !== 'uomId')
+      .map((field) => ({ label: field.label, value: shownValue(field, payload[field.name]) })),
+  ].filter((row) => String(row.value ?? '').trim());
+}
+
 export function validateMasterPayload(entityId, payload = {}) {
   const entity = getMasterEntity(entityId);
   if (!entity) return 'Unknown master type';
@@ -315,19 +321,13 @@ export function validateMasterPayload(entityId, payload = {}) {
   if (entity.id === 'pin-codes') {
     const pin = String(payload.pinCode || '').replace(/\D+/g, '');
     if (!/^\d{6}$/.test(pin)) return 'PIN Code must be 6 digits';
-    if (!String(payload.stateId || '').trim() && !String(payload.state || '').trim()) {
-      return 'State is required';
-    }
-    if (!String(payload.districtId || '').trim() && !String(payload.district || '').trim()) {
-      return 'District is required';
-    }
+    if (!String(payload.stateId || '').trim()) return 'Select a State from the list';
+    if (!String(payload.districtId || '').trim()) return 'Select a District from the list';
   }
   if (entity.id === 'contacts') {
     const email = String(payload.email || '').trim();
     const phone = String(payload.contact || payload.phone || '').trim();
     const category = String(payload.contactCategory || '').trim();
-    if (!email && !phone) return 'Email or phone is required for a contact';
-    if (!category) return 'Contact Category is required';
     if (category === 'Resource' && !String(payload.resourceType || '').trim()) {
       return 'Association is required for Resource contacts';
     }
@@ -358,6 +358,8 @@ export function validateMasterPayload(entityId, payload = {}) {
         if (empPhoneErr) return `Employee ${i + 1}: ${empPhoneErr}`;
       }
     }
+    const upi = String(payload.upiId || '').trim();
+    if (upi && !upi.includes('@')) return 'UPI ID must contain @';
     if (email) {
       const err = emailError(email);
       if (err) return err;

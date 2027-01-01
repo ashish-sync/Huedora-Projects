@@ -126,7 +126,7 @@ describe('RolePermissionMasterPage Access Control', () => {
     await waitFor(() => expect(api).toHaveBeenCalledWith('/users/u1', expect.objectContaining({ method: 'PATCH', body: expect.objectContaining({ shift: 'C' }) })));
   });
 
-  it('renders Access Control with directory, KPIs, and Control Center', async () => {
+  it('renders Access Control with directory, KPIs, and App access', async () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter>
@@ -139,10 +139,41 @@ describe('RolePermissionMasterPage Access Control', () => {
     expect(screen.getByText('Priya Sharma (you)')).toBeTruthy();
     expect(screen.getByText('Aarav Patel')).toBeTruthy();
     await user.click(screen.getByRole('tab', { name: 'Access' }));
-    expect(screen.getByRole('heading', { name: 'Control Center' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'App access' })).toBeTruthy();
     expect(screen.getByText('Camp One')).toBeTruthy();
     expect(screen.getByText('Finance One')).toBeTruthy();
     expect(screen.getByText('Admin all Access')).toBeTruthy();
+  });
+
+  it('shows only the rights each app has, marks edits, and saves exactly what is ticked', async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter><RolePermissionMasterPage /></MemoryRouter>);
+    await screen.findByText('Priya Sharma (you)');
+    await user.click(screen.getByRole('tab', { name: 'Access' }));
+    await screen.findByText('Full access');
+    const finance = screen.getByText('Finance One').closest('li');
+    expect(within(finance).getAllByRole('checkbox').map((box) => box.getAttribute('aria-label'))).toEqual([
+      'View access for Finance One', 'Pay access for Finance One',
+    ]);
+    expect(within(finance).getByText('No access')).toBeTruthy();
+
+    await user.click(within(finance).getByLabelText('View access for Finance One'));
+    expect(within(finance).getByText('1 of 2')).toBeTruthy();
+    expect(screen.getAllByText('Edited')).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Clear all access for Camp One' }));
+    await user.click(screen.getByRole('button', { name: 'Update' }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith('/users/u1', expect.objectContaining({ method: 'PATCH', body: expect.objectContaining({ grantedPermissions: ['finance:read'] }) })));
+  });
+
+  it('hides the app list while someone has all access', async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter><RolePermissionMasterPage /></MemoryRouter>);
+    await screen.findByText('Priya Sharma (you)');
+    await user.click(screen.getByRole('tab', { name: 'Access' }));
+    await user.click(screen.getByRole('checkbox', { name: /Admin all Access/ }));
+    expect(screen.queryByText('Finance One')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(screen.getByText('Finance One')).toBeTruthy();
   });
 
   it('filters people using the directory search box', async () => {

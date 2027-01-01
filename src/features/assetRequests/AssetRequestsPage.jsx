@@ -50,11 +50,11 @@ import '../notifications/notifications.css';
 import '../assets/assetInventory.css';
 import {
   canCancelRequest,
-  cancelRequiresRemark,
   canMutateRequestAttachments,
   canProcessRequest,
   canViewRequest,
   isManagerOfRequestor,
+  isRequestAdmin,
   isRequestOwner,
 } from './requestAccess.js';
 import {
@@ -79,9 +79,10 @@ import {
 } from '../../shared/approvalAuthority.js';
 import {
   MASTER_MODULES,
-  entitiesForModule,
+  requestableEntitiesForModule,
   getMasterEntity,
   emptyMasterPayload,
+  masterRequestRows,
   validateMasterPayload,
 } from '../masters/masterCatalog.js';
 import {
@@ -106,16 +107,8 @@ import {
 import { normalizeHealthcareWorkers } from '../camps/utils/healthcareWorkers.js';
 import {
   isVendorContact,
-  resourceTypesForCategory,
-  professionsForCategory,
-  professionPicklistKey,
-  HEALTHCARE_WORKER_PROFESSIONS,
 } from '../agreements/contactPicklists.js';
-import ServiceProviderProfile from '../agreements/ServiceProviderProfile.jsx';
-import {
-  CONTACT_KYC_ACCEPT_ATTR,
-  CONTACT_KYC_HINT,
-} from '../agreements/contactKycUpload.js';
+import ContactRequestFields from './ContactRequestFields.jsx';
 import { StdDateTimeInput } from '../../components/ui/StdDateTimeInputs.jsx';
 
 const EMPTY_ARRAY = Object.freeze([]);
@@ -134,14 +127,14 @@ const SERVICE_TYPES = ['Hardware', 'Software', 'Calibration', 'Power', 'Cosmetic
 const LOGISTICS_KINDS = ['Fresh Dispatch', 'Inter Transfer', 'Recall / Pickup'];
 const TRANSPORT_MODES = ['Courier', 'Porter', 'Hand Delivery'];
 const LOGISTICS_PRIORITIES = ['High', 'Medium', 'Low'];
-const TRAINING_TYPES = [
-  'Fresh Training',
-  'Refresher Device',
-  'Non Device Refresher',
-  'L1 Troubleshooting',
-  'FTE onboarding',
-];
-const NON_DEVICE_REFRESHER = 'Non Device Refresher';
+/** How Training Details is filled for each training type: a device, a listed name, or typed text. */
+const TRAINING_ASKS = {
+  Device: { kind: 'device', missing: 'Select a device in Training Details.' },
+  'Non Device': { kind: 'name', missing: 'Select a category in Training Details.' },
+  'Client Product': { kind: 'text', placeholder: 'Enter client product', missing: 'Enter the client product in Training Details.' },
+  'FTE Onboarding': { kind: 'text', placeholder: 'Enter employee name', missing: 'Enter the employee name in Training Details.' },
+};
+const TRAINING_TYPES = Object.keys(TRAINING_ASKS);
 const NON_DEVICE_TRAINING_NAMES = [
   'Compliance & SOPs',
   'Software & Systems',
@@ -159,10 +152,6 @@ const REQUEST_STATUS_FILTERS = [
   { value: 'CANCELLED', label: 'Cancelled' },
 ];
 
-function isNonDeviceRefresher(trainingType) {
-  const value = String(trainingType || '').trim().toLowerCase();
-  return value === 'non device refresher' || value === 'refresher non device';
-}
 const HIRING_TYPES = ['Full Timer', 'Freelancer'];
 const HCW_TYPES = ['Phlebotomist', 'Technician', 'Dietician', 'Physio', 'Others'];
 const CAMP_TYPES = ['No Device', 'Light Device (1-5 KG)', 'Heavy Device (5-12 KG)'];
@@ -266,6 +255,7 @@ const EMPTY_FORM = {
   trainingProductId: '',
   trainingMode: '',
   traineeContactId: '',
+  traineeCity: '',
   traineeName: '',
   venue: '',
   amount: '',
@@ -534,8 +524,13 @@ function requestDetailFields(r) {
 
   if (r.requestType === 'TRAINING') {
     pushDetail(rows, 'Topic', r.trainingTopic);
-    pushDetail(rows, 'Training / asset', r.trainingName || r.assetName);
+    pushDetail(rows, 'Training details', r.trainingName || r.assetName);
     pushDetail(rows, 'Trainee', r.traineeName);
+    pushDetail(
+      rows,
+      'Client',
+      [r.clientName || r.clientCode, r.divisionTherapy, r.hiringMethod].filter(Boolean).join(' · ')
+    );
     pushDetail(rows, 'Priority', r.priority);
   }
 
@@ -604,24 +599,10 @@ function requestDetailFields(r) {
   }
 
   if (r.requestType === 'MASTER_ADD') {
-    pushDetail(rows, 'Module', r.masterModule);
-    pushDetail(
-      rows,
-      'Entity',
-      getMasterEntity(r.masterEntity)?.label || r.masterEntity
-    );
+    for (const { label, value } of masterRequestRows(r)) pushDetail(rows, label, value);
     pushDetail(rows, 'Created code', r.createdMasterCode);
     const mp = r.masterPayload && typeof r.masterPayload === 'object' ? r.masterPayload : {};
     if (r.masterEntity === 'contacts') {
-      pushDetail(rows, 'Name', mp.name);
-      pushDetail(rows, 'Contact Category', mp.contactCategory);
-      pushDetail(rows, 'Association', mp.resourceType);
-      pushDetail(rows, 'Contact', mp.contact || mp.phone);
-      pushDetail(rows, 'Email', mp.email);
-      pushDetail(rows, 'Profession / Role', mp.profession);
-      pushDetail(rows, 'Organization', mp.organization);
-      pushDetail(rows, 'State', mp.state);
-      pushDetail(rows, 'City', mp.city);
       const employees = Array.isArray(mp.providerEmployees) ? mp.providerEmployees : [];
       if (employees.length) {
         pushDetail(
@@ -767,8 +748,10 @@ export default function AssetRequestsPage() {
   const raisableMasters = MASTER_MODULES.filter((m) => canRequestMaster(can, m.id));
   const raisableTopics = Object.keys(OTHER_REQUEST_OPTIONS).filter((topic) => canRaiseTopic(can, topic));
   const canDeleteRequests = canDelete();
-  const authorityExempt = isApprovalAuthorityExempt(user, can);
+  const requestAdmin = isRequestAdmin(user, can);
+  const authorityExempt = requestAdmin || isApprovalAuthorityExempt(user, can);
   const userCanApproveRow = (row) => {
+    if (requestAdmin) return true;
     const subject =
       row?.requestorId && typeof row.requestorId === 'object'
         ? row.requestorId
@@ -978,6 +961,7 @@ export default function AssetRequestsPage() {
   const logisticsProductTypes = FALLBACK_PRODUCT;
   const logisticsProducts = logisticsMeta?.products || EMPTY_ARRAY;
   const logisticsUoms = logisticsMeta?.uoms || EMPTY_ARRAY;
+  const trainingAsks = TRAINING_ASKS[form.trainingTopic];
   const trainingDeviceProducts = useMemo(
     () =>
       logisticsProducts.filter(
@@ -1146,7 +1130,7 @@ export default function AssetRequestsPage() {
   );
 
   useEffect(() => {
-    if (form.requestType !== 'LOGISTICS' || !form.clientId) {
+    if (!['LOGISTICS', 'TRAINING'].includes(form.requestType) || !form.clientId) {
       setLogisticsDivisionPrograms([]);
       setLogisticsDivisionOptions([]);
       setLogisticsProgramsLoading(false);
@@ -1166,7 +1150,7 @@ export default function AssetRequestsPage() {
         setLogisticsDivisionPrograms(programs);
         setLogisticsDivisionOptions(divisions);
         setForm((prev) => {
-          if (prev.requestType !== 'LOGISTICS') return prev;
+          if (prev.requestType !== form.requestType) return prev;
           const cascaded = applyClientMasterCascade({
             programs,
             currentDivision: prev.divisionTherapy,
@@ -1221,6 +1205,96 @@ export default function AssetRequestsPage() {
       hiringMethod: pickSingleOption(methods),
       clientMasterId: '',
     }));
+  };
+
+  /** Client, Division and Method in one row, each narrowing the next. Goods requires them; Training does not. */
+  const clientFields = (required) => {
+    const mark = required ? ' *' : '';
+    return (
+      <div className="arq-flow">
+        <div className="field">
+          <label htmlFor="request-client">Client name{mark}</label>
+          <AdaptiveSelect
+            id="request-client"
+            required={required}
+            threshold={0}
+            searchable
+            placeholder="Search client…"
+            value={form.clientId}
+            onChange={(e) => pickLogisticsClient(e.target.value)}
+          >
+            <option value="">
+              {clients.length ? 'Select client' : 'No clients in Client Master'}
+            </option>
+            {clients.map((client) => (
+              <option key={client._id} value={client._id}>
+                {[client.name, client.code].filter(Boolean).join(' · ') ||
+                  String(client._id)}
+              </option>
+            ))}
+          </AdaptiveSelect>
+        </div>
+        <div className="field">
+          <label htmlFor="request-division">Division / Therapy{mark}</label>
+          <AdaptiveSelect
+            id="request-division"
+            required={required}
+            value={form.divisionTherapy}
+            disabled={!form.clientId || logisticsProgramsLoading}
+            onChange={(e) => pickLogisticsDivision(e.target.value)}
+          >
+            <option value="">
+              {!form.clientId
+                ? 'Select client first'
+                : logisticsProgramsLoading
+                  ? 'Loading…'
+                  : logisticsDivisionOptions.length
+                    ? 'Select division / therapy'
+                    : 'No divisions for this client'}
+            </option>
+            {logisticsDivisionOptions.map((division) => (
+              <option key={division} value={division}>
+                {division}
+              </option>
+            ))}
+          </AdaptiveSelect>
+        </div>
+        <div className="field">
+          <label htmlFor="request-method">Method{mark}</label>
+          <AdaptiveSelect
+            id="request-method"
+            required={required}
+            value={form.hiringMethod}
+            disabled={
+              !form.clientId ||
+              !form.divisionTherapy ||
+              logisticsProgramsLoading ||
+              !logisticsMethodOptions.length
+            }
+            onChange={(e) =>
+              setForm((prev) => ({ ...prev, hiringMethod: e.target.value }))
+            }
+          >
+            <option value="">
+              {!form.clientId
+                ? 'Select client first'
+                : !form.divisionTherapy
+                  ? 'Select division first'
+                  : logisticsProgramsLoading
+                    ? 'Loading…'
+                    : logisticsMethodOptions.length
+                      ? 'Select method'
+                      : 'No methods for this division'}
+            </option>
+            {logisticsMethodOptions.map((method) => (
+              <option key={method} value={method}>
+                {method}
+              </option>
+            ))}
+          </AdaptiveSelect>
+        </div>
+      </div>
+    );
   };
 
   const loadExpenseMaster = () =>
@@ -1386,6 +1460,7 @@ export default function AssetRequestsPage() {
   };
 
   const clearListFilters = () => {
+    if (focusId) setSearchParams({});
     setQ('');
     setTypeFilter('');
     setStatusFilter('');
@@ -1431,7 +1506,7 @@ export default function AssetRequestsPage() {
       type === 'MAINTENANCE' ||
       type === 'LOGISTICS';
     const needsVendors = type === 'LOGISTICS' || type === 'SERVICE' || type === 'REPAIR';
-    const needsClients = type === 'REIMBURSEMENT' || type === 'HIRING' || type === 'LOGISTICS';
+    const needsClients = ['REIMBURSEMENT', 'HIRING', 'LOGISTICS', 'TRAINING'].includes(type);
 
     if (needsContacts) {
       fetchDirectoryPeople()
@@ -1516,7 +1591,7 @@ export default function AssetRequestsPage() {
     }
     const firstMasterModule = raisableMasters[0]?.id || 'inventory';
     const defaultEntity =
-      requestType === 'MASTER_ADD' ? entitiesForModule(firstMasterModule)[0]?.id || 'products' : '';
+      requestType === 'MASTER_ADD' ? requestableEntitiesForModule(firstMasterModule)[0]?.id || 'products' : '';
     setForm((prev) => ({
       ...prev,
       requestType,
@@ -1551,7 +1626,7 @@ export default function AssetRequestsPage() {
             divisionTherapy: '',
           }
         : {}),
-      ...(requestType === 'LOGISTICS'
+      ...(['LOGISTICS', 'TRAINING', 'HIRING'].includes(requestType)
         ? {
             clientMasterId: '',
             clientId: '',
@@ -1562,7 +1637,7 @@ export default function AssetRequestsPage() {
             reason: '',
           }
         : {}),
-      ...(['TRAINING', 'HIRING', 'MASTER_ADD'].includes(requestType) ? { reason: '' } : {}),
+      ...(requestType === 'MASTER_ADD' ? { reason: '' } : {}),
       ...(requestType === 'MASTER_ADD'
         ? {
             masterModule: firstMasterModule,
@@ -1692,13 +1767,8 @@ export default function AssetRequestsPage() {
         setError('Select a training type.');
         return;
       }
-      if (isNonDeviceRefresher(form.trainingTopic)) {
-        if (!form.trainingName) {
-          setError('Select a training name.');
-          return;
-        }
-      } else if (!form.trainingProductId) {
-        setError('Select an asset / device name from Product Master.');
+      if (trainingAsks.kind === 'device' ? !form.trainingProductId : !form.trainingName.trim()) {
+        setError(trainingAsks.missing);
         return;
       }
       if (form.trainingMode === 'Physical' && (!form.traineeContactId || !form.venue)) {
@@ -1874,16 +1944,21 @@ export default function AssetRequestsPage() {
         }));
       }
       if (form.requestType === 'TRAINING') {
-        const nonDevice = isNonDeviceRefresher(form.trainingTopic);
+        const isDevice = trainingAsks?.kind === 'device';
         body.trainingTopic = form.trainingTopic;
-        body.trainingName = nonDevice ? form.trainingName : form.trainingName || undefined;
-        body.trainingProductId = nonDevice ? undefined : form.trainingProductId || undefined;
-        body.assetName = nonDevice ? '' : form.trainingName || '';
+        body.trainingName = form.trainingName.trim() || undefined;
+        body.trainingProductId = isDevice ? form.trainingProductId : undefined;
+        body.assetName = isDevice ? form.trainingName : '';
         body.trainingMode = form.trainingMode || undefined;
         body.traineeContactId = form.traineeContactId || undefined;
         body.traineeName = form.traineeName || undefined;
         body.venue = form.venue || undefined;
         body.preferredDate = form.preferredDate || undefined;
+        body.clientId = form.clientId || undefined;
+        body.clientName = form.clientName || undefined;
+        body.clientCode = form.clientCode || undefined;
+        body.divisionTherapy = form.divisionTherapy || undefined;
+        body.hiringMethod = form.hiringMethod || undefined;
       }
       if (form.requestType === 'REIMBURSEMENT') {
         body.amount = form.amount;
@@ -1965,11 +2040,12 @@ export default function AssetRequestsPage() {
         } else {
           body.masterPayload = rawMasterPayload;
         }
-        body.reason = form.reason || `Add ${getMasterEntity(form.masterEntity)?.label || form.masterEntity} to master`;
+        // The form asks for no note, and one typed under another request type must not go along.
+        body.reason = `Add ${getMasterEntity(form.masterEntity)?.label || form.masterEntity} to master`;
       }
 
       const created = await api('/asset-requests', { method: 'POST', body });
-      let savedMessage = 'Request submitted. Designated approvers have been notified.';
+      let savedMessage = 'Request submitted. The people who can act on it have been notified.';
       if (reimbursementBill && persistedRequestType === 'REIMBURSEMENT') {
         try {
           const billBody = new FormData();
@@ -2108,6 +2184,29 @@ export default function AssetRequestsPage() {
     }
   };
 
+  /** A bill or attachment that did not upload with the request, which approval may be waiting for. */
+  const uploadRequestFile = (request, kind) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    if (kind === 'bill') input.accept = 'image/*,.pdf';
+    else if (request.masterEntity === 'templates') input.accept = '.docx';
+    input.onchange = async () => {
+      if (!input.files?.[0]) return;
+      setError('');
+      setMsg('');
+      try {
+        const body = new FormData();
+        body.append(kind, input.files[0]);
+        await api(`/asset-requests/${request._id}/${kind}`, { method: 'POST', body });
+        setMsg(`${kind === 'bill' ? 'Bill' : 'Attachment'} uploaded for ${request.requestNumber}.`);
+        await load();
+      } catch (err) {
+        setError(err.message);
+      }
+    };
+    input.click();
+  };
+
   const generateImageLink = async (request) => {
     setError('');
     setMsg('');
@@ -2153,8 +2252,8 @@ export default function AssetRequestsPage() {
     if (!cancelConfirmTarget) return;
     const req = cancelConfirmTarget;
     const remark = String(cancelReason || '').trim();
-    if (cancelRequiresRemark(user, req) && !remark) {
-      setError('Enter a remark before cancelling your request.');
+    if (!remark) {
+      setError('Enter a remark before cancelling this request.');
       return;
     }
     setCancelBusy(true);
@@ -2202,7 +2301,7 @@ export default function AssetRequestsPage() {
     }
   };
 
-  const openReject = (request, mode = 'reject') => {
+  const openReject = (request) => {
     setError('');
     setRejectReason('');
     setRejectTarget({
@@ -2210,12 +2309,12 @@ export default function AssetRequestsPage() {
       id: request._id,
       requestNumber: request.requestNumber || request._id,
       requestType: request.requestType,
-      mode: mode === 'cancel' ? 'cancel' : 'reject',
+      mode: 'reject',
       items: [
         {
           id: request._id,
           requestNumber: request.requestNumber || request._id,
-          mode: mode === 'cancel' ? 'cancel' : 'reject',
+          mode: 'reject',
         },
       ],
     });
@@ -2445,7 +2544,7 @@ export default function AssetRequestsPage() {
     const current = String(request?.hiringProgress || '').toUpperCase();
     const progress = ['IN_PROGRESS', 'AWAITING_INFO', 'ON_HOLD'].includes(current)
       ? current
-      : 'IN_PROGRESS';
+      : hiringProgressOptionsForType(request?.requestType, request?.status)[0].value;
     setHiringUpdateForm({
       kind: 'STATUS',
       progress,
@@ -2784,18 +2883,12 @@ export default function AssetRequestsPage() {
             {processTarget.requestType === 'MASTER_ADD' ? (
               <>
                 <dl className="arq-request-details">
-                  <div className="arq-request-details__row">
-                    <dt>Module</dt>
-                    <dd>{processTarget.masterModule || '-'}</dd>
-                  </div>
-                  <div className="arq-request-details__row">
-                    <dt>Entity</dt>
-                    <dd>
-                      {getMasterEntity(processTarget.masterEntity)?.label ||
-                        processTarget.masterEntity ||
-                        '-'}
-                    </dd>
-                  </div>
+                  {masterRequestRows(processTarget).map(({ label, value }) => (
+                    <div key={label} className="arq-request-details__row">
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
                 </dl>
             <div className="field">
                   <label htmlFor="arq-process-remark">Remark *</label>
@@ -3129,7 +3222,7 @@ export default function AssetRequestsPage() {
           ) : null}
           <div className="arq-grid">
             {form.requestType === 'SERVICE' && form.serviceType !== 'Maintenance' ? (
-              <div className="arq-service-top-row arq-span">
+              <div className="arq-flow">
                 <div className="field">
                   <label>Request Type *</label>
                   <AdaptiveSelect required value={form.requestType} onChange={(e) => setType(e.target.value)}>
@@ -3190,7 +3283,7 @@ export default function AssetRequestsPage() {
                 />
               </div>
             ) : form.requestType === 'LOGISTICS' ? (
-              <div className="arq-service-top-row arq-span">
+              <div className="arq-flow">
                 <div className="field">
                   <label>Request Type *</label>
                   <AdaptiveSelect required value={form.requestType} onChange={(e) => setType(e.target.value)}>
@@ -3265,9 +3358,19 @@ export default function AssetRequestsPage() {
                     ))}
                   </AdaptiveSelect>
                 </div>
+                <div className="field form-span-2">
+                  <label htmlFor="logistics-remarks">Remarks</label>
+                  <input
+                    id="logistics-remarks"
+                    type="text"
+                    value={form.reason}
+                    onChange={(e) => setForm({ ...form, reason: e.target.value })}
+                    placeholder="Add a short note"
+                  />
+                </div>
               </div>
             ) : form.requestType === 'HIRING' ? (
-              <div className="arq-service-top-row arq-span">
+              <div className="arq-flow">
                 <div className="field">
                   <label>Request Type *</label>
                   <AdaptiveSelect required value={form.requestType} onChange={(e) => setType(e.target.value)}>
@@ -3322,7 +3425,7 @@ export default function AssetRequestsPage() {
                 </div>
               </div>
             ) : form.requestType === 'MASTER_ADD' ? (
-              <div className="arq-finance-meta-row arq-span">
+              <div className="arq-flow">
                 <div className="field">
                   <label>Request Type *</label>
                   <AdaptiveSelect required value={form.requestType} onChange={(e) => setType(e.target.value)}>
@@ -3340,7 +3443,7 @@ export default function AssetRequestsPage() {
                     value={form.masterModule}
                     onChange={(e) => {
                       const moduleId = e.target.value;
-                      const first = entitiesForModule(moduleId)[0];
+                      const first = requestableEntitiesForModule(moduleId)[0];
                       setForm((prev) => ({
                         ...prev,
                         masterModule: moduleId,
@@ -3374,7 +3477,7 @@ export default function AssetRequestsPage() {
                       if (otherAttachmentRef.current) otherAttachmentRef.current.value = '';
                     }}
                   >
-                    {entitiesForModule(form.masterModule).map((ent) => (
+                    {requestableEntitiesForModule(form.masterModule).map((ent) => (
                       <option key={ent.id} value={ent.id}>
                         {ent.label}
                       </option>
@@ -3660,100 +3763,7 @@ export default function AssetRequestsPage() {
                     setForm={setForm}
                   />
                 )}
-                {form.logisticsProductsConfirmed ? (
-                  <div className="arq-asset-reason-row arq-span arq-logistics-client-row">
-                    <div className="field">
-                      <label htmlFor="logistics-client-name">Client name *</label>
-                      <AdaptiveSelect
-                        id="logistics-client-name"
-                        required
-                        threshold={1}
-                        placeholder="Search client…"
-                        value={form.clientId}
-                        onChange={(e) => pickLogisticsClient(e.target.value)}
-                      >
-                        <option value="">
-                          {clients.length ? 'Select client' : 'No clients in Client Master'}
-                        </option>
-                        {clients.map((client) => (
-                          <option key={client._id} value={client._id}>
-                            {[client.name, client.code].filter(Boolean).join(' · ') ||
-                              String(client._id)}
-                          </option>
-                        ))}
-                      </AdaptiveSelect>
-                    </div>
-                    <div className="field">
-                      <label htmlFor="logistics-division">Division / Therapy *</label>
-                      <AdaptiveSelect
-                        id="logistics-division"
-                        required
-                        value={form.divisionTherapy}
-                        disabled={!form.clientId || logisticsProgramsLoading}
-                        onChange={(e) => pickLogisticsDivision(e.target.value)}
-                      >
-                        <option value="">
-                          {!form.clientId
-                            ? 'Select client first'
-                            : logisticsProgramsLoading
-                              ? 'Loading…'
-                              : logisticsDivisionOptions.length
-                                ? 'Select division / therapy'
-                                : 'No divisions for this client'}
-                        </option>
-                        {logisticsDivisionOptions.map((division) => (
-                          <option key={division} value={division}>
-                            {division}
-                          </option>
-                        ))}
-                      </AdaptiveSelect>
-                    </div>
-                    <div className="field">
-                      <label htmlFor="logistics-method">Method *</label>
-                      <AdaptiveSelect
-                        id="logistics-method"
-                        required
-                        value={form.hiringMethod}
-                        disabled={
-                          !form.clientId ||
-                          !form.divisionTherapy ||
-                          logisticsProgramsLoading ||
-                          !logisticsMethodOptions.length
-                        }
-                        onChange={(e) =>
-                          setForm((prev) => ({ ...prev, hiringMethod: e.target.value }))
-                        }
-                      >
-                        <option value="">
-                          {!form.clientId
-                            ? 'Select client first'
-                            : !form.divisionTherapy
-                              ? 'Select division first'
-                              : logisticsProgramsLoading
-                                ? 'Loading…'
-                                : logisticsMethodOptions.length
-                                  ? 'Select method'
-                                  : 'No methods for this division'}
-                        </option>
-                        {logisticsMethodOptions.map((method) => (
-                          <option key={method} value={method}>
-                            {method}
-                          </option>
-                        ))}
-                      </AdaptiveSelect>
-                    </div>
-                    <div className="field">
-                      <label htmlFor="logistics-remarks">Remarks</label>
-                      <input
-                        id="logistics-remarks"
-                        type="text"
-                        value={form.reason}
-                        onChange={(e) => setForm({ ...form, reason: e.target.value })}
-                        placeholder="Add a short note"
-                      />
-                    </div>
-                  </div>
-                ) : null}
+                {form.logisticsProductsConfirmed ? clientFields(true) : null}
               </>
             )}
 
@@ -3767,13 +3777,12 @@ export default function AssetRequestsPage() {
                     value={form.trainingTopic}
                     onChange={(e) => {
                       const trainingTopic = e.target.value;
-                      const nonDevice = isNonDeviceRefresher(trainingTopic);
                       setForm((prev) => ({
                         ...prev,
                         trainingTopic,
                         trainingName: '',
                         trainingProductId: '',
-                        assetName: nonDevice ? '' : prev.assetName,
+                        assetName: '',
                       }));
                     }}
                   >
@@ -3785,27 +3794,11 @@ export default function AssetRequestsPage() {
                     ))}
                   </AdaptiveSelect>
                 </div>
-                {form.trainingTopic && isNonDeviceRefresher(form.trainingTopic) ? (
-                  <div className="field">
-                    <label>Training Name *</label>
+                <div className="field">
+                  <label htmlFor="training-details">Training Details *</label>
+                  {trainingAsks?.kind === 'device' ? (
                     <AdaptiveSelect
-                      required
-                      value={form.trainingName}
-                      onChange={(e) => setForm({ ...form, trainingName: e.target.value })}
-                    >
-                      <option value="">Select training name</option>
-                      {NON_DEVICE_TRAINING_NAMES.map((name) => (
-                        <option key={name} value={name}>
-                          {name}
-                        </option>
-                      ))}
-                    </AdaptiveSelect>
-                  </div>
-                ) : null}
-                {form.trainingTopic && !isNonDeviceRefresher(form.trainingTopic) ? (
-                  <div className="field">
-                    <label>Asset / Device name *</label>
-                    <AdaptiveSelect
+                      id="training-details"
                       required
                       threshold={1}
                       placeholder="Search Product Master…"
@@ -3835,19 +3828,42 @@ export default function AssetRequestsPage() {
                         </option>
                       ))}
                     </AdaptiveSelect>
-                  </div>
-                ) : null}
+                  ) : trainingAsks?.kind === 'name' ? (
+                    <AdaptiveSelect
+                      id="training-details"
+                      required
+                      value={form.trainingName}
+                      onChange={(e) => setForm({ ...form, trainingName: e.target.value })}
+                    >
+                      <option value="">Select category</option>
+                      {NON_DEVICE_TRAINING_NAMES.map((name) => (
+                        <option key={name} value={name}>
+                          {name}
+                        </option>
+                      ))}
+                    </AdaptiveSelect>
+                  ) : (
+                    <input
+                      id="training-details"
+                      type="text"
+                      required
+                      disabled={!trainingAsks}
+                      value={form.trainingName}
+                      onChange={(e) => setForm({ ...form, trainingName: e.target.value })}
+                      placeholder={trainingAsks?.placeholder || 'Select training type first'}
+                    />
+                  )}
+                </div>
                 <div className="field">
                   <label>Mode</label>
                   <AdaptiveSelect
                     value={form.trainingMode}
                     onChange={(e) => {
                       const mode = e.target.value;
-                      const trainee = contactsById.get(form.traineeContactId);
                       setForm((prev) => ({
                         ...prev,
                         trainingMode: mode,
-                        venue: mode === 'Physical' ? trainee?.city || '' : '',
+                        venue: mode === 'Physical' ? prev.traineeCity : '',
                       }));
                     }}
                   >
@@ -3860,12 +3876,16 @@ export default function AssetRequestsPage() {
                   </AdaptiveSelect>
                 </div>
                 <div className="field">
-                  <label>
+                  <label htmlFor="training-trainee">
                     Trainee name
                     {form.trainingMode === 'Physical' ? ' *' : ''}
                   </label>
                   <AdaptiveSelect
+                    id="training-trainee"
                     required={form.trainingMode === 'Physical'}
+                    threshold={0}
+                    searchable
+                    placeholder="Search or select trainee…"
                     value={form.traineeContactId}
                     onChange={(e) => {
                       const trainee = contactsById.get(e.target.value);
@@ -3873,6 +3893,7 @@ export default function AssetRequestsPage() {
                         ...prev,
                         traineeContactId: e.target.value,
                         traineeName: trainee?.name || '',
+                        traineeCity: trainee?.city || '',
                         venue: prev.trainingMode === 'Physical' ? trainee?.city || '' : '',
                       }));
                     }}
@@ -3885,6 +3906,12 @@ export default function AssetRequestsPage() {
                     ))}
                   </AdaptiveSelect>
                 </div>
+                <DateInput
+                  label="Preferred date"
+                  value={form.preferredDate}
+                  onChange={(value) => setForm({ ...form, preferredDate: value })}
+                />
+                {clientFields(false)}
                 {form.trainingMode === 'Physical' && (
                   <div className="field">
                     <label>Location (Trainee city)</label>
@@ -3895,11 +3922,6 @@ export default function AssetRequestsPage() {
                     />
                   </div>
                 )}
-                <DateInput
-                  label="Preferred date"
-                  value={form.preferredDate}
-                  onChange={(value) => setForm({ ...form, preferredDate: value })}
-                />
               </>
             )}
 
@@ -3960,7 +3982,7 @@ export default function AssetRequestsPage() {
                     </AdaptiveSelect>
                   )}
                 </div>
-                <div className="arq-finance-meta-row arq-span">
+                <div className="arq-flow">
                 <div className="field">
                   <label>Raised For *</label>
                   <AdaptiveSelect
@@ -3981,7 +4003,7 @@ export default function AssetRequestsPage() {
                   </AdaptiveSelect>
                 </div>
                 <div className="field">
-                  <label>Associate this expense with a Client?</label>
+                  <label>Associate with a client?</label>
                   <AdaptiveSelect
                     value={form.associateWithClient}
                     onChange={(e) => {
@@ -4001,16 +4023,6 @@ export default function AssetRequestsPage() {
                     <option value="YES">Yes</option>
                   </AdaptiveSelect>
                 </div>
-                  <div className="field">
-                    <label htmlFor="reimbursement-remarks">Remarks</label>
-                    <input
-                      id="reimbursement-remarks"
-                      type="text"
-                      value={form.reason}
-                      onChange={(e) => setForm({ ...form, reason: e.target.value })}
-                      placeholder="Optional notes about this expense"
-                    />
-                  </div>
                 </div>
                 {form.raisedFor === 'OTHER' ? (
                   <div className="field">
@@ -4081,13 +4093,23 @@ export default function AssetRequestsPage() {
                   />
                   <span className="muted mono-sm">Upload an image or PDF.</span>
                 </div>
+                <div className={['field', 'field arq-span', 'field form-span-2'][Number(form.raisedFor === 'OTHER') + Number(form.associateWithClient === 'YES')]}>
+                  <label htmlFor="reimbursement-remarks">Remarks</label>
+                  <input
+                    id="reimbursement-remarks"
+                    type="text"
+                    value={form.reason}
+                    onChange={(e) => setForm({ ...form, reason: e.target.value })}
+                    placeholder="Optional notes about this expense"
+                  />
+                </div>
               </>
             )}
 
             {/* -- Hiring -- */}
             {form.requestType === 'HIRING' && (
               <>
-                <div className="arq-service-top-row arq-span arq-hiring-loc-row">
+                <div className="arq-flow">
                   <div className="field">
                     <label>Method *</label>
                     <OtherAwareSelect
@@ -4124,7 +4146,7 @@ export default function AssetRequestsPage() {
                     }
                   />
                 </div>
-                <div className="arq-asset-reason-row arq-span">
+                <div className="arq-flow">
                   <div className="field">
                     <label>Budget minimum (INR) *</label>
                     <input
@@ -4147,7 +4169,7 @@ export default function AssetRequestsPage() {
                       onChange={(e) => setForm({ ...form, budgetMax: e.target.value })}
                     />
                   </div>
-                  <div className="field arq-reason-field">
+                  <div className="field form-span-2">
                     <label htmlFor="hiring-remarks">Remarks</label>
                     <input
                       id="hiring-remarks"
@@ -4164,133 +4186,35 @@ export default function AssetRequestsPage() {
             {/* -- Master One Request -- */}
             {form.requestType === 'MASTER_ADD' && (
               <>
-                <div className="field arq-span">
-                  <p className="muted" style={{ margin: 0 }}>
-                    On approval the record is created in Master One.
-                  </p>
-                </div>
-                {(getMasterEntity(form.masterEntity)?.id === 'pin-codes'
+                {form.masterEntity === 'contacts' && (
+                  <ContactRequestFields
+                    value={form.masterPayload || {}}
+                    onChange={(patch) =>
+                      setForm((prev) => ({ ...prev, masterPayload: { ...(prev.masterPayload || {}), ...patch } }))
+                    }
+                  />
+                )}
+                {(['pin-codes', 'contacts'].includes(form.masterEntity)
                   ? []
                   : getMasterEntity(form.masterEntity)?.fields || []
-                )
-                  .filter((field) => {
-                    if (form.masterEntity === 'contacts') {
-                      if (['state', 'city', 'pinCode', 'district'].includes(field.name)) {
-                        return false;
-                      }
-                      const category = String(form.masterPayload?.contactCategory || '');
-                      if (field.name === 'resourceType') {
-                        return category === 'Resource' || category === 'Healthcare Worker';
-                      }
-                      if (field.name === 'organization') {
-                        return category === 'Client';
-                      }
-                    }
-                    return true;
-                  })
-                  .map((field) => {
-                  const contactCategory = String(form.masterPayload?.contactCategory || '');
-                  const isHcwProvider =
-                    form.masterEntity === 'contacts'
-                    && contactCategory === 'Healthcare Worker'
-                    && String(form.masterPayload?.resourceType || '') === 'Service Provider';
-                  const fieldLabel =
-                    form.masterEntity === 'contacts' && field.name === 'name' && isHcwProvider
-                      ? 'Agency / provider name'
-                      : field.label;
-                  const resourceTypeRequired =
-                    field.name === 'resourceType'
-                    && (contactCategory === 'Resource' || contactCategory === 'Healthcare Worker');
-                  const contactRequired = isHcwProvider && field.name === 'contact';
-                  return (
+                ).map((field) => (
                   <div className="field" key={field.name}>
                     <label>
-                      {fieldLabel}
-                      {field.required || resourceTypeRequired || contactRequired ? ' *' : ''}
+                      {field.label}
+                      {field.required ? ' *' : ''}
                     </label>
-                    {field.type === 'select' && field.source === 'contact-resource-types' ? (
-                      <OtherAwareSelect
-                        required={resourceTypeRequired}
-                        picklistKey={
-                          contactCategory === 'Healthcare Worker'
-                            ? 'contact.hcwResourceType'
-                            : 'contact.resourceType'
-                        }
-                        source="contact-directory"
-                        options={resourceTypesForCategory(contactCategory)}
-                        value={form.masterPayload?.resourceType || ''}
-                        onChange={(e) => {
-                          const nextType = e.target.value;
-                          setForm((prev) => ({
-                            ...prev,
-                            masterPayload: {
-                              ...(prev.masterPayload || {}),
-                              resourceType: nextType,
-                              providerEmployees:
-                                contactCategory === 'Healthcare Worker'
-                                && nextType === 'Service Provider'
-                                  ? (Array.isArray(prev.masterPayload?.providerEmployees)
-                                    && prev.masterPayload.providerEmployees.length
-                                      ? prev.masterPayload.providerEmployees
-                                      : [])
-                                  : [],
-                            },
-                          }));
-                        }}
-                      />
-                    ) : field.type === 'select' && field.name === 'profession' && form.masterEntity === 'contacts' ? (
-                      <OtherAwareSelect
-                        picklistKey={professionPicklistKey(contactCategory)}
-                        source="contact-directory"
-                        options={professionsForCategory(contactCategory)}
-                        value={form.masterPayload?.profession || ''}
-                        onChange={(e) =>
-                          setForm((prev) => ({
-                            ...prev,
-                            masterPayload: {
-                              ...(prev.masterPayload || {}),
-                              profession: e.target.value,
-                            },
-                          }))
-                        }
-                      />
-                    ) : field.type === 'select' && field.options ? (
+                    {field.type === 'select' && field.options ? (
                       <AdaptiveSelect
                         required={!!field.required}
                         value={form.masterPayload?.[field.name] || ''}
                         onChange={(e) =>
-                          setForm((prev) => {
-                            const nextValue = e.target.value;
-                            const masterPayload = {
+                          setForm((prev) => ({
+                            ...prev,
+                            masterPayload: {
                               ...(prev.masterPayload || {}),
-                              [field.name]: nextValue,
-                            };
-                            // Client contacts never store PIN; drop any tagged value on switch.
-                            if (
-                              form.masterEntity === 'contacts'
-                              && field.name === 'contactCategory'
-                            ) {
-                              if (nextValue === 'Client') {
-                                masterPayload.pinCode = '';
-                                masterPayload.resourceType = '';
-                                masterPayload.providerEmployees = [];
-                              } else {
-                                const nextResourceTypes = resourceTypesForCategory(nextValue);
-                                if (!nextResourceTypes.includes(String(masterPayload.resourceType || ''))) {
-                                  masterPayload.resourceType = '';
-                                }
-                                if (
-                                  !(
-                                    nextValue === 'Healthcare Worker'
-                                    && masterPayload.resourceType === 'Service Provider'
-                                  )
-                                ) {
-                                  masterPayload.providerEmployees = [];
-                                }
-                              }
-                            }
-                            return { ...prev, masterPayload };
-                          })
+                              [field.name]: e.target.value,
+                            },
+                          }))
                         }
                       >
                         <option value="">Select…</option>
@@ -4365,10 +4289,7 @@ export default function AssetRequestsPage() {
                     ) : (
                       <input
                         type="text"
-                        required={
-                          !!field.required
-                          || (isHcwProvider && field.name === 'contact')
-                        }
+                        required={!!field.required}
                         value={form.masterPayload?.[field.name] || ''}
                         onChange={(e) =>
                           setForm((prev) => ({
@@ -4382,94 +4303,14 @@ export default function AssetRequestsPage() {
                         placeholder={
                           field.type === 'textarea'
                             ? `Enter ${String(field.label || field.name).toLowerCase()}`
-                            : isHcwProvider && field.name === 'name'
-                              ? 'Agency / provider name'
-                              : undefined
+                            : undefined
                         }
                       />
                     )}
                   </div>
-                  );
-                  })}
-                {form.masterEntity === 'contacts' && (() => {
-                  // Match Contact Directory: PIN-first tags State + City/District from Pin Master.
-                  // Clients do not store PIN (server clears it); keep State/City only for them.
-                  const contactCategory = String(form.masterPayload?.contactCategory || '');
-                  const isHcwProvider =
-                    contactCategory === 'Healthcare Worker'
-                    && String(form.masterPayload?.resourceType || '') === 'Service Provider';
-                  const tagPin = contactCategory !== 'Client' && Boolean(contactCategory);
-                  return (
-                  <>
-                  <div className="field arq-span">
-                    <LocationCascade
-                      required={isHcwProvider}
-                      showDistrict={false}
-                      showPin={tagPin}
-                      pinFirst={tagPin}
-                      pinInputOnly={tagPin}
-                      pinRequired={false}
-                      labels={{ state: 'State', city: 'City / District' }}
-                      value={{
-                        stateId: form.masterPayload?.stateId || '',
-                        districtId: form.masterPayload?.districtId || '',
-                        cityId: form.masterPayload?.cityId || '',
-                        state: form.masterPayload?.state || '',
-                        district: form.masterPayload?.district || '',
-                        city: form.masterPayload?.city || '',
-                        pinCode: tagPin ? form.masterPayload?.pinCode || '' : '',
-                      }}
-                      onChange={(loc) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          masterPayload: {
-                            ...(prev.masterPayload || {}),
-                            stateId: loc.stateId || '',
-                            districtId: loc.districtId || '',
-                            cityId: loc.cityId || '',
-                            state: loc.state || '',
-                            district: loc.district || '',
-                            city: loc.city || '',
-                            pinCode: tagPin ? loc.pinCode || '' : '',
-                          },
-                        }))
-                      }
-                    />
-                  </div>
-                  {isHcwProvider ? (
-                    <div className="field arq-span">
-                      <label>Employee Details</label>
-                      <ServiceProviderProfile
-                        form={{
-                          providerEmployees: Array.isArray(form.masterPayload?.providerEmployees)
-                            ? form.masterPayload.providerEmployees
-                            : [],
-                        }}
-                        professionOptions={HEALTHCARE_WORKER_PROFESSIONS}
-                        allowPendingUploads
-                        uploadAccept={CONTACT_KYC_ACCEPT_ATTR}
-                        uploadHint={CONTACT_KYC_HINT}
-                        onEmployeesChange={(providerEmployees) =>
-                          setForm((prev) => ({
-                            ...prev,
-                            masterPayload: {
-                              ...(prev.masterPayload || {}),
-                              providerEmployees,
-                            },
-                          }))
-                        }
-                      />
-                      <p className="muted" style={{ margin: '0.5rem 0 0' }}>
-                        Educational certificate file names are kept on the request. After approval,
-                        upload the files on the Service Provider in Contact Directory.
-                      </p>
-                    </div>
-                  ) : null}
-                  </>
-                  );
-                })()}
+                ))}
                 {form.masterEntity === 'pin-codes' && (
-                  <div className="field arq-span">
+                  <div className="arq-flow">
                     <LocationCascade
                       required
                       pinFirst
@@ -4478,7 +4319,6 @@ export default function AssetRequestsPage() {
                       districtRequired
                       showDistrict
                       showCity={false}
-                      showZone
                       showMappedPinPreview
                       showPinCountsInOptions
                       value={{
@@ -4507,7 +4347,7 @@ export default function AssetRequestsPage() {
                   </div>
                 )}
                 {getMasterEntity(form.masterEntity)?.docxUpload ? (
-                  <div className="field arq-span">
+                  <div className="field">
                     <label>Word template (.docx) *</label>
                     <FilePicker
                       ref={otherAttachmentRef}
@@ -4516,15 +4356,6 @@ export default function AssetRequestsPage() {
                     />
                   </div>
                 ) : null}
-                <div className="field">
-                  <label>Note (optional)</label>
-                  <input
-                    type="text"
-                    value={form.reason}
-                    onChange={(e) => setForm({ ...form, reason: e.target.value })}
-                    placeholder="Why this master is needed"
-                  />
-                </div>
               </>
             )}
 
@@ -4586,16 +4417,8 @@ export default function AssetRequestsPage() {
               </>
             )}
 
-            {form.requestType === 'SERVICE' && form.serviceType !== 'Maintenance' && form.assetId ? (
-              <div className="arq-span">
-                <p className="field-hint muted">
-                  Clients cannot book this asset from the moment you submit, until it is marked repaired.
-                </p>
-                <RepairBookingsNotice assetId={form.assetId} returnDate={form.expectedDate} />
-              </div>
-            ) : null}
             {needsAsset ? (
-              <div className="arq-asset-reason-row arq-span">
+              <div className="arq-flow">
                 <div className="field">
                   <label>{FIELD.ASSET_NAME} *</label>
                   <AdaptiveSelect
@@ -4633,7 +4456,7 @@ export default function AssetRequestsPage() {
                 {!['TRAINING', 'REIMBURSEMENT', 'HIRING', 'MASTER_ADD', 'LOGISTICS'].includes(
                   form.requestType
                 ) ? (
-                  <div className="field arq-reason-field">
+                  <div className="field arq-span">
                     <label>Remarks</label>
                     <input
                       type="text"
@@ -4647,7 +4470,7 @@ export default function AssetRequestsPage() {
             ) : !['TRAINING', 'REIMBURSEMENT', 'HIRING', 'MASTER_ADD', 'LOGISTICS'].includes(
                 form.requestType
               ) ? (
-              <div className="field arq-reason-field">
+              <div className="field form-span-2">
                 <label>Remarks</label>
                 <input
                   type="text"
@@ -4657,13 +4480,17 @@ export default function AssetRequestsPage() {
                 />
               </div>
             ) : null}
+            {form.requestType === 'SERVICE' && form.serviceType !== 'Maintenance' && form.assetId ? (
+              <div className="arq-span">
+                <p className="field-hint muted">
+                  Clients cannot book this asset from the moment you submit, until it is marked repaired.
+                </p>
+                <RepairBookingsNotice assetId={form.assetId} returnDate={form.expectedDate} />
+              </div>
+            ) : null}
           </div>
-          {form.requestType === 'MASTER_ADD' || needsAsset ? (
-            <p className="muted arq-hint">
-              {form.requestType === 'MASTER_ADD'
-                ? 'On approval, the requested master record is created automatically in Master One.'
-                : 'Custodian details auto-fill when a unique asset match is found.'}
-            </p>
+          {needsAsset ? (
+            <p className="muted arq-hint">Custodian details auto-fill when a unique asset match is found.</p>
           ) : null}
         </FormShell>
       ) : null}
@@ -4826,19 +4653,17 @@ export default function AssetRequestsPage() {
               const hiringNeedsReply = hasOpenClarification(r);
               const isActive = r.status === 'REQUESTED' || r.status === 'APPROVED';
               const mayRefuseApprove = mayApprove && r.status === 'REQUESTED';
-              const mayRefuseCancel = isActive && mayCancel;
-              const mayRefuse = mayRefuseApprove || mayRefuseCancel;
+              const mayWithdraw = isActive && mayCancel && (isMine || !mayRefuseApprove);
               const isHiring = r.requestType === 'HIRING';
               const mayDecide = isHiring ? mayAssignHiring : mayApprove;
               const waitingNote =
                 r.status !== 'REQUESTED' || mayDecide || (isMine && authorityExempt)
                   ? ''
-                  : !isMine
-                    ? `Awaiting ${APPROVAL_AUTHORITY_LABEL}`
-                    : isHiring
-                      ? 'Awaiting assignment'
-                      : 'Awaiting approval';
-              const refuseMode = mayRefuseApprove ? 'reject' : 'cancel';
+                  : isHiring
+                    ? 'Awaiting assignment'
+                    : isMine
+                      ? 'Awaiting approval'
+                      : `Awaiting ${APPROVAL_AUTHORITY_LABEL}`;
               const isServiceRequest =
                 r.requestType === 'REPAIR' || r.requestType === 'MAINTENANCE';
               const overdue =
@@ -4904,12 +4729,19 @@ export default function AssetRequestsPage() {
                             primary: true,
                             onClick: () => openProcess(r),
                           },
-                          mayRefuse && {
+                          mayRefuseApprove && !isMine && {
                             label: 'Refuse',
                             icon: X,
                             danger: true,
                             primary: true,
-                            onClick: () => openReject(r, refuseMode),
+                            onClick: () => openReject(r),
+                          },
+                          mayWithdraw && {
+                            label: 'Cancel request',
+                            icon: X,
+                            danger: true,
+                            primary: true,
+                            onClick: () => cancelRequest(r),
                           },
                           mayViewInfo && {
                             label: 'Request details',
@@ -4933,6 +4765,16 @@ export default function AssetRequestsPage() {
                             label: 'View bill',
                             icon: FileText,
                             onClick: () => openBill(r),
+                          },
+                          r.requestType === 'REIMBURSEMENT' && !r.billAttachment && isActive && mayMutateAttachments && {
+                            label: 'Upload bill',
+                            icon: Upload,
+                            onClick: () => uploadRequestFile(r, 'bill'),
+                          },
+                          (r.requestType === 'OTHER' || r.masterEntity === 'templates') && !r.requestAttachment && isActive && mayMutateAttachments && {
+                            label: 'Upload attachment',
+                            icon: Upload,
+                            onClick: () => uploadRequestFile(r, 'attachment'),
                           },
                           (r.requestType === 'OTHER' || r.requestType === 'MASTER_ADD') && r.requestAttachment && {
                             label: 'View attachment',
@@ -4976,16 +4818,16 @@ export default function AssetRequestsPage() {
                     ) : (
                       <>
                         <strong>
-                          {q || typeFilter || statusFilter || appliedDateFrom || appliedDateTo
+                          {showingOne || q || typeFilter || statusFilter || appliedDateFrom || appliedDateTo
                             ? 'No matching requests'
                             : 'No requests yet'}
                         </strong>
                         <p className="muted">
-                          {q || typeFilter || statusFilter || appliedDateFrom || appliedDateTo
+                          {showingOne || q || typeFilter || statusFilter || appliedDateFrom || appliedDateTo
                             ? 'Try clearing filters or adjusting the date range.'
                             : 'Raise a request to start tracking work in Request One.'}
                         </p>
-                        {q || typeFilter || statusFilter || appliedDateFrom || appliedDateTo ? (
+                        {showingOne || q || typeFilter || statusFilter || appliedDateFrom || appliedDateTo ? (
                           <Button type="button" variant="secondary" size="compact" onClick={clearListFilters}>
                             Clear filters
                           </Button>
@@ -5018,14 +4860,11 @@ export default function AssetRequestsPage() {
       </section>
       <ConfirmDialog
         open={Boolean(cancelConfirmTarget)}
-        title="Cancel Asset Request"
+        title="Cancel request?"
+        cancelLabel="Keep request"
         message={
           cancelConfirmTarget
-            ? `Cancel request ${cancelConfirmTarget.requestNumber || cancelConfirmTarget._id}?${
-                cancelRequiresRemark(user, cancelConfirmTarget)
-                  ? ' A remark is required.'
-                  : ''
-              }`
+            ? `Cancel request ${cancelConfirmTarget.requestNumber || cancelConfirmTarget._id}? A remark is required.`
             : ''
         }
         confirmLabel={cancelBusy ? 'Cancelling…' : 'Cancel request'}
@@ -5039,7 +4878,7 @@ export default function AssetRequestsPage() {
           }
         }}
       >
-        {cancelConfirmTarget && cancelRequiresRemark(user, cancelConfirmTarget) ? (
+        {cancelConfirmTarget ? (
           <div className="field" style={{ marginTop: 'var(--space-3)' }}>
             <label htmlFor="arq-cancel-remark">Remark *</label>
             <textarea
@@ -5099,7 +4938,8 @@ export default function AssetRequestsPage() {
                 canProcessRequest(user, can, hiringLogTarget) &&
                 ['REQUESTED', 'APPROVED'].includes(status);
               const progressOptions = hiringProgressOptionsForType(
-                hiringLogTarget.requestType
+                hiringLogTarget.requestType,
+                status
               );
               const isClarification = hiringUpdateForm.kind === 'CLARIFICATION';
               const onActions = requestInfoTab === 'actions';
@@ -5166,7 +5006,7 @@ export default function AssetRequestsPage() {
                         {refusalRemark ? (
                           <div className="arq-hiring-refusal">
                             <div className="arq-hiring-log__meta">
-                              <strong>Refuse remark</strong>
+                              <strong>{status === 'CANCELLED' ? 'Cancellation remark' : 'Refuse remark'}</strong>
                               {refusalWhen ? (
                                 <span className="muted">
                                   {formatDateTime(refusalWhen)}
@@ -5177,7 +5017,7 @@ export default function AssetRequestsPage() {
                           </div>
                         ) : status === 'REJECTED' || status === 'CANCELLED' ? (
                           <div className="arq-hiring-refusal arq-hiring-refusal--empty muted">
-                            No refuse remark recorded.
+                            No remark recorded.
                           </div>
                         ) : null}
 
